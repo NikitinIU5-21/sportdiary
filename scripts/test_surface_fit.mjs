@@ -19,7 +19,15 @@ let cases=0,vertices=0,before=0,after=0,unmatched=0;
 for(const gender of ['male','female']){
   const glb=readFileSync(new URL('avatar-'+gender+'-lite.glb',root));
   const jsonLen=glb.readUInt32LE(12),j=JSON.parse(glb.subarray(20,20+jsonLen)),bin=glb.subarray(28+jsonLen);
-  const accessor=i=>{const a=j.accessors[i],v=j.bufferViews[a.bufferView],offset=(v.byteOffset||0)+(a.byteOffset||0);assert.equal(a.componentType,5126);const out=new Float32Array(a.count*3);for(let k=0;k<out.length;k++)out[k]=bin.readFloatLE(offset+k*4);return out};
+  const accessor=i=>{
+    const a=j.accessors[i];assert.equal(a.componentType,5126);assert.equal(a.type,'VEC3');
+    const out=new Float32Array(a.count*3);
+    if(a.bufferView!==undefined){const v=j.bufferViews[a.bufferView],offset=(v.byteOffset||0)+(a.byteOffset||0),stride=v.byteStride||12;for(let n=0;n<a.count;n++)for(let k=0;k<3;k++)out[n*3+k]=bin.readFloatLE(offset+n*stride+k*4);}
+    if(a.sparse){const sp=a.sparse,ix=sp.indices,values=sp.values,io=(j.bufferViews[ix.bufferView].byteOffset||0)+(ix.byteOffset||0),vo=(j.bufferViews[values.bufferView].byteOffset||0)+(values.byteOffset||0);const spec={5121:[1,'readUInt8'],5123:[2,'readUInt16LE'],5125:[4,'readUInt32LE']}[ix.componentType];assert.ok(spec);
+      for(let n=0;n<sp.count;n++){const id=bin[spec[1]](io+n*spec[0]);assert.ok(id<a.count);for(let k=0;k<3;k++)out[id*3+k]=bin.readFloatLE(vo+n*12+k*4);}
+    }
+    return out;
+  };
   const mesh=j.meshes.find(m=>m.name==='body-'+gender),primitive=mesh.primitives[0],base=accessor(primitive.attributes.POSITION);
   const indexFile=readFileSync(new URL('fit/'+gender+'-body-indices.bin',root)),indices=u(Array.from({length:indexFile.length/4},(_,i)=>indexFile.readUInt32LE(i*4)));
   for(const shape of ['base','shape_athletic']){
