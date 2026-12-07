@@ -2,11 +2,6 @@ name: Rollback REG.RU
 on:
   workflow_dispatch:
     inputs:
-      host_key_verified:
-        description: 'REG.RU officially confirmed external ED25519 fingerprint'
-        type: boolean
-        default: false
-        required: true
       backup_id:
         description: 'BACKUP_ID from latest deployment log'
         type: string
@@ -38,7 +33,6 @@ jobs:
           SSH_USER: ${{ secrets.REG_SSH_USER }}
           SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
-          HOST_KEY_VERIFIED: ${{ inputs.host_key_verified }}
           OPERATION: rollback
           BACKUP_ID: ${{ inputs.backup_id }}
           APPLY: ${{ inputs.apply }}
