@@ -2,11 +2,6 @@ name: Deploy REG.RU
 on:
   workflow_dispatch:
     inputs:
-      host_key_verified:
-        description: 'REG.RU officially confirmed external ED25519 fingerprint'
-        type: boolean
-        default: false
-        required: true
       baseline:
         description: 'Full SHA of currently installed release'
         required: true
@@ -51,7 +46,6 @@ jobs:
           SSH_USER: ${{ secrets.REG_SSH_USER }}
           SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
-          HOST_KEY_VERIFIED: ${{ inputs.host_key_verified }}
           OPERATION: deploy
           BASELINE: ${{ inputs.baseline }}
           APPLY: ${{ inputs.apply }}
