@@ -364,6 +364,84 @@ def schema_audit(home, payload):
     check_schema(payload["contract"],rows)
     print("DATABASE_NOT_MODIFIED",flush=True)
 
+
+def metadata_signatures(metadata, tables):
+    require(isinstance(metadata,dict) and set(metadata)=={"columns","indexes","foreign_keys"},"Invalid metadata format")
+    columns={}
+    for row in metadata["columns"]:
+        require(isinstance(row,list) and len(row)==7,"Invalid column metadata")
+        if row[0] in tables:
+            columns[tuple(row[:2])]=tuple(row[2:])
+    groups={}
+    for key,width in (("indexes",9),("foreign_keys",9)):
+        grouped={}
+        for row in metadata[key]:
+            require(isinstance(row,list) and len(row)==width,"Invalid constraint metadata")
+            if row[0] in tables:
+                grouped.setdefault(tuple(row[:2]),[]).append(tuple(row[2:]))
+        signatures=set()
+        for (table,name),rows in grouped.items():
+            pos=1 if key=="indexes" else 0
+            rows=tuple(sorted(rows,key=lambda x:int(x[pos])))
+            # Index/foreign key names can differ across historical installs.
+            signatures.add((table, name=="PRIMARY" if key=="indexes" else False,rows))
+        groups[key]=signatures
+    return columns,groups
+
+def compare_metadata(expected,observed,contract):
+    tables=set(contract)
+    a,ag=metadata_signatures(expected,tables)
+    b,bg=metadata_signatures(observed,tables)
+    require(set(a)=={(t,c) for t,cols in contract.items() for c in cols},"Fixture metadata does not match expected column contract")
+    differences=0
+    for (table,col),signature in sorted(a.items()):
+        if b.get((table,col))!=signature:
+            print("COLUMN_DEFINITION_DIFF="+table+"."+col,flush=True)
+            differences+=1
+    print("EXPECTED_COLUMN_DEFINITIONS="+str(len(a)),flush=True)
+    for key in ("indexes","foreign_keys"):
+        missing=ag[key]-bg[key]
+        for table in sorted(tables):
+            count=sum(1 for row in missing if row[0]==table)
+            if count:
+                print("MISSING_"+key.upper()+"="+table+":"+str(count),flush=True)
+        print("EXPECTED_"+key.upper()+"="+str(len(ag[key])),flush=True)
+        differences+=len(missing)
+    print("DETAILED_SCHEMA_ISSUES="+str(differences),flush=True)
+    require(differences==0,"Detailed schema mismatch; production migration blocked")
+    print("DETAILED_SCHEMA_CONTRACT_OK",flush=True)
+
+def migration_preview(home,store,payload):
+    require(payload.get("apply") is False,"Production migration apply is disabled")
+    old,new,blobs=plan(home,payload)
+    print("BASELINE_FILES_VERIFIED="+str(len(old)),flush=True)
+    print("CHANGED_FILES="+str(len(blobs)),flush=True)
+    schema_audit(home,payload)
+    names={"migration_engine.php","mysql_schema_metadata.php","migration_preview.php","migrations.json"}
+    files=payload["preview_files"]
+    require(set(files)==names,"Incomplete preview code")
+    config=home/ROOTS[1]/"config.php"
+    require(config.is_file() and not config.is_symlink(),"Server config unavailable")
+    with tempfile.TemporaryDirectory(prefix=".migration-preview-",dir=store) as tmp:
+        target=Path(tmp)
+        for name in sorted(names):
+            atomic_write(target/name,files[name].encode("utf-8"))
+        try:
+            p=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0",str(target/"migration_preview.php"),str(config)],
+                             stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True,timeout=60)
+            result=json.loads(p.stdout)
+        except Exception:
+            raise RuntimeError("Read-only migration preview failed; database details suppressed") from None
+        compare_metadata(payload["expected_metadata"],result["metadata"],payload["contract"])
+        pending=result["pending"]
+        require(isinstance(pending,list) and all(isinstance(x,str) and re.fullmatch(r"[0-9]{12}_[a-z0-9_]{1,48}",x) for x in pending),"Invalid pending migration result")
+        print("PENDING_MIGRATIONS="+str(len(pending)),flush=True)
+        for name in pending:
+            print("PENDING="+name,flush=True)
+    print("MIGRATION_PREVIEW_ONLY",flush=True)
+    print("PRODUCTION_MIGRATION_APPLY_DISABLED",flush=True)
+    print("DATABASE_NOT_MODIFIED",flush=True)
+
 def main():
     require(sys.version_info >= (3, 8), "Python 3.8 or newer required")
     os.umask(0o077)
@@ -390,6 +468,8 @@ def main():
             verify_restore(home,store,payload)
         elif mode == "schema_audit":
             schema_audit(home,payload)
+        elif mode == "migration_preview":
+            migration_preview(home,store,payload)
         else:
             raise RuntimeError("Unknown operation")
 
