@@ -47,7 +47,7 @@ def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
     operation = os.environ["OPERATION"]
-    if operation not in {"backup","deploy","rollback","verify_restore"}:
+    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit"}:
         raise RuntimeError("Invalid operation")
     # Temporary removal of manual support-confirmation gate; pinned host verification remains mandatory.
     print("NOTICE: external SSH fingerprint not independently confirmed; strict pinned host verification remains enabled", flush=True)
@@ -71,6 +71,8 @@ def main():
             raise RuntimeError("Full backup baseline SHA required")
         subprocess.run(["git","merge-base","--is-ancestor",baseline,os.environ["GITHUB_SHA"]],check=True)
         payload["baseline"] = manifest(tree(baseline))
+    elif operation == "schema_audit":
+        payload["contract"] = json.loads(Path("scripts/schema-contract.json").read_text(encoding="utf-8"))
     host,port,user = (os.environ[n] for n in ("SSH_HOST","SSH_PORT","SSH_USER"))
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.-]*",host) or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_-]*",user) or not port.isdecimal() or not 1<=int(port)<=65535:
         raise RuntimeError("Invalid connection settings")

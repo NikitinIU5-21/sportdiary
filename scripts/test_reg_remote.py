@@ -164,6 +164,17 @@ class Operations(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,"unsupported link"):
             r.verify_restore(self.home,self.store,{"backup_id":dest.name,"baseline":{self.name:h(b"old")}})
         self.assertFalse(any(self.store.glob(".restore-check-*")))
+    def test_schema_contract_metadata(self):
+        r.check_schema({"accounts":["login","hash"]},[["accounts","InnoDB","login"],["accounts","InnoDB","hash"],["other","InnoDB","data"]])
+    def test_schema_contract_rejects_missing_column(self):
+        with self.assertRaisesRegex(RuntimeError,"Schema contract mismatch"):
+            r.check_schema({"accounts":["login","hash"]},[["accounts","InnoDB","login"]])
+    def test_schema_contract_rejects_wrong_engine(self):
+        with self.assertRaisesRegex(RuntimeError,"Schema contract mismatch"):
+            r.check_schema({"accounts":["login"]},[["accounts","MyISAM","login"]])
+    def test_schema_contract_rejects_missing_table(self):
+        with self.assertRaisesRegex(RuntimeError,"Schema contract mismatch"):
+            r.check_schema({"accounts":["login"]},[])
     def test_actual_file_archive(self):
         with patch.object(r,"db_dump",side_effect=lambda home,out:out.write_bytes(b"fixture database dump")):
             dest=r.backup(self.home,self.store)
