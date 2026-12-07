@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import shlex
 import subprocess
+import sys
 import tempfile
 
 ROOTS = ["www/mysportdairy.ru", "lift-diary-private"]
@@ -27,6 +28,13 @@ def content(oid):
     return git("cat-file","blob",oid)
 def manifest(entries):
     return {name:hashlib.sha256(content(oid)).hexdigest() for name,oid in entries.items()}
+# Keep the SSH command short. Send the reviewed Python source as a single
+# base64 line, then JSON on stdin. The same text stream is used by both.
+BOOTSTRAP = "import base64,sys; print('REMOTE_PYTHON_STARTED',flush=True); exec(compile(base64.b64decode(sys.stdin.readline(),validate=False),'<reg_remote>','exec'),{'__name__':'__main__'})"
+def remote_command():
+    return "python3 -c " + shlex.quote(BOOTSTRAP)
+def remote_input(code, payload):
+    return base64.b64encode(code.encode("utf-8")) + b"\n" + json.dumps(payload).encode("utf-8") + b"\n"
 def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
@@ -60,7 +68,7 @@ def main():
                 raise RuntimeError("Missing connection secret")
             p.write_text(val.replace("\r","").strip()+"\n",encoding="utf-8")
             p.chmod(0o600)
-        # Pass only the reviewed server script, never secrets, as a remote command.
+        # Stream the reviewed script and payload through the authenticated channel.
         code = Path("scripts/reg_remote.py").read_text(encoding="utf-8")
         args=["ssh","-F","/dev/null","-i",str(key),"-p",port,
               "-o","BatchMode=yes","-o","IdentitiesOnly=yes","-o","StrictHostKeyChecking=yes",
@@ -68,7 +76,12 @@ def main():
               "-o","HostKeyAlgorithms=ssh-ed25519","-o","PasswordAuthentication=no",
               "-o","KbdInteractiveAuthentication=no","-o","ForwardAgent=no","-o","ClearAllForwardings=yes",
               "-o","ConnectTimeout=15","-o","ConnectionAttempts=1","-o","ServerAliveInterval=20",
-              user+"@"+host,"python3 -c "+shlex.quote(code)]
-        subprocess.run(args,input=json.dumps(payload).encode(),check=True)
+              user+"@"+host,remote_command()]
+        print("SSH_REMOTE_OPERATION_START", flush=True)
+        result = subprocess.run(args,input=remote_input(code,payload))
+        if result.returncode:
+            print("SSH_REMOTE_OPERATION_FAILED: exit " + str(result.returncode),file=sys.stderr,flush=True)
+            sys.exit(1)
+        print("SSH_REMOTE_OPERATION_OK", flush=True)
 if __name__=="__main__":
     main()
