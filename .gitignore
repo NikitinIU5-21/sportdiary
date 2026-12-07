@@ -43,3 +43,8 @@ vendor/
 Thumbs.db
 .idea/
 .vscode/
+
+# Local Lift Diary credentials and runtime locks
+/lift-diary-private/admin-first-login.txt
+/lift-diary-private/push-keys.php
+/lift-diary-private/.push-cron.lock

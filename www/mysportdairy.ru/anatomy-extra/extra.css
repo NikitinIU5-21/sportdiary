@@ -1,0 +1,5 @@
+.anatomy-extra{margin-block:1rem;min-width:0}.anatomy-extra .extra-view{height:clamp(250px,48vw,480px);background:radial-gradient(ellipse,#363942,#17181c);border-radius:12px;overflow:hidden}.anatomy-extra canvas{display:block;touch-action:none}.anatomy-extra .extra-controls{display:flex;gap:.5rem;flex-wrap:wrap;margin-block:.75rem}.anatomy-extra label{display:block;margin:.5rem 0}.anatomy-extra .extra-users{max-height:400px;overflow:auto}.anatomy-extra button[aria-pressed=true]{border-color:#f35a67;color:#fff}
+
+.anatomy-extra .extra-users label[hidden]{display:none}.anatomy-extra input[type=search]{width:100%;box-sizing:border-box;margin-block:.5rem}.anatomy-extra .extra-users label{overflow-wrap:anywhere}
+
+.extra-human label:has(select[name="Модель"]){display:none!important}.extra-human[hidden],.anatomy-extra[hidden]{display:none!important}.extra-picker select{width:100%;max-width:100%;margin-top:.4rem}
