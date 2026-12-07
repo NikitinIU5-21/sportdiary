@@ -1,0 +1,47 @@
+name: Release package
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/check.mjs
+      - run: composer validate --no-check-publish
+        working-directory: lift-diary-private
+      - name: Build checked source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/lift-package" dist
+          git archive HEAD www/mysportdairy.ru lift-diary-private | tar -xf - -C "$RUNNER_TEMP/lift-package"
+          (
+            cd "$RUNNER_TEMP/lift-package"
+            git_sha="$GITHUB_SHA"
+            printf '%s\n' "$git_sha" > RELEASE-COMMIT.txt
+            find www lift-diary-private -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > RELEASE.sha256
+            sha256sum -c RELEASE.sha256
+            zip -q -r "$GITHUB_WORKSPACE/dist/lift-diary-$git_sha.zip" www lift-diary-private RELEASE-COMMIT.txt RELEASE.sha256
+          )
+          cd dist
+          sha256sum *.zip > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lift-diary-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
