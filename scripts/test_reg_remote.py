@@ -143,6 +143,27 @@ class Operations(unittest.TestCase):
                 r.rollback(self.home,self.store,{"backup_id":r.active(self.store).name,"apply":True})
         self.assertEqual(self.path.read_bytes(),b"external")
         self.assertTrue((self.home/self.added).exists())
+    def test_verify_restore_files_and_sql_markers(self):
+        dump=b"-- MySQL dump\n-- Dump completed on 2026-12-07\n"
+        with patch.object(r,"db_dump",side_effect=lambda home,out:out.write_bytes(dump)):
+            dest=r.backup(self.home,self.store)
+        r.verify_restore(self.home,self.store,{"backup_id":dest.name,"baseline":{self.name:h(b"old")}})
+        self.assertEqual(self.path.read_bytes(),b"old")
+        self.assertFalse(any(self.store.glob(".restore-check-*")))
+    def test_verify_restore_rejects_mismatch(self):
+        with patch.object(r,"db_dump",side_effect=lambda home,out:out.write_bytes(b"fixture")):
+            dest=r.backup(self.home,self.store)
+        with self.assertRaisesRegex(RuntimeError,"differ from baseline"):
+            r.verify_restore(self.home,self.store,{"backup_id":dest.name,"baseline":{self.name:h(b"different")}})
+        self.assertEqual(self.path.read_bytes(),b"old")
+        self.assertFalse(any(self.store.glob(".restore-check-*")))
+    def test_verify_restore_rejects_symlink(self):
+        (self.home/r.ROOTS[1]/"unsafe-link").symlink_to(self.path)
+        with patch.object(r,"db_dump",side_effect=lambda home,out:out.write_bytes(b"fixture")):
+            dest=r.backup(self.home,self.store)
+        with self.assertRaisesRegex(RuntimeError,"unsupported link"):
+            r.verify_restore(self.home,self.store,{"backup_id":dest.name,"baseline":{self.name:h(b"old")}})
+        self.assertFalse(any(self.store.glob(".restore-check-*")))
     def test_actual_file_archive(self):
         with patch.object(r,"db_dump",side_effect=lambda home,out:out.write_bytes(b"fixture database dump")):
             dest=r.backup(self.home,self.store)
