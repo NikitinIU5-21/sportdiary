@@ -44,7 +44,20 @@ class Operations(unittest.TestCase):
             input=d.remote_input(code,payload),stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True)
         self.assertIn(b"REMOTE_PYTHON_STARTED",result.stdout)
         self.assertIn(b"transport_ok",result.stdout)
-        self.assertLess(len(d.remote_command()),512)
+        self.assertLess(len(d.remote_command()),2048)
+    def test_select_python_without_consuming_payload(self):
+        result = subprocess.run(["sh","-c",d.remote_command(("/nonexistent/python",sys.executable))],
+            input=d.remote_input("import json,sys; print(json.load(sys.stdin)['marker'])",{"marker":"selected_ok"}),
+            stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True)
+        self.assertIn(b"PYTHON_CANDIDATE=",result.stdout)
+        self.assertIn(b"REMOTE_PYTHON_STARTED",result.stdout)
+        self.assertIn(b"selected_ok",result.stdout)
+    def test_missing_python_fails_closed(self):
+        result = subprocess.run(["sh","-c",d.remote_command(("/nonexistent/python",))],
+            input=b"unused",stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+        self.assertNotEqual(result.returncode,0)
+        self.assertIn(b"NO_SUPPORTED_PYTHON",result.stderr)
+        self.assertNotIn(b"REMOTE_PYTHON_STARTED",result.stdout)
     def test_streaming_checksum(self):
         data = bytes(range(256)) * 10000
         self.path.write_bytes(data)
