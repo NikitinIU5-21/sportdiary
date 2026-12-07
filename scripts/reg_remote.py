@@ -28,8 +28,11 @@ def require(ok, message):
         raise RuntimeError(message)
 
 def digest(path):
+    h = hashlib.sha256()
     with path.open("rb") as f:
-        return hashlib.file_digest(f, "sha256").hexdigest()
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 def allowed(name):
     p = PurePosixPath(name)
@@ -264,6 +267,7 @@ def rollback(home,store,payload):
     print("FILES_ROLLED_BACK; DATABASE_NOT_CHANGED_BY_ROLLBACK",flush=True)
 
 def main():
+    require(sys.version_info >= (3, 8), "Python 3.8 or newer required")
     os.umask(0o077)
     payload = json.load(sys.stdin)
     home = Path.home().resolve()
