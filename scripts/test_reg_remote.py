@@ -37,6 +37,29 @@ class Operations(unittest.TestCase):
             (p/name).write_bytes(b"fixture")
         r.write_json(p/"checksums.json",{n:r.digest(p/n) for n in ("files.tar.gz","database.sql")})
         return p
+    def test_backup_without_manual_confirmation_uses_strict_ssh(self):
+        env = {"GITHUB_REF":"refs/heads/main","OPERATION":"backup",
+               "SSH_HOST":"example.invalid","SSH_PORT":"22","SSH_USER":"fixture",
+               "SSH_PRIVATE_KEY":"fixture-key","SSH_KNOWN_HOSTS":"fixture-host-key"}
+        with patch.dict(d.os.environ,env,clear=True), patch.object(d.subprocess,"run") as run:
+            run.return_value.returncode = 0
+            d.main()
+            args = run.call_args.args[0]
+            self.assertIn("StrictHostKeyChecking=yes",args)
+            self.assertTrue(any(x.startswith("UserKnownHostsFile=") for x in args))
+            self.assertIn("GlobalKnownHostsFile=/dev/null",args)
+            self.assertIn("PasswordAuthentication=no",args)
+            payload = json.loads(run.call_args.kwargs["input"].splitlines()[1])
+            self.assertEqual(payload["operation"],"backup")
+            self.assertFalse(payload["apply"])
+    def test_backup_without_pinned_key_is_rejected(self):
+        env = {"GITHUB_REF":"refs/heads/main","OPERATION":"backup",
+               "SSH_HOST":"example.invalid","SSH_PORT":"22","SSH_USER":"fixture",
+               "SSH_PRIVATE_KEY":"fixture-key","SSH_KNOWN_HOSTS":""}
+        with patch.dict(d.os.environ,env,clear=True), patch.object(d.subprocess,"run") as run:
+            with self.assertRaisesRegex(RuntimeError,"Missing connection secret"):
+                d.main()
+            run.assert_not_called()
     def test_ssh_stream_transport(self):
         code = "import json,sys; print(json.load(sys.stdin)['marker'])\n# " + "x" * 25000
         payload = {"marker":"transport_ok"}

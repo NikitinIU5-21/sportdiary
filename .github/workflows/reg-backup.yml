@@ -1,12 +1,6 @@
 name: Backup REG.RU
 on:
   workflow_dispatch:
-    inputs:
-      host_key_verified:
-        description: 'REG.RU officially confirmed external ED25519 fingerprint'
-        type: boolean
-        default: false
-        required: true
 permissions:
   contents: read
 concurrency:
@@ -29,6 +23,5 @@ jobs:
           SSH_USER: ${{ secrets.REG_SSH_USER }}
           SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
-          HOST_KEY_VERIFIED: ${{ inputs.host_key_verified }}
           OPERATION: backup
         run: python3 scripts/reg_driver.py
