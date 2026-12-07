@@ -34,6 +34,12 @@ class Operations(unittest.TestCase):
             (p/name).write_bytes(b"fixture")
         r.write_json(p/"checksums.json",{n:r.digest(p/n) for n in ("files.tar.gz","database.sql")})
         return p
+    def test_streaming_checksum(self):
+        data = bytes(range(256)) * 10000
+        self.path.write_bytes(data)
+        self.assertEqual(r.digest(self.path), h(data))
+        self.path.write_bytes(b"")
+        self.assertEqual(r.digest(self.path), h(b""))
     def test_preview(self):
         r.deploy(self.home,self.store,self.payload)
         self.assertEqual(self.path.read_bytes(),b"old")
