@@ -16,10 +16,9 @@ if (($argv[1]??'')==='verify-restored') {
     check($db->query("SELECT fixture_note FROM accounts WHERE login='fixture'")->fetchColumn()==='synthetic only','Restored fixture row mismatch');
     echo "SYNTHETIC_MYSQL_RESTORE_OK\n"; exit;
 }
-$dir=__DIR__.'/../lift-diary-private/';
-foreach (['schema.sql','shared-templates.sql','achievements.sql','body.sql','body-photos.sql','body-drafts.sql','coach.sql','exercise-media.sql','help.sql','push.sql','rest-settings.sql','anatomy-extra/install.sql','smart-editor.sql'] as $file) {
-    foreach (explode(';',file_get_contents($dir.$file)) as $sql) if(trim($sql)!=='') $db->exec($sql);
-}
+require_once __DIR__.'/mysql_fixture_schema.php';
+// Metadata export already installs the fixture in this CI job. Do not replay historical SQL.
+if (($argv[1]??'') !== 'schema-ready') installFixtureSchema($db);
 $contract=json_decode(file_get_contents(__DIR__.'/schema-contract.json'),true,flags:JSON_THROW_ON_ERROR);
 $rows=$db->query("SELECT t.TABLE_NAME,t.ENGINE,c.COLUMN_NAME FROM information_schema.TABLES t JOIN information_schema.COLUMNS c ON c.TABLE_SCHEMA=t.TABLE_SCHEMA AND c.TABLE_NAME=t.TABLE_NAME WHERE t.TABLE_SCHEMA=DATABASE() AND t.TABLE_TYPE='BASE TABLE'")->fetchAll(PDO::FETCH_NUM);
 $observed=[];

@@ -47,21 +47,32 @@ def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
     operation = os.environ["OPERATION"]
-    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit"}:
+    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","migration_preview"}:
         raise RuntimeError("Invalid operation")
     # Temporary removal of manual support-confirmation gate; pinned host verification remains mandatory.
     print("NOTICE: external SSH fingerprint not independently confirmed; strict pinned host verification remains enabled", flush=True)
     payload = {"operation":operation,"apply":os.environ.get("APPLY") == "true"}
-    if operation == "deploy":
+    if operation in {"deploy","migration_preview"}:
         baseline = os.environ["BASELINE"]
         target = git("rev-parse","HEAD").decode().strip()
         if not re.fullmatch("[0-9a-f]{40}",baseline) or target != os.environ["GITHUB_SHA"]:
             raise RuntimeError("Full baseline SHA and current main checkout required")
         subprocess.run(["git","merge-base","--is-ancestor",baseline,target],check=True)
+        migrations = json.loads(Path("scripts/migrations.json").read_text(encoding="utf-8"))
+        if not isinstance(migrations,list):
+            raise RuntimeError("Invalid migration manifest")
+        if operation == "deploy" and migrations:
+            raise RuntimeError("Production migration apply not enabled; regular deploy blocked with nonempty migration manifest")
         old,new = tree(baseline),tree(target)
         a,b = manifest(old),manifest(new)
         payload.update(baseline_commit=baseline,target_commit=target,baseline=a,target=b,
             blobs={p:base64.b64encode(content(oid)).decode() for p,oid in new.items() if a.get(p)!=b[p]})
+        if operation == "migration_preview":
+            if payload["apply"]:
+                raise RuntimeError("Production migration apply is disabled")
+            payload["contract"] = json.loads(Path("scripts/schema-contract.json").read_text(encoding="utf-8"))
+            payload["expected_metadata"] = json.loads(Path(os.environ["EXPECTED_SCHEMA_PATH"]).read_text(encoding="utf-8"))
+            payload["preview_files"] = {name:Path("scripts",name).read_text(encoding="utf-8") for name in ("migration_engine.php","mysql_schema_metadata.php","migration_preview.php","migrations.json")}
     elif operation == "rollback":
         payload["backup_id"] = os.environ["BACKUP_ID"]
     elif operation == "verify_restore":

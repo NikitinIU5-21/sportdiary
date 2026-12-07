@@ -33,7 +33,11 @@ jobs:
           extensions: pdo_mysql
           coverage: none
       - run: php -l scripts/migration_engine.php
-      - run: php scripts/test_mysql_migrations.php
+      - name: Validate metadata fixture
+        run: |
+          php scripts/export_fixture_schema.php > "$RUNNER_TEMP/lift-expected-schema.json"
+          python3 scripts/test_schema_metadata_fixture.py "$RUNNER_TEMP/lift-expected-schema.json"
+      - run: php scripts/test_mysql_migrations.php schema-ready
       - name: Dump and restore synthetic database in isolated service
         env:
           MYSQL_CONTAINER: ${{ job.services.mysql.id }}

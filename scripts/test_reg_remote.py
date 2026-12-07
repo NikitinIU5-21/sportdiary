@@ -175,6 +175,30 @@ class Operations(unittest.TestCase):
     def test_schema_contract_rejects_missing_table(self):
         with self.assertRaisesRegex(RuntimeError,"Schema contract mismatch"):
             r.check_schema({"accounts":["login"]},[])
+    def test_detailed_metadata_equivalent_constraint_names(self):
+        a={"columns":[["accounts","login","varchar(48)","NO","ascii","ascii_bin",""]],
+           "indexes":[["accounts","PRIMARY","0","1","login","0","A","BTREE","YES"]],
+           "foreign_keys":[["accounts","old_fk","1","login","other","login","1","RESTRICT","CASCADE"]]}
+        b=json.loads(json.dumps(a))
+        b["foreign_keys"][0][1]="new_fk"
+        r.compare_metadata(a,b,{"accounts":["login"]})
+    def test_detailed_metadata_rejects_type_drift(self):
+        a={"columns":[["accounts","login","varchar(48)","NO","ascii","ascii_bin",""]],"indexes":[],"foreign_keys":[]}
+        b=json.loads(json.dumps(a))
+        b["columns"][0][2]="varchar(20)"
+        with self.assertRaisesRegex(RuntimeError,"Detailed schema mismatch"):
+            r.compare_metadata(a,b,{"accounts":["login"]})
+    def test_detailed_metadata_rejects_missing_index(self):
+        a={"columns":[["accounts","login","varchar(48)","NO","ascii","ascii_bin",""]],
+           "indexes":[["accounts","PRIMARY","0","1","login","0","A","BTREE","YES"]],"foreign_keys":[]}
+        b=json.loads(json.dumps(a)); b["indexes"]=[]
+        with self.assertRaisesRegex(RuntimeError,"Detailed schema mismatch"):
+            r.compare_metadata(a,b,{"accounts":["login"]})
+    def test_migration_preview_refuses_apply(self):
+        with patch.object(r,"plan") as plan:
+            with self.assertRaisesRegex(RuntimeError,"apply is disabled"):
+                r.migration_preview(self.home,self.store,{"apply":True})
+            plan.assert_not_called()
     def test_actual_file_archive(self):
         with patch.object(r,"db_dump",side_effect=lambda home,out:out.write_bytes(b"fixture database dump")):
             dest=r.backup(self.home,self.store)
