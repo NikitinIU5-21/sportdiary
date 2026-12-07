@@ -22,10 +22,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          parts="$RUNNER_TEMP/avatar-parts"
-          mkdir -p "$parts"
-          gh release download avatar-stage30-import --repo "$GITHUB_REPOSITORY" --pattern 'Lift-Avatar-Stage30-Web.0[0-9][0-9]' --dir "$parts"
-          python3 scripts/join_avatar_parts.py "$parts" "$RUNNER_TEMP/Lift-Avatar-Stage30-Web.zip"
+          if gh release view avatar-stage30-import --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fxq 'Lift-Avatar-Stage30-Web.zip'; then
+            gh release download avatar-stage30-import --repo "$GITHUB_REPOSITORY" --pattern 'Lift-Avatar-Stage30-Web.zip' --dir "$RUNNER_TEMP"
+          else
+            parts="$RUNNER_TEMP/avatar-parts"
+            mkdir -p "$parts"
+            gh release download avatar-stage30-import --repo "$GITHUB_REPOSITORY" --pattern 'Lift-Avatar-Stage30-Web.0[0-9][0-9]' --dir "$parts"
+            python3 scripts/join_avatar_parts.py "$parts" "$RUNNER_TEMP/Lift-Avatar-Stage30-Web.zip"
+          fi
           python3 scripts/import_avatar_assets.py "$RUNNER_TEMP/Lift-Avatar-Stage30-Web.zip"
       - name: Commit only reviewed asset paths
         run: |
