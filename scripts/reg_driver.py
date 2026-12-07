@@ -31,8 +31,16 @@ def manifest(entries):
 # Keep the SSH command short. Send the reviewed Python source as a single
 # base64 line, then JSON on stdin. The same text stream is used by both.
 BOOTSTRAP = "import base64,sys; print('REMOTE_PYTHON_STARTED',flush=True); exec(compile(base64.b64decode(sys.stdin.readline(),validate=False),'<reg_remote>','exec'),{'__name__':'__main__'})"
-def remote_command():
-    return "python3 -c " + shlex.quote(BOOTSTRAP)
+PYTHON_CANDIDATES = ("python3", "python3.8", "python3.9", "python3.10", "python3.11", "python3.12", "python3.13", "/usr/local/bin/python3", "/usr/bin/python3.8", "/opt/alt/python38/bin/python3", "/opt/alt/python38/bin/python3.8", "/opt/rh/rh-python38/root/usr/bin/python3")
+PYTHON_PROBE = "import sys; print(sys.version.split()[0],flush=True); sys.exit(0 if sys.version_info >= (3,8) else 1)"
+def remote_command(candidates=PYTHON_CANDIDATES):
+    names = " ".join(shlex.quote(p) for p in candidates)
+    return ("for p in " + names + "; do "
+            'command -v "$p" >/dev/null 2>&1 || continue; '
+            'printf "PYTHON_CANDIDATE=%s\\n" "$p"; '
+            'if "$p" -c ' + shlex.quote(PYTHON_PROBE) + ' </dev/null; then '
+            'exec "$p" -c ' + shlex.quote(BOOTSTRAP) + "; fi; done; "
+            'echo "NO_SUPPORTED_PYTHON: 3.8+ required" >&2; exit 1')
 def remote_input(code, payload):
     return base64.b64encode(code.encode("utf-8")) + b"\n" + json.dumps(payload).encode("utf-8") + b"\n"
 def main():
