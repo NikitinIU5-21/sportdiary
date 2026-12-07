@@ -212,6 +212,7 @@ def active(store):
     return dest
 
 def deploy(home,store,payload):
+    migration_guard(store)
     prior = active(store)
     if prior:
         require(read_json(prior / "journal.json")["state"] in {"deployed","rolled_back"}, "Incomplete deployment: rollback required")
@@ -411,36 +412,97 @@ def compare_metadata(expected,observed,contract):
     require(differences==0,"Detailed schema mismatch; production migration blocked")
     print("DETAILED_SCHEMA_CONTRACT_OK",flush=True)
 
-def migration_preview(home,store,payload):
-    require(payload.get("apply") is False,"Production migration apply is disabled")
-    old,new,blobs=plan(home,payload)
-    print("BASELINE_FILES_VERIFIED="+str(len(old)),flush=True)
-    print("CHANGED_FILES="+str(len(blobs)),flush=True)
-    schema_audit(home,payload)
+
+def validate_migration_targets(payload):
+    migrations=json.loads(payload["preview_files"]["migrations.json"])
+    require(isinstance(migrations,list),"Invalid migration manifest")
+    for item in migrations:
+        require(isinstance(item,dict) and item.get("table") in payload["contract"],"Migration target outside baseline contract")
+        require(item.get("column") not in payload["contract"][item["table"]],"Existing baseline column cannot be migrated")
+
+def migration_call(home,store,payload,mode="preview",expected=None):
     names={"migration_engine.php","mysql_schema_metadata.php","migration_preview.php","migrations.json"}
     files=payload["preview_files"]
     require(set(files)==names,"Incomplete preview code")
+    validate_migration_targets(payload)
     config=home/ROOTS[1]/"config.php"
     require(config.is_file() and not config.is_symlink(),"Server config unavailable")
     with tempfile.TemporaryDirectory(prefix=".migration-preview-",dir=store) as tmp:
         target=Path(tmp)
         for name in sorted(names):
             atomic_write(target/name,files[name].encode("utf-8"))
+        if mode=="apply":
+            write_json(target/"approved-pending.json",expected)
         try:
-            p=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0",str(target/"migration_preview.php"),str(config)],
-                             stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True,timeout=60)
+            p=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0",str(target/"migration_preview.php"),str(config),mode],
+                             stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True,timeout=600 if mode=="apply" else 60)
             result=json.loads(p.stdout)
         except Exception:
-            raise RuntimeError("Read-only migration preview failed; database details suppressed") from None
+            raise RuntimeError("Migration "+mode+" failed; database details suppressed") from None
         compare_metadata(payload["expected_metadata"],result["metadata"],payload["contract"])
         pending=result["pending"]
         require(isinstance(pending,list) and all(isinstance(x,str) and re.fullmatch(r"[0-9]{12}_[a-z0-9_]{1,48}",x) for x in pending),"Invalid pending migration result")
-        print("PENDING_MIGRATIONS="+str(len(pending)),flush=True)
-        for name in pending:
-            print("PENDING="+name,flush=True)
+        if mode=="apply":
+            require(pending==[] and result["applied"]==expected,"Migration postcondition failed")
+        return pending
+
+def migration_preflight(home,store,payload):
+    prior=active(store)
+    if prior:
+        require(read_json(prior/"journal.json")["state"] in {"deployed","rolled_back"},"Incomplete file deployment: rollback required")
+    old,new,blobs=plan(home,payload)
+    print("BASELINE_FILES_VERIFIED="+str(len(old)),flush=True)
+    print("CHANGED_FILES="+str(len(blobs)),flush=True)
+    schema_audit(home,payload)
+    pending=migration_call(home,store,payload)
+    print("PENDING_MIGRATIONS="+str(len(pending)),flush=True)
+    for name in pending:
+        print("PENDING="+name,flush=True)
+    return pending
+
+def migration_guard(store):
+    require(not (store/"migration-block.json").exists() and not (store/"migration-block.json").is_symlink(),
+            "Interrupted migration or post-check failure: manual reconciliation required")
+
+def migration_preview(home,store,payload):
+    require(payload.get("apply") is False,"Preview apply is disabled")
+    migration_preflight(home,store,payload)
     print("MIGRATION_PREVIEW_ONLY",flush=True)
-    print("PRODUCTION_MIGRATION_APPLY_DISABLED",flush=True)
     print("DATABASE_NOT_MODIFIED",flush=True)
+
+def migration_release(home,store,payload):
+    migration_guard(store)
+    apply=payload.get("apply") is True
+    if apply:
+        require(payload.get("restore_risk_accepted") is True,"Untested real restore acknowledgement required")
+    pending=migration_preflight(home,store,payload)
+    if not apply:
+        print("MIGRATION_PREVIEW_ONLY",flush=True)
+        print("DATABASE_NOT_MODIFIED",flush=True)
+        return
+    if pending:
+        health()
+        dest=backup(home,store)
+        verify_backup(dest)
+        print("PRE_MIGRATION_BACKUP_ID="+dest.name,flush=True)
+        require(migration_preflight(home,store,payload)==pending,"Pending migrations changed after backup")
+        marker=store/"migration-block.json"
+        write_json(marker,{"backup_id":dest.name,"target_commit":payload["target_commit"],"pending":pending})
+        try:
+            migration_call(home,store,payload,"apply",pending)
+            require(migration_preflight(home,store,payload)==[],"Migrations still pending")
+            health()
+        except Exception:
+            print("MIGRATION_BLOCKED; NO_AUTOMATIC_DATABASE_ROLLBACK",flush=True)
+            raise
+        marker.unlink()
+        print("MIGRATIONS_APPLIED="+str(len(pending)),flush=True)
+        print("DATABASE_MIGRATIONS_NOT_REVERSED_BY_FILE_ROLLBACK",flush=True)
+    else:
+        print("NO_PENDING_MIGRATIONS",flush=True)
+    # File deployment takes its own fresh backup; pre-migration dump remains separate.
+    # A file rollback intentionally retains compatible additive schema changes.
+    deploy(home,store,payload)
 
 def main():
     require(sys.version_info >= (3, 8), "Python 3.8 or newer required")
@@ -470,6 +532,8 @@ def main():
             schema_audit(home,payload)
         elif mode == "migration_preview":
             migration_preview(home,store,payload)
+        elif mode == "migration_release":
+            migration_release(home,store,payload)
         else:
             raise RuntimeError("Unknown operation")
 

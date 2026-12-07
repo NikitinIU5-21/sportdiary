@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// Infrastructure-only library. No production credentials, CLI or automatic application.
+// Infrastructure-only library. No embedded production credentials; explicit reviewed caller required.
 final class MigrationEngine
 {
     private const TYPES = ['VARCHAR(64)'=>'varchar(64)', 'INT UNSIGNED'=>'int unsigned',
@@ -80,6 +80,7 @@ final class MigrationEngine
         $this->require(!$this->db->inTransaction(),'Migration requires autocommit session');
         $this->require((int)$this->query('SELECT @@autocommit')->fetchColumn()===1,'Migration requires autocommit session');
         $manifest=$this->validate($migrations);
+        $this->db->exec('SET SESSION lock_wait_timeout=5');
         $lock='lift_migrate_'.substr(hash('sha256',(string)$this->query('SELECT DATABASE()')->fetchColumn()),0,48);
         $this->require((int)$this->query('SELECT GET_LOCK(?,0)',[$lock])->fetchColumn()===1,'Migration lock busy');
         try {
@@ -92,7 +93,7 @@ final class MigrationEngine
                 // Any failure leaves the row running and blocks future applies.
                 $this->query("INSERT INTO lift_schema_migrations(id,checksum,status) VALUES (?,?,'running')",[$m['id'],$m['checksum']]);
                 $this->require($this->column($m['table'],$m['column'])===false,'Concurrent schema change');
-                $this->db->exec('ALTER TABLE '.$m['table'].' ADD COLUMN '.$m['column'].' '.$m['type'].' NULL');
+                $this->db->exec('ALTER TABLE `'.$m['table'].'` ADD COLUMN `'.$m['column'].'` '.$m['type'].' NULL, ALGORITHM=INSTANT');
                 $this->require($this->matching($this->column($m['table'],$m['column']),$m['type']),'Migration postcondition failed');
                 $s=$this->query("UPDATE lift_schema_migrations SET status='applied',applied_at=CURRENT_TIMESTAMP WHERE id=? AND status='running'",[$m['id']]);
                 $this->require($s->rowCount()===1,'Migration ledger update failed');

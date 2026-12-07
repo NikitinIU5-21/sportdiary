@@ -51,3 +51,12 @@ jobs:
           docker exec -e MYSQL_PWD=fixture-root-password "$MYSQL_CONTAINER" mysql -uroot -e 'DROP DATABASE lift_fixture'
           docker exec -i -e MYSQL_PWD=fixture-root-password "$MYSQL_CONTAINER" mysql -uroot < "$dump"
           php scripts/test_mysql_migrations.php verify-restored
+
+      - name: Test reviewed production manifest against a clean synthetic database
+        env:
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+        run: |
+          set -euo pipefail
+          docker exec -e MYSQL_PWD=fixture-root-password "$MYSQL_CONTAINER" mysql -uroot -e 'DROP DATABASE lift_fixture; CREATE DATABASE lift_fixture'
+          php scripts/export_fixture_schema.php > "$RUNNER_TEMP/lift-manifest-baseline.json"
+          php scripts/test_production_manifest.php

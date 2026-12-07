@@ -199,6 +199,37 @@ class Operations(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,"apply is disabled"):
                 r.migration_preview(self.home,self.store,{"apply":True})
             plan.assert_not_called()
+    def test_migration_release_requires_ack(self):
+        with patch.object(r,"migration_preflight") as pre:
+            with self.assertRaisesRegex(RuntimeError,"acknowledgement"):
+                r.migration_release(self.home,self.store,{"apply":True})
+            pre.assert_not_called()
+    def test_migration_release_preview_has_no_writes(self):
+        with patch.object(r,"migration_preflight",return_value=["202612080001_test"]),patch.object(r,"backup") as backup,patch.object(r,"deploy") as deploy:
+            r.migration_release(self.home,self.store,{"apply":False})
+            backup.assert_not_called()
+            deploy.assert_not_called()
+    def test_migration_release_failure_blocks_deploy(self):
+        self.payload.update(apply=True,restore_risk_accepted=True)
+        with patch.object(r,"migration_preflight",return_value=["202612080001_test"]),patch.object(r,"health"),patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"migration_call",side_effect=RuntimeError("test DDL failure")):
+            with self.assertRaisesRegex(RuntimeError,"test DDL failure"):
+                r.migration_release(self.home,self.store,self.payload)
+        self.assertTrue((self.store/"migration-block.json").is_file())
+        with self.assertRaisesRegex(RuntimeError,"manual reconciliation"):
+            r.deploy(self.home,self.store,self.payload)
+        self.assertEqual(self.path.read_bytes(),b"old")
+    def test_migration_release_success_then_file_deploy(self):
+        self.payload.update(apply=True,restore_risk_accepted=True)
+        with patch.object(r,"migration_preflight",side_effect=[["202612080001_test"],["202612080001_test"],[]]),patch.object(r,"health"),patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"migration_call",return_value=[]),patch.object(r,"deploy") as deploy:
+            r.migration_release(self.home,self.store,self.payload)
+            deploy.assert_called_once_with(self.home,self.store,self.payload)
+        self.assertFalse((self.store/"migration-block.json").exists())
+    def test_migration_release_backup_failure_no_ddl(self):
+        self.payload.update(apply=True,restore_risk_accepted=True)
+        with patch.object(r,"migration_preflight",return_value=["202612080001_test"]),patch.object(r,"health"),patch.object(r,"backup",side_effect=RuntimeError("backup failed")),patch.object(r,"migration_call") as call:
+            with self.assertRaisesRegex(RuntimeError,"backup failed"):
+                r.migration_release(self.home,self.store,self.payload)
+            call.assert_not_called()
     def test_actual_file_archive(self):
         with patch.object(r,"db_dump",side_effect=lambda home,out:out.write_bytes(b"fixture database dump")):
             dest=r.backup(self.home,self.store)

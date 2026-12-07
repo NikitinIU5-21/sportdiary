@@ -47,12 +47,12 @@ def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
     operation = os.environ["OPERATION"]
-    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","migration_preview"}:
+    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","migration_preview","migration_release"}:
         raise RuntimeError("Invalid operation")
     # Temporary removal of manual support-confirmation gate; pinned host verification remains mandatory.
     print("NOTICE: external SSH fingerprint not independently confirmed; strict pinned host verification remains enabled", flush=True)
     payload = {"operation":operation,"apply":os.environ.get("APPLY") == "true"}
-    if operation in {"deploy","migration_preview"}:
+    if operation in {"deploy","migration_preview","migration_release"}:
         baseline = os.environ["BASELINE"]
         target = git("rev-parse","HEAD").decode().strip()
         if not re.fullmatch("[0-9a-f]{40}",baseline) or target != os.environ["GITHUB_SHA"]:
@@ -62,14 +62,18 @@ def main():
         if not isinstance(migrations,list):
             raise RuntimeError("Invalid migration manifest")
         if operation == "deploy" and migrations:
-            raise RuntimeError("Production migration apply not enabled; regular deploy blocked with nonempty migration manifest")
+            raise RuntimeError("Use controlled MySQL release for a nonempty migration manifest")
         old,new = tree(baseline),tree(target)
         a,b = manifest(old),manifest(new)
         payload.update(baseline_commit=baseline,target_commit=target,baseline=a,target=b,
             blobs={p:base64.b64encode(content(oid)).decode() for p,oid in new.items() if a.get(p)!=b[p]})
-        if operation == "migration_preview":
-            if payload["apply"]:
-                raise RuntimeError("Production migration apply is disabled")
+        if operation in {"migration_preview","migration_release"}:
+            if operation == "migration_preview" and payload["apply"]:
+                raise RuntimeError("Preview cannot apply migrations")
+            if operation == "migration_release" and payload["apply"]:
+                if os.environ.get("RESTORE_RISK") != "ACCEPT_UNTESTED_RESTORE" or os.environ.get("CONFIRM_SHA") != target:
+                    raise RuntimeError("Exact target SHA and untested restore acknowledgement required")
+                payload["restore_risk_accepted"] = True
             payload["contract"] = json.loads(Path("scripts/schema-contract.json").read_text(encoding="utf-8"))
             payload["expected_metadata"] = json.loads(Path(os.environ["EXPECTED_SCHEMA_PATH"]).read_text(encoding="utf-8"))
             payload["preview_files"] = {name:Path("scripts",name).read_text(encoding="utf-8") for name in ("migration_engine.php","mysql_schema_metadata.php","migration_preview.php","migrations.json")}
