@@ -163,3 +163,12 @@
 ## Исходные документы
 ATTRIBUTION-source1.txt; ATTRIBUTION-source2.txt; ATTRIBUTION-source3.txt; ATTRIBUTION-stage13.txt; THREE-LICENSE.txt.
 Официальные сведения о лицензиях системных ресурсов и наборов: https://www.makehumancommunity.org/about/license.html ; https://static.makehumancommunity.org/assets/assetpacks/ ; https://static.makehumancommunity.org/oldsite/faq/what_do_i_need_to_do_when_i_use_a_ccby_asset.html .
+
+## Сверка актуальных исходных наборов
+https://static.makehumancommunity.org/assets/assetpacks/pants03.html
+https://static.makehumancommunity.org/assets/assetpacks/shirts03.html
+https://static.makehumancommunity.org/assets/assetpacks/underwear03.html
+https://static.makehumancommunity.org/assets/assetpacks/bodyparts06.html
+https://static.makehumancommunity.org/assets/assetpacks/hair02.html
+https://static.makehumancommunity.org/assets/assetpacks/shoes02.html
+Для CC BY без указания версии сохранено исходное обозначение. Справочник MakeHuman по атрибуции: https://static.makehumancommunity.org/oldsite/faq/what_do_i_need_to_do_when_i_use_a_ccby_asset.html (ссылка на CC BY 4.0). FAQ наборов: https://static.makehumancommunity.org/assets/assetpacks/faq.html (ссылка на CC BY 2.5 Sweden). Точные версии не подменены. В текущих шести базовых GLB активная карта глаз описана как процедурная; неиспользуемые bufferView и ненулевые байты вне их диапазонов не обнаружены. Исторические замечания выше относятся к предыдущим этапам.

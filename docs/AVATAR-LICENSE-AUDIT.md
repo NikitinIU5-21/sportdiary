@@ -51,3 +51,15 @@
 - punkduck_comfortable_sneakers: версия не подтверждена.
 
 Полный список добавлен в публичный ATTRIBUTION.txt. Не считать выпуск прошедшим юридический аудит только на основе этой проверки.
+
+## Дополнительная сверка 8 декабря 2026
+Все 41 наименования CC BY сверены с официальными таблицами MakeHuman: pants03 (8), shirts03 (19), underwear03 (7), bodyparts06 (2), hair02 (3), shoes02 (2). Названия, авторы, общий тип лицензии CC BY совпадают. Ссылки:
+- https://static.makehumancommunity.org/assets/assetpacks/pants03.html
+- https://static.makehumancommunity.org/assets/assetpacks/shirts03.html
+- https://static.makehumancommunity.org/assets/assetpacks/underwear03.html
+- https://static.makehumancommunity.org/assets/assetpacks/bodyparts06.html
+- https://static.makehumancommunity.org/assets/assetpacks/hair02.html
+- https://static.makehumancommunity.org/assets/assetpacks/shoes02.html
+Версию для 32 ресурсов не назначаем произвольно: старое руководство ссылается на CC BY 4.0, но FAQ asset packs (https://static.makehumancommunity.org/assets/assetpacks/faq.html) ведёт на CC BY 2.5 Sweden (https://creativecommons.org/licenses/by/2.5/se/). Сохранены исходные обозначения, авторы, ссылки и описание изменений; конкретную версию каждого спорного ресурса нельзя считать установленной.
+
+GLB: шесть базовых моделей проверены из архива с ранее подтверждённым SHA-256. Каждый bufferView используется, вне используемых диапазонов ненулевых байтов нет, активная карта eyes-high совпадает во всех шести (SHA256 f8980be011d61a7e01bbcaf66c3f5bac5ecfc0be8254e846ed2eea8c1ef523bf, 768×768), extras описывают её как procedural iris. Отдельная неиспользуемая карта глаз не обнаружена в этих шести моделях. Это проверка структуры и совпадения с текущей картой, а не независимое доказательство авторства всех текстур. Регрессия включена в тесты.
