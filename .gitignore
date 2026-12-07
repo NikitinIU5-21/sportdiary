@@ -5,6 +5,7 @@
 **/config.php
 **/config.local.php
 **/secrets.php
+**/admin-first-login.txt
 *.pem
 *.key
 *.p12
@@ -35,6 +36,12 @@ backups/
 *.tar
 *.tar.gz
 *.bak
+
+# SQL schema only: exclude arbitrary dumps
+*.sql
+!lift-diary-private/schema.sql
+!lift-diary-private/shared-templates.sql
+!**/migrations/*.sql
 
 # Local development
 node_modules/
