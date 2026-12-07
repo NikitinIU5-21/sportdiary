@@ -43,6 +43,35 @@ def remote_command(candidates=PYTHON_CANDIDATES):
             'echo "NO_SUPPORTED_PYTHON: 3.8+ required" >&2; exit 1')
 def remote_input(code, payload):
     return base64.b64encode(code.encode("utf-8")) + b"\n" + json.dumps(payload).encode("utf-8") + b"\n"
+def write_release_stream(f,code,payload,entries):
+    """Bound memory: send a small JSON header followed by individually hashed chunks."""
+    names=sorted(entries)
+    if len(names)>2000:
+        raise RuntimeError("Too many changed files for one release")
+    f.write(remote_input(code,{**payload,"stream_names":names}))
+    total=0
+    for name in names:
+        h=hashlib.sha256()
+        size=0
+        with subprocess.Popen(["git","cat-file","blob",entries[name]],stdout=subprocess.PIPE) as proc:
+            try:
+                for block in iter(lambda:proc.stdout.read(65536),b""):
+                    size+=len(block)
+                    total+=len(block)
+                    if size>32*1024*1024 or total>512*1024*1024:
+                        raise RuntimeError("Release exceeds streaming size limit")
+                    h.update(block)
+                    f.write(base64.b64encode(block)+b"\n")
+            except Exception:
+                proc.kill()
+                raise
+            if proc.wait()!=0:
+                raise RuntimeError("Git blob read failed")
+        if h.hexdigest()!=payload["target"][name]:
+            raise RuntimeError("Git blob checksum mismatch")
+        f.write(b"\n")
+    print("RELEASE_STREAM_BYTES="+str(total),flush=True)
+
 def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
@@ -52,6 +81,7 @@ def main():
     # Temporary removal of manual support-confirmation gate; pinned host verification remains mandatory.
     print("NOTICE: external SSH fingerprint not independently confirmed; strict pinned host verification remains enabled", flush=True)
     payload = {"operation":operation,"apply":os.environ.get("APPLY") == "true"}
+    stream_entries = None
     if operation in {"deploy","migration_preview"}:
         baseline = os.environ["BASELINE"]
         target = git("rev-parse","HEAD").decode().strip()
@@ -65,8 +95,8 @@ def main():
             raise RuntimeError("Production migration apply not enabled; regular deploy blocked with nonempty migration manifest")
         old,new = tree(baseline),tree(target)
         a,b = manifest(old),manifest(new)
-        payload.update(baseline_commit=baseline,target_commit=target,baseline=a,target=b,
-            blobs={p:base64.b64encode(content(oid)).decode() for p,oid in new.items() if a.get(p)!=b[p]})
+        payload.update(baseline_commit=baseline,target_commit=target,baseline=a,target=b)
+        stream_entries={p:oid for p,oid in new.items() if a.get(p)!=b[p]}
         if operation == "migration_preview":
             if payload["apply"]:
                 raise RuntimeError("Production migration apply is disabled")
@@ -106,7 +136,14 @@ def main():
               "-o","ConnectTimeout=15","-o","ConnectionAttempts=1","-o","ServerAliveInterval=20",
               user+"@"+host,remote_command()]
         print("SSH_REMOTE_OPERATION_START", flush=True)
-        result = subprocess.run(args,input=remote_input(code,payload))
+        if stream_entries is None:
+            result = subprocess.run(args,input=remote_input(code,payload))
+        else:
+            # Build the verified stream on runner disk; no monolithic in-memory JSON.
+            with tempfile.TemporaryFile(dir=tmp) as stream:
+                write_release_stream(stream,code,payload,stream_entries)
+                stream.seek(0)
+                result = subprocess.run(args,stdin=stream)
         if result.returncode:
             print("SSH_REMOTE_OPERATION_FAILED: exit " + str(result.returncode),file=sys.stderr,flush=True)
             sys.exit(1)

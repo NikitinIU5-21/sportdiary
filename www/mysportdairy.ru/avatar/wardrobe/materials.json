@@ -1,0 +1,220 @@
+[
+  {
+    "id": "darthfurby_caucasian_female",
+    "file": "materials/darthfurby_caucasian_female.jpg",
+    "slot": "skin",
+    "gender": "female",
+    "name": "darthfurby caucasian female",
+    "author": "darthfurby",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1549",
+    "status": "UV compatibility unverified"
+  },
+  {
+    "id": "onlytheghosts_middle_aged_eurasian_female",
+    "file": "materials/onlytheghosts_middle_aged_eurasian_female.jpg",
+    "slot": "skin",
+    "gender": "female",
+    "name": "onlytheghosts middle aged eurasian female",
+    "author": "OnlyTheGhosts",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1579",
+    "status": "UV compatibility unverified"
+  },
+  {
+    "id": "onlytheghosts_old_eurasian_female",
+    "file": "materials/onlytheghosts_old_eurasian_female.jpg",
+    "slot": "skin",
+    "gender": "female",
+    "name": "onlytheghosts old eurasian female",
+    "author": "OnlyTheGhosts",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1580",
+    "status": "UV compatibility unverified"
+  },
+  {
+    "id": "onlytheghosts_young_eurasian_female",
+    "file": "materials/onlytheghosts_young_eurasian_female.jpg",
+    "slot": "skin",
+    "gender": "female",
+    "name": "onlytheghosts young eurasian female",
+    "author": "OnlyTheGhosts",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1578",
+    "status": "UV compatibility unverified"
+  },
+  {
+    "id": "mindfront_skin_male_african_middleage",
+    "file": "materials/mindfront_skin_male_african_middleage.jpg",
+    "slot": "skin",
+    "gender": "male",
+    "name": "mindfront skin male african middleage",
+    "author": "Mindfront",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/526",
+    "status": "UV compatibility unverified"
+  },
+  {
+    "id": "onlytheghosts_old_eurasian_male",
+    "file": "materials/onlytheghosts_old_eurasian_male.jpg",
+    "slot": "skin",
+    "gender": "male",
+    "name": "onlytheghosts old eurasian male",
+    "author": "OnlyTheGhosts",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1581",
+    "status": "UV compatibility unverified"
+  },
+  {
+    "id": "toigo_light_skin_male_freckles",
+    "file": "materials/toigo_light_skin_male_freckles.jpg",
+    "slot": "skin",
+    "gender": "male",
+    "name": "toigo light skin male freckles",
+    "author": "MargaretToigo",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1137",
+    "status": "UV compatibility unverified"
+  },
+  {
+    "id": "mindfront_aksel_skin",
+    "file": "materials/mindfront_aksel_skin.jpg",
+    "slot": "skin",
+    "gender": "both",
+    "name": "mindfront aksel skin",
+    "author": "Mindfront",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/850",
+    "status": "UV compatibility unverified"
+  },
+  {
+    "id": "culturalibre_short_02_green",
+    "file": "materials/culturalibre_short_02_green.png",
+    "slot": "hair",
+    "compatible": [
+      "hair-short02"
+    ],
+    "name": "culturalibre short 02 green",
+    "author": "culturalibre",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/3193",
+    "status": "UV compatibility unverified"
+  },
+  {
+    "id": "toigo_long_01_teal",
+    "file": "materials/toigo_long_01_teal.png",
+    "slot": "hair",
+    "compatible": [
+      "hair-long01"
+    ],
+    "name": "toigo long 01 teal",
+    "author": "MargaretToigo",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1173",
+    "status": "UV compatibility unverified"
+  },
+  {
+    "id": "toigo_long_01_ash",
+    "file": "materials/toigo_long_01_ash.png",
+    "slot": "hair",
+    "compatible": [
+      "hair-long01"
+    ],
+    "name": "toigo long 01 ash",
+    "author": "MargaretToigo",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1167",
+    "status": "UV compatibility unverified"
+  },
+  {
+    "id": "toigo_long_01_fuchsia",
+    "file": "materials/toigo_long_01_fuchsia.png",
+    "slot": "hair",
+    "compatible": [
+      "hair-long01"
+    ],
+    "name": "toigo long 01 fuchsia",
+    "author": "MargaretToigo",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1169",
+    "status": "UV compatibility unverified"
+  },
+  {
+    "id": "toigo_long_01_black",
+    "file": "materials/toigo_long_01_black.png",
+    "slot": "hair",
+    "compatible": [
+      "hair-long01"
+    ],
+    "name": "toigo long 01 black",
+    "author": "MargaretToigo",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1168",
+    "status": "UV compatibility unverified"
+  },
+  {
+    "id": "toigo_long_01_ginger",
+    "file": "materials/toigo_long_01_ginger.png",
+    "slot": "hair",
+    "compatible": [
+      "hair-long01"
+    ],
+    "name": "toigo long 01 ginger",
+    "author": "MargaretToigo",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1170",
+    "status": "UV compatibility unverified"
+  },
+  {
+    "id": "toigo_long_01_violet",
+    "file": "materials/toigo_long_01_violet.png",
+    "slot": "hair",
+    "compatible": [
+      "hair-long01"
+    ],
+    "name": "toigo long 01 violet",
+    "author": "MargaretToigo",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1174",
+    "status": "UV compatibility unverified"
+  },
+  {
+    "id": "toigo_long_01_gray",
+    "file": "materials/toigo_long_01_gray.png",
+    "slot": "hair",
+    "compatible": [
+      "hair-long01"
+    ],
+    "name": "toigo long 01 gray",
+    "author": "MargaretToigo",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1171",
+    "status": "UV compatibility unverified"
+  },
+  {
+    "id": "joepal_long_01_blond",
+    "file": "materials/joepal_long_01_blond.png",
+    "slot": "hair",
+    "compatible": [
+      "hair-long01"
+    ],
+    "name": "joepal long 01 blond",
+    "author": "Joel Palmius",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1747",
+    "status": "UV compatibility unverified"
+  },
+  {
+    "id": "toigo_long_01_red",
+    "file": "materials/toigo_long_01_red.png",
+    "slot": "hair",
+    "compatible": [
+      "hair-long01"
+    ],
+    "name": "toigo long 01 red",
+    "author": "MargaretToigo",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1172",
+    "status": "UV compatibility unverified"
+  }
+]

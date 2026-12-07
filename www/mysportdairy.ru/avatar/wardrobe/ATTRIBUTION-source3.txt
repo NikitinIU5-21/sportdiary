@@ -1,0 +1,53 @@
+# Атрибуция ресурсов
+
+Источник: семь архивов MakeHuman, предоставленных пользователем. Модели конвертированы в GLB; добавлены UV-разрывы, треугольники, расчёт нормалей, масштаб 0,1 и уменьшенные текстуры. Оригинальные авторы и лицензии сохранены по метаданным архивов.
+
+CC0: https://creativecommons.org/publicdomain/zero/1.0/ . Для CC-BY версия лицензии в метаданных не указана: до распространения релиза сверить исходную страницу каждого автора.
+
+| Ресурс | Автор | Лицензия | Источник |
+|---|---|---|---|
+| body-male | makehuman_system | CC0 | http://www.makehumancommunity.org |
+| body-female | makehuman_system | CC0 | http://www.makehumancommunity.org |
+| eyes-low | makehuman_system | CC0 | http://www.makehumancommunity.org |
+| eyes-high | makehuman_system | CC0 | http://www.makehumancommunity.org |
+| hair-short01 | makehuman_system | CC0 | http://www.makehumancommunity.org |
+| hair-short02 | makehuman_system | CC0 | http://www.makehumancommunity.org |
+| hair-short04 | makehuman_system | CC0 | http://www.makehumancommunity.org |
+| hair-bob01 | makehuman_system | CC0 | http://www.makehumancommunity.org |
+| hair-long01 | makehuman_system | CC0 | http://www.makehumancommunity.org |
+| hair-ponytail01 | makehuman_system | CC0 | http://www.makehumancommunity.org |
+| eyebrow001 | makehuman_system | CC0 | http://www.makehumancommunity.org |
+| eyebrow005 | makehuman_system | CC0 | http://www.makehumancommunity.org |
+| lashes01 | makehuman_system | CC0 | http://www.makehumancommunity.org |
+| teeth-base | makehuman_system | CC0 | http://www.makehumancommunity.org |
+| shoes01 | makehuman_system | CC0 | http://www.makehumancommunity.org |
+| shoes02 | makehuman_system | CC0 | http://www.makehumancommunity.org |
+| male_casualsuit01 | makehuman_system | CC0 | http://www.makehumancommunity.org |
+| male_casualsuit02 | makehuman_system | CC0 | http://www.makehumancommunity.org |
+| female_sportsuit01 | makehuman_system | CC0 | http://www.makehumancommunity.org |
+| female_casualsuit01 | makehuman_system | CC0 | http://www.makehumancommunity.org |
+| elvs_short_side_do | Elvaerwyn | CC-BY | http://www.makehumancommunity.org/node/1479 |
+| elvs_braid_bun | Elvaerwyn | CC-BY | http://www.makehumancommunity.org/node/2177 |
+| elvs_wavy_bob | Elvaerwyn | CC-BY | http://www.makehumancommunity.org/node/1551 |
+| punkduck_running_shoes_01 | punkduck | CC-BY | http://www.makehumancommunity.org/node/570 |
+| punkduck_comfortable_sneakers | punkduck | CC-BY | http://www.makehumancommunity.org/node/438 |
+| wdg_scruffy_beard | WDG | CC0 | http://www.makehumancommunity.org/node/1769 |
+| rehmanpolanski_moustache_viking | RehmanPolanski | CC0 | http://www.makehumancommunity.org/node/2615 |
+| rehmanpolanski_beard_viking | RehmanPolanski | CC0 | http://www.makehumancommunity.org/node/2614 |
+| darthfurby_caucasian_female | darthfurby | CC0 | http://www.makehumancommunity.org/node/1549 |
+| onlytheghosts_middle_aged_eurasian_female | OnlyTheGhosts | CC0 | http://www.makehumancommunity.org/node/1579 |
+| onlytheghosts_old_eurasian_female | OnlyTheGhosts | CC0 | http://www.makehumancommunity.org/node/1580 |
+| onlytheghosts_young_eurasian_female | OnlyTheGhosts | CC0 | http://www.makehumancommunity.org/node/1578 |
+| mindfront_skin_male_african_middleage | Mindfront | CC0 | http://www.makehumancommunity.org/node/526 |
+| onlytheghosts_old_eurasian_male | OnlyTheGhosts | CC0 | http://www.makehumancommunity.org/node/1581 |
+| toigo_light_skin_male_freckles | MargaretToigo | CC0 | http://www.makehumancommunity.org/node/1137 |
+| mindfront_aksel_skin | Mindfront | CC0 | http://www.makehumancommunity.org/node/850 |
+| standing03 | makehuman_system | CC0 | http://www.makehumancommunity.org |
+| standing01 | makehuman_system | CC0 | http://www.makehumancommunity.org |
+| standing04 | makehuman_system | CC0 | http://www.makehumancommunity.org |
+| standing02 | makehuman_system | CC0 | http://www.makehumancommunity.org |
+| standing06 | makehuman_system | CC0 | http://www.makehumancommunity.org |
+| standing05 | makehuman_system | CC0 | http://www.makehumancommunity.org |
+| tpose | makehuman_system | CC0 | http://www.makehumancommunity.org |
+
+Полные исходные каталоги — original-catalogs/. Текстуры тел — авторы материалов в manifest.json. Three.js — vendor/THREE-LICENSE.txt.

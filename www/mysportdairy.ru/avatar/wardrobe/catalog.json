@@ -1,0 +1,2380 @@
+[
+  {
+    "id": "elvs_male_swim_shorts1",
+    "name": "Спортивные шорты",
+    "slot": "bottom",
+    "gender": "male",
+    "author": "Elvaerwyn",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/1321",
+    "description": "A longish pair of swimming shorts for male makehuman models.",
+    "vertices": 599,
+    "triangles": 964,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 3.6,
+        "vertices": 599
+      }
+    }
+  },
+  {
+    "id": "elvs_male_trouser_short_1",
+    "name": "elvs male trouser short 1",
+    "slot": "bottom",
+    "gender": "male",
+    "author": "Elvaerwyn",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/1801",
+    "description": "A pair of shorts for makehuman male models consisting of a trouser style short with chain. Quad based model and one simple texture included.",
+    "vertices": 13072,
+    "triangles": 13644,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 34.1,
+        "vertices": 13072
+      }
+    }
+  },
+  {
+    "id": "elvs_male_trouser_short_2",
+    "name": "elvs male trouser short 2",
+    "slot": "bottom",
+    "gender": "male",
+    "author": "Elvaerwyn",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/1806",
+    "description": "A pair of male shorts for makehuman models with no cuffs in business style. Quad model and one simple texture included.",
+    "vertices": 12824,
+    "triangles": 13392,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 34.1,
+        "vertices": 12824
+      }
+    }
+  },
+  {
+    "id": "elvs_retro_girly_shorts1",
+    "name": "elvs retro girly shorts1",
+    "slot": "bottom",
+    "gender": "female",
+    "author": "Elvaerwyn",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/1693",
+    "description": "A pair of vintage shorts for makehuman female models with a bow pocket and flap. Tri mesh but loads in makehuman the same. One texture included.",
+    "vertices": 23911,
+    "triangles": 28815,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 10.2,
+        "vertices": 23911
+      }
+    }
+  },
+  {
+    "id": "mindfront_male_swimming_trunks_01",
+    "name": "mindfront male swimming trunks 01",
+    "slot": "underBottom",
+    "gender": "male",
+    "author": "Mindfront",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/329",
+    "description": "First attempt to make clothes to MakeHuman. Tags Male and Swimwear.",
+    "vertices": 477,
+    "triangles": 728,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 3.3,
+        "vertices": 477
+      }
+    }
+  },
+  {
+    "id": "mindfront_male_swimming_trunks_02",
+    "name": "mindfront male swimming trunks 02",
+    "slot": "underBottom",
+    "gender": "male",
+    "author": "Mindfront",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/340",
+    "description": "Tags: Male Swimwear. Last piece in the swimwear collection for the time being. This one has pockets. The fabric print is from DavidZydd on pixabay.com CC0 Public Domain. I have not made any effort in the material settings.",
+    "vertices": 785,
+    "triangles": 1248,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 4.6,
+        "vertices": 785
+      }
+    }
+  },
+  {
+    "id": "mindfront_male_swimming_trunks_03",
+    "name": "mindfront male swimming trunks 03",
+    "slot": "underBottom",
+    "gender": "male",
+    "author": "Mindfront",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/851",
+    "description": "Tags: Male Swimwear. I did this for a scene I and a friend working on. The model is Aksel http://www.makehumancommunity.org/model/character_aksel.html and his skin is here http://www.makehumancommunity.org/skin/aksel_skin.html",
+    "vertices": 4867,
+    "triangles": 6956,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 7.5,
+        "vertices": 4867
+      }
+    }
+  },
+  {
+    "id": "punkduck_female_short_jeans",
+    "name": "Короткие джинсовые шорты",
+    "slot": "bottom",
+    "gender": "female",
+    "author": "punkduck",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/392",
+    "description": "A pair of short jeans with a lot of details like pockets seams etc. Edit: Delete groups are now used and a normal-map is added. Best way to use the material in Blender: duplicate it and use a less glossy version for the fabric e.g. connect input color of glossy shader to output of diffuse texture you can also delete the fresnel and use a fixed value instead use the glossy version for the buttons set roughness of glossy shader to a low value . Since short jeans and tight jeans are using exactly the same textures you can also edit the .mhmat file so that you only have to load it one time.",
+    "vertices": 1444,
+    "triangles": 2112,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 14.8,
+        "vertices": 1444
+      }
+    }
+  },
+  {
+    "id": "drednicolson_asymmetric_tunic_and_sash",
+    "name": "drednicolson asymmetric tunic and sash",
+    "slot": "top",
+    "gender": "both",
+    "author": "DredNicolson",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/409",
+    "description": "A sleeveless woman's tunic with asymmetric seams and hem with a sash around the hips. Fitted on the female base human. The diffuse texture is derived from GIMP's built-in Wildflowers pattern and one of my really old procedural textures where I was attempting to make wood and not succeeding makes pretty good stripes though . The normal and specular maps come from a desaturated fabric photo and an old pattern where I literally modelled thread with lots and lots of tiny cylinders. A grayscale bump map was baked first then I used that to bake normals. Most skirts/pants/underwear should fit underneath with no or minor clipping and there's enough mesh density in the chest area to fit most ahem cup sizes. Known Issues - Minor clipping or odd deformations occur in front of the armpits when the shoulders are rolled you can see it on the Benchmark or other extreme arm poses . For now it's easy enough to hot-fix in Blender until I figure out which helper verts are the guilty party. Plans - Add a tie for the sash. This might be better done as a separate accessory.",
+    "vertices": 2466,
+    "triangles": 4256,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 22.3,
+        "vertices": 2466
+      },
+      "female": {
+        "maxCorrectionMm": 0.6,
+        "vertices": 2466
+      }
+    }
+  },
+  {
+    "id": "drednicolson_short-tail_camo_tee",
+    "name": "drednicolson short tail camo tee",
+    "slot": "top",
+    "gender": "both",
+    "author": "DredNicolson",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/433",
+    "description": "A casual shirt with the tail not quite reaching the hips fully modeled seams and a camouflage pattern. Fitted on the female base human. Works okay for males too albeit with a 'shrunk in the wash' look. The camo was created with procedural textures multiplied down with a light AO map and then baked to an image. The specular map emphasizes self-shadowing in the seams. The normal map simulates individual stitches to produce a fabric-like sheen. The effect is more like satin than cotton but close enough. The chest area readily adapts to standard breast targets though minor clipping can occur with extreme combinations. Known Issues - A bit of ugly deformation in the armpits. Can be hot-fixed in Blender with Subsurf and Corrective Smooth modifiers.",
+    "vertices": 2606,
+    "triangles": 3746,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 30.8,
+        "vertices": 2606
+      },
+      "female": {
+        "maxCorrectionMm": 0.5,
+        "vertices": 2606
+      }
+    }
+  },
+  {
+    "id": "elvs_disco_top2",
+    "name": "elvs disco top2",
+    "slot": "top",
+    "gender": "female",
+    "author": "Elvaerwyn",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/2580",
+    "description": "A stylized draped draped silk scarf blouse for makehuman female models. Tri mesh. One texture setup included.",
+    "vertices": 5869,
+    "triangles": 5892,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 1.2,
+        "vertices": 5869
+      }
+    }
+  },
+  {
+    "id": "elvs_disco_top_1_butterfly",
+    "name": "elvs disco top 1 butterfly",
+    "slot": "top",
+    "gender": "female",
+    "author": "Elvaerwyn",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/2584",
+    "description": "A stylized disco top for makehuman female models in a butterfly pattern. Tri mesh. One texture setup included. Due to butterfly arm shape the posing is not the best makehuman side on this one unfortunately.",
+    "vertices": 4923,
+    "triangles": 4860,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 4.6,
+        "vertices": 4923
+      }
+    }
+  },
+  {
+    "id": "elvs_ladies_tank1",
+    "name": "elvs ladies tank1",
+    "slot": "top",
+    "gender": "female",
+    "author": "Elvaerwyn",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/1447",
+    "description": "A tank top with narrow straps for female makehuman models utilizes delete groups on chest area distortion is minimal even on large chest sizes. One Camo texture included.",
+    "vertices": 45457,
+    "triangles": 62624,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 15.6,
+        "vertices": 45457
+      }
+    }
+  },
+  {
+    "id": "elvs_lara_tank1",
+    "name": "elvs lara tank1",
+    "slot": "top",
+    "gender": "female",
+    "author": "Elvaerwyn",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/2635",
+    "description": " Request Lara Croft Tomb raider 2001 movie edition costume pieces. A top for makehuman female models consisting of a tank top. Tri mesh. One texture setup included.",
+    "vertices": 1334,
+    "triangles": 1288,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 7.5,
+        "vertices": 1334
+      }
+    }
+  },
+  {
+    "id": "elvs_male_athletic_tank1",
+    "name": "elvs male athletic tank1",
+    "slot": "top",
+    "gender": "male",
+    "author": "Elvaerwyn",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/1431",
+    "description": "A simple loose tank for makehuman male models.",
+    "vertices": 77546,
+    "triangles": 112004,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.7,
+        "vertices": 77546
+      }
+    }
+  },
+  {
+    "id": "elvs_male_logo_tshirt1",
+    "name": "elvs male logo tshirt1",
+    "slot": "top",
+    "gender": "male",
+    "author": "Elvaerwyn",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/1661",
+    "description": "A model for makehuman male models consisting of a tshirt with various logo textures. One logo included with upload elvware several to follow in this tradition. This is a tri mesh but loads in Makehuman the same. Fan art textures for the community. Feel free to upload your own or hit me up with any ideas in pm. Shirt has armpit issues that persist in posing. Edited for use with trousers in overlapping by Punkduck ty.",
+    "vertices": 8964,
+    "triangles": 10281,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 18.5,
+        "vertices": 8964
+      }
+    }
+  },
+  {
+    "id": "elvs_male_muscle_shirt1",
+    "name": "elvs male muscle shirt1",
+    "slot": "top",
+    "gender": "male",
+    "author": "Elvaerwyn",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/1803",
+    "description": "A shirt for makehuman male models with short sleeves and tight fitting. Quad based model and one simple texture included.",
+    "vertices": 3405,
+    "triangles": 6256,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 9.2,
+        "vertices": 3405
+      }
+    }
+  },
+  {
+    "id": "elvs_male_tankshirt1",
+    "name": "elvs male tankshirt1",
+    "slot": "top",
+    "gender": "male",
+    "author": "Elvaerwyn",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/1804",
+    "description": "A male shirt with tank style for makehuman models. Quad based model and one simple texture included.",
+    "vertices": 3092,
+    "triangles": 5680,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 4.2,
+        "vertices": 3092
+      }
+    }
+  },
+  {
+    "id": "elvs_ruffle_sleeve_peasant_blouse_1",
+    "name": "elvs ruffle sleeve peasant blouse 1",
+    "slot": "top",
+    "gender": "female",
+    "author": "Elvaerwyn",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/1256",
+    "description": "Loose fitting peasant blouse for female makehuman models.",
+    "vertices": 1431,
+    "triangles": 2588,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 2.8,
+        "vertices": 1431
+      }
+    }
+  },
+  {
+    "id": "mindfront_tank_top_01",
+    "name": "Спортивная майка",
+    "slot": "top",
+    "gender": "both",
+    "author": "Mindfront",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/341",
+    "description": "Tags: Casual Sport. If you use Blender Tip 1: After import tweak the clothing with the sculpt tool the clay and smooth brush with low strength to get rid of eventually ugly deformation and make the final fitness. Tip 2: Use the Solidify modifier thickness 1mm fill Only Rim to give the fabric some thickness. As usual I have not made any effort in the material settings.",
+    "vertices": 1113,
+    "triangles": 1672,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 45.0,
+        "vertices": 1113
+      },
+      "female": {
+        "maxCorrectionMm": 26.1,
+        "vertices": 1113
+      }
+    }
+  },
+  {
+    "id": "punkduck_high_neck_crop_top",
+    "name": "punkduck high neck crop top",
+    "slot": "top",
+    "gender": "female",
+    "author": "punkduck",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/1088",
+    "description": "A sleeveless high neck crop top created by request. Delete groups are used and a normal map is supplied. An additional white texture is also available in the materials. A leggings costume leggings using the same pattern is also available.",
+    "vertices": 1443,
+    "triangles": 2282,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 9.6,
+        "vertices": 1443
+      }
+    }
+  },
+  {
+    "id": "punkduck_retro_top",
+    "name": "punkduck retro top",
+    "slot": "top",
+    "gender": "female",
+    "author": "punkduck",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/781",
+    "description": "This is a typical 50s top. In reality it is convertible from a square neckline to a off shoulder neckline. It should be combined with the retro polka dot skirt. Normal map is added to create the pleats of the sleeves. The normal map is made visible by using the leather litsphere. In Blender the litsphere does not matter. Delete groups are used.",
+    "vertices": 1824,
+    "triangles": 3212,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 12.5,
+        "vertices": 1824
+      }
+    }
+  },
+  {
+    "id": "punkduck_sleeveless_crop_top",
+    "name": "punkduck sleeveless crop top",
+    "slot": "top",
+    "gender": "female",
+    "author": "punkduck",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/925",
+    "description": "This crop top should fit to most of the dresses. This 'initial' version is colored white like most of the t-shirts you can buy so it could be simply changed to a new color or pattern. Delete groups are use. You should connect the input of the glossy shader to the output of the image texture.",
+    "vertices": 1085,
+    "triangles": 1804,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 7.4,
+        "vertices": 1085
+      }
+    }
+  },
+  {
+    "id": "punkduck_sleeveless_shirt",
+    "name": "punkduck sleeveless shirt",
+    "slot": "top",
+    "gender": "female",
+    "author": "punkduck",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/440",
+    "description": "The sleeveless shirt should be used for female characters. You may combine it with the jeans or minirock. As a material I tried a combination of normal-map and diffuse-texture which works in MH itself. So I took the leather litsphere. When you export it to blender the litsphere does not matter because the materials and textures are added as always. I added a picture in the forum tutorials/coloring white texture... how you change the material in Blender cycles to display every color you want and also how to change the details. The shirt uses the delete-group. All 5 buttons of the shirt resize geometrically Scale down the 4th button when you use bigger cup-sizes in Blender. Select all buttons in Blender and attach a new more shiny material e.g. put a math-node 0.5 clamp between fresnel and mix-shader .",
+    "vertices": 1883,
+    "triangles": 3136,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 13.3,
+        "vertices": 1883
+      }
+    }
+  },
+  {
+    "id": "punkduck_spaghetti_strap_tank_top",
+    "name": "punkduck spaghetti strap tank top",
+    "slot": "top",
+    "gender": "female",
+    "author": "punkduck",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/459",
+    "description": "This tank top is designed for the jeans skirt. Maybe you have to make some corrections in Blender because I tried to let it not appear too bulky. When you combine it with the short jeans or tight jeans there IS additional work to do in Blender. As a material I tried a combination of normal-map and diffuse-texture which works in MH itself. So I took the leather litsphere. When you export it to blender the litsphere does not matter because the materials and textures are added as always. I added a picture in the forum tutorials/coloring white texture... how you change the material in Blender cycles to display every color you want. The shirt uses the delete-group.",
+    "vertices": 1126,
+    "triangles": 1828,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 9.5,
+        "vertices": 1126
+      }
+    }
+  },
+  {
+    "id": "punkduck_tube_top",
+    "name": "punkduck tube top",
+    "slot": "top",
+    "gender": "female",
+    "author": "punkduck",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/420",
+    "description": "The tube top should work for most female characters. As a material I tried a combination of normal-map and diffuse-texture which works in MH itself. So I took the leather litsphere. When you export it to blender the litsphere does not matter because the materials and textures are added as always. I only add a white diffuse texture. I added a picture in the forum tutorials/coloring white texture... how you change the material in Blender cycles to display every color you want and also how to change the details. The tube top uses the delete-group.",
+    "vertices": 982,
+    "triangles": 1756,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 8.9,
+        "vertices": 982
+      }
+    }
+  },
+  {
+    "id": "punkduck_v_neck_top",
+    "name": "punkduck v neck top",
+    "slot": "top",
+    "gender": "female",
+    "author": "punkduck",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/419",
+    "description": "This v-neck t-shirt is designed to fit to the tight jeans and short jeans for females. For all of my three models this works fine but it could be that you have to change faces for your models. The v-neck top uses the delete-group. As a material I tried a combination of normal-map and diffuse-texture which works in MH itself. So I took the leather litsphere. When you export it to blender the litsphere does not matter because the materials and textures are added as always. I only add a white diffuse texture. I added a picture in the forum tutorials/coloring white texture... how you change the material in Blender cycles to display every color you want and also how to change the details.",
+    "vertices": 1225,
+    "triangles": 1996,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 9.0,
+        "vertices": 1225
+      }
+    }
+  },
+  {
+    "id": "cortu_cargo_pants",
+    "name": "Брюки карго",
+    "slot": "bottom",
+    "gender": "both",
+    "author": "Cortu",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/2798",
+    "description": "Simple low slung green cargo pants.",
+    "vertices": 255,
+    "triangles": 392,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 21.5,
+        "vertices": 255
+      },
+      "female": {
+        "maxCorrectionMm": 0.5,
+        "vertices": 255
+      }
+    }
+  },
+  {
+    "id": "cortu_jeans_shorts",
+    "name": "Джинсовые шорты",
+    "slot": "bottom",
+    "gender": "both",
+    "author": "Cortu",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/2800",
+    "description": "Jean shorts.",
+    "vertices": 342,
+    "triangles": 500,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 28.6,
+        "vertices": 342
+      },
+      "female": {
+        "maxCorrectionMm": 7.5,
+        "vertices": 342
+      }
+    }
+  },
+  {
+    "id": "toigo_harem_pants",
+    "name": "Свободные брюки",
+    "slot": "bottom",
+    "gender": "both",
+    "author": "MargaretToigo",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1728",
+    "description": "This is a pair of harem-style pants that were made with Blender's cloth simulator. They will fit female and mostly female humans though some adjustment may be needed for toddler senior and plus-size humans. A diffuse texture is included. Illustration shows pants with subsurf of two. Kira is also wearing Sleeveless Crop Top by punkduck http://www.makehumancommunity.org/clothes/sleeveless_crop_top.html which was color adjusted in Blender Green 1.2 Blue 1.2 Brightness 0.6 .",
+    "vertices": 7030,
+    "triangles": 10912,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 32.1,
+        "vertices": 7030
+      },
+      "female": {
+        "maxCorrectionMm": 11.1,
+        "vertices": 7030
+      }
+    }
+  },
+  {
+    "id": "toigo_wool_pants",
+    "name": "Шерстяные брюки",
+    "slot": "bottom",
+    "gender": "both",
+    "author": "MargaretToigo",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1194",
+    "description": "This is a pair of wool pants designed for male humans but will fit other average humans too. Several other colors are in Materials. Illustration also pictures Shoes Monk Strap male by Mindfront. http://www.makehumancommunity.org/clothes/shoes_monk_strap_male.html",
+    "vertices": 1592,
+    "triangles": 2669,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 5.0,
+        "vertices": 1592
+      },
+      "female": {
+        "maxCorrectionMm": 23.1,
+        "vertices": 1592
+      }
+    }
+  },
+  {
+    "id": "elvs_all_tied_up_bikini",
+    "name": "elvs all tied up bikini",
+    "slot": "underOutfit",
+    "gender": "female",
+    "author": "Elvaerwyn",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/1492",
+    "description": "A bathing suit for female makehuman models consisting of a two piece bikini with straps.",
+    "vertices": 106732,
+    "triangles": 155930,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 6.2,
+        "vertices": 106732
+      }
+    }
+  },
+  {
+    "id": "elvs_vintage_swimwear1_50s_strapless",
+    "name": "elvs vintage swimwear1 50s strapless",
+    "slot": "underOutfit",
+    "gender": "female",
+    "author": "Elvaerwyn",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/1495",
+    "description": "A swimsuit for female makehuman models consisting of a vintage inspired 50s stylized strapless suit.",
+    "vertices": 1405,
+    "triangles": 1984,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 11.3,
+        "vertices": 1405
+      }
+    }
+  },
+  {
+    "id": "mindfront_f_one-piece_swimsuit_01",
+    "name": "mindfront f one piece swimsuit 01",
+    "slot": "underOutfit",
+    "gender": "female",
+    "author": "Mindfront",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/331",
+    "description": "Tags: Female Swimwear. Hard to make it fitt all kind of bodys and the strap buckles and other parts may in some cases be ugly deformed. The color looks terrible in MakeHuman. I have not made any effort in the material settings.",
+    "vertices": 4023,
+    "triangles": 6676,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 10.7,
+        "vertices": 4023
+      }
+    }
+  },
+  {
+    "id": "punkduck_female_strapless_bodysuit",
+    "name": "punkduck female strapless bodysuit",
+    "slot": "underOutfit",
+    "gender": "female",
+    "author": "punkduck",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/816",
+    "description": "This rather simple strapless bodysuit should be used for female characters. Normally it is used as a shape-wear but you can use it for different purposes e.g. as part of a costume . It is designed to fit with the ballet tights. Delete groups are used and a normal map is added and made visible in makehuman using the leather litsphere.",
+    "vertices": 1744,
+    "triangles": 2984,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 11.2,
+        "vertices": 1744
+      }
+    }
+  },
+  {
+    "id": "punkduck_halterneck_romper",
+    "name": "punkduck halterneck romper",
+    "slot": "underOutfit",
+    "gender": "female",
+    "author": "punkduck",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/803",
+    "description": "From Wikipedia: 'while rompers had been popular in among women in the 1950s they re-emerged in the 1970s as a fashion for adult women. In the 1970s rompers were usually a casual garment made of terrycloth and often in a tube top style. They were common in the 1980s in a wider variety of materials. Since 2006 rompers have enjoyed a minor renaissance as a fashionable garment for women.' I made a romper with a halterneck. A normalmap is supplied and delete groups are used. Nevertheless it could happen that skin peeks through. Best fit on female characters with small to midsize breasts.",
+    "vertices": 1859,
+    "triangles": 2998,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 9.1,
+        "vertices": 1859
+      }
+    }
+  },
+  {
+    "id": "punkduck_one_piece_bikini01",
+    "name": "punkduck one piece bikini01",
+    "slot": "underOutfit",
+    "gender": "female",
+    "author": "punkduck",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/1483",
+    "description": "This is a one piece bikini. It is colored white and there is a node setup supplied so that you can recolor it e.g. like in 'Baywatch' . There is also advice how to use the shrinkwrap modifier to make it skin-tight. A normal-map is also supplied. Delete-groups are used. Be aware to switch them off when you will work with transparency. There are also two methods to simulate a wet swimsuit one is simply to reduce roughness of the glossy node. There is also a second texture added where transparency is used except where the seams and crotch-area are. This is more 'sexy'. Be aware that for a dark color you need less transparency to make the skin visible. But decide yourself which way you like ...",
+    "vertices": 1924,
+    "triangles": 2874,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 13.1,
+        "vertices": 1924
+      }
+    }
+  },
+  {
+    "id": "punkduck_shapewear",
+    "name": "punkduck shapewear",
+    "slot": "underBottom",
+    "gender": "female",
+    "author": "punkduck",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/555",
+    "description": "This colorful shapewear I made for a user request. You should combine it with the black bandeau bra. Deletegroups are used. To create the shiny effects a normal map 4 times as big as the diffuse texture is added. In MH the leather litsphere is used to make the effect visible.",
+    "vertices": 852,
+    "triangles": 1428,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 45.0,
+        "vertices": 852
+      }
+    }
+  },
+  {
+    "id": "elvs_crude_t-shirt_male",
+    "name": "Базовая мужская футболка",
+    "slot": "top",
+    "gender": "male",
+    "author": "Elvaerwyn",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1416",
+    "description": "A version of the Crude T-shirt for female models by Joel Palmius for Male Makehuman models. Basic Template included. Do as you wish with it.",
+    "vertices": 1150,
+    "triangles": 2068,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 8.0,
+        "vertices": 1150
+      }
+    }
+  },
+  {
+    "id": "joepal_crude_t-shirt_female",
+    "name": "Базовая женская футболка",
+    "slot": "top",
+    "gender": "female",
+    "author": "Joel Palmius",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/894",
+    "description": "Seems I forgot to upload this one when I made the crude series. The crude series of clothes are intended as starting points for further development. They are mostly low-poly and intended for subdivision and may therefore look a bit clunky inside MakeHuman . Each piece comes with a plain diffuse texture where the faces have been painted plain white. If you modify or texture paint one of the pieces in this series and want to share just upload it again here as if you were the original author of it.",
+    "vertices": 1152,
+    "triangles": 2068,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 5.6,
+        "vertices": 1152
+      }
+    }
+  },
+  {
+    "id": "namuhekam_male_polo_shirt",
+    "name": "Рубашка поло",
+    "slot": "top",
+    "gender": "male",
+    "author": "namuhekam",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/2909",
+    "description": "Basic polo shirt for men. Use a subdivision modifier to improve the appearance of the geometry. Also fits females with additional tweaking to the mesh. Greater deformations in extremes on muscle slider. It has not been tested in older versions of MakeHuman.",
+    "vertices": 2574,
+    "triangles": 4106,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 17.5,
+        "vertices": 2574
+      }
+    }
+  },
+  {
+    "id": "toigo_basic_tucked_t-shirt",
+    "name": "toigo basic tucked t shirt",
+    "slot": "top",
+    "gender": "both",
+    "author": "MargaretToigo",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1203",
+    "description": "This is a basic T-shirt with the bottom hemline scaled so that the shirt looks tucked into pants. It was made for adult male humans but will fit other average humans. A subsurf of at least two is recommended. I designed it to be worn with my Wool Pants -- seen in example pic -- http://www.makehumancommunity.org/clothes/wool_pants.html but with a little adjustment it can also be paired with other bottoms. The bump texture is needed for realism. Several other colors are in Materials. Illustration was rendered with subsurf set to two. Model Jerome is also wearing Mindfront's Shoes Monk Strap male http://www.makehumancommunity.org/clothes/shoes_monk_strap_male.html",
+    "vertices": 1644,
+    "triangles": 2700,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 4.7,
+        "vertices": 1644
+      },
+      "female": {
+        "maxCorrectionMm": 10.9,
+        "vertices": 1644
+      }
+    }
+  },
+  {
+    "id": "toigo_bodice-style_top",
+    "name": "toigo bodice style top",
+    "slot": "top",
+    "gender": "female",
+    "author": "MargaretToigo",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1667",
+    "description": "This is a bodice-style top that will fit most female humans. Some slight adjustments may be needed for senior and plus-size humans. I have included diffuse specular and normal maps and the .mhmat file should get them all imported into Blender where their properties can be adjusted according to preference and render engine. Kendra is also wearing my Tiered Skirt Mini http://www.makehumancommunity.org/clothes/tiered_skirt_mini.html ",
+    "vertices": 1152,
+    "triangles": 1944,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 8.6,
+        "vertices": 1152
+      }
+    }
+  },
+  {
+    "id": "toigo_camisole_top",
+    "name": "toigo camisole top",
+    "slot": "top",
+    "gender": "female",
+    "author": "MargaretToigo",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1726",
+    "description": "This is a camisole-style top that will fit female and mostly female humans. It was made with Blender's cloth simulator. A diffuse texture is included. Illustration shows top with subsurf of two and some slight adjustments were made around the waist to fit the top over the skirt. Kira is also wearing Jeans skirt by punbkduck http://www.makehumancommunity.org/clothes/jeans_skirt.html .",
+    "vertices": 5096,
+    "triangles": 8232,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 2.4,
+        "vertices": 5096
+      }
+    }
+  },
+  {
+    "id": "toigo_fisherman_sweater",
+    "name": "Вязаный свитер",
+    "slot": "top",
+    "gender": "both",
+    "author": "MargaretToigo",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1187",
+    "description": "This is a fisherman knit sweater designed for adult males but will fit other average humans. The texture comes with a normal map which is essential to make the sweater look more sweater-like. Five other colors are available in Materials. Illustration model Hal is also wearing Mindfront's M Trousers 01 which can be found here: http://www.makehumancommunity.org/clothes/m_trousers_01.html",
+    "vertices": 2511,
+    "triangles": 4164,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 7.9,
+        "vertices": 2511
+      },
+      "female": {
+        "maxCorrectionMm": 24.8,
+        "vertices": 2511
+      }
+    }
+  },
+  {
+    "id": "toigo_keyhole_tank_top",
+    "name": "toigo keyhole tank top",
+    "slot": "top",
+    "gender": "both",
+    "author": "MargaretToigo",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1606",
+    "description": "This is a keyhole style tank top that fits most female humans. It was made using Blender's cloth sewing springs. Recommended modifiers: Solidify .1 in/.25 cm -1 only rim and Subsurf 1 will do but 2 is better . Six more materials are available in Materials. Yvonne is also wearing Tight Jeans by punkduck.",
+    "vertices": 823,
+    "triangles": 1352,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 27.5,
+        "vertices": 823
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 823
+      }
+    }
+  },
+  {
+    "id": "toigo_turtleneck_halter_top",
+    "name": "toigo turtleneck halter top",
+    "slot": "top",
+    "gender": "female",
+    "author": "MargaretToigo",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1642",
+    "description": "This is turtleneck halter top which is meant to be matched with my tiered skirt http://www.makehumancommunity.org/clothes/tiered_skirt.html but can be worn with any kind of bottoms or none at all if that's your thing . It will fit most female humans and even some males. The neck area may need slight adjusting on toddler senior and/or plus-size humans. Both the skirt and top use the same diffuse texture. Six other colors are available in Materials.",
+    "vertices": 3504,
+    "triangles": 5504,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 10.9,
+        "vertices": 3504
+      }
+    }
+  },
+  {
+    "id": "punkduck_strappy_lace_thong",
+    "name": "punkduck strappy lace thong",
+    "slot": "underBottom",
+    "gender": "female",
+    "author": "punkduck",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1166",
+    "description": "This special thong was created by request. It should be only used for young attractive adult females. Obviously it is fully transparent so no delete-groups are used. A normal-map is added but the visibility for the map on a black texture is nearly zero. The texture is a combination of lace-structures put together on different layers using GIMP. If you think it is too erotic simply don't use it. A fitting bralet is also available.",
+    "vertices": 864,
+    "triangles": 1044,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 10.4,
+        "vertices": 864
+      }
+    }
+  },
+  {
+    "id": "v0rt3x_armsleeves_black_fishnet_large",
+    "name": "v0rt3x armsleeves black fishnet large",
+    "slot": "arms",
+    "gender": "both",
+    "author": "V0rT3X",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/305",
+    "description": " Tip : the armsleeves come in 6 different variations. For a better overview you can make it changeable under the Material Tab instead of Clothes. Create therefore just one folder under ../v1/data/clothes/ name it for example armsleeves_fishnet and copy all files of one variation into it. Take for example armsleeves_fishnet_large as the main files. Rename them to armsleeves_fishnet and edit the .mhclo file to match the new names. E.g. rename armsleeves_fishnet_large.obj to armsleeves_fishnet.obj rename armsleeves_fishnet_large.mhmat to armsleeves_fishnet.mhmat etc. Change the new names within the .mhclo files too. IMPORTANT: DO NOT RENAME THE .PNG FILE unless you're willing to edit its name within the .mhmat file too Create then a subfolder named materials and within it create 5 additional subfolders named after your choice. For example: armsleeves_fishnet_medium armsleeves_fishnet_small etc. Now copy only three files of each version the .mhmat the .thumb and the .png into the appropriate subfolder. For example copy armsleeves_fishnet_medium.mhmat armsleeves_fishnet_medium.thumb and armsleeves_fishnet_medium.png into the armsleeves_fishnet_medium subfolder delete the .mhclo and the .obj file. And now the important part rename the .mhmat and the .thumb file to match the name in the main folder so that the main .mhclo file could find it in this case rename it to armsleeves_fishnet.mhmat and armsleeves_fishnet.thumb again leave the .png file unless you're willing to edit it's name within the .mhmat file . Do the same procedure with all 5 subfolders and voila your 6 different armsleeves appear properly under the Material Tab as Armsleeves fishnet. /Tip ",
+    "vertices": 552,
+    "triangles": 720,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 35.6,
+        "vertices": 552
+      },
+      "female": {
+        "maxCorrectionMm": 1.9,
+        "vertices": 552
+      }
+    }
+  },
+  {
+    "id": "v0rt3x_armsleeves_black_fishnet_medium",
+    "name": "v0rt3x armsleeves black fishnet medium",
+    "slot": "arms",
+    "gender": "both",
+    "author": "V0rT3X",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/304",
+    "description": " Tip : the armsleeves come in 6 different variations. For a better overview you can make it changeable under the Material Tab instead of Clothes. Create therefore just one folder under ../v1/data/clothes/ name it for example armsleeves_fishnet and copy all files of one variation into it. Take for example armsleeves_fishnet_large as the main files. Rename them to armsleeves_fishnet and edit the .mhclo file to match the new names. E.g. rename armsleeves_fishnet_large.obj to armsleeves_fishnet.obj rename armsleeves_fishnet_large.mhmat to armsleeves_fishnet.mhmat etc. Change the new names within the .mhclo files too. IMPORTANT: DO NOT RENAME THE .PNG FILE unless you're willing to edit its name within the .mhmat file too Create then a subfolder named materials and within it create 5 additional subfolders named after your choice. For example: armsleeves_fishnet_medium armsleeves_fishnet_small etc. Now copy only three files of each version the .mhmat the .thumb and the .png into the appropriate subfolder. For example copy armsleeves_fishnet_medium.mhmat armsleeves_fishnet_medium.thumb and armsleeves_fishnet_medium.png into the armsleeves_fishnet_medium subfolder delete the .mhclo and the .obj file. And now the important part rename the .mhmat and the .thumb file to match the name in the main folder so that the main .mhclo file could find it in this case rename it to armsleeves_fishnet.mhmat and armsleeves_fishnet.thumb again leave the .png file unless you're willing to edit it's name within the .mhmat file . Do the same procedure with all 5 subfolders and voila your 6 different armsleeves appear properly under the Material Tab as Armsleeves fishnet. /Tip ",
+    "vertices": 552,
+    "triangles": 720,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 35.6,
+        "vertices": 552
+      },
+      "female": {
+        "maxCorrectionMm": 1.9,
+        "vertices": 552
+      }
+    }
+  },
+  {
+    "id": "v0rt3x_armsleeves_black_fishnet_small",
+    "name": "v0rt3x armsleeves black fishnet small",
+    "slot": "arms",
+    "gender": "both",
+    "author": "V0rT3X",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/303",
+    "description": " Tip : the armsleeves come in 6 different variations. For a better overview you can make it changeable under the Material Tab instead of Clothes. Create therefore just one folder under ../v1/data/clothes/ name it for example armsleeves_fishnet and copy all files of one variation into it. Take for example armsleeves_fishnet_large as the main files. Rename them to armsleeves_fishnet and edit the .mhclo file to match the new names. E.g. rename armsleeves_fishnet_large.obj to armsleeves_fishnet.obj rename armsleeves_fishnet_large.mhmat to armsleeves_fishnet.mhmat etc. Change the new names within the .mhclo files too. IMPORTANT: DO NOT RENAME THE .PNG FILE unless you're willing to edit its name within the .mhmat file too Create then a subfolder named materials and within it create 5 additional subfolders named after your choice. For example: armsleeves_fishnet_medium armsleeves_fishnet_small etc. Now copy only three files of each version the .mhmat the .thumb and the .png into the appropriate subfolder. For example copy armsleeves_fishnet_medium.mhmat armsleeves_fishnet_medium.thumb and armsleeves_fishnet_medium.png into the armsleeves_fishnet_medium subfolder delete the .mhclo and the .obj file. And now the important part rename the .mhmat and the .thumb file to match the name in the main folder so that the main .mhclo file could find it in this case rename it to armsleeves_fishnet.mhmat and armsleeves_fishnet.thumb again leave the .png file unless you're willing to edit it's name within the .mhmat file . Do the same procedure with all 5 subfolders and voila your 6 different armsleeves appear properly under the Material Tab as Armsleeves fishnet. /Tip ",
+    "vertices": 552,
+    "triangles": 720,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 35.6,
+        "vertices": 552
+      },
+      "female": {
+        "maxCorrectionMm": 1.9,
+        "vertices": 552
+      }
+    }
+  },
+  {
+    "id": "v0rt3x_armsleeves_white_fishnet_large",
+    "name": "v0rt3x armsleeves white fishnet large",
+    "slot": "arms",
+    "gender": "both",
+    "author": "V0rT3X",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/302",
+    "description": " Tip : the armsleeves come in 6 different variations. For a better overview you can make it changeable under the Material Tab instead of Clothes. Create therefore just one folder under ../v1/data/clothes/ name it for example armsleeves_fishnet and copy all files of one variation into it. Take for example armsleeves_fishnet_large as the main files. Rename them to armsleeves_fishnet and edit the .mhclo file to match the new names. E.g. rename armsleeves_fishnet_large.obj to armsleeves_fishnet.obj rename armsleeves_fishnet_large.mhmat to armsleeves_fishnet.mhmat etc. Change the new names within the .mhclo files too. IMPORTANT: DO NOT RENAME THE .PNG FILE unless you're willing to edit its name within the .mhmat file too Create then a subfolder named materials and within it create 5 additional subfolders named after your choice. For example: armsleeves_fishnet_medium armsleeves_fishnet_small etc. Now copy only three files of each version the .mhmat the .thumb and the .png into the appropriate subfolder. For example copy armsleeves_fishnet_medium.mhmat armsleeves_fishnet_medium.thumb and armsleeves_fishnet_medium.png into the armsleeves_fishnet_medium subfolder delete the .mhclo and the .obj file. And now the important part rename the .mhmat and the .thumb file to match the name in the main folder so that the main .mhclo file could find it in this case rename it to armsleeves_fishnet.mhmat and armsleeves_fishnet.thumb again leave the .png file unless you're willing to edit it's name within the .mhmat file . Do the same procedure with all 5 subfolders and voila your 6 different armsleeves appear properly under the Material Tab as Armsleeves fishnet. /Tip ",
+    "vertices": 552,
+    "triangles": 720,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 35.6,
+        "vertices": 552
+      },
+      "female": {
+        "maxCorrectionMm": 1.9,
+        "vertices": 552
+      }
+    }
+  },
+  {
+    "id": "v0rt3x_armsleeves_white_fishnet_medium",
+    "name": "v0rt3x armsleeves white fishnet medium",
+    "slot": "arms",
+    "gender": "both",
+    "author": "V0rT3X",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/301",
+    "description": " Tip : the armsleeves come in 6 different variations. For a better overview you can make it changeable under the Material Tab instead of Clothes. Create therefore just one folder under ../v1/data/clothes/ name it for example armsleeves_fishnet and copy all files of one variation into it. Take for example armsleeves_fishnet_large as the main files. Rename them to armsleeves_fishnet and edit the .mhclo file to match the new names. E.g. rename armsleeves_fishnet_large.obj to armsleeves_fishnet.obj rename armsleeves_fishnet_large.mhmat to armsleeves_fishnet.mhmat etc. Change the new names within the .mhclo files too. IMPORTANT: DO NOT RENAME THE .PNG FILE unless you're willing to edit its name within the .mhmat file too Create then a subfolder named materials and within it create 5 additional subfolders named after your choice. For example: armsleeves_fishnet_medium armsleeves_fishnet_small etc. Now copy only three files of each version the .mhmat the .thumb and the .png into the appropriate subfolder. For example copy armsleeves_fishnet_medium.mhmat armsleeves_fishnet_medium.thumb and armsleeves_fishnet_medium.png into the armsleeves_fishnet_medium subfolder delete the .mhclo and the .obj file. And now the important part rename the .mhmat and the .thumb file to match the name in the main folder so that the main .mhclo file could find it in this case rename it to armsleeves_fishnet.mhmat and armsleeves_fishnet.thumb again leave the .png file unless you're willing to edit it's name within the .mhmat file . Do the same procedure with all 5 subfolders and voila your 6 different armsleeves appear properly under the Material Tab as Armsleeves fishnet. /Tip ",
+    "vertices": 552,
+    "triangles": 720,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 35.6,
+        "vertices": 552
+      },
+      "female": {
+        "maxCorrectionMm": 1.9,
+        "vertices": 552
+      }
+    }
+  },
+  {
+    "id": "v0rt3x_armsleeves_white_fishnet_small",
+    "name": "v0rt3x armsleeves white fishnet small",
+    "slot": "arms",
+    "gender": "both",
+    "author": "V0rT3X",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/300",
+    "description": " Tip : the armsleeves come in 6 different variations. For a better overview you can make it changeable under the Material Tab instead of Clothes. Create therefore just one folder under ../v1/data/clothes/ name it for example armsleeves_fishnet and copy all files of one variation into it. Take for example armsleeves_fishnet_large as the main files. Rename them to armsleeves_fishnet and edit the .mhclo file to match the new names. E.g. rename armsleeves_fishnet_large.obj to armsleeves_fishnet.obj rename armsleeves_fishnet_large.mhmat to armsleeves_fishnet.mhmat etc. Change the new names within the .mhclo files too. IMPORTANT: DO NOT RENAME THE .PNG FILE unless you're willing to edit its name within the .mhmat file too Create then a subfolder named materials and within it create 5 additional subfolders named after your choice. For example: armsleeves_fishnet_medium armsleeves_fishnet_small etc. Now copy only three files of each version the .mhmat the .thumb and the .png into the appropriate subfolder. For example copy armsleeves_fishnet_medium.mhmat armsleeves_fishnet_medium.thumb and armsleeves_fishnet_medium.png into the armsleeves_fishnet_medium subfolder delete the .mhclo and the .obj file. And now the important part rename the .mhmat and the .thumb file to match the name in the main folder so that the main .mhclo file could find it in this case rename it to armsleeves_fishnet.mhmat and armsleeves_fishnet.thumb again leave the .png file unless you're willing to edit it's name within the .mhmat file . Do the same procedure with all 5 subfolders and voila your 6 different armsleeves appear properly under the Material Tab as Armsleeves fishnet. /Tip ",
+    "vertices": 552,
+    "triangles": 720,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 35.6,
+        "vertices": 552
+      },
+      "female": {
+        "maxCorrectionMm": 1.9,
+        "vertices": 552
+      }
+    }
+  },
+  {
+    "id": "v0rt3x_stockings_black_fishnet_large",
+    "name": "v0rt3x stockings black fishnet large",
+    "slot": "socks",
+    "gender": "both",
+    "author": "V0rT3X",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/296",
+    "description": " Tip : the stockings come in 6 different variations. For a better overview you can make it changeable under the Material Tab instead of Clothes. Create therefore just one folder under ../v1/data/clothes/ name it for example stockings_fishnet and copy all files of one variation into it. Take for example stockings_fishnet_large as the main files. Rename them to stockings_fishnet and edit the .mhclo file to match the new names. E.g. rename stockings_fishnet_large.obj to stockings_fishnet.obj rename stockings_fishnet_large.mhmat to stockings_fishnet.mhmat etc. Change the new names within the .mhclo files too. IMPORTANT: DO NOT RENAME THE .PNG FILE unless you're willing to edit its name within the .mhmat file too Create then a subfolder named materials and within it create 5 additional subfolders named after your choice. For example: stockings_fishnet_medium stockings_fishnet_small etc. Now copy only three files of each version the .mhmat the .thumb and the .png into the appropriate subfolder. For example copy stockings_fishnet_medium.mhmat stockings_fishnet_medium.thumb and stockings_fishnet_medium.png into the stockings_fishnet_medium subfolder delete the .mhclo and the .obj file. And now the important part rename the .mhmat and the .thumb file to match the name in the main folder so that the main .mhclo file could find it in this case rename it to stockings_fishnet.mhmat and stockings_fishnet.thumb again leave the .png file unless you're willing to edit it's name within the .mhmat file . Do the same procedure with all 5 subfolders and voila your 6 different stockings appear properly under the Material Tab as Stockings fishnet. /Tip ",
+    "vertices": 1484,
+    "triangles": 2088,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 45.0,
+        "vertices": 1484
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 1484
+      }
+    }
+  },
+  {
+    "id": "v0rt3x_stockings_black_fishnet_medium",
+    "name": "v0rt3x stockings black fishnet medium",
+    "slot": "socks",
+    "gender": "both",
+    "author": "V0rT3X",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/295",
+    "description": " Tip : the stockings come in 6 different variations. For a better overview you can make it changeable under the Material Tab instead of Clothes. Create therefore just one folder under ../v1/data/clothes/ name it for example stockings_fishnet and copy all files of one variation into it. Take for example stockings_fishnet_large as the main files. Rename them to stockings_fishnet and edit the .mhclo file to match the new names. E.g. rename stockings_fishnet_large.obj to stockings_fishnet.obj rename stockings_fishnet_large.mhmat to stockings_fishnet.mhmat etc. Change the new names within the .mhclo files too. IMPORTANT: DO NOT RENAME THE .PNG FILE unless you're willing to edit its name within the .mhmat file too Create then a subfolder named materials and within it create 5 additional subfolders named after your choice. For example: stockings_fishnet_medium stockings_fishnet_small etc. Now copy only three files of each version the .mhmat the .thumb and the .png into the appropriate subfolder. For example copy stockings_fishnet_medium.mhmat stockings_fishnet_medium.thumb and stockings_fishnet_medium.png into the stockings_fishnet_medium subfolder delete the .mhclo and the .obj file. And now the important part rename the .mhmat and the .thumb file to match the name in the main folder so that the main .mhclo file could find it in this case rename it to stockings_fishnet.mhmat and stockings_fishnet.thumb again leave the .png file unless you're willing to edit it's name within the .mhmat file . Do the same procedure with all 5 subfolders and voila your 6 different stockings appear properly under the Material Tab as Stockings fishnet. /Tip ",
+    "vertices": 1484,
+    "triangles": 2088,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 45.0,
+        "vertices": 1484
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 1484
+      }
+    }
+  },
+  {
+    "id": "v0rt3x_stockings_black_fishnet_small",
+    "name": "v0rt3x stockings black fishnet small",
+    "slot": "socks",
+    "gender": "both",
+    "author": "V0rT3X",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/294",
+    "description": " Tip : the stockings come in 6 different variations. For a better overview you can make it changeable under the Material Tab instead of Clothes. Create therefore just one folder under ../v1/data/clothes/ name it for example stockings_fishnet and copy all files of one variation into it. Take for example stockings_fishnet_large as the main files. Rename them to stockings_fishnet and edit the .mhclo file to match the new names. E.g. rename stockings_fishnet_large.obj to stockings_fishnet.obj rename stockings_fishnet_large.mhmat to stockings_fishnet.mhmat etc. Change the new names within the .mhclo files too. IMPORTANT: DO NOT RENAME THE .PNG FILE unless you're willing to edit its name within the .mhmat file too Create then a subfolder named materials and within it create 5 additional subfolders named after your choice. For example: stockings_fishnet_medium stockings_fishnet_small etc. Now copy only three files of each version the .mhmat the .thumb and the .png into the appropriate subfolder. For example copy stockings_fishnet_medium.mhmat stockings_fishnet_medium.thumb and stockings_fishnet_medium.png into the stockings_fishnet_medium subfolder delete the .mhclo and the .obj file. And now the important part rename the .mhmat and the .thumb file to match the name in the main folder so that the main .mhclo file could find it in this case rename it to stockings_fishnet.mhmat and stockings_fishnet.thumb again leave the .png file unless you're willing to edit it's name within the .mhmat file . Do the same procedure with all 5 subfolders and voila your 6 different stockings appear properly under the Material Tab as Stockings fishnet. /Tip ",
+    "vertices": 1484,
+    "triangles": 2088,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 45.0,
+        "vertices": 1484
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 1484
+      }
+    }
+  },
+  {
+    "id": "v0rt3x_stockings_white_fishnet_large",
+    "name": "v0rt3x stockings white fishnet large",
+    "slot": "socks",
+    "gender": "both",
+    "author": "V0rT3X",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/299",
+    "description": " Tip : the stockings come in 6 different variations. For a better overview you can make it changeable under the Material Tab instead of Clothes. Create therefore just one folder under ../v1/data/clothes/ name it for example stockings_fishnet and copy all files of one variation into it. Take for example stockings_fishnet_large as the main files. Rename them to stockings_fishnet and edit the .mhclo file to match the new names. E.g. rename stockings_fishnet_large.obj to stockings_fishnet.obj rename stockings_fishnet_large.mhmat to stockings_fishnet.mhmat etc. Change the new names within the .mhclo files too. IMPORTANT: DO NOT RENAME THE .PNG FILE unless you're willing to edit its name within the .mhmat file too Create then a subfolder named materials and within it create 5 additional subfolders named after your choice. For example: stockings_fishnet_medium stockings_fishnet_small etc. Now copy only three files of each version the .mhmat the .thumb and the .png into the appropriate subfolder. For example copy stockings_fishnet_medium.mhmat stockings_fishnet_medium.thumb and stockings_fishnet_medium.png into the stockings_fishnet_medium subfolder delete the .mhclo and the .obj file. And now the important part rename the .mhmat and the .thumb file to match the name in the main folder so that the main .mhclo file could find it in this case rename it to stockings_fishnet.mhmat and stockings_fishnet.thumb again leave the .png file unless you're willing to edit it's name within the .mhmat file . Do the same procedure with all 5 subfolders and voila your 6 different stockings appear properly under the Material Tab as Stockings fishnet. /Tip ",
+    "vertices": 1484,
+    "triangles": 2088,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 45.0,
+        "vertices": 1484
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 1484
+      }
+    }
+  },
+  {
+    "id": "v0rt3x_stockings_white_fishnet_medium",
+    "name": "v0rt3x stockings white fishnet medium",
+    "slot": "socks",
+    "gender": "both",
+    "author": "V0rT3X",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/298",
+    "description": " Tip : the stockings come in 6 different variations. For a better overview you can make it changeable under the Material Tab instead of Clothes. Create therefore just one folder under ../v1/data/clothes/ name it for example stockings_fishnet and copy all files of one variation into it. Take for example stockings_fishnet_large as the main files. Rename them to stockings_fishnet and edit the .mhclo file to match the new names. E.g. rename stockings_fishnet_large.obj to stockings_fishnet.obj rename stockings_fishnet_large.mhmat to stockings_fishnet.mhmat etc. Change the new names within the .mhclo files too. IMPORTANT: DO NOT RENAME THE .PNG FILE unless you're willing to edit its name within the .mhmat file too Create then a subfolder named materials and within it create 5 additional subfolders named after your choice. For example: stockings_fishnet_medium stockings_fishnet_small etc. Now copy only three files of each version the .mhmat the .thumb and the .png into the appropriate subfolder. For example copy stockings_fishnet_medium.mhmat stockings_fishnet_medium.thumb and stockings_fishnet_medium.png into the stockings_fishnet_medium subfolder delete the .mhclo and the .obj file. And now the important part rename the .mhmat and the .thumb file to match the name in the main folder so that the main .mhclo file could find it in this case rename it to stockings_fishnet.mhmat and stockings_fishnet.thumb again leave the .png file unless you're willing to edit it's name within the .mhmat file . Do the same procedure with all 5 subfolders and voila your 6 different stockings appear properly under the Material Tab as Stockings fishnet. /Tip ",
+    "vertices": 1484,
+    "triangles": 2088,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 45.0,
+        "vertices": 1484
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 1484
+      }
+    }
+  },
+  {
+    "id": "v0rt3x_stockings_white_fishnet_small",
+    "name": "v0rt3x stockings white fishnet small",
+    "slot": "socks",
+    "gender": "both",
+    "author": "V0rT3X",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/297",
+    "description": " Tip : the stockings come in 6 different variations. For a better overview you can make it changeable under the Material Tab instead of Clothes. Create therefore just one folder under ../v1/data/clothes/ name it for example stockings_fishnet and copy all files of one variation into it. Take for example stockings_fishnet_large as the main files. Rename them to stockings_fishnet and edit the .mhclo file to match the new names. E.g. rename stockings_fishnet_large.obj to stockings_fishnet.obj rename stockings_fishnet_large.mhmat to stockings_fishnet.mhmat etc. Change the new names within the .mhclo files too. IMPORTANT: DO NOT RENAME THE .PNG FILE unless you're willing to edit its name within the .mhmat file too Create then a subfolder named materials and within it create 5 additional subfolders named after your choice. For example: stockings_fishnet_medium stockings_fishnet_small etc. Now copy only three files of each version the .mhmat the .thumb and the .png into the appropriate subfolder. For example copy stockings_fishnet_medium.mhmat stockings_fishnet_medium.thumb and stockings_fishnet_medium.png into the stockings_fishnet_medium subfolder delete the .mhclo and the .obj file. And now the important part rename the .mhmat and the .thumb file to match the name in the main folder so that the main .mhclo file could find it in this case rename it to stockings_fishnet.mhmat and stockings_fishnet.thumb again leave the .png file unless you're willing to edit it's name within the .mhmat file . Do the same procedure with all 5 subfolders and voila your 6 different stockings appear properly under the Material Tab as Stockings fishnet. /Tip ",
+    "vertices": 1484,
+    "triangles": 2088,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 45.0,
+        "vertices": 1484
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 1484
+      }
+    }
+  },
+  {
+    "id": "wolgade_female_panties_01",
+    "name": "Классические трусы",
+    "slot": "underBottom",
+    "gender": "female",
+    "author": "wolgade",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/338",
+    "description": "Basic panties with some details. Use subsurf level 2.",
+    "vertices": 996,
+    "triangles": 1518,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 2.4,
+        "vertices": 996
+      }
+    }
+  },
+  {
+    "id": "wolgade_female_top_01",
+    "name": "Топ нижнего белья",
+    "slot": "underTop",
+    "gender": "female",
+    "author": "wolgade",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/339",
+    "description": "Basic top with some details. Use subsurf level 2.",
+    "vertices": 1278,
+    "triangles": 2156,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 2.4,
+        "vertices": 1278
+      }
+    }
+  },
+  {
+    "id": "joepal_crude_high_socks",
+    "name": "joepal crude high socks",
+    "slot": "socks",
+    "gender": "both",
+    "author": "Joel Palmius",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/25",
+    "description": "The crude series of clothes are intended as starting points for further development. They are mostly low-poly and intended for subdivision and may therefore look a bit clunky inside MakeHuman . Each piece comes with a plain diffuse texture where the faces have been painted plain white. If you modify or texture paint one of the pieces in this series and want to share just upload it again here as if you were the original author of it.",
+    "vertices": 394,
+    "triangles": 696,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 17.5,
+        "vertices": 394
+      },
+      "female": {
+        "maxCorrectionMm": 35.3,
+        "vertices": 394
+      }
+    }
+  },
+  {
+    "id": "joepal_crude_low_socks",
+    "name": "joepal crude low socks",
+    "slot": "socks",
+    "gender": "both",
+    "author": "Joel Palmius",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/32",
+    "description": "The crude series of clothes are intended as starting points for further development. They are mostly low-poly and intended for subdivision and may therefore look a bit clunky inside MakeHuman . Each piece comes with a plain diffuse texture where the faces have been painted plain white. If you modify or texture paint one of the pieces in this series and want to share just upload it again here as if you were the original author of it.",
+    "vertices": 312,
+    "triangles": 496,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 17.7,
+        "vertices": 312
+      },
+      "female": {
+        "maxCorrectionMm": 20.2,
+        "vertices": 312
+      }
+    }
+  },
+  {
+    "id": "toigo_lace_frill_socks",
+    "name": "toigo lace frill socks",
+    "slot": "socks",
+    "gender": "both",
+    "author": "MargaretToigo",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1078",
+    "description": "This is a pair of socks with a lace frill. They were designed for adult female humans but will go on almost any other human with little to no adjustment. With proper masking these socks can be used with many different shoe styles.",
+    "vertices": 748,
+    "triangles": 1152,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 31.0,
+        "vertices": 748
+      },
+      "female": {
+        "maxCorrectionMm": 1.5,
+        "vertices": 748
+      }
+    }
+  },
+  {
+    "id": "toigo_leg_warmer_socks",
+    "name": "toigo leg warmer socks",
+    "slot": "socks",
+    "gender": "both",
+    "author": "MargaretToigo",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1092",
+    "description": "These are like the slouchy scrunchy socks that were popular back in the 1980s. There are ten additional colors available in Materials.",
+    "vertices": 4158,
+    "triangles": 7776,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 30.1,
+        "vertices": 4158
+      },
+      "female": {
+        "maxCorrectionMm": 2.2,
+        "vertices": 4158
+      }
+    }
+  },
+  {
+    "id": "elvs_scruffy_beard1",
+    "name": "elvs scruffy beard1",
+    "slot": "beard",
+    "gender": "male",
+    "author": "Elvaerwyn",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/2611",
+    "description": "A facial hair for makehuman male models long scruffy style with mustache. Quad model lower poly. One texture included light honey brown.",
+    "vertices": 519,
+    "triangles": 792,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 519
+      }
+    }
+  },
+  {
+    "id": "culturalibre_dal_moustache",
+    "name": "culturalibre dal moustache",
+    "slot": "beard",
+    "gender": "male",
+    "author": "culturalibre",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/2872",
+    "description": "Dal style moustache.",
+    "vertices": 1179,
+    "triangles": 1668,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 1179
+      }
+    }
+  },
+  {
+    "id": "mindfront_eyebrows_11",
+    "name": "Брови 11",
+    "slot": "brows",
+    "gender": "both",
+    "author": "Mindfront",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1974",
+    "description": "Mesh high poly eyebrows as an alternative to low poly textured. Instead of using Blender particle eyebrows I decided to make them as mesh to be reusable through MakeHuman. Each hair is non-manifold triangular and goes about 1 mm into the head to avoid visible gaps when posing. Same eyebrows can look awful on some characters and better on other. No texture is needed but they are UV-unwrapped with the roots at the bottom. If you want them darker at the roots and lighter at the tips you can make a BW gradient texture as color mix factor. The preview render is on a default neutral character using subsurf x1 and a simple cycles material.",
+    "vertices": 24997,
+    "triangles": 37134,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 24997
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 24997
+      }
+    }
+  },
+  {
+    "id": "mindfront_eyebrows_03",
+    "name": "Брови 03",
+    "slot": "brows",
+    "gender": "both",
+    "author": "Mindfront",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1966",
+    "description": "Mesh high poly eyebrows as an alternative to low poly textured. Instead of using Blender particle eyebrows I decided to make them as mesh to be reusable through MakeHuman. Each hair is non-manifold triangular and goes about 1 mm into the head to avoid visible gaps when posing. Same eyebrows can look awful on some characters and better on other. No texture is needed but they are UV-unwrapped with the roots at the bottom. If you want them darker at the roots and lighter at the tips you can make a BW gradient texture as color mix factor. The preview render is on a default neutral character using subsurf x1 and a simple cycles material.",
+    "vertices": 14558,
+    "triangles": 21815,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 14558
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 14558
+      }
+    }
+  },
+  {
+    "id": "mindfront_eyebrows_14",
+    "name": "Брови 14",
+    "slot": "brows",
+    "gender": "both",
+    "author": "Mindfront",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1977",
+    "description": "Mesh high poly eyebrows as an alternative to low poly textured. Instead of using Blender particle eyebrows I decided to make them as mesh to be reusable through MakeHuman. Each hair is non-manifold triangular and goes about 1 mm into the head to avoid visible gaps when posing. Same eyebrows can look awful on some characters and better on other. No texture is needed but they are UV-unwrapped with the roots at the bottom. If you want them darker at the roots and lighter at the tips you can make a BW gradient texture as color mix factor. The preview render is on a default neutral character using subsurf x1 and a simple cycles material.",
+    "vertices": 28482,
+    "triangles": 42297,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 28482
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 28482
+      }
+    }
+  },
+  {
+    "id": "mindfront_eyebrows_09",
+    "name": "Брови 09",
+    "slot": "brows",
+    "gender": "both",
+    "author": "Mindfront",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1972",
+    "description": "Mesh high poly eyebrows as an alternative to low poly textured. Instead of using Blender particle eyebrows I decided to make them as mesh to be reusable through MakeHuman. Each hair is non-manifold triangular and goes about 1 mm into the head to avoid visible gaps when posing. Same eyebrows can look awful on some characters and better on other. No texture is needed but they are UV-unwrapped with the roots at the bottom. If you want them darker at the roots and lighter at the tips you can make a BW gradient texture as color mix factor. The preview render is on a default neutral character using subsurf x1 and a simple cycles material.",
+    "vertices": 20143,
+    "triangles": 29652,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 20143
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 20143
+      }
+    }
+  },
+  {
+    "id": "mindfront_eyebrows_02",
+    "name": "Брови 02",
+    "slot": "brows",
+    "gender": "both",
+    "author": "Mindfront",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1965",
+    "description": "Mesh high poly eyebrows as an alternative to low poly textured. Instead of using Blender particle eyebrows I decided to make them as mesh to be reusable through MakeHuman. Each hair is non-manifold triangular and goes about 1 mm into the head to avoid visible gaps when posing. Same eyebrows can look awful on some characters and better on other. No texture is needed but they are UV-unwrapped with the roots at the bottom. If you want them darker at the roots and lighter at the tips you can make a BW gradient texture as color mix factor. The preview render is on a default neutral character using subsurf x1 and a simple cycles material.",
+    "vertices": 12294,
+    "triangles": 17622,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 12294
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 12294
+      }
+    }
+  },
+  {
+    "id": "mindfront_eyebrows_10",
+    "name": "Брови 10",
+    "slot": "brows",
+    "gender": "both",
+    "author": "Mindfront",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1973",
+    "description": "Mesh high poly eyebrows as an alternative to low poly textured. Instead of using Blender particle eyebrows I decided to make them as mesh to be reusable through MakeHuman. Each hair is non-manifold triangular and goes about 1 mm into the head to avoid visible gaps when posing. Same eyebrows can look awful on some characters and better on other. No texture is needed but they are UV-unwrapped with the roots at the bottom. If you want them darker at the roots and lighter at the tips you can make a BW gradient texture as color mix factor. The preview render is on a default neutral character using subsurf x1 and a simple cycles material.",
+    "vertices": 23870,
+    "triangles": 35028,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 23870
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 23870
+      }
+    }
+  },
+  {
+    "id": "mindfront_eyebrows_04",
+    "name": "Брови 04",
+    "slot": "brows",
+    "gender": "both",
+    "author": "Mindfront",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1967",
+    "description": "Mesh high poly eyebrows as an alternative to low poly textured. Instead of using Blender particle eyebrows I decided to make them as mesh to be reusable through MakeHuman. Each hair is non-manifold triangular and goes about 1 mm into the head to avoid visible gaps when posing. Same eyebrows can look awful on some characters and better on other. No texture is needed but they are UV-unwrapped with the roots at the bottom. If you want them darker at the roots and lighter at the tips you can make a BW gradient texture as color mix factor. The preview render is on a default neutral character using subsurf x1 and a simple cycles material.",
+    "vertices": 20167,
+    "triangles": 29628,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 20167
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 20167
+      }
+    }
+  },
+  {
+    "id": "mindfront_eyebrows_07",
+    "name": "Брови 07",
+    "slot": "brows",
+    "gender": "both",
+    "author": "Mindfront",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1970",
+    "description": "Mesh high poly eyebrows as an alternative to low poly textured. Instead of using Blender particle eyebrows I decided to make them as mesh to be reusable through MakeHuman. Each hair is non-manifold triangular and goes about 1 mm into the head to avoid visible gaps when posing. Same eyebrows can look awful on some characters and better on other. No texture is needed but they are UV-unwrapped with the roots at the bottom. If you want them darker at the roots and lighter at the tips you can make a BW gradient texture as color mix factor. The preview render is on a default neutral character using subsurf x1 and a simple cycles material.",
+    "vertices": 26421,
+    "triangles": 39600,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 26421
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 26421
+      }
+    }
+  },
+  {
+    "id": "mindfront_eyebrows_06",
+    "name": "Брови 06",
+    "slot": "brows",
+    "gender": "both",
+    "author": "Mindfront",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1969",
+    "description": "Mesh high poly eyebrows as an alternative to low poly textured. Instead of using Blender particle eyebrows I decided to make them as mesh to be reusable through MakeHuman. Each hair is non-manifold triangular and goes about 1 mm into the head to avoid visible gaps when posing. Same eyebrows can look awful on some characters and better on other. No texture is needed but they are UV-unwrapped with the roots at the bottom. If you want them darker at the roots and lighter at the tips you can make a BW gradient texture as color mix factor. The preview render is on a default neutral character using subsurf x1 and a simple cycles material.",
+    "vertices": 21324,
+    "triangles": 31968,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 21324
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 21324
+      }
+    }
+  },
+  {
+    "id": "mindfront_eyebrows_01",
+    "name": "Брови 01",
+    "slot": "brows",
+    "gender": "both",
+    "author": "Mindfront",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1964",
+    "description": "Mesh high poly eyebrows as an alternative to low poly textured. Instead of using Blender particle eyebrows I decided to make them as mesh to be reusable through MakeHuman. Each hair is non-manifold triangular and goes about 1 mm into the head to avoid visible gaps when posing. Same eyebrows can look awful on some characters and better on other. No texture is needed but they are UV-unwrapped with the roots at the bottom. If you want them darker at the roots and lighter at the tips you can make a BW gradient texture as color mix factor. The preview render is on a default neutral character using subsurf x1 and a simple cycles material.",
+    "vertices": 9472,
+    "triangles": 14202,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 9472
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 9472
+      }
+    }
+  },
+  {
+    "id": "mindfront_eyebrows_12",
+    "name": "Брови 12",
+    "slot": "brows",
+    "gender": "both",
+    "author": "Mindfront",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1975",
+    "description": "Mesh high poly eyebrows as an alternative to low poly textured. Instead of using Blender particle eyebrows I decided to make them as mesh to be reusable through MakeHuman. Each hair is non-manifold triangular and goes about 1 mm into the head to avoid visible gaps when posing. Same eyebrows can look awful on some characters and better on other. No texture is needed but they are UV-unwrapped with the roots at the bottom. If you want them darker at the roots and lighter at the tips you can make a BW gradient texture as color mix factor. The preview render is on a default neutral character using subsurf x1 and a simple cycles material.",
+    "vertices": 21626,
+    "triangles": 31302,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 21626
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 21626
+      }
+    }
+  },
+  {
+    "id": "mindfront_eyebrows_08",
+    "name": "Брови 08",
+    "slot": "brows",
+    "gender": "both",
+    "author": "Mindfront",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1971",
+    "description": "Mesh high poly eyebrows as an alternative to low poly textured. Instead of using Blender particle eyebrows I decided to make them as mesh to be reusable through MakeHuman. Each hair is non-manifold triangular and goes about 1 mm into the head to avoid visible gaps when posing. Same eyebrows can look awful on some characters and better on other. No texture is needed but they are UV-unwrapped with the roots at the bottom. If you want them darker at the roots and lighter at the tips you can make a BW gradient texture as color mix factor. The preview render is on a default neutral character using subsurf x1 and a simple cycles material.",
+    "vertices": 17760,
+    "triangles": 28716,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 17760
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 17760
+      }
+    }
+  },
+  {
+    "id": "mindfront_eyebrows_13",
+    "name": "Брови 13",
+    "slot": "brows",
+    "gender": "both",
+    "author": "Mindfront",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1976",
+    "description": "Mesh high poly eyebrows as an alternative to low poly textured. Instead of using Blender particle eyebrows I decided to make them as mesh to be reusable through MakeHuman. Each hair is non-manifold triangular and goes about 1 mm into the head to avoid visible gaps when posing. Same eyebrows can look awful on some characters and better on other. No texture is needed but they are UV-unwrapped with the roots at the bottom. If you want them darker at the roots and lighter at the tips you can make a BW gradient texture as color mix factor. The preview render is on a default neutral character using subsurf x1 and a simple cycles material.",
+    "vertices": 16336,
+    "triangles": 24480,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 16336
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 16336
+      }
+    }
+  },
+  {
+    "id": "mindfront_eyebrows_05",
+    "name": "Брови 05",
+    "slot": "brows",
+    "gender": "both",
+    "author": "Mindfront",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1968",
+    "description": "Mesh high poly eyebrows as an alternative to low poly textured. Instead of using Blender particle eyebrows I decided to make them as mesh to be reusable through MakeHuman. Each hair is non-manifold triangular and goes about 1 mm into the head to avoid visible gaps when posing. Same eyebrows can look awful on some characters and better on other. No texture is needed but they are UV-unwrapped with the roots at the bottom. If you want them darker at the roots and lighter at the tips you can make a BW gradient texture as color mix factor. The preview render is on a default neutral character using subsurf x1 and a simple cycles material.",
+    "vertices": 21476,
+    "triangles": 35333,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 21476
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 21476
+      }
+    }
+  },
+  {
+    "id": "mindfront_eyelashes_02",
+    "name": "Ресницы 02",
+    "slot": "lashes",
+    "gender": "both",
+    "author": "Mindfront",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1979",
+    "description": "Mesh high poly eyelashes as an alternative to low poly textured. Instead of using Blender particle eyelashes I decided to make them as mesh to be reusable through MakeHuman. Each hair is non-manifold triangular and goes about 1 mm into the head to avoid visible gaps when posing. No texture is needed but they are UV-unwrapped project from view. The preview render is on a default neutral character using subsurf x1 and a simple cycles material.",
+    "vertices": 16992,
+    "triangles": 25488,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 16992
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 16992
+      }
+    }
+  },
+  {
+    "id": "mindfront_eyelashes_03",
+    "name": "Ресницы 03",
+    "slot": "lashes",
+    "gender": "both",
+    "author": "Mindfront",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1980",
+    "description": "Mesh high poly eyelashes as an alternative to low poly textured. Instead of using Blender particle eyelashes I decided to make them as mesh to be reusable through MakeHuman. Each hair is non-manifold triangular and goes about 1 mm into the head to avoid visible gaps when posing. No texture is needed but they are UV-unwrapped project from view. The preview render is on a default neutral character using subsurf x1 and a simple cycles material.",
+    "vertices": 12528,
+    "triangles": 18792,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 12528
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 12528
+      }
+    }
+  },
+  {
+    "id": "mindfront_eyelashes_01",
+    "name": "Ресницы 01",
+    "slot": "lashes",
+    "gender": "both",
+    "author": "Mindfront",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1978",
+    "description": "Mesh high poly eyelashes as an alternative to low poly textured. Instead of using Blender particle eyelashes I decided to make them as mesh to be reusable through MakeHuman. Each hair is non-manifold triangular and goes about 1 mm into the head to avoid visible gaps when posing. No texture is needed but they are UV-unwrapped project from view. The preview render is on a default neutral character using subsurf x1 and a simple cycles material.",
+    "vertices": 11088,
+    "triangles": 16632,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 11088
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 11088
+      }
+    }
+  },
+  {
+    "id": "mindfront_eyelashes_04",
+    "name": "Ресницы 04",
+    "slot": "lashes",
+    "gender": "both",
+    "author": "Mindfront",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1981",
+    "description": "Mesh high poly eyelashes as an alternative to low poly textured. Instead of using Blender particle eyelashes I decided to make them as mesh to be reusable through MakeHuman. Each hair is non-manifold triangular and goes about 1 mm into the head to avoid visible gaps when posing. No texture is needed but they are UV-unwrapped project from view. The preview render is on a default neutral character using subsurf x1 and a simple cycles material.",
+    "vertices": 16248,
+    "triangles": 24372,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 16248
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 16248
+      }
+    }
+  },
+  {
+    "id": "mindfront_eyelashes_05",
+    "name": "Ресницы 05",
+    "slot": "lashes",
+    "gender": "both",
+    "author": "Mindfront",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1982",
+    "description": "Mesh high poly eyelashes as an alternative to low poly textured. Instead of using Blender particle eyelashes I decided to make them as mesh to be reusable through MakeHuman. Each hair is non-manifold triangular and goes about 1 mm into the head to avoid visible gaps when posing. No texture is needed but they are UV-unwrapped project from view. The preview render is on a default neutral character using subsurf x1 and a simple cycles material.",
+    "vertices": 19800,
+    "triangles": 29700,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 19800
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 19800
+      }
+    }
+  },
+  {
+    "id": "spamrakuen_sagerfrogs_glasses_01",
+    "name": "spamrakuen sagerfrogs glasses 01",
+    "slot": "glasses",
+    "gender": "both",
+    "author": "spamrakuen",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/3331",
+    "description": "CC0 model by Sagerfrog taken from BlendSwap and adapted to MakeHuman.",
+    "vertices": 2190,
+    "triangles": 1236,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 2190
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 2190
+      }
+    }
+  },
+  {
+    "id": "spamrakuen_tbm_glasses_frames_01",
+    "name": "spamrakuen tbm glasses frames 01",
+    "slot": "glasses",
+    "gender": "both",
+    "author": "spamrakuen",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/3330",
+    "description": "Simple glasses model 'Glasses Frames 01' taken from 'The Base Mesh' website CC0 .",
+    "vertices": 723,
+    "triangles": 808,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 723
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 723
+      }
+    }
+  },
+  {
+    "id": "spamrakuen_sagerfrogs_glasses_03",
+    "name": "spamrakuen sagerfrogs glasses 03",
+    "slot": "glasses",
+    "gender": "both",
+    "author": "spamrakuen",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/3333",
+    "description": "CC0 model by Sagerfrog taken from BlendSwap and adapted to MakeHuman.",
+    "vertices": 5797,
+    "triangles": 3284,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 5797
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 5797
+      }
+    }
+  },
+  {
+    "id": "culturalibre_doc_ock_glasses",
+    "name": "culturalibre doc ock glasses",
+    "slot": "glasses",
+    "gender": "both",
+    "author": "culturalibre",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/2378",
+    "description": "Glasses for Otto Octavius character Doctor Octopus .More textures in the materials section.",
+    "vertices": 10522,
+    "triangles": 20224,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 10522
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 10522
+      }
+    }
+  },
+  {
+    "id": "toigo_round_glasses_leopard",
+    "name": "toigo round glasses leopard",
+    "slot": "glasses",
+    "gender": "both",
+    "author": "MargaretToigo",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1070",
+    "description": "This is a pair of round glasses with gradient tint lenses. They were designed for adult female humans but will go on others with just a little scaling of the Y and/or X axes in edit mode. There are seven other colors available in the materials section. Glasses model Sarah is also wearing punkduck's Deathnote T-shirt.",
+    "vertices": 4030,
+    "triangles": 4396,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 4030
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 4030
+      }
+    }
+  },
+  {
+    "id": "spamrakuen_sagerfrogs_glasses_04",
+    "name": "spamrakuen sagerfrogs glasses 04",
+    "slot": "glasses",
+    "gender": "both",
+    "author": "spamrakuen",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/3334",
+    "description": "CC0 model by Sagerfrog taken from BlendSwap and adapted to MakeHuman.",
+    "vertices": 2315,
+    "triangles": 1736,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 2315
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 2315
+      }
+    }
+  },
+  {
+    "id": "spamrakuen_sagerfrogs_glasses_02",
+    "name": "spamrakuen sagerfrogs glasses 02",
+    "slot": "glasses",
+    "gender": "both",
+    "author": "spamrakuen",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/3332",
+    "description": "CC0 model by Sagerfrog taken from BlendSwap and adapted to MakeHuman.",
+    "vertices": 2530,
+    "triangles": 1452,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 2530
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 2530
+      }
+    }
+  },
+  {
+    "id": "hair-short01",
+    "name": "Короткая причёска 1",
+    "slot": "hair",
+    "gender": "both",
+    "author": "makehuman_system",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org",
+    "description": "Makehuman system asset",
+    "vertices": 3177,
+    "triangles": 3678,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 3177
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 3177
+      }
+    }
+  },
+  {
+    "id": "hair-short02",
+    "name": "Короткая причёска 2",
+    "slot": "hair",
+    "gender": "both",
+    "author": "makehuman_system",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org",
+    "description": "Makehuman system asset",
+    "vertices": 2061,
+    "triangles": 3344,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 2061
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 2061
+      }
+    }
+  },
+  {
+    "id": "hair-short04",
+    "name": "Короткая причёска 4",
+    "slot": "hair",
+    "gender": "both",
+    "author": "makehuman_system",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org",
+    "description": "Makehuman system asset",
+    "vertices": 991,
+    "triangles": 1050,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 991
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 991
+      }
+    }
+  },
+  {
+    "id": "hair-bob01",
+    "name": "Каре",
+    "slot": "hair",
+    "gender": "both",
+    "author": "makehuman_system",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org",
+    "description": "Makehuman system asset",
+    "vertices": 5961,
+    "triangles": 8474,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 5961
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 5961
+      }
+    }
+  },
+  {
+    "id": "hair-long01",
+    "name": "Длинные волосы",
+    "slot": "hair",
+    "gender": "both",
+    "author": "makehuman_system",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org",
+    "description": "Makehuman system asset",
+    "vertices": 3314,
+    "triangles": 4108,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 3314
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 3314
+      }
+    }
+  },
+  {
+    "id": "hair-ponytail01",
+    "name": "Хвост",
+    "slot": "hair",
+    "gender": "both",
+    "author": "makehuman_system",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org",
+    "description": "Makehuman system asset",
+    "vertices": 4049,
+    "triangles": 5352,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 4049
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 4049
+      }
+    }
+  },
+  {
+    "id": "eyebrow001",
+    "name": "Брови 1",
+    "slot": "brows",
+    "gender": "both",
+    "author": "makehuman_system",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org",
+    "description": "Makehuman system asset",
+    "vertices": 126,
+    "triangles": 192,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 126
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 126
+      }
+    }
+  },
+  {
+    "id": "eyebrow005",
+    "name": "Брови 5",
+    "slot": "brows",
+    "gender": "both",
+    "author": "makehuman_system",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org",
+    "description": "Makehuman system asset",
+    "vertices": 126,
+    "triangles": 192,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 126
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 126
+      }
+    }
+  },
+  {
+    "id": "lashes01",
+    "name": "Ресницы классические",
+    "slot": "lashes",
+    "gender": "both",
+    "author": "makehuman_system",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org",
+    "description": "Makehuman system asset",
+    "vertices": 250,
+    "triangles": 368,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 250
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 250
+      }
+    }
+  },
+  {
+    "id": "shoes01",
+    "name": "shoes01",
+    "slot": "shoes",
+    "gender": "both",
+    "author": "makehuman_system",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org",
+    "description": "Makehuman system asset",
+    "vertices": 1904,
+    "triangles": 3320,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 26.5,
+        "vertices": 1904
+      },
+      "female": {
+        "maxCorrectionMm": 24.6,
+        "vertices": 1904
+      }
+    }
+  },
+  {
+    "id": "shoes02",
+    "name": "shoes02",
+    "slot": "shoes",
+    "gender": "both",
+    "author": "makehuman_system",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org",
+    "description": "Makehuman system asset",
+    "vertices": 1744,
+    "triangles": 3064,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 27.1,
+        "vertices": 1744
+      },
+      "female": {
+        "maxCorrectionMm": 28.8,
+        "vertices": 1744
+      }
+    }
+  },
+  {
+    "id": "male_casualsuit01",
+    "name": "male casualsuit01",
+    "slot": "outfit",
+    "gender": "male",
+    "author": "makehuman_system",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org",
+    "description": "Makehuman system asset",
+    "vertices": 8984,
+    "triangles": 16672,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 22.6,
+        "vertices": 8984
+      }
+    }
+  },
+  {
+    "id": "male_casualsuit02",
+    "name": "male casualsuit02",
+    "slot": "outfit",
+    "gender": "male",
+    "author": "makehuman_system",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org",
+    "description": "Makehuman system asset",
+    "vertices": 2349,
+    "triangles": 4120,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 2.5,
+        "vertices": 2349
+      }
+    }
+  },
+  {
+    "id": "female_sportsuit01",
+    "name": "female sportsuit01",
+    "slot": "outfit",
+    "gender": "female",
+    "author": "makehuman_system",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org",
+    "description": "Makehuman system asset",
+    "vertices": 1986,
+    "triangles": 3436,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 9.4,
+        "vertices": 1986
+      }
+    }
+  },
+  {
+    "id": "female_casualsuit01",
+    "name": "female casualsuit01",
+    "slot": "outfit",
+    "gender": "female",
+    "author": "makehuman_system",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org",
+    "description": "Makehuman system asset",
+    "vertices": 2406,
+    "triangles": 4236,
+    "fit": {
+      "female": {
+        "maxCorrectionMm": 11.5,
+        "vertices": 2406
+      }
+    }
+  },
+  {
+    "id": "elvs_short_side_do",
+    "name": "elvs short side do",
+    "slot": "hair",
+    "gender": "both",
+    "author": "Elvaerwyn",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/1479",
+    "description": "A short- side oriented style of hair for female makehuman models utilizing the toon texture setup.",
+    "vertices": 70145,
+    "triangles": 98659,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 70145
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 70145
+      }
+    }
+  },
+  {
+    "id": "elvs_braid_bun",
+    "name": "elvs braid bun",
+    "slot": "hair",
+    "gender": "both",
+    "author": "Elvaerwyn",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/2177",
+    "description": "A braided bun updo for female makehuman models. Optional beads available in clothes accessories. One texture setup included. Quad mesh-but this one was sculpted so a lil high in poly.",
+    "vertices": 11029,
+    "triangles": 21016,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 11029
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 11029
+      }
+    }
+  },
+  {
+    "id": "elvs_wavy_bob",
+    "name": "elvs wavy bob",
+    "slot": "hair",
+    "gender": "both",
+    "author": "Elvaerwyn",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/1551",
+    "description": " Request A hairstyle for female makehuman models consisting of a curly/wavy toonish stylized bob. Tri mesh but loads the same. One simple black texture included. texture will work scaled down to 256 by 256 as this is what it was originally intended for .",
+    "vertices": 4914,
+    "triangles": 4288,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 4914
+      },
+      "female": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 4914
+      }
+    }
+  },
+  {
+    "id": "punkduck_running_shoes_01",
+    "name": "Беговые кроссовки",
+    "slot": "shoes",
+    "gender": "both",
+    "author": "punkduck",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/570",
+    "description": "Typical light-weight running shoes used for long-distance running and triathlon. Delete groups are used.",
+    "vertices": 1920,
+    "triangles": 2792,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 16.9,
+        "vertices": 1920
+      },
+      "female": {
+        "maxCorrectionMm": 6.5,
+        "vertices": 1920
+      }
+    }
+  },
+  {
+    "id": "punkduck_comfortable_sneakers",
+    "name": "Повседневные кроссовки",
+    "slot": "shoes",
+    "gender": "both",
+    "author": "punkduck",
+    "license": "CC-BY",
+    "source": "http://www.makehumancommunity.org/node/438",
+    "description": "These sneakers are made for female characters who need healthy shoes instead of high heels. No delete-groups used because of transparency.",
+    "vertices": 1078,
+    "triangles": 1556,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 19.6,
+        "vertices": 1078
+      },
+      "female": {
+        "maxCorrectionMm": 8.2,
+        "vertices": 1078
+      }
+    }
+  },
+  {
+    "id": "wdg_scruffy_beard",
+    "name": "wdg scruffy beard",
+    "slot": "beard",
+    "gender": "male",
+    "author": "WDG",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/1769",
+    "description": "A beard that is slightly messy.",
+    "vertices": 2300,
+    "triangles": 2760,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 2300
+      }
+    }
+  },
+  {
+    "id": "rehmanpolanski_moustache_viking",
+    "name": "rehmanpolanski moustache viking",
+    "slot": "beard",
+    "gender": "male",
+    "author": "RehmanPolanski",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/2615",
+    "description": "A rough moustache",
+    "vertices": 1598,
+    "triangles": 1364,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 1598
+      }
+    }
+  },
+  {
+    "id": "rehmanpolanski_beard_viking",
+    "name": "rehmanpolanski beard viking",
+    "slot": "beard",
+    "gender": "male",
+    "author": "RehmanPolanski",
+    "license": "CC0",
+    "source": "http://www.makehumancommunity.org/node/2614",
+    "description": "A rough beard.",
+    "vertices": 6564,
+    "triangles": 5682,
+    "fit": {
+      "male": {
+        "maxCorrectionMm": 0.0,
+        "vertices": 6564
+      }
+    }
+  }
+]
