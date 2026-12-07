@@ -1,0 +1,109 @@
+import base64
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+import reg_remote as r
+
+def h(b):
+    return hashlib.sha256(b).hexdigest()
+
+class Operations(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.home=Path(self.temp.name)
+        for root in r.ROOTS:
+            (self.home/root).mkdir(parents=True)
+        self.store=r.private_root(self.home)
+        self.name=r.ROOTS[0]+"/app.js"
+        self.path=self.home/self.name
+        self.path.write_bytes(b"old")
+        self.added=r.ROOTS[0]+"/new.js"
+        self.payload={"baseline_commit":"a"*40,"target_commit":"b"*40,
+                      "baseline":{self.name:h(b"old")},
+                      "target":{self.name:h(b"new"),self.added:h(b"added")},
+                      "blobs":{self.name:base64.b64encode(b"new").decode(),self.added:base64.b64encode(b"added").decode()},
+                      "apply":False}
+    def fake_backup(self,*args):
+        p=self.store/"20261207T000000Z-abcdef123456"
+        p.mkdir()
+        for name in ("files.tar.gz","database.sql"):
+            (p/name).write_bytes(b"fixture")
+        r.write_json(p/"checksums.json",{n:r.digest(p/n) for n in ("files.tar.gz","database.sql")})
+        return p
+    def test_streaming_checksum(self):
+        data = bytes(range(256)) * 10000
+        self.path.write_bytes(data)
+        self.assertEqual(r.digest(self.path), h(data))
+        self.path.write_bytes(b"")
+        self.assertEqual(r.digest(self.path), h(b""))
+    def test_preview(self):
+        r.deploy(self.home,self.store,self.payload)
+        self.assertEqual(self.path.read_bytes(),b"old")
+        self.assertFalse((self.home/self.added).exists())
+        self.assertIsNone(r.active(self.store))
+    def test_drift(self):
+        self.path.write_bytes(b"changed externally")
+        with self.assertRaisesRegex(RuntimeError,"Baseline differs"):
+            r.plan(self.home,self.payload)
+    def test_deletion(self):
+        self.payload["target"].pop(self.name)
+        with self.assertRaisesRegex(RuntimeError,"Deletion"):
+            r.plan(self.home,self.payload)
+    def test_config(self):
+        with self.assertRaises(RuntimeError):
+            r.allowed("lift-diary-private/config.php")
+    def test_symlink(self):
+        (self.home/self.added).symlink_to(self.path)
+        with self.assertRaisesRegex(RuntimeError,"Symlink"):
+            r.plan(self.home,self.payload)
+    def test_migration(self):
+        name=r.ROOTS[1]+"/update.sql"
+        self.payload["target"][name]=h(b"sql")
+        with self.assertRaisesRegex(RuntimeError,"Manual review"):
+            r.plan(self.home,self.payload)
+    def test_deploy_rollback(self):
+        self.payload["apply"]=True
+        with patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
+            r.deploy(self.home,self.store,self.payload)
+            self.assertEqual(self.path.read_bytes(),b"new")
+            self.assertEqual((self.home/self.added).read_bytes(),b"added")
+            r.rollback(self.home,self.store,{"backup_id":r.active(self.store).name,"apply":True})
+        self.assertEqual(self.path.read_bytes(),b"old")
+        self.assertFalse((self.home/self.added).exists())
+    def test_health_failure_rolls_back(self):
+        self.payload["apply"]=True
+        with patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health",side_effect=[None,RuntimeError("test")]):
+            with self.assertRaisesRegex(RuntimeError,"file rollback completed"):
+                r.deploy(self.home,self.store,self.payload)
+        self.assertEqual(self.path.read_bytes(),b"old")
+        self.assertFalse((self.home/self.added).exists())
+    def test_backup_failure_no_write(self):
+        self.payload["apply"]=True
+        with patch.object(r,"health"),patch.object(r,"backup",side_effect=RuntimeError("dump failed")):
+            with self.assertRaisesRegex(RuntimeError,"dump failed"):
+                r.deploy(self.home,self.store,self.payload)
+        self.assertEqual(self.path.read_bytes(),b"old")
+    def test_rollback_conflict(self):
+        self.payload["apply"]=True
+        with patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
+            r.deploy(self.home,self.store,self.payload)
+            self.path.write_bytes(b"external")
+            with self.assertRaisesRegex(RuntimeError,"Rollback conflict"):
+                r.rollback(self.home,self.store,{"backup_id":r.active(self.store).name,"apply":True})
+        self.assertEqual(self.path.read_bytes(),b"external")
+        self.assertTrue((self.home/self.added).exists())
+    def test_actual_file_archive(self):
+        with patch.object(r,"db_dump",side_effect=lambda home,out:out.write_bytes(b"fixture database dump")):
+            dest=r.backup(self.home,self.store)
+            r.verify_backup(dest)
+            with r.tarfile.open(dest/"files.tar.gz") as t:
+                self.assertEqual(t.extractfile(self.name).read(),b"old")
+            (dest/"database.sql").write_bytes(b"tampered")
+            with self.assertRaisesRegex(RuntimeError,"checksum mismatch"):
+                r.verify_backup(dest)
+if __name__=="__main__":
+    unittest.main()

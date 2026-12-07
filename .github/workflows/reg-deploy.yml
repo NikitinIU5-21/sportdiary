@@ -1,0 +1,58 @@
+name: Deploy REG.RU
+on:
+  workflow_dispatch:
+    inputs:
+      host_key_verified:
+        description: 'REG.RU officially confirmed external ED25519 fingerprint'
+        type: boolean
+        default: false
+        required: true
+      baseline:
+        description: 'Full SHA of currently installed release'
+        required: true
+        default: '2dcc2aad70883e999492b295c0dd788074e15a92'
+        type: string
+      apply:
+        description: 'Publish changes (unchecked = preview only)'
+        type: boolean
+        default: false
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  operation:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/check.mjs
+      - run: composer validate --no-check-publish
+        working-directory: lift-diary-private
+      - run: python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
+      - name: Run deploy on REG.RU
+        env:
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          HOST_KEY_VERIFIED: ${{ inputs.host_key_verified }}
+          OPERATION: deploy
+          BASELINE: ${{ inputs.baseline }}
+          APPLY: ${{ inputs.apply }}
+        run: python3 scripts/reg_driver.py
