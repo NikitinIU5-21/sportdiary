@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import {execFileSync} from 'node:child_process';
+const web = 'www/mysportdairy.ru';
+const privateDir = 'lift-diary-private';
+const tracked = execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean);
+const deploy = tracked.filter(p=>p.startsWith(web+'/')||p.startsWith(privateDir+'/'));
+assert(deploy.length > 0);
+for (const p of deploy) {
+  assert(!/(^|\/)(?:\.env(?:\..*)?|config(?:\.local)?\.php|secrets\.php|push-keys\.php|admin-first-login\.txt|\.push-cron\.lock|logs|sessions|uploads|user-data|backups?|\.ssh)(\/|$)/i.test(p), 'Forbidden release path: '+p);
+  assert(!/\.(?:pem|key|p12|pfx|log|sqlite3?|db|dump|bak|zip|tar|gz)$/i.test(p), 'Forbidden release file: '+p);
+  assert(fs.lstatSync(p).isFile(), 'Not a regular file: '+p);
+  if(p.endsWith('.php')) execFileSync('php',['-l',p],{stdio:'inherit'});
+  if(p.endsWith('.js')) execFileSync(process.execPath,['--input-type=module','--check'],{input:fs.readFileSync(p),stdio:['pipe','inherit','inherit']});
+  if(p.endsWith('.json')||p.endsWith('.webmanifest')) JSON.parse(fs.readFileSync(p,'utf8'));
+  if(p.endsWith('.glb')) {
+    const b=fs.readFileSync(p); assert(b.length>=12&&b.toString('ascii',0,4)==='glTF'&&b.readUInt32LE(4)===2&&b.readUInt32LE(8)===b.length,'Invalid GLB: '+p);
+  }
+}
+const readJson = p=>JSON.parse(fs.readFileSync(p,'utf8'));
+const catalog=[...readJson(privateDir+'/catalog.json'),...readJson(privateDir+'/catalog-expansion.json')];
+assert(catalog.length>=250,'Catalog has lost exercises');
+assert.equal(new Set(catalog.map(e=>e.id)).size,catalog.length,'Duplicate exercise IDs');
+for(const e of catalog) for(const key of ['id','name','group','description']) assert(typeof e[key]==='string'&&e[key].trim(),'Missing '+key+' for '+e.id);
+const auditedSource=fs.readFileSync(web+'/smart-catalog.js','utf8');
+const audited=vm.runInNewContext(auditedSource.replace(/export const audited\s*=/,'globalThis.audited =')+'\n;audited');
+for(const e of catalog) assert(Object.hasOwn(audited,e.id),'No tracking audit: '+e.id);
+const callbacks={}; const cached=[];
+const sandbox={self:{addEventListener:(name,fn)=>{callbacks[name]=fn;}},caches:{open:async()=>({addAll:async urls=>cached.push(...urls)})}};
+vm.runInNewContext(fs.readFileSync(web+'/sw.js','utf8'),sandbox,{timeout:1000});
+let installation; callbacks.install({waitUntil:p=>{installation=p;}}); await installation;
+assert(cached.length>0);
+for(const value of cached) {
+  const u=new URL(value,'https://example.invalid');
+  assert.equal(u.origin,'https://example.invalid');
+  const rel=decodeURIComponent(u.pathname).replace(/^\//,'')||'index.html';
+  const p=path.join(web,rel);
+  assert(p.startsWith(web+'/')&&fs.existsSync(p)&&fs.statSync(p).isFile(),'Missing offline resource: '+value);
+}
+console.log('PASS: '+catalog.length+' exercises; '+cached.length+' offline entries; '+deploy.length+' tracked deployment files.');
