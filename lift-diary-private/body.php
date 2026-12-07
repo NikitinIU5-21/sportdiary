@@ -30,14 +30,18 @@ function bodyState(PDO $db,array $u,bool $coach=false): void {
     $raw=query($db,'SELECT data FROM body_profiles WHERE owner=?',$u['login'])->fetchColumn();
     $rows=query($db,'SELECT day,data,revision FROM body_measurements WHERE owner=? ORDER BY day DESC',$u['login'])->fetchAll();
     $policy=photoPolicy($db,$u['login'],$coach);
-    respond(['photoPolicy'=>$policy,'photos'=>photoMetadata($db,$u['login'],$policy),'profile'=>$raw?json_decode($raw,true):null,'measurements'=>array_map(fn($r)=>['day'=>$r['day'],'values'=>array_diff_key(json_decode($r['data'],true),['_comment'=>true]),'comment'=>json_decode($r['data'],true)['_comment']??'','revision'=>(int)$r['revision']],$rows)]);
+    $profile=$raw?json_decode($raw,true):null;
+    if($coach && is_array($profile))unset($profile['wardrobe']);
+    respond(['photoPolicy'=>$policy,'photos'=>photoMetadata($db,$u['login'],$policy),'profile'=>$profile,'measurements'=>array_map(fn($r)=>['day'=>$r['day'],'values'=>array_diff_key(json_decode($r['data'],true),['_comment'=>true]),'comment'=>json_decode($r['data'],true)['_comment']??'','revision'=>(int)$r['revision']],$rows)]);
 }
 function bodySaveProfile(PDO $db,array $u,stdClass $b): void {
     $p=bodyProfile($b);
     if ($p===null){fail('Проверь параметры профиля.');return;}
     $json=encodeJson($p);
-    query($db,'INSERT INTO body_profiles(owner,data) VALUES (?,?) ON DUPLICATE KEY UPDATE data=IF(JSON_CONTAINS_PATH(data,?,?),JSON_SET(?,?,JSON_EXTRACT(data,?)),?)',
-        $u['login'],$json,'one','$.avatar',$json,'$.avatar','$.avatar',$json);
+    // Replace only validated profile keys; preserve avatar, wardrobe and future independent settings.
+    $parts=[];$args=[];
+    foreach($p as $key=>$value){$parts[]='?,CAST(? AS JSON)';$args[]='$.'.$key;$args[]=encodeJson($value);}
+    query($db,'INSERT INTO body_profiles(owner,data) VALUES (?,?) ON DUPLICATE KEY UPDATE data=JSON_SET(data,'.implode(',',$parts).')',$u['login'],$json,...$args);
     respond(['ok'=>true]);
 }
 function bodyAvatar(mixed $value): ?array {

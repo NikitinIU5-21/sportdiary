@@ -5,6 +5,7 @@ require_once __DIR__ . '/storage.php';
 require_once __DIR__ . '/achievements.php';
 require_once __DIR__ . '/rest-settings.php';
 require_once __DIR__ . '/body.php';
+require_once __DIR__ . '/wardrobe.php';
 require_once __DIR__ . '/body-drafts.php';
 require_once __DIR__ . '/body-photos.php';
 require_once __DIR__ . '/coach.php';
@@ -480,7 +481,7 @@ function handleRequest(array $config): void
             fail('Недопустимый источник запроса.', 403);
             return;
         }
-        $requestLimit=in_array($path,['/api/body/measurement','/api/body/draft'],true)?8500000:1500000;
+        $requestLimit=$path==='/api/body/wardrobe'?131072:(in_array($path,['/api/body/measurement','/api/body/draft'],true)?8500000:1500000);
         $raw = file_get_contents('php://input', false, null, 0, $requestLimit+1);
         if (strlen($raw) > $requestLimit) {
             fail('Запрос слишком большой.', 413);
@@ -565,6 +566,7 @@ function handleRequest(array $config): void
         $path === '/api/body' && !$post => bodyState($db,$user),
         $path === '/api/body/profile' && $post => bodySaveProfile($db,$user,$body),
         $path === '/api/body/avatar' && $post => bodySaveAvatar($db,$user,$body),
+        $path === '/api/body/wardrobe' && $post => bodySaveWardrobe($db,$user,$body),
         $path === '/api/body/measurement' && $post => bodySaveMeasurement($db,$user,$body),
         $path === '/api/push/settings' => $post ? pushSave($db,$user,$body) : pushState($db,$user),
         $path === '/api/rest/settings' && $post => saveRestSettings($db, $user, $body),

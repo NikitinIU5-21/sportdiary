@@ -1,0 +1,174 @@
+# Источники и атрибуция
+Выборка из этапов 11 и 13; данные лицензий из исходных каталогов. Модификации: посадка, пересчёт нормалей, морфы, маскирование тела.
+- body-female: makehuman_system; CC0; http://www.makehumancommunity.org; текстура: {'source': 'skins/young_caucasian_female/young_lightskinned_female_diffuse.png', 'resolution': [1024, 1024], 'materialAuthor': 'makehuman_system', 'materialLicense': 'CC0', 'materialSource': 'http://www.makehumancommunity.org'}
+- body-male: makehuman_system; CC0; http://www.makehumancommunity.org; текстура: {'source': 'skins/young_caucasian_male/young_lightskinned_male_diffuse.png', 'resolution': [1024, 1024], 'materialAuthor': 'makehuman_system', 'materialLicense': 'CC0', 'materialSource': 'http://www.makehumancommunity.org'}
+- eyebrow001: makehuman_system; CC0; http://www.makehumancommunity.org; текстура: {'source': 'eyebrows/eyebrow001/eyebrow001.png', 'resolution': [512, 512], 'materialAuthor': 'makehuman_system', 'materialLicense': 'CC0', 'materialSource': 'http://www.makehumancommunity.org'}
+- eyes-high: makehuman_system; CC0; http://www.makehumancommunity.org; текстура: {'source': 'eyes/materials/brown_eye.png', 'resolution': [1024, 1024], 'materialAuthor': None, 'materialLicense': None, 'materialSource': None}
+- female_sportsuit01: makehuman_system; CC0; http://www.makehumancommunity.org; текстура: {'source': 'clothes/female_sportsuit01/female_sportsuit01_diffuse.png', 'resolution': [1024, 1024], 'materialAuthor': 'makehuman_system', 'materialLicense': 'CC0', 'materialSource': 'http://www.makehumancommunity.org'}
+- hair-ponytail01: makehuman_system; CC0; http://www.makehumancommunity.org; текстура: {'source': 'hair/ponytail01/ponytail01_diffuse.png', 'resolution': [1024, 1024], 'materialAuthor': 'makehuman_system', 'materialLicense': 'CC0', 'materialSource': 'http://www.makehumancommunity.org'}
+- hair-short01: makehuman_system; CC0; http://www.makehumancommunity.org; текстура: {'source': 'hair/short01/short01_diffuse.png', 'resolution': [1024, 1024], 'materialAuthor': 'makehuman_system', 'materialLicense': 'CC0', 'materialSource': 'http://www.makehumancommunity.org'}
+- male_casualsuit02: makehuman_system; CC0; http://www.makehumancommunity.org; текстура: {'source': 'clothes/male_casualsuit02/male_casualsuit02_diffuse.png', 'resolution': [1024, 1024], 'materialAuthor': 'makehuman_system', 'materialLicense': 'CC0', 'materialSource': 'http://www.makehumancommunity.org'}
+- mindfront_eyelashes_03: Mindfront; CC0; http://www.makehumancommunity.org/node/1980; текстура: см. исходный каталог этапа 13
+- shoes01: makehuman_system; CC0; http://www.makehumancommunity.org; текстура: {'source': 'clothes/shoes01/shoes01_diffuse.png', 'resolution': [1024, 1024], 'materialAuthor': 'makehuman_system', 'materialLicense': 'CC0', 'materialSource': 'http://www.makehumancommunity.org'}
+Морфы: см. исходную атрибуцию этапа 13. Использованы ранее подготовленные морфы, лицензии которых перечислены там. Не утверждается юридическая проверка.
+Этап 15: дополнительные процедурные морфы, приближённый перенос морфов на оставшиеся детали, коррекция оттенка исходной текстуры радужки. Новые внешние материалы не использованы. Лицензия отдельной исходной карты глаз не подтверждена отдельно от системного пакета; уточнить перед релизом.
+Этап 17: новая процедурная текстура глаз (не из внешнего источника), плоская фронтальная UV-развёртка и расчёт недостающих морфов нормалей. Старые карты глаз остаются во внутренних буферах GLB, но не используются активным материалом; сведения о лицензии исходной карты по-прежнему требуют уточнения перед релизом.
+
+## Stage 18 garments
+- mindfront_tank_top_01 — Mindfront, CC BY 4.0, http://www.makehumancommunity.org/node/341. Modified geometry fitting, replaced fabric texture, added morphs. Local preview; license declaration from source manifest.
+- elvs_male_swim_shorts1 — Elvaerwyn, CC-by, http://www.makehumancommunity.org/node/1321. Modified geometry fitting, replaced fabric texture, added morphs. Local preview; license declaration from source manifest.
+
+
+## Полный каталог Stage 30 — 117 предметов
+Лицензии и авторство из метаданных исходных архивов; это не независимая проверка всех страниц авторов. Изменения: конвертация формата, триангуляция, оптимизация текстур, адаптация посадки, карты посадки и миниатюры. CC0: https://creativecommons.org/publicdomain/zero/1.0/ ; для явно указанных CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ .
+
+- elvs_male_swim_shorts1 — Elvaerwyn; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/1321.
+- elvs_male_trouser_short_1 — Elvaerwyn; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/1801.
+- elvs_male_trouser_short_2 — Elvaerwyn; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/1806.
+- elvs_retro_girly_shorts1 — Elvaerwyn; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/1693.
+- mindfront_male_swimming_trunks_01 — Mindfront; CC-BY, 4.0 (исходные метаданные); http://www.makehumancommunity.org/node/329.
+- mindfront_male_swimming_trunks_02 — Mindfront; CC-BY, 4.0 (исходные метаданные); http://www.makehumancommunity.org/node/340.
+- mindfront_male_swimming_trunks_03 — Mindfront; CC-BY, 4.0 (исходные метаданные); http://www.makehumancommunity.org/node/851.
+- punkduck_female_short_jeans — punkduck; CC-BY, 4.0 (исходные метаданные); http://www.makehumancommunity.org/node/392.
+- drednicolson_asymmetric_tunic_and_sash — DredNicolson; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/409.
+- drednicolson_short-tail_camo_tee — DredNicolson; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/433.
+- elvs_disco_top2 — Elvaerwyn; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/2580.
+- elvs_disco_top_1_butterfly — Elvaerwyn; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/2584.
+- elvs_ladies_tank1 — Elvaerwyn; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/1447.
+- elvs_lara_tank1 — Elvaerwyn; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/2635.
+- elvs_male_athletic_tank1 — Elvaerwyn; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/1431.
+- elvs_male_logo_tshirt1 — Elvaerwyn; CC-BY, 4.0 (исходные метаданные); http://www.makehumancommunity.org/node/1661.
+- elvs_male_muscle_shirt1 — Elvaerwyn; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/1803.
+- elvs_male_tankshirt1 — Elvaerwyn; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/1804.
+- elvs_ruffle_sleeve_peasant_blouse_1 — Elvaerwyn; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/1256.
+- mindfront_tank_top_01 — Mindfront; CC-BY, 4.0 (исходные метаданные); http://www.makehumancommunity.org/node/341.
+- punkduck_high_neck_crop_top — punkduck; CC-BY, 4.0 (исходные метаданные); http://www.makehumancommunity.org/node/1088.
+- punkduck_retro_top — punkduck; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/781.
+- punkduck_sleeveless_crop_top — punkduck; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/925.
+- punkduck_sleeveless_shirt — punkduck; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/440.
+- punkduck_spaghetti_strap_tank_top — punkduck; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/459.
+- punkduck_tube_top — punkduck; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/420.
+- punkduck_v_neck_top — punkduck; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/419.
+- cortu_cargo_pants — Cortu; CC0; http://www.makehumancommunity.org/node/2798.
+- cortu_jeans_shorts — Cortu; CC0; http://www.makehumancommunity.org/node/2800.
+- toigo_harem_pants — MargaretToigo; CC0; http://www.makehumancommunity.org/node/1728.
+- toigo_wool_pants — MargaretToigo; CC0; http://www.makehumancommunity.org/node/1194.
+- elvs_all_tied_up_bikini — Elvaerwyn; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/1492.
+- elvs_vintage_swimwear1_50s_strapless — Elvaerwyn; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/1495.
+- mindfront_f_one-piece_swimsuit_01 — Mindfront; CC-BY, 4.0 (исходные метаданные); http://www.makehumancommunity.org/node/331.
+- punkduck_female_strapless_bodysuit — punkduck; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/816.
+- punkduck_halterneck_romper — punkduck; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/803.
+- punkduck_one_piece_bikini01 — punkduck; CC-BY, 4.0 (исходные метаданные); http://www.makehumancommunity.org/node/1483.
+- punkduck_shapewear — punkduck; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/555.
+- elvs_crude_t-shirt_male — Elvaerwyn; CC0; http://www.makehumancommunity.org/node/1416.
+- joepal_crude_t-shirt_female — Joel Palmius; CC0; http://www.makehumancommunity.org/node/894.
+- namuhekam_male_polo_shirt — namuhekam; CC0; http://www.makehumancommunity.org/node/2909.
+- toigo_basic_tucked_t-shirt — MargaretToigo; CC0; http://www.makehumancommunity.org/node/1203.
+- toigo_bodice-style_top — MargaretToigo; CC0; http://www.makehumancommunity.org/node/1667.
+- toigo_camisole_top — MargaretToigo; CC0; http://www.makehumancommunity.org/node/1726.
+- toigo_fisherman_sweater — MargaretToigo; CC0; http://www.makehumancommunity.org/node/1187.
+- toigo_keyhole_tank_top — MargaretToigo; CC0; http://www.makehumancommunity.org/node/1606.
+- toigo_turtleneck_halter_top — MargaretToigo; CC0; http://www.makehumancommunity.org/node/1642.
+- punkduck_strappy_lace_thong — punkduck; CC0; http://www.makehumancommunity.org/node/1166.
+- v0rt3x_armsleeves_black_fishnet_large — V0rT3X; CC0; http://www.makehumancommunity.org/node/305.
+- v0rt3x_armsleeves_black_fishnet_medium — V0rT3X; CC0; http://www.makehumancommunity.org/node/304.
+- v0rt3x_armsleeves_black_fishnet_small — V0rT3X; CC0; http://www.makehumancommunity.org/node/303.
+- v0rt3x_armsleeves_white_fishnet_large — V0rT3X; CC0; http://www.makehumancommunity.org/node/302.
+- v0rt3x_armsleeves_white_fishnet_medium — V0rT3X; CC0; http://www.makehumancommunity.org/node/301.
+- v0rt3x_armsleeves_white_fishnet_small — V0rT3X; CC0; http://www.makehumancommunity.org/node/300.
+- v0rt3x_stockings_black_fishnet_large — V0rT3X; CC0; http://www.makehumancommunity.org/node/296.
+- v0rt3x_stockings_black_fishnet_medium — V0rT3X; CC0; http://www.makehumancommunity.org/node/295.
+- v0rt3x_stockings_black_fishnet_small — V0rT3X; CC0; http://www.makehumancommunity.org/node/294.
+- v0rt3x_stockings_white_fishnet_large — V0rT3X; CC0; http://www.makehumancommunity.org/node/299.
+- v0rt3x_stockings_white_fishnet_medium — V0rT3X; CC0; http://www.makehumancommunity.org/node/298.
+- v0rt3x_stockings_white_fishnet_small — V0rT3X; CC0; http://www.makehumancommunity.org/node/297.
+- wolgade_female_panties_01 — wolgade; CC0; http://www.makehumancommunity.org/node/338.
+- wolgade_female_top_01 — wolgade; CC0; http://www.makehumancommunity.org/node/339.
+- joepal_crude_high_socks — Joel Palmius; CC0; http://www.makehumancommunity.org/node/25.
+- joepal_crude_low_socks — Joel Palmius; CC0; http://www.makehumancommunity.org/node/32.
+- toigo_lace_frill_socks — MargaretToigo; CC0; http://www.makehumancommunity.org/node/1078.
+- toigo_leg_warmer_socks — MargaretToigo; CC0; http://www.makehumancommunity.org/node/1092.
+- elvs_scruffy_beard1 — Elvaerwyn; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/2611.
+- culturalibre_dal_moustache — culturalibre; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/2872.
+- mindfront_eyebrows_11 — Mindfront; CC0; http://www.makehumancommunity.org/node/1974.
+- mindfront_eyebrows_03 — Mindfront; CC0; http://www.makehumancommunity.org/node/1966.
+- mindfront_eyebrows_14 — Mindfront; CC0; http://www.makehumancommunity.org/node/1977.
+- mindfront_eyebrows_09 — Mindfront; CC0; http://www.makehumancommunity.org/node/1972.
+- mindfront_eyebrows_02 — Mindfront; CC0; http://www.makehumancommunity.org/node/1965.
+- mindfront_eyebrows_10 — Mindfront; CC0; http://www.makehumancommunity.org/node/1973.
+- mindfront_eyebrows_04 — Mindfront; CC0; http://www.makehumancommunity.org/node/1967.
+- mindfront_eyebrows_07 — Mindfront; CC0; http://www.makehumancommunity.org/node/1970.
+- mindfront_eyebrows_06 — Mindfront; CC0; http://www.makehumancommunity.org/node/1969.
+- mindfront_eyebrows_01 — Mindfront; CC0; http://www.makehumancommunity.org/node/1964.
+- mindfront_eyebrows_12 — Mindfront; CC0; http://www.makehumancommunity.org/node/1975.
+- mindfront_eyebrows_08 — Mindfront; CC0; http://www.makehumancommunity.org/node/1971.
+- mindfront_eyebrows_13 — Mindfront; CC0; http://www.makehumancommunity.org/node/1976.
+- mindfront_eyebrows_05 — Mindfront; CC0; http://www.makehumancommunity.org/node/1968.
+- mindfront_eyelashes_02 — Mindfront; CC0; http://www.makehumancommunity.org/node/1979.
+- mindfront_eyelashes_03 — Mindfront; CC0; http://www.makehumancommunity.org/node/1980.
+- mindfront_eyelashes_01 — Mindfront; CC0; http://www.makehumancommunity.org/node/1978.
+- mindfront_eyelashes_04 — Mindfront; CC0; http://www.makehumancommunity.org/node/1981.
+- mindfront_eyelashes_05 — Mindfront; CC0; http://www.makehumancommunity.org/node/1982.
+- spamrakuen_sagerfrogs_glasses_01 — spamrakuen; CC0; http://www.makehumancommunity.org/node/3331.
+- spamrakuen_tbm_glasses_frames_01 — spamrakuen; CC0; http://www.makehumancommunity.org/node/3330.
+- spamrakuen_sagerfrogs_glasses_03 — spamrakuen; CC0; http://www.makehumancommunity.org/node/3333.
+- culturalibre_doc_ock_glasses — culturalibre; CC0; http://www.makehumancommunity.org/node/2378.
+- toigo_round_glasses_leopard — MargaretToigo; CC0; http://www.makehumancommunity.org/node/1070.
+- spamrakuen_sagerfrogs_glasses_04 — spamrakuen; CC0; http://www.makehumancommunity.org/node/3334.
+- spamrakuen_sagerfrogs_glasses_02 — spamrakuen; CC0; http://www.makehumancommunity.org/node/3332.
+- hair-short01 — makehuman_system; CC0; http://www.makehumancommunity.org.
+- hair-short02 — makehuman_system; CC0; http://www.makehumancommunity.org.
+- hair-short04 — makehuman_system; CC0; http://www.makehumancommunity.org.
+- hair-bob01 — makehuman_system; CC0; http://www.makehumancommunity.org.
+- hair-long01 — makehuman_system; CC0; http://www.makehumancommunity.org.
+- hair-ponytail01 — makehuman_system; CC0; http://www.makehumancommunity.org.
+- eyebrow001 — makehuman_system; CC0; http://www.makehumancommunity.org.
+- eyebrow005 — makehuman_system; CC0; http://www.makehumancommunity.org.
+- lashes01 — makehuman_system; CC0; http://www.makehumancommunity.org.
+- shoes01 — makehuman_system; CC0; http://www.makehumancommunity.org.
+- shoes02 — makehuman_system; CC0; http://www.makehumancommunity.org.
+- male_casualsuit01 — makehuman_system; CC0; http://www.makehumancommunity.org.
+- male_casualsuit02 — makehuman_system; CC0; http://www.makehumancommunity.org.
+- female_sportsuit01 — makehuman_system; CC0; http://www.makehumancommunity.org.
+- female_casualsuit01 — makehuman_system; CC0; http://www.makehumancommunity.org.
+- elvs_short_side_do — Elvaerwyn; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/1479.
+- elvs_braid_bun — Elvaerwyn; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/2177.
+- elvs_wavy_bob — Elvaerwyn; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/1551.
+- punkduck_running_shoes_01 — punkduck; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/570.
+- punkduck_comfortable_sneakers — punkduck; CC-BY, версия не подтверждена; http://www.makehumancommunity.org/node/438.
+- wdg_scruffy_beard — WDG; CC0; http://www.makehumancommunity.org/node/1769.
+- rehmanpolanski_moustache_viking — RehmanPolanski; CC0; http://www.makehumancommunity.org/node/2615.
+- rehmanpolanski_beard_viking — RehmanPolanski; CC0; http://www.makehumancommunity.org/node/2614.
+
+## Дополнительные материалы — 18 текстур
+- darthfurby_caucasian_female — darthfurby; CC0; http://www.makehumancommunity.org/node/1549.
+- onlytheghosts_middle_aged_eurasian_female — OnlyTheGhosts; CC0; http://www.makehumancommunity.org/node/1579.
+- onlytheghosts_old_eurasian_female — OnlyTheGhosts; CC0; http://www.makehumancommunity.org/node/1580.
+- onlytheghosts_young_eurasian_female — OnlyTheGhosts; CC0; http://www.makehumancommunity.org/node/1578.
+- mindfront_skin_male_african_middleage — Mindfront; CC0; http://www.makehumancommunity.org/node/526.
+- onlytheghosts_old_eurasian_male — OnlyTheGhosts; CC0; http://www.makehumancommunity.org/node/1581.
+- toigo_light_skin_male_freckles — MargaretToigo; CC0; http://www.makehumancommunity.org/node/1137.
+- mindfront_aksel_skin — Mindfront; CC0; http://www.makehumancommunity.org/node/850.
+- culturalibre_short_02_green — culturalibre; CC0; http://www.makehumancommunity.org/node/3193.
+- toigo_long_01_teal — MargaretToigo; CC0; http://www.makehumancommunity.org/node/1173.
+- toigo_long_01_ash — MargaretToigo; CC0; http://www.makehumancommunity.org/node/1167.
+- toigo_long_01_fuchsia — MargaretToigo; CC0; http://www.makehumancommunity.org/node/1169.
+- toigo_long_01_black — MargaretToigo; CC0; http://www.makehumancommunity.org/node/1168.
+- toigo_long_01_ginger — MargaretToigo; CC0; http://www.makehumancommunity.org/node/1170.
+- toigo_long_01_violet — MargaretToigo; CC0; http://www.makehumancommunity.org/node/1174.
+- toigo_long_01_gray — MargaretToigo; CC0; http://www.makehumancommunity.org/node/1171.
+- joepal_long_01_blond — Joel Palmius; CC0; http://www.makehumancommunity.org/node/1747.
+- toigo_long_01_red — MargaretToigo; CC0; http://www.makehumancommunity.org/node/1172.
+
+## Исходные документы
+ATTRIBUTION-source1.txt; ATTRIBUTION-source2.txt; ATTRIBUTION-source3.txt; ATTRIBUTION-stage13.txt; THREE-LICENSE.txt.
+Официальные сведения о лицензиях системных ресурсов и наборов: https://www.makehumancommunity.org/about/license.html ; https://static.makehumancommunity.org/assets/assetpacks/ ; https://static.makehumancommunity.org/oldsite/faq/what_do_i_need_to_do_when_i_use_a_ccby_asset.html .
+
+## Сверка актуальных исходных наборов
+https://static.makehumancommunity.org/assets/assetpacks/pants03.html
+https://static.makehumancommunity.org/assets/assetpacks/shirts03.html
+https://static.makehumancommunity.org/assets/assetpacks/underwear03.html
+https://static.makehumancommunity.org/assets/assetpacks/bodyparts06.html
+https://static.makehumancommunity.org/assets/assetpacks/hair02.html
+https://static.makehumancommunity.org/assets/assetpacks/shoes02.html
+Для CC BY без указания версии сохранено исходное обозначение. Справочник MakeHuman по атрибуции: https://static.makehumancommunity.org/oldsite/faq/what_do_i_need_to_do_when_i_use_a_ccby_asset.html (ссылка на CC BY 4.0). FAQ наборов: https://static.makehumancommunity.org/assets/assetpacks/faq.html (ссылка на CC BY 2.5 Sweden). Точные версии не подменены. В текущих шести базовых GLB активная карта глаз описана как процедурная; неиспользуемые bufferView и ненулевые байты вне их диапазонов не обнаружены. Исторические замечания выше относятся к предыдущим этапам.

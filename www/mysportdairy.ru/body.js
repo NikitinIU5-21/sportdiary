@@ -79,12 +79,21 @@ export function mountBody(host,overview=false,readonly=false,avatarContext={}){
   if(tab==="overview"){const c=calculate(p,v);html+=`<section class="panel stack"><h2>Расчётные показатели</h2><p>Оценки для взрослых, не диагноз и не индивидуальное назначение питания. У спортсменов ИМТ не различает мышцы и жир.</p><div class="clinical-grid">${clinicalZones(p,v,c).map(z=>`<article class="clinical-card"><small>${z.label}</small><strong>${n(z.value)}</strong><div class="clinical-scale">${z.labels.map((l,i)=>`<span class="zone-${i}" title="${e(l)}" ${i===z.index?'data-current="true"':""}></span>`).join("")}</div><p class="zone-text-${z.index}">${z.labels[z.index]}</p><small>Границы: ${z.bounds.join(" · ")}</small></article>`).join("")}</div><div class="body-metrics">${[["ИМТ",c.bmi],["Талия / бёдра",c.waistHip],["Талия / рост",c.waistHeight],["Талия, см",v.waist],["Жир, %",v.fat],["Мышечная масса, кг",v.muscle],["Обмен Миффлина — Сан Жеора, ккал",c.mif],["Обмен Харриса — Бенедикта, ккал",c.hb],["Поддержание (Миффлин), ккал/сут",c.maintenanceMif],["Поддержание (Харрис), ккал/сут",c.maintenanceHB]].map(([l,x])=>`<div><small>${l}</small><strong>${n(x)}</strong></div>`).join("")}</div><small>Шкалы: CDC (ИМТ), NICE (талия/рост при ИМТ ниже 35). Остальные показатели без универсальных нормативов отображаются нейтрально. Базовый обмен не является нормой питания. Для расчёта заполни профиль и вес; формулы дают приблизительную оценку.</small></section>`;}
   if(tab==="progress"&&policy.mode!=="none")html+='<section class="panel stack"><h2>Фотопрогресс</h2><div data-photo-progress></div></section>';
   if(tab==="overview"&&!readonly&&!offlineBody&&policy.mode!=="none")html+='<section class="panel"><label><input type="checkbox" data-photo-consent '+(policy.shareCoach?"checked":"")+'> Разрешить назначенным тренерам с доступом к замерам просмотр фотографий</label></section>';
-  if(tab==="avatar")html+='<div data-avatar-host></div>';
+  if(tab==="avatar")html+=(readonly||offlineBody?"":'<div data-wardrobe-host></div>')+'<div data-avatar-host></div>';
   host.innerHTML=html+'<p class="error" role="alert" data-body-error></p>';
   if(tab==="measure"&&chosen)preview(host.querySelector('[data-body-form="measure"]'),drafts[chosen]);
   mountPhotoProgress(host.querySelector("[data-photo-progress]"),photos);
   if(tab==="avatar"){
    const avatarHost=host.querySelector("[data-avatar-host]");
+   const wardrobeHost=host.querySelector("[data-wardrobe-host]");
+   if(wardrobeHost)import("./avatar/wardrobe-bridge.js?v=1").then(({mountWardrobe})=>{
+    if(!wardrobeHost.isConnected)return;
+    mountWardrobe(wardrobeHost,{profile:p,latest:rows.find(r=>Object.keys(r.values).length)?.values??{},fields,avatarHost,
+      save:async payload=>{const result=await request("body/wardrobe",payload);p.wardrobe=result.wardrobe;
+       if(snapshot&&active())try{sessionStorage.setItem(snapshot,JSON.stringify({at:Date.now(),data:{profile:p,measurements:rows}}));}catch{}
+       return result.wardrobe;
+      }});
+   }).catch(()=>{if(wardrobeHost.isConnected)wardrobeHost.textContent="Не удалось загрузить примерочную. Обычный аватар доступен ниже.";});
    import("./avatar/panel.js?v=20261205-body2").then(({mountAvatar})=>{
     if(!avatarHost.isConnected)return;
     const saveAvatar=async avatar=>{

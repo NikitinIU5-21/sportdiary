@@ -77,6 +77,23 @@ def atomic_write(path, data, mode=0o600):
         if os.path.exists(tmp):
             os.unlink(tmp)
 
+def atomic_copy(path, source, mode=0o600):
+    if not isinstance(source,Path):
+        atomic_write(path,source,mode)
+        return
+    path.parent.mkdir(parents=True,exist_ok=True)
+    fd,tmp=tempfile.mkstemp(prefix=".lift-tmp-",dir=path.parent)
+    try:
+        with os.fdopen(fd,"wb") as out,source.open("rb") as src:
+            os.fchmod(out.fileno(),mode)
+            shutil.copyfileobj(src,out,1024*1024)
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(tmp,path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
 def write_json(path, obj):
     atomic_write(path, (json.dumps(obj, sort_keys=True) + "\n").encode())
 
@@ -156,16 +173,23 @@ def plan(home, payload):
     changed = sorted(p for p in new if old.get(p) != new[p])
     for name in changed:
         p = allowed(name)
-        require(p.suffix.lower() in {".php",".js",".css",".html",".json",".webmanifest",".webp",".png",".jpg",".jpeg",".svg",".glb",".txt",".woff2"}, "Manual review required for " + name)
+        wardrobe_fit=name.startswith(ROOTS[0]+"/avatar/wardrobe/fit/") and p.suffix.lower()==".bin"
+        require(wardrobe_fit or p.suffix.lower() in {".php",".js",".css",".html",".json",".webmanifest",".webp",".png",".jpg",".jpeg",".svg",".glb",".txt",".woff2"}, "Manual review required for " + name)
         require(not (p.name.startswith("migrate-") or p.name in {"install.php","composer.json","composer.lock"} or p.name.startswith("uninstall")), "Migration/dependency changes require manual release")
     drift = [name for name,h in old.items() if current(safe_path(home,name)) != h]
     require(not drift, "Baseline differs: " + ", ".join(drift[:12]) + " (total " + str(len(drift)) + ")")
     require(all(current(safe_path(home,n)) is None for n in new.keys() - old.keys()), "New file conflicts with existing untracked file")
-    require(set(payload["blobs"]) == set(changed), "Incomplete changed file payload")
+    staged=payload.get("staged_blobs")
+    source=staged if staged is not None else payload["blobs"]
+    require(set(source) == set(changed), "Incomplete changed file payload")
     blobs = {}
     for name in changed:
-        data = base64.b64decode(payload["blobs"][name], validate=True)
-        require(hashlib.sha256(data).hexdigest() == new[name], "Release blob checksum mismatch")
+        if staged is not None:
+            data=source[name]
+            require(isinstance(data,Path) and data.is_file() and not data.is_symlink() and digest(data)==new[name],"Release blob checksum mismatch")
+        else:
+            data = base64.b64decode(source[name], validate=True)
+            require(hashlib.sha256(data).hexdigest() == new[name], "Release blob checksum mismatch")
         blobs[name] = data
     return old, new, blobs
 
@@ -196,7 +220,7 @@ def restore(home, dest, journal):
         if row["before"] is None:
             p.unlink()
         else:
-            atomic_write(p, safe_path(dest / "previous",name).read_bytes(), row["mode"])
+            atomic_copy(p, safe_path(dest / "previous",name), row["mode"])
         require(current(p) == row["before"], "Rollback verification failed")
     journal["state"] = "rolled_back"
     write_json(dest / "journal.json", journal)
@@ -231,15 +255,19 @@ def deploy(home,store,payload):
         p = safe_path(home,name)
         mode = stat.S_IMODE(p.stat().st_mode) if p.exists() else 0o644
         if p.exists():
-            atomic_write(safe_path(dest / "previous",name), p.read_bytes())
+            atomic_copy(safe_path(dest / "previous",name), p)
         journal["files"][name] = {"before":old.get(name),"after":new[name],"mode":mode}
     write_json(dest / "journal.json",journal)
     write_json(store / "active.json",{"id":dest.name})
     try:
-        for name,data in blobs.items():
+        # Install new assets before existing entrypoints; cache worker last.
+        def order(name):
+            return (3 if name.endswith("/sw.js") else 2 if name.endswith("/index.html") else 1 if name in old else 0,name)
+        for name in sorted(blobs,key=order):
+            data=blobs[name]
             p = safe_path(home,name)
             require(current(p) == old.get(name), "File changed during deployment")
-            atomic_write(p,data,journal["files"][name]["mode"])
+            atomic_copy(p,data,journal["files"][name]["mode"])
             require(current(p) == new[name], "Installed checksum mismatch")
         require(all(current(safe_path(home,n)) == h for n,h in new.items()), "Final manifest mismatch")
         health()
@@ -442,10 +470,48 @@ def migration_preview(home,store,payload):
     print("PRODUCTION_MIGRATION_APPLY_DISABLED",flush=True)
     print("DATABASE_NOT_MODIFIED",flush=True)
 
+def receive_release_stream(source,payload,stage):
+    names=payload["stream_names"]
+    old,new=manifest(payload["baseline"]),manifest(payload["target"])
+    require(isinstance(names,list) and len(names)<=2000 and all(isinstance(n,str) for n in names),"Invalid stream names")
+    expected=sorted(n for n in new if old.get(n)!=new[n])
+    require(names==expected,"Incomplete changed file stream")
+    require("blobs" not in payload and "staged_blobs" not in payload,"Ambiguous stream payload")
+    staged={}
+    total=0
+    for i,name in enumerate(names):
+        target=stage/str(i)
+        h=hashlib.sha256()
+        size=0
+        with target.open("xb") as out:
+            while True:
+                line=source.readline(87386)
+                require(line.endswith("\n"),"Truncated or oversized release chunk")
+                if line=="\n":
+                    break
+                data=base64.b64decode(line[:-1],validate=True)
+                require(0<len(data)<=65536,"Invalid release chunk size")
+                size+=len(data)
+                total+=len(data)
+                require(size<=32*1024*1024 and total<=512*1024*1024,"Release exceeds streaming size limit")
+                out.write(data)
+                h.update(data)
+        require(h.hexdigest()==new[name],"Release blob checksum mismatch")
+        staged[name]=target
+    require(source.read(1)=="","Unexpected trailing release data")
+    payload["staged_blobs"]=staged
+    print("STREAM_FILES_VERIFIED="+str(len(staged)),flush=True)
+    print("STREAM_BYTES_VERIFIED="+str(total),flush=True)
+    # Host filesystem check (provider quotas can be stricter).
+    require(shutil.disk_usage(stage).free>=2*total+64*1024*1024,"Insufficient free space for staged release and backup")
+
 def main():
     require(sys.version_info >= (3, 8), "Python 3.8 or newer required")
     os.umask(0o077)
-    payload = json.load(sys.stdin)
+    header=sys.stdin.readline(4*1024*1024+1)
+    require(header.endswith("\n") and len(header)<=4*1024*1024,"Invalid release header")
+    payload = json.loads(header)
+    require("staged_blobs" not in payload,"Invalid external staged payload")
     home = Path.home().resolve()
     for name in ROOTS:
         p = home
@@ -457,21 +523,30 @@ def main():
     require(not lock.is_symlink(), "Unsafe lock")
     with lock.open("a") as f:
         fcntl.flock(f,fcntl.LOCK_EX | fcntl.LOCK_NB)
-        mode = payload["operation"]
-        if mode == "backup":
-            backup(home,store)
-        elif mode == "deploy":
-            deploy(home,store,payload)
-        elif mode == "rollback":
-            rollback(home,store,payload)
-        elif mode == "verify_restore":
-            verify_restore(home,store,payload)
-        elif mode == "schema_audit":
-            schema_audit(home,payload)
-        elif mode == "migration_preview":
-            migration_preview(home,store,payload)
+        if "stream_names" in payload:
+            require(payload["operation"] in {"deploy","migration_preview"},"Unexpected release stream")
+            with tempfile.TemporaryDirectory(prefix=".release-stream-",dir=store) as tmp:
+                receive_release_stream(sys.stdin,payload,Path(tmp))
+                dispatch(home,store,payload)
         else:
-            raise RuntimeError("Unknown operation")
+            dispatch(home,store,payload)
+
+def dispatch(home,store,payload):
+    mode = payload["operation"]
+    if mode == "backup":
+        backup(home,store)
+    elif mode == "deploy":
+        deploy(home,store,payload)
+    elif mode == "rollback":
+        rollback(home,store,payload)
+    elif mode == "verify_restore":
+        verify_restore(home,store,payload)
+    elif mode == "schema_audit":
+        schema_audit(home,payload)
+    elif mode == "migration_preview":
+        migration_preview(home,store,payload)
+    else:
+        raise RuntimeError("Unknown operation")
 
 if __name__ == "__main__":
     try:
