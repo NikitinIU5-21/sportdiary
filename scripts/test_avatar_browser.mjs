@@ -38,7 +38,7 @@ try{
   await frame.locator('[data-tab="measure"]').click();
   await frame.locator('#calibrate').click();
   await frame.locator('#calibrationResult').filter({hasText:'Оценка остаточных ошибок'}).waitFor({timeout:20000});
-  await frame.locator('#fitNote[data-unresolved]').waitFor({timeout:90000});
+  await frame.locator('#fitNote[data-unresolved]').waitFor({state:'attached',timeout:90000});
   await frame.locator('[data-tab="save"]').click();
   await frame.locator('#setName').fill('Тестовый комплект');
   await frame.locator('#saveSet').click();

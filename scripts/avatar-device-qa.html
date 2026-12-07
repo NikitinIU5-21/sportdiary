@@ -1,0 +1,30 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lift Diary — проверка на смартфоне</title>
+<style>*{box-sizing:border-box}body{margin:0;padding:12px;background:#14171c;color:#eee;font:16px system-ui,sans-serif;max-width:100%;overflow-x:hidden}h1{font-size:21px}h2{font-size:18px}button,input,select{font:inherit;min-height:44px;max-width:100%}button{padding:10px 14px;background:#a82d36;color:white;border:1px solid #bd4953;border-radius:8px}label{display:block;margin:10px 0}input[type=checkbox]{vertical-align:middle;min-height:0;width:22px;height:22px}#host{min-width:0}pre{white-space:pre-wrap;overflow-wrap:anywhere}small{color:#bbb}.panel{min-width:0}</style></head>
+<body><h1>Проверка аватара на реальном смартфоне</h1><p>Изолированный стенд. Синтетический профиль, без входа, персональных данных или обращений к рабочему сайту. Результат сохраняется только в файл на устройстве.</p><div id="host"></div><div id="old"></div><h2>Проверки руками</h2><label>Устройство и браузер (например, iPhone 13 / Safari)<input id="device" maxlength="100" placeholder="Модель / браузер"></label><div id="checks"></div><button id="sample">Записать текущие метрики</button> <button id="export">Скачать JSON-отчёт</button><pre id="result" aria-live="polite"></pre>
+<script type="module">
+import {mountWardrobe} from './avatar/wardrobe-bridge.js';
+const $=id=>document.getElementById(id);
+const profile={sex:'male',height:175},records=[],errors=[],checks=[
+['load','Модель загрузилась, нет чёрного экрана'],
+['touch','Вращение пальцем и масштабирование двумя пальцами работают'],
+['fit','Одежда, смена формы, коррекция и отчёт о зазоре работают'],
+['layers','Нижний и верхний слой проверены; заметные пересечения отмечены отдельно'],
+['portrait','Портретная и альбомная ориентация без горизонтальной прокрутки'],
+['motion','Анимация запускается и останавливается; FPS измерен кнопкой теста'],
+['female','Женская модель и смена качества работают'],
+['save','Комплект сохраняется и восстанавливается после закрытия примерочной'],
+['reopen','После трёх закрытий и повторных открытий нет потери WebGL'],
+['memory','После переключения вкладки и возвращения аватар доступен']
+];
+const seen=new Set();
+function recordError(message){const s=String(message).slice(0,240);if(!seen.has(s)&&errors.length<30){seen.add(s);errors.push(s)}}
+window.addEventListener('error',e=>recordError(e.message||'Ошибка страницы'));
+window.addEventListener('unhandledrejection',e=>recordError(e.reason?.message||'Promise rejection'));
+mountWardrobe($('host'),{profile,latest:{waist:80,chest:98,hips:96},fields:{waist:'Талия',chest:'Грудь',hips:'Бёдра'},avatarHost:$('old'),save:async payload=>{profile.wardrobe={...payload,revision:payload.revision+1};return profile.wardrobe;}});
+for(const [id,title] of checks){const l=document.createElement('label'),x=document.createElement('input');x.type='checkbox';x.id='check-'+id;l.append(x,' '+title);$('checks').append(l)}
+const observed=new WeakSet();
+function inspect(){const frame=$('host').querySelector('iframe');if(!frame)return null;try{const d=frame.contentDocument,w=frame.contentWindow;if(!d||!w)return null;if(!observed.has(w)){observed.add(w);w.addEventListener('error',e=>recordError(e.message||'Ошибка примерочной'));w.addEventListener('unhandledrejection',e=>recordError(e.reason?.message||'Ошибка Promise'));}return d}catch{return null}}
+const timer=setInterval(inspect,500);window.addEventListener('pagehide',()=>clearInterval(timer));
+function sample(){const d=inspect();if(!d){$('result').textContent='Откройте примерочную перед записью метрик.';return}const note=d.querySelector('#fitNote'),status=d.querySelector('#status'),canvas=d.querySelector('canvas'),metric={time:new Date().toISOString(),quality:d.querySelector('#quality')?.value,gender:d.querySelector('#gender')?.value,status:status?.textContent?.slice(0,500),fit:note?.textContent?.slice(0,500),unresolved:note?.dataset.unresolved??null,corrected:note?.dataset.corrected??null,unmatched:note?.dataset.unmatched??null,canvas:canvas?[canvas.width,canvas.height]:null,viewport:[d.documentElement.clientWidth,d.documentElement.clientHeight],horizontalOverflow:d.body.scrollWidth>d.documentElement.clientWidth+2};records.push(metric);$('result').textContent=JSON.stringify(metric,null,2)}
+$('sample').onclick=sample;$('export').onclick=()=>{const report={schema:1,commit:'__BUILD_SHA__',device:$('device').value.trim(),manualChecks:Object.fromEntries(checks.map(([id])=>[id,$('check-'+id).checked])),metrics:records,errors,notes:'Отметки сделаны вручную. Не являются автоматическим доказательством тестирования на физическом устройстве.'};const text=JSON.stringify(report,null,2);$('result').textContent=text;const url=URL.createObjectURL(new Blob([text],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='Lift-Avatar-device-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)};
+</script></body></html>

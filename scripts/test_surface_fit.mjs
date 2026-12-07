@@ -15,7 +15,7 @@ const result=fitLayers({positions:f([-1,-1,0,1,-1,0,0,1,0]),indices:u([0,1,2])},
 assert.equal(result[1].slot,'top');assert.equal(result[1].stats.unresolved,0);assert.ok(result[1].positions[2]>.004);
 const root=new URL('../www/mysportdairy.ru/avatar/wardrobe/',import.meta.url);
 const cat=JSON.parse(readFileSync(new URL('catalog.json',root)));
-let cases=0,vertices=0,before=0,after=0,unmatched=0;
+let cases=0,vertices=0,before=0,after=0,unmatched=0;const issues=[];
 for(const gender of ['male','female']){
   const glb=readFileSync(new URL('avatar-'+gender+'-lite.glb',root));
   const jsonLen=glb.readUInt32LE(12),j=JSON.parse(glb.subarray(20,20+jsonLen)),bin=glb.subarray(28+jsonLen);
@@ -30,7 +30,7 @@ for(const gender of ['male','female']){
   };
   const mesh=j.meshes.find(m=>m.name==='body-'+gender),primitive=mesh.primitives[0],base=accessor(primitive.attributes.POSITION);
   const indexFile=readFileSync(new URL('fit/'+gender+'-body-indices.bin',root)),indices=u(Array.from({length:indexFile.length/4},(_,i)=>indexFile.readUInt32LE(i*4)));
-  for(const shape of ['base','shape_athletic']){
+  for(const shape of ['base','shape_slim','shape_athletic','shape_massive']){
     const delta=new Float32Array(base.length),body=base.slice();
     if(shape!=='base'){
       const i=mesh.extras.targetNames.indexOf(shape);assert.ok(i>=0);const morph=accessor(primitive.targets[i].POSITION);
@@ -46,9 +46,11 @@ for(const gender of ['male','female']){
         p[q]=buf.readFloatLE(q*4)+d;norm[q]=buf.readFloatLE(count*44+q*4);
       }
       const m=correctSurface(p,norm,[{tree}]);assert.ok(p.every(Number.isFinite));assert.ok(m.maxShiftMm<=25.01);assert.ok(m.unresolved<=m.initialViolations);
-      cases++;vertices+=count;before+=m.initialViolations;after+=m.unresolved;unmatched+=m.unmatched;
+      cases++;vertices+=count;before+=m.initialViolations;after+=m.unresolved;unmatched+=m.unmatched;if(m.unresolved||m.unmatched)issues.push({gender,shape,id:it.id,vertices:count,unresolved:m.unresolved,unmatched:m.unmatched,deepestMm:+m.deepestMm.toFixed(2)});
     }
   }
 }
-assert.ok(cases>150);assert.ok(after<before,'No improvement');
+assert.ok(cases>400);assert.ok(after<before,'No improvement');
 console.log('SURFACE_FIT_AUDIT',JSON.stringify({cases,vertices,before,after,unmatched}));
+
+console.log('SURFACE_FIT_WORST',JSON.stringify(issues.sort((a,b)=>b.unresolved-a.unresolved||b.deepestMm-a.deepestMm).slice(0,20)));

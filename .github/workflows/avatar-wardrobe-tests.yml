@@ -8,6 +8,9 @@ on:
       - 'lift-diary-private/wardrobe*'
       - 'scripts/test_avatar*'
       - 'scripts/test_surface_fit.mjs'
+      - 'scripts/avatar-device-qa.html'
+      - 'scripts/serve_avatar_device_qa.py'
+      - 'docs/AVATAR-DEVICE-QA.md'
       - 'scripts/test_wardrobe.php'
       - '.github/workflows/avatar-wardrobe-tests.yml'
 permissions:
@@ -43,7 +46,7 @@ jobs:
         run: |
           set -euo pipefail
           cat > www/mysportdairy.ru/avatar-test-harness.html <<'EOF'
-          <!doctype html><meta charset="utf-8"><div id="host"></div><div id="old"></div><script type="module">
+          <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><div id="host"></div><div id="old"></div><script type="module">
           import {mountWardrobe} from './avatar/wardrobe-bridge.js';
           const profile={sex:'male',height:175};
           mountWardrobe(document.querySelector('#host'),{profile,latest:{waist:80},fields:{waist:'Талия'},avatarHost:document.querySelector('#old'),save:async payload=>{window.savedWardrobe=payload;profile.wardrobe={...payload,revision:payload.revision+1};return profile.wardrobe;}});
@@ -54,3 +57,31 @@ jobs:
           trap 'kill "$server" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:8766/avatar-test-harness.html >/dev/null; then break; fi; sleep 1; done
           node scripts/test_avatar_browser.mjs
+
+  device-package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare isolated device QA package (no production app or database)
+        run: |
+          set -euo pipefail
+          dest="$RUNNER_TEMP/lift-avatar-device-qa"
+          mkdir -p "$dest/avatar"
+          cp -a www/mysportdairy.ru/avatar/wardrobe www/mysportdairy.ru/avatar/vendor "$dest/avatar/"
+          cp www/mysportdairy.ru/avatar/wardrobe-bridge.js "$dest/avatar/"
+          sed "s/__BUILD_SHA__/$GITHUB_SHA/g" scripts/avatar-device-qa.html > "$dest/index.html"
+          cp scripts/serve_avatar_device_qa.py "$dest/serve.py"
+          cp docs/AVATAR-DEVICE-QA.md "$dest/README.md"
+          test -f "$dest/avatar/wardrobe/viewer/index.html"
+          test -f "$dest/avatar/wardrobe/surface-worker.js"
+          test ! -e "$dest/lift-diary-private"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lift-Avatar-Device-QA
+          path: ${{ runner.temp }}/lift-avatar-device-qa/
+          retention-days: 7
+          compression-level: 1
+          if-no-files-found: error
