@@ -1,0 +1,127 @@
+{
+  "names": [
+    "elvs_ladies_elbow_dimples",
+    "mindfront_arm_lower_shape",
+    "mindfront_arm_upper_shape",
+    "mindfront_arm_wrist_ulna",
+    "mindfront_armpit",
+    "elvs_chipmunk_cheeks_high_1",
+    "elvs_sunken_cheeks_1",
+    "elvs_jowls_1",
+    "elvs_high_chubby_cheekbones_1",
+    "elvs_chipmunk_cheeks_low_1",
+    "mindfront_ear_in",
+    "elvs_flap_ears_1",
+    "mindfront_ear_details",
+    "jujube_ear_canal",
+    "elvs_flap_ears_3",
+    "elvs_flap_ears_2",
+    "rehmanpolanski_ear_flatten",
+    "elvs_ear_flap_bottom_out",
+    "jujube_knobby_knuckles",
+    "mindfront_hand_hypothenar",
+    "mindfront_hand_fingers_correction",
+    "mindfront_hand_thenar_eminence",
+    "habanero_nostril_alar_rounding",
+    "jujube_nose_straight_columella",
+    "jujube_nostril_deepen",
+    "mindfront_nose_hole_center",
+    "jujube_nostril_rim_sharp",
+    "jujube_nasiolabial_sharp_angle",
+    "jujube_nostril_bean_shape",
+    "jujube_greek_statue_nose",
+    "jujube_nostril_up",
+    "jujube_nostril_shrink",
+    "mindfront_nose_alar_crease",
+    "elvs_bulbous_nose_1",
+    "elvs_nose_widening_1",
+    "jujube_nasolabial_angle_crease",
+    "mindfront_nose_hole_up",
+    "shape_slim",
+    "shape_athletic",
+    "shape_massive",
+    "muscle_shoulders",
+    "muscle_arms",
+    "muscle_chest",
+    "muscle_back",
+    "muscle_thighs",
+    "muscle_calves",
+    "body_fat_volume",
+    "detail_deltoids",
+    "detail_biceps",
+    "detail_triceps",
+    "detail_forearms",
+    "detail_gastrocnemius",
+    "detail_hand_anatomy",
+    "detail_knee_anatomy",
+    "fabric_drape",
+    "blink_L",
+    "blink_R",
+    "smile",
+    "brow_raise",
+    "brow_frown",
+    "measure_neck",
+    "measure_shoulderWidth",
+    "measure_shoulders",
+    "measure_chest",
+    "measure_waist",
+    "measure_abdomen",
+    "measure_hips",
+    "measure_bicepsL",
+    "measure_bicepsR",
+    "measure_forearmL",
+    "measure_forearmR",
+    "measure_thighL",
+    "measure_thighR",
+    "measure_calfL",
+    "measure_calfR"
+  ],
+  "presets": {
+    "base": {},
+    "athletic": {
+      "40": 0.85,
+      "41": 0.85,
+      "42": 0.85,
+      "43": 0.8,
+      "44": 0.8,
+      "45": 0.65
+    },
+    "athletic_detail": {
+      "40": 0.85,
+      "41": 0.85,
+      "42": 0.85,
+      "43": 0.8,
+      "44": 0.8,
+      "45": 0.65,
+      "46": 0,
+      "47": 0.8,
+      "48": 0.8,
+      "49": 0.8,
+      "50": 0.8,
+      "51": 0.8
+    },
+    "volume": {
+      "46": 1
+    },
+    "joint_detail": {
+      "52": 1,
+      "53": 1
+    },
+    "fabric_drape": {
+      "54": 1
+    },
+    "blink": {
+      "55": 1,
+      "56": 1
+    },
+    "smile": {
+      "57": 1
+    },
+    "brow_raise": {
+      "58": 1
+    },
+    "brow_frown": {
+      "59": 1
+    }
+  }
+}
