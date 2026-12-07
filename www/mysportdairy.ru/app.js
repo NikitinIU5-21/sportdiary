@@ -1,3 +1,4 @@
+import { calculateAchievements, categories } from './achievements.js?v=20261203-awards';
 import { request, legacyRecords, importLegacy } from "./account.js";
 import { occurrenceDates, recurrenceMaxDays, recurrenceWeekday } from "./recurrence.js";
 import { sortedWorkouts, plannedDates, lastSets, fillMissingSets, workoutStats, exerciseProgress } from "./model.js";
@@ -11,14 +12,15 @@ const exercises = new Map();
 const adminNav={users:["Пользователи","lock"],common:["Общий каталог","dumbbell"],"shared-templates":["Общие шаблоны","layers"]};
 const nav = {
  overview:["Обзор","home"], plan:["Мой план","calendar"], templates:["Шаблоны","layers"],
- history:["История","clock"], progress:["Прогресс","chart"], catalog:["Упражнения","dumbbell"]
+ achievements:["Достижения","award"], history:["История","clock"], progress:["Прогресс","chart"], catalog:["Упражнения","dumbbell"]
 };
 const effort = {easy:"Легко",normal:"Нормально",hard:"Сложно"};
 const metrics = {weight:"Максимальный вес, кг",volume:"Объём нагрузки, кг",reps:"Всего повторений"};
 const weekdays = ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
-let diary, draft, weekOffset=0, progressExercise="", progressMetric="weight", toastTimer;
+let achievementHistory=[], diary, draft, weekOffset=0, progressExercise="", progressMetric="weight", toastTimer;
 let draftStorageError=false;
 const paths={
+ award:"M12 3l3 3 4 1-1 5-3 3 1 6-4-3-4 3 1-6-3-3-1-5 4-1z",
  home:"M3 10l9-7 9 7v10H3z M9 20v-6h6v6",
  calendar:"M4 5h16v15H4z M4 10h16 M8 3v4 M16 3v4",
  layers:"M3 8l9-5 9 5-9 5z M3 12l9 5 9-5 M3 16l9 5 9-5",
@@ -117,11 +119,35 @@ function calendar(now,plans,workouts) {
   <div class="actions">${button("week","Назад",{value:"-1",aria:"Предыдущая неделя"})}${button("week","Сегодня",{value:"today"})}${button("week","Дальше",{value:"1",aria:"Следующая неделя"})}</div></div>
   <div class="week">${days}</div>`;
 }
+const achievementState=()=>calculateAchievements(diary,today(),achievementHistory);
+const awardImage=(key,alt="")=>`<img src="./awards/${key}.svg" alt="${esc(alt)}" width="120" height="120">`;
+const awardProgress=(value,target)=>`<progress class="award-progress" value="${Math.min(value,target)}" max="${target}"></progress>`;
+function achievementOverview(){
+ const a=achievementState();
+ return panel(`<div class="section-head"><h2>Мои достижения</h2>${navButton("achievements","Все")}</div><div class="award-overview">${awardImage("level-"+a.level.number)}<div><h3>Уровень ${a.level.number} · ${a.level.name}</h3><small>${a.next?'До следующего уровня: '+a.values.count+' / '+a.next.target:'Максимальный уровень'}</small>${a.next?awardProgress(a.values.count,a.next.target):""}</div></div>${statList([["Серия",a.hasPlan?a.streak+" нед.":"Нет плана"],["Медали",a.medals.filter(m=>m.earned).length+"/12"],["Тренировки",a.values.count]])}`);
+}
+function awardDetail(m){
+ return `<div class="award-detail">${awardImage(m.key,m.metal)}<h3>${m.metal}</h3><p>${esc(m.description)}</p><p>Цель: ${m.target} ${m.unit}</p>${awardProgress(m.value,m.target)}<p>${m.value} / ${m.target} ${m.unit}</p><p>${m.earned?"Получена "+fmt(m.date,{day:"numeric",month:"long",year:"numeric"}):"Ещё не получена"}</p></div>`;
+}
+function medalTile(m){
+ return `<button type="button" class="award-tile ${m.earned?"earned":"locked"}" data-action="award-detail" data-value="${m.key}">${awardImage(m.key)}<strong>${m.metal}</strong><small>${m.target} ${m.unit}</small><span>${m.earned?"Получена":"Не получена"}</span></button>`;
+}
+function achievementsPage(){
+ const a=achievementState();
+ return `<div class="stack">${heading("Достижения")}<section class="award-hero">${awardImage("level-"+a.level.number)}<div><small>УРОВЕНЬ ${a.level.number}</small><h2>${a.level.name}</h2>${a.next?`<p>До уровня «${a.next.name}»: ${a.values.count} / ${a.next.target}</p>${awardProgress(a.values.count,a.next.target)}<small>Осталось тренировок: ${a.next.target-a.values.count}</small>`:"<p>Максимальный уровень</p>"}</div></section>${statList([["Текущая серия",a.hasPlan?a.streak+" нед.":"Нет плана"],["Лучшая серия",a.longest+" нед."],["Всего тренировок",a.values.count]])}<section class="panel stack"><h2>Ближайшие награды</h2>${categories.map(c=>{const m=a.medals.find(m=>m.id===c.id&&!m.earned);return m?`<button type="button" class="award-next" data-action="award-detail" data-value="${m.key}">${awardImage(m.key)}<div><strong>${m.name} · ${m.metal}</strong><small>${m.value} / ${m.target} ${m.unit}</small>${awardProgress(m.value,m.target)}</div></button>`:`<p>${c.name}: все награды получены</p>`;}).join("")}</section><section class="panel stack"><div class="section-head"><h2>Коллекция наград</h2><span>${a.medals.filter(m=>m.earned).length}/12</span></div>${categories.map(c=>`<h3>${c.name}</h3><div class="award-grid">${a.medals.filter(m=>m.id===c.id).map(medalTile).join("")}</div>`).join("")}</section></div>`;
+}
+function showNewAchievements(before,after){
+ const earned=after.medals.filter(m=>m.earned&&!before.medals.find(old=>old.key===m.key)?.earned);
+ const levelUp=after.level.number>before.level.number;
+ if(!earned.length&&!levelUp)return;
+ openDialog("Новое достижение!",`<div class="stack">${levelUp?`<div class="award-detail">${awardImage("level-"+after.level.number)}<h3>Уровень ${after.level.number} · ${after.level.name}</h3></div>`:""}${earned.map(m=>`<div class="award-next">${awardImage(m.key)}<div><strong>${m.name}</strong><p>${m.metal} · ${m.target} ${m.unit}</p></div></div>`).join("")}${button("close-dialog","Продолжить",{variant:"primary"})}</div>`);
+}
 function overview() {
  const now=today(), plans=plannedDates(diary), workouts=sortedWorkouts(diary);
  const next=plans.find(slot=>slot.date>=now);
  return `<div class="stack"><section class="hero"><div><p>${fmt(now,{weekday:"long",day:"numeric",month:"long"})}</p><h1>Обзор тренировок</h1>
    <div class="actions">${newButton("workout","Начать тренировку")}${button("new","Запланировать",{value:"plan",symbol:"calendar"})}</div></div></section>
+  ${achievementOverview()}
   ${draftCards("workout")}
   <section class="panel" id="personal-calendar">${calendar(now,plans,workouts)}</section>
   <div class="two"><section class="panel stack"><h2>Ближайшая тренировка</h2>
@@ -460,6 +486,7 @@ async function finishEditor(form) {
  if(kind!=="template")record.date=date;
  if(kind==="plan")record.recurrence=recurrence;
  if(kind==="workout")Object.assign(record,{effort:draft.effort,planId,planDate,createdAt});
+ const before=kind==="workout"?achievementState():null;
  await request(entry.shared?"templates/shared":"record",{kind,record,revision:entry.revision});
  if(isAutosaved(entry)&&account?.login===login)forgetDraft(id);
  const sameEditor=draft===entry;
@@ -467,6 +494,7 @@ async function finishEditor(form) {
  if(sameEditor)go(entry.shared?"shared-templates":pageFor(kind));
  await synchronize(false);
  if(!draft)render(sameEditor);
+ if(before&&account?.login===login&&diary)showNewAchievements(before,achievementState());
  notify(entry.shared?"Общий шаблон сохранён":kind==="workout"?"Тренировка сохранена":kind==="plan"?"План сохранён":"Шаблон сохранён");
 }
 function details(workout) {
@@ -521,7 +549,7 @@ function notify(text) {
 function render(focus=false) {
  if(!account||account.temporary){renderAuth();return;}
  const current=page();
- const pages={overview,plan:planCards,templates,history,progress:progressPanel,catalog:catalogPage,users:accountsPage,common:()=>catalogPage(true),
+ const pages={overview,achievements:achievementsPage,plan:planCards,templates,history,progress:progressPanel,catalog:catalogPage,users:accountsPage,common:()=>catalogPage(true),
   "shared-templates":sharedTemplatesAdmin};
  const links=items=>Object.entries(items).map(([id,[label,symbol]])=>`<a href="#${id}"${current===id?' aria-current="page"':""}>${icon(symbol)}${label}</a>`).join("");
  root.innerHTML=`<div class="shell"><aside class="sidebar"><div class="sidebar-top">
@@ -605,6 +633,7 @@ async function onClick(event) {
    area.innerHTML=calendar(today(),plannedDates(diary),sortedWorkouts(diary));
    area.querySelector('[data-action="week"][data-value="'+value+'"]')?.focus({preventScroll:true});
   }
+  if(action==="award-detail"){const medal=achievementState().medals.find(m=>m.key===value);if(medal)openDialog(esc(medal.name),awardDetail(medal));}
   if(action==="new")openEditor(value,undefined,day);
   if(action==="shared-new"&&account.admin)openEditor("template",undefined,"",false,true);
   if(["shared-start","shared-plan","shared-copy","shared-edit"].includes(action)){
@@ -786,7 +815,7 @@ async function synchronize(redraw) {
  if(version!==syncVersion)return;
  account=state.account;
  if(state.diary){
-  diary=state.diary;catalog=state.exercises;sharedTemplates=state.sharedTemplates??[];exercises.clear();
+  diary=state.diary;achievementHistory=state.achievementPlanHistory??[];catalog=state.exercises;sharedTemplates=state.sharedTemplates??[];exercises.clear();
   for(const item of catalog)exercises.set(item.id,item);
   for(const id of selectedExercises)if(!exercises.has(id)||exercises.get(id).removed)selectedExercises.delete(id);
   if(account.admin&&page()==="users"){

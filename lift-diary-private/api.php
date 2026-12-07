@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/storage.php';
+require_once __DIR__ . '/achievements.php';
 
 const SESSION_SECONDS = 604800;
 
@@ -130,10 +131,11 @@ function diaryState(PDO $db, array $user): void
 {
     $diary = ['workouts' => [], 'plans' => [], 'templates' => []];
     $usedIds = [];
-    [$records, $catalog, $sharedRows] = transaction($db, fn () => [
+    [$records, $catalog, $sharedRows, $planHistory] = transaction($db, fn () => [
         query($db, 'SELECT kind,data,revision FROM records WHERE owner=? AND deleted=0', $user['login'])->fetchAll(),
         selectExercises($db, $user['login']),
         query($db, 'SELECT data,revision FROM shared_templates ORDER BY id')->fetchAll(),
+        achievementPlanHistory($db, $user['login']),
     ]);
     $sharedTemplates = [];
     foreach ($records as $row) {
@@ -158,7 +160,7 @@ function diaryState(PDO $db, array $user): void
             $exercises[] = exerciseView($row);
         }
     }
-    respond(['account' => accountView($user), 'diary' => $diary, 'exercises' => $exercises, 'sharedTemplates' => $sharedTemplates]);
+    respond(['account' => accountView($user), 'diary' => $diary, 'exercises' => $exercises, 'sharedTemplates' => $sharedTemplates, 'achievementPlanHistory' => $planHistory]);
 }
 
 function writeSharedTemplate(PDO $db, array $user, stdClass $body): void
@@ -207,9 +209,12 @@ function writeRecord(PDO $db, array $user, stdClass $body): void
             fail('Некорректная запись.');
             return;
         }
-        $removed = catalogTransaction($db, fn () => query($db,
+        $removed = catalogTransaction($db, function () use ($db, $login, $kind, $record, $revision) {
+            if ($kind === 'plan') achievementArchivePlan($db, $login, $record->id, $revision);
+            return query($db,
             'UPDATE records SET deleted=1, revision=revision+1 WHERE owner=? AND kind=? AND id=? AND revision=? AND deleted=0',
-            $login, $kind, $record->id, $revision)->rowCount());
+            $login, $kind, $record->id, $revision)->rowCount();
+        });
         if ($removed) {
             respond(['ok' => true]);
         } else {
@@ -232,6 +237,7 @@ function writeRecord(PDO $db, array $user, stdClass $body): void
         }
         $json = encodeJson($data);
         if ($revision !== null) {
+            if ($kind === 'plan') achievementArchivePlan($db, $login, $data['id'], $revision);
             return query($db, 'UPDATE records SET data=?,revision=revision+1 WHERE owner=? AND kind=? AND id=? AND revision=? AND deleted=0',
                 $json, $login, $kind, $data['id'], $revision)->rowCount() ? 'ok' : 'conflict';
         }

@@ -222,3 +222,20 @@ textarea { min-width: 0; width: 100%; font: inherit; color: var(--text); backgro
 .repeat-preview strong { display: block; font-size: .92rem; }
 .repeat-preview-dates { display: flex; flex-wrap: wrap; gap: .25rem .4rem; list-style: none; margin: .45rem 0 .25rem; padding: 0; }
 .repeat-preview-dates li { background: var(--mint-soft); color: var(--green-dark); padding: .1rem .42rem; border-radius: 6px; font-size: .8rem; }
+
+/* Achievements: isolated from the diary's existing panels. */
+.award-hero{display:flex;align-items:center;gap:1.2rem;background:linear-gradient(125deg,#19191d,#302126);border:1px solid #594048;border-radius:16px;padding:1.2rem;color:#fff}
+.award-hero img{width:clamp(76px,22%,120px);height:auto;flex:none}
+.award-hero div,.award-overview div,.award-next div{flex:1;min-width:0}
+.award-hero small{color:#e9b9c0}.award-hero h2{color:white;font-size:1.65rem}
+.award-progress{display:block;width:100%;height:.65rem;accent-color:#e53c51;margin:.5rem 0}
+.award-overview{display:flex;align-items:center;gap:.75rem;margin:.5rem 0}
+.award-overview img{width:64px;height:auto}
+.award-next{display:flex;align-items:center;gap:.8rem;width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;padding:.6rem;font:inherit}
+.award-next img{width:64px;height:auto;flex:none}.award-next small{display:block}
+.award-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
+.award-tile{display:flex;flex-direction:column;align-items:center;gap:.25rem;min-width:0;padding:.5rem .2rem;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;font:inherit;text-align:center}
+.award-tile img{width:min(100%,100px);height:auto}.award-tile.locked img{filter:grayscale(1);opacity:.45}
+.award-tile strong,.award-tile span{font-size:.76rem;overflow-wrap:anywhere}.award-tile small{font-size:.75rem}
+.award-detail{text-align:center;padding:1rem}.award-detail img{width:120px;height:auto}
+@media(max-width:360px){.award-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.award-hero{gap:.5rem;padding:.75rem}}
