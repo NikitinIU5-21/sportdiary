@@ -17,7 +17,8 @@ if (($argv[1]??'')==='verify-restored') {
     echo "SYNTHETIC_MYSQL_RESTORE_OK\n"; exit;
 }
 require_once __DIR__.'/mysql_fixture_schema.php';
-installFixtureSchema($db);
+// Metadata export already installs the fixture in this CI job. Do not replay historical SQL.
+if (($argv[1]??'') !== 'schema-ready') installFixtureSchema($db);
 $contract=json_decode(file_get_contents(__DIR__.'/schema-contract.json'),true,flags:JSON_THROW_ON_ERROR);
 $rows=$db->query("SELECT t.TABLE_NAME,t.ENGINE,c.COLUMN_NAME FROM information_schema.TABLES t JOIN information_schema.COLUMNS c ON c.TABLE_SCHEMA=t.TABLE_SCHEMA AND c.TABLE_NAME=t.TABLE_NAME WHERE t.TABLE_SCHEMA=DATABASE() AND t.TABLE_TYPE='BASE TABLE'")->fetchAll(PDO::FETCH_NUM);
 $observed=[];
