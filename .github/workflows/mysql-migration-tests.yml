@@ -1,0 +1,49 @@
+name: MySQL migration tests
+on:
+  push:
+    branches: [main, develop, 'feature/**']
+  pull_request:
+    branches: [main, develop]
+permissions:
+  contents: read
+jobs:
+  mysql-fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: fixture-root-password
+          MYSQL_DATABASE: lift_fixture
+          MYSQL_USER: lift_fixture
+          MYSQL_PASSWORD: fixture-only-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql
+          coverage: none
+      - run: php -l scripts/migration_engine.php
+      - run: php scripts/test_mysql_migrations.php
+      - name: Dump and restore synthetic database in isolated service
+        env:
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+        run: |
+          set -euo pipefail
+          umask 077
+          dump="$(mktemp)"
+          trap 'rm -f "$dump"' EXIT
+          docker exec -e MYSQL_PWD=fixture-root-password "$MYSQL_CONTAINER" mysqldump -uroot --single-transaction --no-tablespaces --databases lift_fixture > "$dump"
+          test -s "$dump"
+          docker exec -e MYSQL_PWD=fixture-root-password "$MYSQL_CONTAINER" mysql -uroot -e 'DROP DATABASE lift_fixture'
+          docker exec -i -e MYSQL_PWD=fixture-root-password "$MYSQL_CONTAINER" mysql -uroot < "$dump"
+          php scripts/test_mysql_migrations.php verify-restored

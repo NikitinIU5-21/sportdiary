@@ -319,6 +319,51 @@ def verify_restore(home, store, payload):
         print("ISOLATED_MYSQL_BINARY="+("AVAILABLE" if shutil.which("mysqld") else "NOT_FOUND"),flush=True)
     print("TEMP_RESTORE_REMOVED",flush=True)
 
+
+def check_schema(contract, rows):
+    require(isinstance(contract,dict) and contract, "Empty schema contract")
+    observed = {}
+    for table, engine, column in rows:
+        observed.setdefault(table, {"engine":engine,"columns":set()})["columns"].add(column)
+    missing = 0
+    for table, columns in sorted(contract.items()):
+        require(re.fullmatch(r"[a-z][a-z0-9_]*",table) and isinstance(columns,list) and columns
+                and all(isinstance(c,str) and re.fullmatch(r"[a-z][a-z0-9_]*",c) for c in columns), "Invalid schema contract")
+        info=observed.get(table)
+        if info is None:
+            print("MISSING_TABLE="+table,flush=True)
+            missing += 1
+            continue
+        if info["engine"] != "InnoDB":
+            print("UNEXPECTED_ENGINE="+table,flush=True)
+            missing += 1
+        for column in sorted(set(columns)-info["columns"]):
+            print("MISSING_COLUMN="+table+"."+column,flush=True)
+            missing += 1
+    print("EXPECTED_TABLES="+str(len(contract)),flush=True)
+    print("SCHEMA_ISSUES="+str(missing),flush=True)
+    require(missing==0,"Schema contract mismatch; do not apply migrations blindly")
+    print("SCHEMA_CONTRACT_OK",flush=True)
+
+def schema_audit(home, payload):
+    config = home / ROOTS[1] / "config.php"
+    require(config.is_file() and not config.is_symlink(),"Server config unavailable")
+    # Fixed metadata SELECT; no row values, DDL, DML, credentials or schema name are logged.
+    code = '''$c=require $argv[1];
+    $db=new PDO('mysql:host='.$c['db_host'].';port='.($c['db_port']??3306).';dbname='.$c['db_name'].';charset=utf8mb4',$c['db_user'],$c['db_password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+    $db->exec('START TRANSACTION READ ONLY');
+    $s=$db->query("SELECT t.TABLE_NAME,t.ENGINE,c.COLUMN_NAME FROM information_schema.TABLES t JOIN information_schema.COLUMNS c ON c.TABLE_SCHEMA=t.TABLE_SCHEMA AND c.TABLE_NAME=t.TABLE_NAME WHERE t.TABLE_SCHEMA=DATABASE() AND t.TABLE_TYPE='BASE TABLE'");
+    echo json_encode($s->fetchAll(PDO::FETCH_NUM),JSON_THROW_ON_ERROR);
+    $db->rollBack();'''
+    try:
+        p=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0","-r",code,str(config)],
+                         stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True,timeout=60)
+        rows=json.loads(p.stdout)
+    except Exception:
+        raise RuntimeError("Read-only database metadata query failed; details suppressed") from None
+    check_schema(payload["contract"],rows)
+    print("DATABASE_NOT_MODIFIED",flush=True)
+
 def main():
     require(sys.version_info >= (3, 8), "Python 3.8 or newer required")
     os.umask(0o077)
@@ -343,6 +388,8 @@ def main():
             rollback(home,store,payload)
         elif mode == "verify_restore":
             verify_restore(home,store,payload)
+        elif mode == "schema_audit":
+            schema_audit(home,payload)
         else:
             raise RuntimeError("Unknown operation")
 
