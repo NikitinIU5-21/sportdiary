@@ -3,6 +3,9 @@ import hashlib
 import json
 from pathlib import Path
 import tempfile
+import subprocess
+import sys
+import reg_driver as d
 import unittest
 from unittest.mock import patch
 import reg_remote as r
@@ -34,6 +37,14 @@ class Operations(unittest.TestCase):
             (p/name).write_bytes(b"fixture")
         r.write_json(p/"checksums.json",{n:r.digest(p/n) for n in ("files.tar.gz","database.sql")})
         return p
+    def test_ssh_stream_transport(self):
+        code = "import json,sys; print(json.load(sys.stdin)['marker'])\n# " + "x" * 25000
+        payload = {"marker":"transport_ok"}
+        result = subprocess.run([sys.executable,"-c",d.BOOTSTRAP],
+            input=d.remote_input(code,payload),stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True)
+        self.assertIn(b"REMOTE_PYTHON_STARTED",result.stdout)
+        self.assertIn(b"transport_ok",result.stdout)
+        self.assertLess(len(d.remote_command()),512)
     def test_streaming_checksum(self):
         data = bytes(range(256)) * 10000
         self.path.write_bytes(data)
