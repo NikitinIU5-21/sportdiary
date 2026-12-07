@@ -266,6 +266,59 @@ def rollback(home,store,payload):
     health()
     print("FILES_ROLLED_BACK; DATABASE_NOT_CHANGED_BY_ROLLBACK",flush=True)
 
+
+def verify_restore(home, store, payload):
+    """Restore files in a private temporary directory; never execute backup code or SQL."""
+    stamp = payload.get("backup_id", "")
+    require(isinstance(stamp,str) and ID.fullmatch(stamp), "Invalid backup ID")
+    dest = store / stamp
+    require(dest.is_dir() and not dest.is_symlink(), "Backup directory unavailable")
+    for name in ("files.tar.gz","database.sql","checksums.json"):
+        p = dest / name
+        require(p.is_file() and not p.is_symlink(), "Missing or unsafe backup file")
+    verify_backup(dest)
+    expected = manifest(payload["baseline"])
+    with tempfile.TemporaryDirectory(prefix=".restore-check-",dir=store) as tmp:
+        target = Path(tmp)
+        with tarfile.open(dest / "files.tar.gz","r:gz") as t:
+            members = t.getmembers()
+            seen = set()
+            total = 0
+            for member in members:
+                name = member.name
+                path = PurePosixPath(name)
+                require(not path.is_absolute() and ".." not in path.parts and str(path)==name, "Unsafe archive path")
+                require(name in ROOTS or any(name.startswith(r+"/") for r in ROOTS), "Unexpected archive member")
+                require(name not in seen, "Duplicate archive member")
+                seen.add(name)
+                require(member.isdir() or member.isfile(), "Archive contains unsupported link or special file")
+                total += member.size
+            require(total <= shutil.disk_usage(target).free, "Insufficient space for restore test")
+            # No archive permissions, ownership, links or timestamps are applied.
+            for member in members:
+                path = target / member.name
+                if member.isdir():
+                    path.mkdir(parents=True,exist_ok=True)
+                else:
+                    path.parent.mkdir(parents=True,exist_ok=True)
+                    with t.extractfile(member) as src, path.open("xb") as dst:
+                        shutil.copyfileobj(src,dst,1024*1024)
+                    require(path.stat().st_size == member.size, "Restored file size mismatch")
+            require(all((target/r).is_dir() for r in ROOTS), "Restored project directories missing")
+        require(all(current(safe_path(target,name))==h for name,h in expected.items()), "Restored files differ from baseline")
+        print("RESTORED_TRACKED_FILES="+str(len(expected)),flush=True)
+        print("FILES_RESTORE_VERIFIED",flush=True)
+        # Read only; this checks format markers, NOT database restore.
+        with (dest/"database.sql").open("rb") as f:
+            head=f.read(4096)
+            f.seek(max(0,(dest/"database.sql").stat().st_size-8192))
+            tail=f.read()
+        require(b"MySQL dump" in head and b"Dump completed on" in tail, "SQL dump format/completion markers missing")
+        print("SQL_DUMP_CHECKSUM_AND_MARKERS_OK",flush=True)
+        print("DATABASE_RESTORE_NOT_TESTED",flush=True)
+        print("ISOLATED_MYSQL_BINARY="+("AVAILABLE" if shutil.which("mysqld") else "NOT_FOUND"),flush=True)
+    print("TEMP_RESTORE_REMOVED",flush=True)
+
 def main():
     require(sys.version_info >= (3, 8), "Python 3.8 or newer required")
     os.umask(0o077)
@@ -288,6 +341,8 @@ def main():
             deploy(home,store,payload)
         elif mode == "rollback":
             rollback(home,store,payload)
+        elif mode == "verify_restore":
+            verify_restore(home,store,payload)
         else:
             raise RuntimeError("Unknown operation")
 
