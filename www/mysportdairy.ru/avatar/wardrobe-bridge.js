@@ -2,7 +2,7 @@
 export function mountWardrobe(host,{profile,latest,fields,avatarHost,save}) {
   const section=document.createElement('section');section.className='panel stack';
   const heading=document.createElement('h2');heading.textContent='Мой аватар 2.0 — гардероб (бета)';
-  const note=document.createElement('p');note.textContent='Новая примерочная: внешность, одежда и аксессуары. Приближённая посадка; анатомический атлас и старый аватар сохранены. Для открытия требуется интернет.';
+  const note=document.createElement('p');note.textContent='Новая примерочная: внешность, одежда и аксессуары. Геометрическая коррекция зазоров в нейтральной позе; анатомический атлас и старый аватар сохранены. Для открытия требуется интернет.';
   const open=document.createElement('button');open.type='button';open.className='button';open.textContent='Открыть примерочную';
   const status=document.createElement('p');status.setAttribute('role','status');
   section.append(heading,note,open,status);host.replaceChildren(section);

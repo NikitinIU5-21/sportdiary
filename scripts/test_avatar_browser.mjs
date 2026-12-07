@@ -1,25 +1,44 @@
-import { chromium } from 'playwright';
+import { chromium, webkit, devices } from 'playwright';
 import assert from 'node:assert/strict';
-const browser=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage']});
-const context=await browser.newContext({viewport:{width:1280,height:900}});
+const profile=process.env.AVATAR_TEST_PROFILE||'desktop';
+const ios=profile==='ios-emulated',mobile=profile!=='desktop';
+const browser=await (ios?webkit:chromium).launch({headless:true,...(ios?{}:{args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage']})});
+const context=await browser.newContext(mobile?devices[ios?'iPhone 13':'Pixel 7']:{viewport:{width:1280,height:900}});
 const page=await context.newPage();
 const errors=[];const external=[];
 page.on('pageerror',e=>errors.push(e.message));
 page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:8766/')&&!r.url().startsWith('blob:')&&!r.url().startsWith('data:'))external.push(r.url())});
 try{
   await page.goto('http://127.0.0.1:8766/avatar-test-harness.html');
-  await page.getByRole('button',{name:'Открыть примерочную'}).click();
+  await page.getByRole('button',{name:'Открыть примерочную'})[mobile?'tap':'click']();
   const frame=page.frameLocator('iframe[title="Примерочная аватара"]');
   await frame.locator('#status').filter({hasText:'Каталог: 117'}).waitFor({timeout:120000});
   assert.equal(await frame.locator('#field-height').inputValue(),'175');
   assert.equal(await frame.locator('#field-waist').inputValue(),'80');
   await frame.locator('#slot').selectOption('top');
   const first=frame.locator('#items button').first();
-  await first.click();
+  await first[mobile?'tap':'click']();
   await frame.locator('#items button.active').waitFor({timeout:90000});
+  await frame.locator('#fitNote[data-unresolved][data-corrected][data-unmatched]').waitFor({timeout:90000});
+  const metric=await frame.locator('#fitNote').evaluate(el=>({unresolved:Number(el.dataset.unresolved),corrected:Number(el.dataset.corrected),unmatched:Number(el.dataset.unmatched)}));
+  assert.ok(Object.values(metric).every(x=>Number.isSafeInteger(x)&&x>=0));
+  console.log('GEOMETRIC_FIT_REPORT',profile,JSON.stringify(metric));
+  if(mobile){
+    const info=await frame.locator('body').evaluate(el=>({width:el.scrollWidth,viewport:el.ownerDocument.documentElement.clientWidth,touch:matchMedia('(pointer:coarse)').matches}));
+    assert.ok(info.width<=info.viewport+2,'Horizontal overflow');
+    assert.equal(info.touch,true);
+    await frame.locator('#front').tap();
+    const view=frame.locator('#view');
+    const event=(type,id,x,y)=>view.dispatchEvent(type,{pointerId:id,pointerType:'touch',clientX:x,clientY:y,bubbles:true});
+    await event('pointerdown',101,100,100);await event('pointerdown',102,150,100);
+    await event('pointermove',102,200,100);await event('pointerup',102,200,100);await event('pointerup',101,100,100);
+    assert.ok(Number(await frame.locator('#zoom').inputValue())>1,'Pinch did not zoom');
+    await frame.locator('#zoom').fill('1');
+  }
   await frame.locator('[data-tab="measure"]').click();
   await frame.locator('#calibrate').click();
   await frame.locator('#calibrationResult').filter({hasText:'Оценка остаточных ошибок'}).waitFor({timeout:20000});
+  await frame.locator('#fitNote[data-unresolved]').waitFor({timeout:90000});
   await frame.locator('[data-tab="save"]').click();
   await frame.locator('#setName').fill('Тестовый комплект');
   await frame.locator('#saveSet').click();
@@ -36,5 +55,5 @@ try{
   assert.equal(await page.frameLocator('iframe').locator('#sets option').count(),1);
   assert.deepEqual(errors,[]);
   assert.deepEqual(external,[]);
-  console.log('WARDROBE_BROWSER_SMOKE_OK');
+  console.log('WARDROBE_BROWSER_SMOKE_OK',profile,'(emulation only; no physical device)');
 }finally{await browser.close()}

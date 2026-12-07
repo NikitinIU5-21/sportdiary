@@ -7,6 +7,7 @@ on:
       - 'www/mysportdairy.ru/avatar/wardrobe-bridge.js'
       - 'lift-diary-private/wardrobe*'
       - 'scripts/test_avatar*'
+      - 'scripts/test_surface_fit.mjs'
       - 'scripts/test_wardrobe.php'
       - '.github/workflows/avatar-wardrobe-tests.yml'
 permissions:
@@ -14,7 +15,11 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [desktop, android-emulated, ios-emulated]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,8 +35,11 @@ jobs:
       - run: python3 scripts/test_avatar_assets.py
       - run: php scripts/test_wardrobe.php
       - run: npm install --no-save --ignore-scripts playwright@1.51.1
-      - run: npx playwright install --with-deps chromium
+      - run: node scripts/test_surface_fit.mjs
+      - run: npx playwright install --with-deps chromium webkit
       - name: Browser smoke with synthetic account, no production services
+        env:
+          AVATAR_TEST_PROFILE: ${{ matrix.profile }}
         run: |
           set -euo pipefail
           cat > www/mysportdairy.ru/avatar-test-harness.html <<'EOF'
