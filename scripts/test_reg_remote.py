@@ -1,5 +1,6 @@
 import base64
 import hashlib
+import io
 import json
 from pathlib import Path
 import tempfile
@@ -199,6 +200,48 @@ class Operations(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,"apply is disabled"):
                 r.migration_preview(self.home,self.store,{"apply":True})
             plan.assert_not_called()
+    def stream_fixture(self,corrupt=False):
+        payload={k:v for k,v in self.payload.items() if k!="blobs"}
+        names=sorted(self.payload["blobs"])
+        payload["stream_names"]=names
+        data="".join(self.payload["blobs"][name]+"\n\n" for name in names)
+        if corrupt:
+            data=base64.b64encode(b"wrong").decode()+"\n\n"+data.split("\n\n",1)[1]
+        stage=self.store/"stage"
+        stage.mkdir()
+        r.receive_release_stream(io.StringIO(data),payload,stage)
+        return payload
+    def test_stream_preview_and_actual_deploy(self):
+        payload=self.stream_fixture()
+        r.deploy(self.home,self.store,payload)
+        self.assertEqual(self.path.read_bytes(),b"old")
+        payload["apply"]=True
+        with patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
+            r.deploy(self.home,self.store,payload)
+            self.assertEqual(self.path.read_bytes(),b"new")
+            r.rollback(self.home,self.store,{"backup_id":r.active(self.store).name,"apply":True})
+        self.assertEqual(self.path.read_bytes(),b"old")
+    def test_corrupt_stream_never_changes_live_files(self):
+        with self.assertRaisesRegex(RuntimeError,"checksum mismatch"):
+            self.stream_fixture(corrupt=True)
+        self.assertEqual(self.path.read_bytes(),b"old")
+        self.assertIsNone(r.active(self.store))
+    def test_truncated_stream_never_changes_live_files(self):
+        payload={k:v for k,v in self.payload.items() if k!="blobs"}
+        payload["stream_names"]=sorted(self.payload["blobs"])
+        stage=self.store/"stage"
+        stage.mkdir()
+        with self.assertRaisesRegex(RuntimeError,"Truncated"):
+            r.receive_release_stream(io.StringIO(""),payload,stage)
+        self.assertEqual(self.path.read_bytes(),b"old")
+    def test_bin_allowed_only_for_wardrobe_fit(self):
+        for name,allowed in [(r.ROOTS[0]+"/avatar/wardrobe/fit/male-shirt.bin",True),(r.ROOTS[0]+"/unsafe.bin",False)]:
+            payload=json.loads(json.dumps(self.payload))
+            payload["target"][name]=h(b"fit")
+            payload["blobs"][name]=base64.b64encode(b"fit").decode()
+            if allowed:r.plan(self.home,payload)
+            else:
+                with self.assertRaisesRegex(RuntimeError,"Manual review"):r.plan(self.home,payload)
     def test_actual_file_archive(self):
         with patch.object(r,"db_dump",side_effect=lambda home,out:out.write_bytes(b"fixture database dump")):
             dest=r.backup(self.home,self.store)
