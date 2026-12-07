@@ -1,0 +1,48 @@
+name: Avatar wardrobe tests
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - 'www/mysportdairy.ru/avatar/wardrobe/**'
+      - 'www/mysportdairy.ru/avatar/wardrobe-bridge.js'
+      - 'lift-diary-private/wardrobe*'
+      - 'scripts/test_avatar*'
+      - 'scripts/test_wardrobe.php'
+      - '.github/workflows/avatar-wardrobe-tests.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 scripts/test_avatar_assets.py
+      - run: php scripts/test_wardrobe.php
+      - run: npm install --no-save --ignore-scripts playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - name: Browser smoke with synthetic account, no production services
+        run: |
+          set -euo pipefail
+          cat > www/mysportdairy.ru/avatar-test-harness.html <<'EOF'
+          <!doctype html><meta charset="utf-8"><div id="host"></div><div id="old"></div><script type="module">
+          import {mountWardrobe} from './avatar/wardrobe-bridge.js';
+          const profile={sex:'male',height:175};
+          mountWardrobe(document.querySelector('#host'),{profile,latest:{waist:80},fields:{waist:'Талия'},avatarHost:document.querySelector('#old'),save:async payload=>{window.savedWardrobe=payload;profile.wardrobe={...payload,revision:payload.revision+1};return profile.wardrobe;}});
+          </script>
+          EOF
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory www/mysportdairy.ru > "$RUNNER_TEMP/avatar-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:8766/avatar-test-harness.html >/dev/null; then break; fi; sleep 1; done
+          node scripts/test_avatar_browser.mjs
