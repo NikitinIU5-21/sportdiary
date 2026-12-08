@@ -122,7 +122,13 @@ def send_request(args,code,request,*,part=None,timeout=240):
                     f.write(base64.b64encode(block)+b"\n")
         f.seek(0)
         # Capture bounded protocol output; no untrusted stderr or credentials logged.
-        result=subprocess.run(args,stdin=f,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=timeout)
+        try:
+            result=subprocess.run(args,stdin=f,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=timeout)
+        except subprocess.TimeoutExpired as e:
+            for line in (e.stdout or b"").decode("utf-8","replace").splitlines():
+                if line.startswith(("PYTHON_CANDIDATE=","REMOTE_PYTHON_STARTED","STAGE_","PART_")):print(line,flush=True)
+            print("SSH_REQUEST_TIMEOUT operation="+request["operation"]+" seconds="+str(timeout),flush=True)
+            raise
     if result.returncode:
         # Remote diagnostics are from reviewed code, but only allow fixed safe markers.
         for line in result.stdout.decode("utf-8","replace").splitlines():
@@ -232,7 +238,7 @@ def main():
             p.chmod(0o600)
         # Stream the reviewed script and payload through the authenticated channel.
         code = Path("scripts/reg_remote.py").read_text(encoding="utf-8")
-        args=["ssh","-F","/dev/null","-i",str(key),"-p",port,
+        args=["ssh","-T","-F","/dev/null","-i",str(key),"-p",port,
               "-o","BatchMode=yes","-o","IdentitiesOnly=yes","-o","StrictHostKeyChecking=yes",
               "-o","UserKnownHostsFile="+str(known),"-o","GlobalKnownHostsFile=/dev/null",
               "-o","HostKeyAlgorithms=ssh-ed25519","-o","PasswordAuthentication=no",

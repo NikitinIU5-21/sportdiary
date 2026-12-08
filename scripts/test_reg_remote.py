@@ -343,5 +343,27 @@ class Operations(unittest.TestCase):
                 d.resumable_release([],"",dict(payload,operation="deploy"),entries,Path(tmp))
                 self.assertEqual([x.get("part_index") for x in requests if x["operation"]=="stage_part"],[1])
                 finish.assert_called_once()
+    def test_real_multipart_preview_and_resume_through_bootstrap(self):
+        big=b"fixture bytes\n"*(17*1024*1024//14+1)
+        payload=dict(self.payload,operation="deploy")
+        payload.pop("blobs")
+        payload["target"]=dict(payload["target"])
+        payload["target"][self.added]=h(big)
+        entries={self.name:"one",self.added:"two"}
+        values={"one":b"new","two":big}
+        code=Path(r.__file__).read_text(encoding="utf-8")
+        args=[sys.executable,"-c",d.BOOTSTRAP]
+        with tempfile.TemporaryDirectory() as tmp,patch.dict(d.os.environ,{"HOME":str(self.home)}),patch.object(d,"content",side_effect=lambda oid:values[oid]):
+            folder=Path(tmp)
+            d.resumable_release(args,code,payload,entries,folder)
+            rid,spec,total=d.prepare_parts(folder,entries,payload)
+            self.assertEqual(len(spec["parts"]),2)
+            stage=r.stage_path(self.store,rid)
+            self.assertTrue(all(r.valid_part(r.part_path(stage,i),p) for i,p in enumerate(spec["parts"])))
+            with patch.object(d,"send_request",wraps=d.send_request) as send:
+                d.resumable_release(args,code,payload,entries,folder)
+                self.assertEqual([x.args[2]["operation"] for x in send.call_args_list],["stage_status","stage_finish"])
+            self.assertEqual(self.path.read_bytes(),b"old")
+            self.assertFalse((self.home/self.added).exists())
 if __name__=="__main__":
     unittest.main()
