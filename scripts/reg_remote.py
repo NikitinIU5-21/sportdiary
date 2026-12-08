@@ -505,6 +505,145 @@ def receive_release_stream(source,payload,stage):
     # Host filesystem check (provider quotas can be stricter).
     require(shutil.disk_usage(stage).free>=2*total+64*1024*1024,"Insufficient free space for staged release and backup")
 
+
+# Private content-addressed staging. The operation lock covers status, part
+# verification and final application. No part operation can write live files.
+PART_SIZE=16*1024*1024
+def staging_spec(payload):
+    spec=payload["spec"]
+    require(isinstance(spec,dict) and set(spec)=={"baseline_commit","baseline","target","files","parts"},"Invalid staging manifest")
+    require(isinstance(spec["baseline_commit"],str) and COMMIT.fullmatch(spec["baseline_commit"]),"Invalid baseline commit")
+    old,new=manifest(spec["baseline"]),manifest(spec["target"])
+    require(old.keys()<=new.keys(),"Deletion requires manual release")
+    files,parts=spec["files"],spec["parts"]
+    require(isinstance(files,list) and len(files)<=2000 and isinstance(parts,list) and len(parts)<=32,"Invalid staging counts")
+    expected=sorted(n for n in new if old.get(n)!=new[n])
+    require(all(isinstance(f,dict) and set(f)=={"name","size"} and type(f["size"]) is int and 0<=f["size"]<=32*1024*1024 for f in files),"Invalid file size")
+    require([f["name"] for f in files]==expected,"Incomplete staged file list")
+    total=sum(f["size"] for f in files)
+    require(total<=512*1024*1024,"Release too large")
+    require(all(isinstance(p,dict) and set(p)=={"size","sha256"} and type(p["size"]) is int and 0<p["size"]<=PART_SIZE and isinstance(p["sha256"],str) and SHA.fullmatch(p["sha256"]) for p in parts),"Invalid part metadata")
+    require(sum(p["size"] for p in parts)==total and all(p["size"]==PART_SIZE for p in parts[:-1]),"Incorrect part lengths")
+    require(len(parts)==(total+PART_SIZE-1)//PART_SIZE,"Incorrect part count")
+    rid=hashlib.sha256(json.dumps(spec,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    require(payload["release_id"]==rid,"Staging manifest checksum mismatch")
+    return spec,rid,total
+
+def secure_dir(path):
+    require(not path.is_symlink(),"Unsafe staging directory")
+    path.mkdir(mode=0o700,exist_ok=True)
+    require(path.is_dir() and path.stat().st_uid==os.getuid() and stat.S_IMODE(path.stat().st_mode)==0o700,"Unsafe staging permissions")
+    return path
+
+def stage_path(store,rid):
+    root=secure_dir(store/"staged-release-v1")
+    path=root/rid
+    # Limit storage. Never delete an unknown or interrupted deployment automatically.
+    if not path.exists():
+        require(len(list(root.iterdir()))<4,"Staging store full; inspect old staging directories")
+    return secure_dir(path)
+
+def part_path(stage,i):
+    p=stage/("part-%04d"%i)
+    require(not p.is_symlink() and (not p.exists() or p.is_file()),"Unsafe staged part")
+    return p
+
+def valid_part(path,part):
+    return path.is_file() and path.stat().st_size==part["size"] and digest(path)==part["sha256"]
+
+def stage_status(home,store,payload,source):
+    spec,rid,total=staging_spec(payload)
+    require(source.read(1)=="","Unexpected staging payload")
+    stage=stage_path(store,rid)
+    # Verify live baseline before accepting any bytes.
+    require(all(current(safe_path(home,n))==h for n,h in spec["baseline"].items()),"Baseline differs before staging")
+    require(all(current(safe_path(home,n)) is None for n in spec["target"].keys()-spec["baseline"].keys()),"New file conflicts before staging")
+    present=[i for i,p in enumerate(spec["parts"]) if valid_part(part_path(stage,i),p)]
+    remaining=total-sum(spec["parts"][i]["size"] for i in present)
+    require(shutil.disk_usage(stage).free>=remaining+2*total+64*1024*1024,"Insufficient disk space for staging and installation")
+    print("STAGE_PRESENT="+json.dumps(present),flush=True)
+
+def stage_part(store,payload,source):
+    spec,rid,total=staging_spec(payload)
+    i=payload["part_index"]
+    require(type(i) is int and 0<=i<len(spec["parts"]),"Invalid part index")
+    stage=stage_path(store,rid)
+    p=spec["parts"][i]
+    target=part_path(stage,i)
+    # Always read and hash the incoming part, even when re-sent after a lost ACK.
+    fd,tmp=tempfile.mkstemp(prefix=".incoming-",dir=stage)
+    try:
+        h=hashlib.sha256()
+        size=0
+        with os.fdopen(fd,"wb") as out:
+            while True:
+                line=source.readline(87386)
+                if line=="":break
+                require(line.endswith("\n"),"Truncated or oversized part")
+                data=base64.b64decode(line[:-1],validate=True)
+                require(0<len(data)<=65536,"Invalid part chunk")
+                size+=len(data)
+                require(size<=p["size"],"Part exceeds expected size")
+                h.update(data)
+                out.write(data)
+            require(size==p["size"] and h.hexdigest()==p["sha256"],"Part checksum mismatch")
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(tmp,target)
+        print("PART_VERIFIED=%d:%s"%(i,p["sha256"]),flush=True)
+    finally:
+        if os.path.exists(tmp):os.unlink(tmp)
+
+def stage_finish(home,store,payload,source):
+    spec,rid,total=staging_spec(payload)
+    require(source.read(1)=="","Unexpected final payload")
+    require(payload["finish_operation"] in {"deploy","migration_preview"},"Invalid finish operation")
+    require(all(payload[k]==spec[k] for k in ("baseline_commit","baseline","target")),"Final manifest differs")
+    require(isinstance(payload.get("target_commit"),str) and COMMIT.fullmatch(payload["target_commit"]),"Invalid target commit")
+    stage=stage_path(store,rid)
+    paths=[part_path(stage,i) for i in range(len(spec["parts"]))]
+    require(all(valid_part(path,p) for path,p in zip(paths,spec["parts"])),"Missing or corrupt staged part")
+    require(shutil.disk_usage(stage).free>=2*total+64*1024*1024,"Insufficient disk space for finalization")
+    with tempfile.TemporaryDirectory(prefix=".assemble-",dir=store) as tmp:
+        folder=Path(tmp)
+        staged={}
+        idx=0
+        src=None
+        left=0
+        try:
+            for j,f in enumerate(spec["files"]):
+                dest=folder/str(j)
+                h=hashlib.sha256()
+                remaining=f["size"]
+                with dest.open("xb") as out:
+                    while remaining:
+                        if left==0:
+                            if src is not None:src.close()
+                            require(idx<len(paths),"Incomplete staged bytes")
+                            src=paths[idx].open("rb")
+                            left=spec["parts"][idx]["size"]
+                            idx+=1
+                        data=src.read(min(remaining,left,1024*1024))
+                        require(bool(data),"Truncated staged bytes")
+                        h.update(data);out.write(data)
+                        left-=len(data);remaining-=len(data)
+                require(h.hexdigest()==spec["target"][f["name"]],"Assembled file checksum mismatch")
+                staged[f["name"]]=dest
+            require(left==0 and idx==len(paths),"Unexpected staged bytes")
+        finally:
+            if src is not None:src.close()
+        final={k:v for k,v in payload.items() if k not in {"spec","release_id","finish_operation","operation"}}
+        final["operation"]=payload["finish_operation"]
+        final["staged_blobs"]=staged
+        print("STREAM_FILES_VERIFIED="+str(len(staged)),flush=True)
+        print("STREAM_BYTES_VERIFIED="+str(total),flush=True)
+        dispatch(home,store,final)
+    # Keep successful preview parts for the apply run. Remove only this exact
+    # verified stage after successful application; backup/journal remain.
+    if payload.get("apply") and payload["finish_operation"]=="deploy":
+        shutil.rmtree(stage)
+    print("STAGE_FINISH_OK",flush=True)
+
 def main():
     require(sys.version_info >= (3, 8), "Python 3.8 or newer required")
     os.umask(0o077)
@@ -523,7 +662,13 @@ def main():
     require(not lock.is_symlink(), "Unsafe lock")
     with lock.open("a") as f:
         fcntl.flock(f,fcntl.LOCK_EX | fcntl.LOCK_NB)
-        if "stream_names" in payload:
+        if payload["operation"]=="stage_status":
+            stage_status(home,store,payload,sys.stdin)
+        elif payload["operation"]=="stage_part":
+            stage_part(store,payload,sys.stdin)
+        elif payload["operation"]=="stage_finish":
+            stage_finish(home,store,payload,sys.stdin)
+        elif "stream_names" in payload:
             require(payload["operation"] in {"deploy","migration_preview"},"Unexpected release stream")
             with tempfile.TemporaryDirectory(prefix=".release-stream-",dir=store) as tmp:
                 receive_release_stream(sys.stdin,payload,Path(tmp))
