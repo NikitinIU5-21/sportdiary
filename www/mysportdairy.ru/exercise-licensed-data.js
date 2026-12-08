@@ -2252,5 +2252,75 @@ export const licensedImages = {
       "license": "Сгенерировано для Lift Diary",
       "licenseUrl": "/exercise-media/generated/ABOUT.txt"
     }
+  ],
+  "default-weighted-back-extension": [
+    {
+      "src": "/exercise-media/generated/default-weighted-back-extension.webp",
+      "alt": "Гиперэкстензия с отягощением · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "default-assisted-pullup": [
+    {
+      "src": "/exercise-media/generated/default-assisted-pullup.webp",
+      "alt": "Подтягивания в гравитроне · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "default-reverse-pec-deck": [
+    {
+      "src": "/exercise-media/generated/default-reverse-pec-deck.webp",
+      "alt": "Обратные разведения в тренажёре · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "default-supported-knee-raise": [
+    {
+      "src": "/exercise-media/generated/default-supported-knee-raise.webp",
+      "alt": "Подъём коленей в упоре · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "default-kneeling-rollout": [
+    {
+      "src": "/exercise-media/generated/default-kneeling-rollout.webp",
+      "alt": "Выкатывания с роликом с колен · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "default-machine-crunch": [
+    {
+      "src": "/exercise-media/generated/default-machine-crunch.webp",
+      "alt": "Скручивания в тренажёре · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-d7a67524a8bb74b478f0": [
+    {
+      "src": "/exercise-media/generated/ext-d7a67524a8bb74b478f0.webp",
+      "alt": "Сведение рук на верхних блоках · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
   ]
 };
