@@ -1,4 +1,4 @@
-import {licensedImages} from "./exercise-licensed-data.js?v=20261204-media6";
+import {licensedImages} from "./exercise-licensed-data.js?v=20261209-media1";
 const aliases={
  "bench":["жим лежа","bench press"],"squat":["присед","присед со штангой","squat"],
  "pulldown":["вертикальная тяга","тяга к груди","lat pulldown"],
