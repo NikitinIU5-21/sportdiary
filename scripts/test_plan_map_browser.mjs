@@ -10,6 +10,7 @@ try{
  const url='http://127.0.0.1:8766';
  await page.goto(url+'/plan-map-test.html');
  const host=page.locator('[data-detailed-loadmap]');
+ const clickMuscle=async name=>{const target=host.getByRole('button',{name}).locator('path').first();if(profile==='desktop')await target.click();else await target.tap();};
  await host.getByRole('heading',{name:'Карта нагрузки'}).waitFor();
  assert.equal(await host.locator('.loadmap-stat strong').first().textContent(),'6 подх.');
  assert.equal(await host.locator('.loadmap-stat strong').last().textContent(),'3 подх.');
@@ -18,7 +19,7 @@ try{
  assert.match(await host.locator('.loadmap-info').innerText(),/Жим штанги лёжа/);
  assert.equal(await host.locator('.loadmap-info').getByRole('heading',{name:'Верх груди'}).count(),1);
  await host.getByRole('button',{name:'Сзади',exact:true}).click();
- await host.getByRole('button',{name:/Трицепс ·/}).click();
+ await clickMuscle(/Трицепс ·/);
  assert.match(await host.locator('.loadmap-info').innerText(),/100%/);
  await host.getByRole('button',{name:'Факт',exact:true}).click();
  await host.getByRole('button',{name:'День',exact:true}).click();
@@ -43,16 +44,20 @@ try{
  assert.equal(await host.getByRole('button',{name:'Факт',exact:true}).getAttribute('aria-pressed'),'true');
  assert.equal(await host.locator('.loadmap-stat strong').first().textContent(),'6 подх.');
  // Exact shell resources must already be in the actual service worker cache.
- await page.evaluate(async()=>{await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;});
+ await page.evaluate(async()=>{await navigator.serviceWorker.register('/sw.js');await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error('PWA activation timeout')),90000))]);});
+ await page.waitForFunction(()=>navigator.serviceWorker.controller!==null,{},{timeout:20000});
  const missing=await page.evaluate(async()=>{const out=[];for(const p of ['/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261208-loadmap1','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
  assert.deepEqual(missing,[]);
  await context.setOffline(true);
+ const offlineModules=await page.evaluate(async()=>Promise.all(['/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1'].map(async p=>(await fetch(p)).ok)));
+ assert.deepEqual(offlineModules,[true,true,true]);
  await host.getByRole('button',{name:'Спереди',exact:true}).click();
  await host.getByRole('button',{name:'План',exact:true}).click();
- await host.getByRole('button',{name:/Верх груди ·/}).click();
+ await clickMuscle(/Верх груди ·/);
  assert.match(await host.locator('.loadmap-info').innerText(),/Жим штанги лёжа/);
  assert.deepEqual(await page.evaluate(()=>window.violations),[]);
  assert.deepEqual(errors,[]);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'page overflows viewport');
+ await host.screenshot({path:'plan-map-preview-'+profile+'.png'});
  console.log('PLAN_MAP_BROWSER_OK',profile);
 }finally{await browser.close();}

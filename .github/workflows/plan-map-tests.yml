@@ -43,3 +43,10 @@ jobs:
           trap 'kill "$server" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:8766/plan-map-test.html >/dev/null; then break; fi; sleep 1; done
           node scripts/test_plan_map_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: Plan-map-preview-${{ matrix.profile }}
+          path: plan-map-preview-${{ matrix.profile }}.png
+          retention-days: 7
+          if-no-files-found: error
