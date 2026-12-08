@@ -49,8 +49,10 @@ jobs:
           cat > www/mysportdairy.ru/avatar-test-harness.html <<'EOF'
           <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><div id="host"></div><div id="old">Резервный режим</div><script type="module">
           import {mountWardrobe} from './avatar/wardrobe-bridge.js';
+          import {mountBody} from './body.js';
           const profile={sex:'male',height:175};
-          mountWardrobe(document.querySelector('#host'),{profile,autoOpen:true,autoFit:true,latest:{waist:80},fields:{waist:'Талия'},avatarHost:document.querySelector('#old'),save:async payload=>{window.savedWardrobe=payload;profile.wardrobe={...payload,revision:payload.revision+1};return profile.wardrobe;}});
+          if(location.search==='?body')mountBody(document.querySelector('#host'));
+          else mountWardrobe(document.querySelector('#host'),{profile,autoOpen:true,autoFit:true,latest:{waist:80},fields:{waist:'Талия'},avatarHost:document.querySelector('#old'),save:async payload=>{window.savedWardrobe=payload;profile.wardrobe={...payload,revision:payload.revision+1};return profile.wardrobe;}});
           </script>
           EOF
           python3 -m http.server 8766 --bind 127.0.0.1 --directory www/mysportdairy.ru > "$RUNNER_TEMP/avatar-http.log" 2>&1 &
