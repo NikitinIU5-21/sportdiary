@@ -25,5 +25,6 @@ jobs:
         with:
           node-version: '22'
       - run: node scripts/check.mjs
+      - run: node scripts/test_plan_map.mjs
       - run: composer validate --no-check-publish
         working-directory: lift-diary-private
