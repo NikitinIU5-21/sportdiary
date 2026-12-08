@@ -86,26 +86,41 @@ export function mountBody(host,overview=false,readonly=false,avatarContext={}){
   if(tab==="avatar"){
    const avatarHost=host.querySelector("[data-avatar-host]");
    const wardrobeHost=host.querySelector("[data-wardrobe-host]");
-   if(wardrobeHost)import("./avatar/wardrobe-bridge.js?v=1").then(({mountWardrobe})=>{
-    if(!wardrobeHost.isConnected)return;
-    mountWardrobe(wardrobeHost,{profile:p,latest:rows.find(r=>Object.keys(r.values).length)?.values??{},fields,avatarHost,
+   // Mount only one WebGL renderer at a time; the legacy mode retains
+   // muscle load and date comparison. Trainer and offline views stay read-only.
+   let legacyGeneration=0;
+   function showLegacy(show){
+    const token=++legacyGeneration;
+    avatarHost.replaceChildren();
+    avatarHost.hidden=!show;
+    if(!show)return;
+    const slot=document.createElement("div");avatarHost.append(slot);
+    import("./avatar/panel.js?v=20261205-body2").then(({mountAvatar})=>{
+     if(!slot.isConnected||token!==legacyGeneration)return;
+     const saveAvatar=async avatar=>{
+      const result=await request("body/avatar",{avatar});
+      p.avatar=result.avatar;
+      if(snapshot&&active())try{sessionStorage.setItem(snapshot,JSON.stringify({at:Date.now(),data:{profile:p,measurements:rows}}));}catch{}
+     };
+     mountAvatar(slot,{profile:p,rows:rows.filter(r=>Object.keys(r.values).length),fields,readonly,offline:offlineBody,save:saveAvatar,today:date(),
+      workouts:avatarContext.workouts??[],getGroup:avatarContext.getGroup??(()=>null),catalog:avatarContext.catalog??[],openExercise:avatarContext.openExercise});
+    }).catch(()=>{if(slot.isConnected)slot.textContent="Не удалось загрузить резервный 3D-режим."});
+   }
+   if(wardrobeHost){
+    avatarHost.hidden=true;
+    wardrobeHost.textContent="Загрузка аватара 2.0…";
+    import("./avatar/wardrobe-bridge.js?v=2").then(({mountWardrobe})=>{
+     if(!wardrobeHost.isConnected)return;
+     // Last known value for each measurement, including partial dated entries.
+     const latest={};
+     for(const row of rows)for(const k of Object.keys(fields))if(latest[k]===undefined&&Number.isFinite(row.values[k])&&row.values[k]>0)latest[k]=row.values[k];
+     mountWardrobe(wardrobeHost,{profile:p,latest,fields,avatarHost,showLegacy,autoOpen:true,autoFit:true,
       save:async payload=>{const result=await request("body/wardrobe",payload);p.wardrobe=result.wardrobe;
        if(snapshot&&active())try{sessionStorage.setItem(snapshot,JSON.stringify({at:Date.now(),data:{profile:p,measurements:rows}}));}catch{}
        return result.wardrobe;
       }});
-   }).catch(()=>{if(wardrobeHost.isConnected)wardrobeHost.textContent="Не удалось загрузить примерочную. Обычный аватар доступен ниже.";});
-   import("./avatar/panel.js?v=20261205-body2").then(({mountAvatar})=>{
-    if(!avatarHost.isConnected)return;
-    const saveAvatar=async avatar=>{
-     const result=await request("body/avatar",{avatar});
-     p.avatar=result.avatar;
-     if(snapshot&&active())try{
-      sessionStorage.setItem(snapshot,JSON.stringify({at:Date.now(),data:{profile:p,measurements:rows}}));
-     }catch{}
-    };
-    mountAvatar(avatarHost,{profile:p,rows:rows.filter(r=>Object.keys(r.values).length),fields,readonly,offline:offlineBody,save:saveAvatar,today:date(),
-     workouts:avatarContext.workouts??[],getGroup:avatarContext.getGroup??(()=>null),catalog:avatarContext.catalog??[],openExercise:avatarContext.openExercise});
-   }).catch(()=>{if(avatarHost.isConnected)avatarHost.textContent="Не удалось загрузить настройки 3D-аватара.";});
+    }).catch(()=>{if(wardrobeHost.isConnected){wardrobeHost.textContent="Не удалось загрузить аватар 2.0. Доступен резервный режим.";showLegacy(true);}});
+   }else showLegacy(true);
   }
  }
  function error(err){if(active()){const out=host.querySelector("[data-body-error]");if(out)out.textContent=err.message;else host.textContent=readonly&&err.status===403?"Замеры закрыты. Подопечному нужно открыть Настройки → Мои тренеры и разрешить просмотр замеров для вашего аккаунта.":err.message;}}
