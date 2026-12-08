@@ -1,8 +1,8 @@
 {
   "status": "draft_incomplete",
   "target": 250,
-  "generatedDraft": 13,
-  "remainingToGenerate": 237,
+  "generatedDraft": 18,
+  "remainingToGenerate": 232,
   "existingMediaPreserved": 123,
   "files": [
     {
@@ -171,6 +171,71 @@
       "gitBlobSha": "4fc2072dbdca51d47335b9fd81dba69f54c2388c",
       "generationId": "175e14d7-ce2a-4d8c-a563-2944c1b4efb1",
       "phaseCount": 2,
+      "reviewStatus": "draft_preliminary_visual_review",
+      "source": "OpenAI ImageGen"
+    },
+    {
+      "exerciseId": "ext-436a24af25a4d10cb236",
+      "src": "/exercise-media/generated/ext-436a24af25a4d10cb236.webp",
+      "width": 503,
+      "height": 475,
+      "bytes": 36588,
+      "sha256": "7a1d000690c7e0cdedc2dd26f122bd183c73d8213267aac7bf4a7d56b7db08e1",
+      "gitBlobSha": "ffa9877ded88099316fa534ec2d1c55ac192733e",
+      "generationId": "1f2492e4-3997-4ff2-aa72-fc0c874cc099",
+      "phaseCount": 2,
+      "reviewStatus": "draft_preliminary_visual_review",
+      "source": "OpenAI ImageGen"
+    },
+    {
+      "exerciseId": "ext-66e68055ae8d9157f2f7",
+      "src": "/exercise-media/generated/ext-66e68055ae8d9157f2f7.webp",
+      "width": 509,
+      "height": 475,
+      "bytes": 33182,
+      "sha256": "52cecc483373c1f0f684910151d92836d3ddced597954cb69d1a645843b81413",
+      "gitBlobSha": "c68a57c7c4b32ac54333da3d18cdd653763d6742",
+      "generationId": "1f2492e4-3997-4ff2-aa72-fc0c874cc099",
+      "phaseCount": 2,
+      "reviewStatus": "draft_preliminary_visual_review",
+      "source": "OpenAI ImageGen"
+    },
+    {
+      "exerciseId": "ext-90ba7b81310203173d66",
+      "src": "/exercise-media/generated/ext-90ba7b81310203173d66.webp",
+      "width": 503,
+      "height": 505,
+      "bytes": 34642,
+      "sha256": "c015e63a119816910801a16ffa28daa8f42acb00b8810c5f85b90c18985388fe",
+      "gitBlobSha": "d804372b44a6bd52798e4b16e408c73cbf77972c",
+      "generationId": "1f2492e4-3997-4ff2-aa72-fc0c874cc099",
+      "phaseCount": 1,
+      "reviewStatus": "draft_preliminary_visual_review",
+      "source": "OpenAI ImageGen"
+    },
+    {
+      "exerciseId": "ext-03a848f33fe191756b57",
+      "src": "/exercise-media/generated/ext-03a848f33fe191756b57.webp",
+      "width": 501,
+      "height": 505,
+      "bytes": 35416,
+      "sha256": "cbd25687d71957772ce3ca80eed9c0fc3ba7622e932042dc1db887cf2252c0cc",
+      "gitBlobSha": "533754599a9e486e3faf5f7a3f01ceaecd126d78",
+      "generationId": "1f2492e4-3997-4ff2-aa72-fc0c874cc099",
+      "phaseCount": 2,
+      "reviewStatus": "draft_preliminary_visual_review",
+      "source": "OpenAI ImageGen"
+    },
+    {
+      "exerciseId": "ext-ab7a7e38ec8f8afae641",
+      "src": "/exercise-media/generated/ext-ab7a7e38ec8f8afae641.webp",
+      "width": 509,
+      "height": 505,
+      "bytes": 35336,
+      "sha256": "3356d2d8373ce86cc06521ccfa11deb0942f8fe61a7e0ba34048e09997f52e33",
+      "gitBlobSha": "ebf9be5e7f8dc2f24a6152f9141b78688f5db925",
+      "generationId": "1f2492e4-3997-4ff2-aa72-fc0c874cc099",
+      "phaseCount": 1,
       "reviewStatus": "draft_preliminary_visual_review",
       "source": "OpenAI ImageGen"
     }
@@ -924,9 +989,9 @@
       "id": "ext-436a24af25a4d10cb236",
       "name": "Приседания на ящик",
       "group": "Ноги",
-      "status": "awaiting_generation",
+      "status": "generated_draft",
       "existingFrames": 0,
-      "generatedCards": 0
+      "generatedCards": 1
     },
     {
       "id": "ext-8b14fcb1d6b4962a6143",
@@ -1076,9 +1141,9 @@
       "id": "ext-66e68055ae8d9157f2f7",
       "name": "Подъём носков у стены",
       "group": "Ноги",
-      "status": "awaiting_generation",
+      "status": "generated_draft",
       "existingFrames": 0,
-      "generatedCards": 0
+      "generatedCards": 1
     },
     {
       "id": "ext-c48ad18733154d5b62d7",
@@ -1268,9 +1333,9 @@
       "id": "ext-ab7a7e38ec8f8afae641",
       "name": "Удержание блинов пальцами",
       "group": "Руки",
-      "status": "awaiting_generation",
+      "status": "generated_draft",
       "existingFrames": 0,
-      "generatedCards": 0
+      "generatedCards": 1
     },
     {
       "id": "ext-b256e814c5d1eccdc2aa",
@@ -1284,9 +1349,9 @@
       "id": "ext-90ba7b81310203173d66",
       "name": "Планка на прямых руках",
       "group": "Корпус",
-      "status": "awaiting_generation",
+      "status": "generated_draft",
       "existingFrames": 0,
-      "generatedCards": 0
+      "generatedCards": 1
     },
     {
       "id": "ext-46dfc44b7eb5f0b43b87",
@@ -1300,9 +1365,9 @@
       "id": "ext-03a848f33fe191756b57",
       "name": "Мёртвый жук",
       "group": "Корпус",
-      "status": "awaiting_generation",
+      "status": "generated_draft",
       "existingFrames": 0,
-      "generatedCards": 0
+      "generatedCards": 1
     },
     {
       "id": "ext-fe3d2b6e1543aaa9e995",

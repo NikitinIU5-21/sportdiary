@@ -2142,5 +2142,55 @@ export const licensedImages = {
       "license": "Сгенерировано для Lift Diary",
       "licenseUrl": "/exercise-media/generated/ABOUT.txt"
     }
+  ],
+  "ext-436a24af25a4d10cb236": [
+    {
+      "src": "/exercise-media/generated/ext-436a24af25a4d10cb236.webp",
+      "alt": "Приседания на ящик · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-66e68055ae8d9157f2f7": [
+    {
+      "src": "/exercise-media/generated/ext-66e68055ae8d9157f2f7.webp",
+      "alt": "Подъём носков у стены · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-90ba7b81310203173d66": [
+    {
+      "src": "/exercise-media/generated/ext-90ba7b81310203173d66.webp",
+      "alt": "Планка на прямых руках · удержание",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-03a848f33fe191756b57": [
+    {
+      "src": "/exercise-media/generated/ext-03a848f33fe191756b57.webp",
+      "alt": "Мёртвый жук · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-ab7a7e38ec8f8afae641": [
+    {
+      "src": "/exercise-media/generated/ext-ab7a7e38ec8f8afae641.webp",
+      "alt": "Удержание блинов пальцами · удержание",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
   ]
 };
