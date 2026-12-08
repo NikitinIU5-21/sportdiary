@@ -109,7 +109,7 @@ export function mountBody(host,overview=false,readonly=false,avatarContext={}){
    if(wardrobeHost){
     avatarHost.hidden=true;
     wardrobeHost.textContent="Загрузка аватара 2.0…";
-    import("./avatar/wardrobe-bridge.js?v=2").then(({mountWardrobe})=>{
+    import("./avatar/wardrobe-bridge.js?v=3").then(({mountWardrobe})=>{
      if(!wardrobeHost.isConnected)return;
      // Last known value for each measurement, including partial dated entries.
      const latest={};
