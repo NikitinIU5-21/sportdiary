@@ -2012,5 +2012,75 @@ export const licensedImages = {
       "license": "CC BY-SA 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
     }
+  ],
+  "default-barbell-row": [
+    {
+      "src": "/exercise-media/generated/default-barbell-row.webp",
+      "alt": "Тяга штанги в наклоне · исходное и конечное положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-3df4c0208d0e8f908d0b": [
+    {
+      "src": "/exercise-media/generated/ext-3df4c0208d0e8f908d0b.webp",
+      "alt": "Жим гантелей на полу · исходное и конечное положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-c75b6403c9c20473d108": [
+    {
+      "src": "/exercise-media/generated/ext-c75b6403c9c20473d108.webp",
+      "alt": "Приседания с собственным весом · исходное и конечное положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-d271196dd591bc7080da": [
+    {
+      "src": "/exercise-media/generated/ext-d271196dd591bc7080da.webp",
+      "alt": "Зашагивания на платформу · исходное и конечное положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "default-weighted-pullup": [
+    {
+      "src": "/exercise-media/generated/default-weighted-pullup.webp",
+      "alt": "Подтягивания с отягощением · исходное и конечное положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "default-cable-crunch": [
+    {
+      "src": "/exercise-media/generated/default-cable-crunch.webp",
+      "alt": "Скручивания на верхнем блоке · исходное и конечное положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "default-overhead-triceps-rope": [
+    {
+      "src": "/exercise-media/generated/default-overhead-triceps-rope.webp",
+      "alt": "Разгибание рук с канатом из-за головы · исходное и конечное положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
   ]
 };

@@ -1,0 +1,2102 @@
+{
+  "status": "draft_incomplete",
+  "target": 250,
+  "generatedDraft": 7,
+  "remainingToGenerate": 243,
+  "existingMediaPreserved": 123,
+  "files": [
+    {
+      "exerciseId": "default-barbell-row",
+      "src": "/exercise-media/generated/default-barbell-row.webp",
+      "width": 504,
+      "height": 496,
+      "bytes": 33074,
+      "sha256": "be461af73fedefea58b85e0501faf39700bf436d67e6b54fc695fb6eb84ae51c",
+      "gitBlobSha": "f51b4b3eac09a7fc9ddc6b1f2fedb965747d476e",
+      "generationId": "0d26b79d-82ac-4241-80a2-47a7ffeec64c",
+      "phaseCount": 2,
+      "reviewStatus": "draft_preliminary_visual_review",
+      "source": "OpenAI ImageGen"
+    },
+    {
+      "exerciseId": "ext-3df4c0208d0e8f908d0b",
+      "src": "/exercise-media/generated/ext-3df4c0208d0e8f908d0b.webp",
+      "width": 504,
+      "height": 496,
+      "bytes": 32470,
+      "sha256": "74d9aa92c9ee4803fc99e913f2f084b629fed9919a924dfe8ded3f3e26ee5a71",
+      "gitBlobSha": "0a91ded44b586618fbbfd12d4414d9d2871939be",
+      "generationId": "0d26b79d-82ac-4241-80a2-47a7ffeec64c",
+      "phaseCount": 2,
+      "reviewStatus": "draft_preliminary_visual_review",
+      "source": "OpenAI ImageGen"
+    },
+    {
+      "exerciseId": "ext-c75b6403c9c20473d108",
+      "src": "/exercise-media/generated/ext-c75b6403c9c20473d108.webp",
+      "width": 498,
+      "height": 498,
+      "bytes": 27124,
+      "sha256": "18a685e66fdadbd7a3249025f02ce89a1f0d13cf5afc58d2aa78551aa7d2e673",
+      "gitBlobSha": "fd4623f030e935b1a6ed5ff50661b55ec5f61723",
+      "generationId": "0d26b79d-82ac-4241-80a2-47a7ffeec64c",
+      "phaseCount": 2,
+      "reviewStatus": "draft_preliminary_visual_review",
+      "source": "OpenAI ImageGen"
+    },
+    {
+      "exerciseId": "ext-d271196dd591bc7080da",
+      "src": "/exercise-media/generated/ext-d271196dd591bc7080da.webp",
+      "width": 505,
+      "height": 498,
+      "bytes": 24676,
+      "sha256": "2d8a597f4093ec83996a9c87d35790850a6477a75533a02f8b0ca1eb7aa0e360",
+      "gitBlobSha": "0da06fd58b96f2bc224e204d03d9b51ddb57f038",
+      "generationId": "0d26b79d-82ac-4241-80a2-47a7ffeec64c",
+      "phaseCount": 2,
+      "reviewStatus": "draft_preliminary_visual_review",
+      "source": "OpenAI ImageGen"
+    },
+    {
+      "exerciseId": "default-weighted-pullup",
+      "src": "/exercise-media/generated/default-weighted-pullup.webp",
+      "width": 504,
+      "height": 496,
+      "bytes": 36382,
+      "sha256": "2621cd853e72f6f9922e0a890f0137614faef13a42bce4624006b80b2c107bc4",
+      "gitBlobSha": "cd8b02f8f3dcbc5d88664021c1d217d4c1d9b228",
+      "generationId": "7bdb8895-5138-40bf-8c5b-f7c77dff1329",
+      "phaseCount": 2,
+      "reviewStatus": "draft_preliminary_visual_review",
+      "source": "OpenAI ImageGen"
+    },
+    {
+      "exerciseId": "default-cable-crunch",
+      "src": "/exercise-media/generated/default-cable-crunch.webp",
+      "width": 505,
+      "height": 496,
+      "bytes": 30304,
+      "sha256": "b4bb8709375c1c580c4fd12ad005f312570a46763f4ee944e1f1655ab67c30d7",
+      "gitBlobSha": "3fc71feff4c356e0b95454ba79d128522b9698d1",
+      "generationId": "7bdb8895-5138-40bf-8c5b-f7c77dff1329",
+      "phaseCount": 2,
+      "reviewStatus": "draft_preliminary_visual_review",
+      "source": "OpenAI ImageGen"
+    },
+    {
+      "exerciseId": "default-overhead-triceps-rope",
+      "src": "/exercise-media/generated/default-overhead-triceps-rope.webp",
+      "width": 505,
+      "height": 498,
+      "bytes": 28676,
+      "sha256": "1afbe7b4c867bb044bed1dd513bf2ab97f1620c4991b9353fd1c211a187c0288",
+      "gitBlobSha": "134a31f414a3cb2015917b8d2329a107493bedeb",
+      "generationId": "7bdb8895-5138-40bf-8c5b-f7c77dff1329",
+      "phaseCount": 2,
+      "reviewStatus": "draft_preliminary_visual_review",
+      "source": "OpenAI ImageGen"
+    }
+  ],
+  "catalog": [
+    {
+      "id": "bench",
+      "name": "Жим штанги лёжа",
+      "group": "Грудь",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "squat",
+      "name": "Приседания со штангой",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "pulldown",
+      "name": "Тяга верхнего блока",
+      "group": "Спина",
+      "status": "existing_media_preserved",
+      "existingFrames": 1,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-incline-barbell",
+      "name": "Жим штанги на наклонной скамье",
+      "group": "Грудь",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-dumbbell-bench",
+      "name": "Жим гантелей лёжа",
+      "group": "Грудь",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-incline-dumbbell",
+      "name": "Жим гантелей на наклонной скамье",
+      "group": "Грудь",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-dumbbell-fly",
+      "name": "Разведение гантелей лёжа",
+      "group": "Грудь",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-chest-press",
+      "name": "Жим от груди в тренажёре",
+      "group": "Грудь",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-cable-fly",
+      "name": "Сведение рук в кроссовере",
+      "group": "Грудь",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-deadlift",
+      "name": "Становая тяга",
+      "group": "Спина",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-barbell-row",
+      "name": "Тяга штанги в наклоне",
+      "group": "Спина",
+      "status": "generated_draft",
+      "existingFrames": 0,
+      "generatedCards": 1
+    },
+    {
+      "id": "default-dumbbell-row",
+      "name": "Тяга гантели одной рукой",
+      "group": "Спина",
+      "status": "existing_media_preserved",
+      "existingFrames": 1,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-cable-row",
+      "name": "Тяга нижнего блока к поясу",
+      "group": "Спина",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-neutral-pulldown",
+      "name": "Тяга верхнего блока нейтральным хватом",
+      "group": "Спина",
+      "status": "existing_media_preserved",
+      "existingFrames": 1,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-weighted-pullup",
+      "name": "Подтягивания с отягощением",
+      "group": "Спина",
+      "status": "generated_draft",
+      "existingFrames": 0,
+      "generatedCards": 1
+    },
+    {
+      "id": "default-leg-press",
+      "name": "Жим ногами",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-front-squat",
+      "name": "Фронтальные приседания со штангой",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-goblet-squat",
+      "name": "Приседания с гантелью у груди",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 1,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-leg-extension",
+      "name": "Разгибание ног в тренажёре",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-leg-curl",
+      "name": "Сгибание ног лёжа в тренажёре",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-romanian-deadlift",
+      "name": "Румынская тяга",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-dumbbell-lunge",
+      "name": "Выпады с гантелями",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-bulgarian-split-squat",
+      "name": "Болгарские выпады с гантелями",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 1,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-hip-thrust",
+      "name": "Ягодичный мост со штангой",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 1,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-hip-abduction",
+      "name": "Разведение ног в тренажёре",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-standing-calf",
+      "name": "Подъём на носки стоя в тренажёре",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-seated-calf",
+      "name": "Подъём на носки сидя в тренажёре",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-overhead-press",
+      "name": "Жим штанги стоя",
+      "group": "Плечи",
+      "status": "existing_media_preserved",
+      "existingFrames": 1,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-seated-dumbbell-press",
+      "name": "Жим гантелей сидя",
+      "group": "Плечи",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-lateral-raise",
+      "name": "Подъём гантелей в стороны",
+      "group": "Плечи",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-rear-delt-fly",
+      "name": "Разведение гантелей в наклоне",
+      "group": "Плечи",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-face-pull",
+      "name": "Тяга каната к лицу",
+      "group": "Плечи",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-barbell-curl",
+      "name": "Подъём штанги на бицепс",
+      "group": "Руки",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-dumbbell-curl",
+      "name": "Сгибание рук с гантелями",
+      "group": "Руки",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-hammer-curl",
+      "name": "Молотковые сгибания",
+      "group": "Руки",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-triceps-pushdown",
+      "name": "Разгибание рук на верхнем блоке",
+      "group": "Руки",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-skullcrusher",
+      "name": "Французский жим лёжа",
+      "group": "Руки",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-close-grip-bench",
+      "name": "Жим штанги узким хватом",
+      "group": "Руки",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-cable-crunch",
+      "name": "Скручивания на верхнем блоке",
+      "group": "Корпус",
+      "status": "generated_draft",
+      "existingFrames": 0,
+      "generatedCards": 1
+    },
+    {
+      "id": "default-weighted-back-extension",
+      "name": "Гиперэкстензия с отягощением",
+      "group": "Корпус",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-pallof-press",
+      "name": "Жим Палофа в кроссовере",
+      "group": "Корпус",
+      "status": "existing_media_preserved",
+      "existingFrames": 1,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-assisted-pullup",
+      "name": "Подтягивания в гравитроне",
+      "group": "Спина",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-straight-arm-pulldown",
+      "name": "Тяга верхнего блока прямыми руками",
+      "group": "Спина",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-rope-pushdown",
+      "name": "Разгибание рук на блоке с канатом",
+      "group": "Руки",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-overhead-triceps-rope",
+      "name": "Разгибание рук с канатом из-за головы",
+      "group": "Руки",
+      "status": "generated_draft",
+      "existingFrames": 0,
+      "generatedCards": 1
+    },
+    {
+      "id": "default-pec-deck",
+      "name": "Сведение рук в тренажёре",
+      "group": "Грудь",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-reverse-pec-deck",
+      "name": "Обратные разведения в тренажёре",
+      "group": "Плечи",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-cable-lateral-raise",
+      "name": "Подъём руки в сторону на нижнем блоке",
+      "group": "Плечи",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-hack-squat",
+      "name": "Гакк-приседания",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-seated-leg-curl",
+      "name": "Сгибание ног сидя в тренажёре",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-ez-curl",
+      "name": "Подъём EZ-штанги на бицепс",
+      "group": "Руки",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-incline-dumbbell-curl",
+      "name": "Сгибание рук с гантелями на наклонной скамье",
+      "group": "Руки",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-preacher-curl",
+      "name": "Сгибание рук на скамье Скотта",
+      "group": "Руки",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-supported-knee-raise",
+      "name": "Подъём коленей в упоре",
+      "group": "Корпус",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-reverse-crunch",
+      "name": "Обратные скручивания",
+      "group": "Корпус",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-kneeling-rollout",
+      "name": "Выкатывания с роликом с колен",
+      "group": "Корпус",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-machine-crunch",
+      "name": "Скручивания в тренажёре",
+      "group": "Корпус",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "default-decline-crunch",
+      "name": "Скручивания на наклонной скамье",
+      "group": "Корпус",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-95f1f26afd87386cf136",
+      "name": "Отжимания от пола",
+      "group": "Грудь",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-523c4ee360bdcc3a7928",
+      "name": "Отжимания с широким упором",
+      "group": "Грудь",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-2c1a93c20499c3cade09",
+      "name": "Отжимания с узким упором",
+      "group": "Грудь",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-b159ca95040ac98f7aea",
+      "name": "Отжимания с ногами на возвышении",
+      "group": "Грудь",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-23aa5a3f6d99cdba802d",
+      "name": "Отжимания от скамьи",
+      "group": "Грудь",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-5577d968a8fed3501e4c",
+      "name": "Жим штанги на отрицательной скамье",
+      "group": "Грудь",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-05572980d3fc9c6b6ef8",
+      "name": "Жим гантелей на отрицательной скамье",
+      "group": "Грудь",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-3df4c0208d0e8f908d0b",
+      "name": "Жим гантелей на полу",
+      "group": "Грудь",
+      "status": "generated_draft",
+      "existingFrames": 0,
+      "generatedCards": 1
+    },
+    {
+      "id": "ext-bc6701ffe55185739e71",
+      "name": "Жим штанги на полу",
+      "group": "Грудь",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-bf79ab56edbe2ead7eb6",
+      "name": "Жим в Смите лёжа",
+      "group": "Грудь",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-f004d6751cf05b29e7a8",
+      "name": "Жим в Смите на наклонной скамье",
+      "group": "Грудь",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-4e2b5b19485f5b1cecf3",
+      "name": "Сведение рук на нижних блоках",
+      "group": "Грудь",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-d7a67524a8bb74b478f0",
+      "name": "Сведение рук на верхних блоках",
+      "group": "Грудь",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-1c846a539a70d5b6bed6",
+      "name": "Пуловер с гантелью",
+      "group": "Грудь",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-b3de4054f2055b6a9fb2",
+      "name": "Отжимания на брусьях с наклоном корпуса",
+      "group": "Грудь",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-b64491861d8ad75533b3",
+      "name": "Подтягивания широким хватом",
+      "group": "Спина",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-f5ab30e9abf389ed364b",
+      "name": "Подтягивания обратным хватом",
+      "group": "Спина",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-d4668b79838e13ffecc2",
+      "name": "Подтягивания нейтральным хватом",
+      "group": "Спина",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-b83cf564c094bb854bfa",
+      "name": "Австралийские подтягивания",
+      "group": "Спина",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-39f2b97b47c3d345288c",
+      "name": "Тяга Т-грифа",
+      "group": "Спина",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-3b9eb4e0b44dfce01041",
+      "name": "Тяга штанги обратным хватом",
+      "group": "Спина",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-9d6c519d3d470f5efa58",
+      "name": "Тяга гантелей с опорой грудью",
+      "group": "Спина",
+      "status": "existing_media_preserved",
+      "existingFrames": 1,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-f34f3e0425d2a287fd4a",
+      "name": "Тяга горизонтального блока широким хватом",
+      "group": "Спина",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-04a256e1603d780e64b4",
+      "name": "Тяга верхнего блока одной рукой",
+      "group": "Спина",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-692b4f3227975cd9fb26",
+      "name": "Тяга верхнего блока обратным хватом",
+      "group": "Спина",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-ba09844c0ea5ea046627",
+      "name": "Тяга гири в наклоне",
+      "group": "Спина",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-df215881ab4a4d04c4cd",
+      "name": "Тяга штанги Пендли",
+      "group": "Спина",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-ad53b953d70798b69014",
+      "name": "Тяга на рычажном тренажёре",
+      "group": "Спина",
+      "status": "existing_media_preserved",
+      "existingFrames": 1,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-f2f3545655b32c4e5988",
+      "name": "Гиперэкстензия на горизонтальной скамье",
+      "group": "Спина",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-5d022f0942e8ab60a8bb",
+      "name": "Обратная гиперэкстензия",
+      "group": "Спина",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-c75b6403c9c20473d108",
+      "name": "Приседания с собственным весом",
+      "group": "Ноги",
+      "status": "generated_draft",
+      "existingFrames": 0,
+      "generatedCards": 1
+    },
+    {
+      "id": "ext-b5a4bbd569847e8cb839",
+      "name": "Приседания сумо с гирей",
+      "group": "Ноги",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-c89d6ffd9af05743142f",
+      "name": "Приседания Зерхера",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-dfdc79caf76cced79ff6",
+      "name": "Приседания в Смите",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-7d559d406c9baa55816d",
+      "name": "Приседания на одной ноге с опорой",
+      "group": "Ноги",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-436a24af25a4d10cb236",
+      "name": "Приседания на ящик",
+      "group": "Ноги",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-8b14fcb1d6b4962a6143",
+      "name": "Жим ногами одной ногой",
+      "group": "Ноги",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-1374fa862034b12b4e3c",
+      "name": "Жим ногами с высокой постановкой стоп",
+      "group": "Ноги",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-1f74b7488e2d0e544858",
+      "name": "Выпады назад с гантелями",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-37b644434bf98d5a1592",
+      "name": "Выпады в сторону",
+      "group": "Ноги",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-392c45904dbd20a0b434",
+      "name": "Ходьба выпадами",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-d271196dd591bc7080da",
+      "name": "Зашагивания на платформу",
+      "group": "Ноги",
+      "status": "generated_draft",
+      "existingFrames": 0,
+      "generatedCards": 1
+    },
+    {
+      "id": "ext-a32c4c69725a54ecd381",
+      "name": "Сгибание ног стоя",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-84447635d92b00901920",
+      "name": "Разгибание одной ноги в тренажёре",
+      "group": "Ноги",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-5b97ed8058b37999a8fb",
+      "name": "Нордические сгибания ног",
+      "group": "Ноги",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-4c0c6f499992869fadb6",
+      "name": "Становая тяга сумо",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 1,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-42732d41a63677fa839a",
+      "name": "Румынская тяга на одной ноге",
+      "group": "Ноги",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-2f9ee835771606cc0bc2",
+      "name": "Румынская тяга с гантелями",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 1,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-7ef989768a47fd38ea16",
+      "name": "Ягодичный мост на полу",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-68cf116a8d4da01e3177",
+      "name": "Ягодичный мост на одной ноге",
+      "group": "Ноги",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-96bbf64dad01225ea843",
+      "name": "Отведение ноги назад в кроссовере",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-5470495e547eb2cb73a7",
+      "name": "Приведение ног в тренажёре",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-8ed41152bd27e19aa983",
+      "name": "Подъём на носки одной ногой",
+      "group": "Ноги",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-de07a840cd654d30e696",
+      "name": "Подъём на носки в жиме ногами",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-66e68055ae8d9157f2f7",
+      "name": "Подъём носков у стены",
+      "group": "Ноги",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-c48ad18733154d5b62d7",
+      "name": "Жим Арнольда",
+      "group": "Плечи",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-ba3919277e4e40a2e192",
+      "name": "Жим гантелей стоя",
+      "group": "Плечи",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-1c2451bd2a82df091bf5",
+      "name": "Жим одной рукой с гирей",
+      "group": "Плечи",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-57ade204bd97101ea32b",
+      "name": "Жим штанги сидя",
+      "group": "Плечи",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-cf65d9d6cb775e113868",
+      "name": "Жим в тренажёре на плечи",
+      "group": "Плечи",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-e8e7eba9407529011c43",
+      "name": "Жим в Смите сидя",
+      "group": "Плечи",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-11c20ac0cbc944a8965e",
+      "name": "Жим лэндмайн одной рукой",
+      "group": "Плечи",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-bc2c2f5ee56b5117bfba",
+      "name": "Подъём гантелей перед собой",
+      "group": "Плечи",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-9c6c97d8d21ba736a755",
+      "name": "Подъём руки перед собой на блоке",
+      "group": "Плечи",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-c38ea0da7ec277d0e1f9",
+      "name": "Разведение рук на блоках для задних дельт",
+      "group": "Плечи",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-40356dc760b80cae37b9",
+      "name": "Шраги со штангой",
+      "group": "Плечи",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-7c8c33e3902e99890f88",
+      "name": "Шраги с гантелями",
+      "group": "Плечи",
+      "status": "existing_media_preserved",
+      "existingFrames": 1,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-558d3207307258ddc04c",
+      "name": "Шраги на блоке",
+      "group": "Плечи",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-d9792d641015a2e6e2e6",
+      "name": "Сгибание рук на нижнем блоке",
+      "group": "Руки",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-77b76799530d006feb58",
+      "name": "Концентрированное сгибание руки",
+      "group": "Руки",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-603019b7fcbc141cd4b7",
+      "name": "Сгибание рук обратным хватом",
+      "group": "Руки",
+      "status": "existing_media_preserved",
+      "existingFrames": 1,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-dab6f15d790670a73870",
+      "name": "Молотковые сгибания на блоке",
+      "group": "Руки",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-bf21ab1238a66174a8fc",
+      "name": "Разгибание одной руки на верхнем блоке",
+      "group": "Руки",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-c37f4063180d7727185b",
+      "name": "Французский жим с гантелями лёжа",
+      "group": "Руки",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-df9706280b043cbaf9af",
+      "name": "Разгибание руки с гантелью из-за головы",
+      "group": "Руки",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-a91332fcd611d1ff2423",
+      "name": "Разгибание руки в наклоне",
+      "group": "Руки",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-89ae0ef7d0fb544016cb",
+      "name": "Сгибание запястий со штангой",
+      "group": "Руки",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-ff57543ce21f723e1ddc",
+      "name": "Разгибание запястий с гантелями",
+      "group": "Руки",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-ab7a7e38ec8f8afae641",
+      "name": "Удержание блинов пальцами",
+      "group": "Руки",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-b256e814c5d1eccdc2aa",
+      "name": "Боковая планка",
+      "group": "Корпус",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-90ba7b81310203173d66",
+      "name": "Планка на прямых руках",
+      "group": "Корпус",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-46dfc44b7eb5f0b43b87",
+      "name": "Планка с касанием плеч",
+      "group": "Корпус",
+      "status": "existing_media_preserved",
+      "existingFrames": 1,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-03a848f33fe191756b57",
+      "name": "Мёртвый жук",
+      "group": "Корпус",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-fe3d2b6e1543aaa9e995",
+      "name": "Птица-собака",
+      "group": "Корпус",
+      "status": "existing_media_preserved",
+      "existingFrames": 1,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-46c8a914332e7d20d6a3",
+      "name": "Подъём коленей в висе",
+      "group": "Корпус",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-b6d65693345902172e81",
+      "name": "Подъём ног лёжа",
+      "group": "Корпус",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-aeb1542754bef670253b",
+      "name": "Дровосек на блоке сверху вниз",
+      "group": "Корпус",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-103b6fb47da494249ccb",
+      "name": "Дровосек на блоке снизу вверх",
+      "group": "Корпус",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-8457a98459c62427ff57",
+      "name": "Наклоны в сторону с гантелью",
+      "group": "Корпус",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-013dee31c79130b080c8",
+      "name": "Перенос гири в одной руке",
+      "group": "Корпус",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-756357caed3a3ef454fd",
+      "name": "Фермерская прогулка",
+      "group": "Корпус",
+      "status": "existing_media_preserved",
+      "existingFrames": 1,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-06148991f0c4d263c4a3",
+      "name": "Ходьба на беговой дорожке",
+      "group": "Кардио",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-c23681e0fca6653c438f",
+      "name": "Ходьба в гору на дорожке",
+      "group": "Кардио",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-f0bb18efc5a66e7eef22",
+      "name": "Бег на дорожке",
+      "group": "Кардио",
+      "status": "existing_media_preserved",
+      "existingFrames": 1,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-21f104ceb9a5283f8b66",
+      "name": "Велотренажёр",
+      "group": "Кардио",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-4754e78c0c21101e4e87",
+      "name": "Эллиптический тренажёр",
+      "group": "Кардио",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-98cb76e1bb28df1a82b3",
+      "name": "Гребной тренажёр",
+      "group": "Кардио",
+      "status": "existing_media_preserved",
+      "existingFrames": 1,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-7094ce11fdc74ce2a25d",
+      "name": "Степпер",
+      "group": "Кардио",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-c5238c958b6e8dff2878",
+      "name": "Прыжки со скакалкой",
+      "group": "Кардио",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-55429f297de9dc8f20e0",
+      "name": "Ходьба по лестнице",
+      "group": "Кардио",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-a3b4cf101b1c3748be16",
+      "name": "Жим гантелей нейтральным хватом лёжа",
+      "group": "Грудь",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-c69a0d7d7eed0668f803",
+      "name": "Подтягивания с полотенцем",
+      "group": "Спина",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-79cdfc034d87d087fce8",
+      "name": "Сплит-приседания со штангой",
+      "group": "Ноги",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-5c710b8cecfdb6711435",
+      "name": "Жим гири снизу вверх",
+      "group": "Плечи",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-dd43546f42615bdd6e46",
+      "name": "Сгибание рук с резиновой петлёй",
+      "group": "Руки",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-b3b55081718141e4e526",
+      "name": "Боковая планка с коленей",
+      "group": "Корпус",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-e29e6905e21b1d39b2d4",
+      "name": "Гребля на лыжном тренажёре",
+      "group": "Кардио",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-a4b6f16449f31c3ce38b",
+      "name": "Жим гантелей одной рукой лёжа",
+      "group": "Грудь",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-f6400231490e56cd1d8c",
+      "name": "Подтягивания с резиновой петлёй",
+      "group": "Спина",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-ba11e25c4c72c57d358b",
+      "name": "Болгарские приседания с собственным весом",
+      "group": "Ноги",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-dd75b3620bb2b3276a5c",
+      "name": "Жим гантелей нейтральным хватом сидя",
+      "group": "Плечи",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-7c376369528393e6b656",
+      "name": "Сгибание одной руки на нижнем блоке",
+      "group": "Руки",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-864e87db830fb24d6b6e",
+      "name": "Боковая планка с подъёмом верхней ноги",
+      "group": "Корпус",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-1fe73ef1183221a12a0d",
+      "name": "Велотренажёр с воздушным сопротивлением",
+      "group": "Кардио",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-1fbbd28813baaf7da9a1",
+      "name": "Жим двух гирь лёжа",
+      "group": "Грудь",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-c1e9a4ec064cb9769069",
+      "name": "Подтягивания с паузой вверху",
+      "group": "Спина",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-683a0db86f4ce21390e0",
+      "name": "Сплит-приседания в Смите",
+      "group": "Ноги",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-c15f27352f3a0f145d1c",
+      "name": "Жим гантелей одной рукой сидя",
+      "group": "Плечи",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-306f1b18868af4c0578b",
+      "name": "Сгибание рук в верхних блоках",
+      "group": "Руки",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-3ca967daa3b7cb2ddc33",
+      "name": "Планка с подъёмом ноги",
+      "group": "Корпус",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-a1847397377b84544b52",
+      "name": "Ходьба на месте",
+      "group": "Кардио",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-f7581de6f88c94138b62",
+      "name": "Жим одной гири лёжа",
+      "group": "Грудь",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-e2233f197cf036772974",
+      "name": "Тяга на кольцах",
+      "group": "Спина",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-d904c30e3c19df69fa23",
+      "name": "Приседания с двумя гирями у груди",
+      "group": "Ноги",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-54f07053561a176fa231",
+      "name": "Жим лэндмайна двумя руками",
+      "group": "Плечи",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-ce146a95c50a0568713f",
+      "name": "Сгибание руки с гантелью на скамье Скотта",
+      "group": "Руки",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-715e3803840a8c9a818a",
+      "name": "Планка на фитболе",
+      "group": "Корпус",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-c4373d80a6ee9f8f6893",
+      "name": "Шаги на степ-платформу",
+      "group": "Кардио",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-f179fb8f2e380ec10904",
+      "name": "Отжимания на кольцах",
+      "group": "Грудь",
+      "status": "existing_media_preserved",
+      "existingFrames": 1,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-ca3875248d4701eec738",
+      "name": "Тяга двух гантелей в наклоне",
+      "group": "Спина",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-012e88bca63e29b27643",
+      "name": "Приседания с паузой внизу",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 1,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-b316ee5a3de0113ddeef",
+      "name": "Жим двух гирь стоя",
+      "group": "Плечи",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-d13b1fc2ade6fcc9ef75",
+      "name": "Сгибание рук Зоттмана",
+      "group": "Руки",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-798024213352d8752267",
+      "name": "Планка с перемещением на предплечья",
+      "group": "Корпус",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-96adfec299a0f8cc1f5c",
+      "name": "Бег на месте",
+      "group": "Кардио",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-8fd3e8822a5fad5a2340",
+      "name": "Отжимания с паузой внизу",
+      "group": "Грудь",
+      "status": "existing_media_preserved",
+      "existingFrames": 1,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-50f96ff744b04a18beff",
+      "name": "Тяга нижнего блока одной рукой",
+      "group": "Спина",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-92a31f383b78796d2d0a",
+      "name": "Приседания с поясом в тренажёре",
+      "group": "Ноги",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-49e678e243970b9e1be1",
+      "name": "Подъём блина перед собой",
+      "group": "Плечи",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-382b148b5f93aa222ca3",
+      "name": "Молотковые сгибания с гантелями поперёк корпуса",
+      "group": "Руки",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-c8dc570bf4f31d41f4e4",
+      "name": "Подъём таза в боковой планке",
+      "group": "Корпус",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-2cbb79c65c74a323dafc",
+      "name": "Прыжки на месте",
+      "group": "Кардио",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-b4dbc60ac0a37cfa194c",
+      "name": "Отжимания с опорой на колени",
+      "group": "Грудь",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-cafbc04c3bb506c7d5e7",
+      "name": "Тяга резиновой петли к поясу",
+      "group": "Спина",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-00f2f776580a24e5571c",
+      "name": "Приседания с гантелями вдоль тела",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-87ba19d658cb4c886a07",
+      "name": "Подъём гантелей в стороны сидя",
+      "group": "Плечи",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-8e9c424352bad17666b0",
+      "name": "Разгибание рук на кольцах",
+      "group": "Руки",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-535ee67c3355ab84be77",
+      "name": "Скручивания на полу",
+      "group": "Корпус",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-f486167464aa6339bb95",
+      "name": "Боксирование с тенью",
+      "group": "Кардио",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-e6a7c75fa0c25c0f5702",
+      "name": "Отжимания с резиновой петлёй",
+      "group": "Грудь",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-ef53eae2a2b7befb88bd",
+      "name": "Тяга верхнего блока к груди широким хватом",
+      "group": "Спина",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-787c731a96940ffc13c4",
+      "name": "Приседания на одной ноге до скамьи",
+      "group": "Ноги",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-eaae1e7b857cbe2f5fb0",
+      "name": "Подъём рук в стороны с резиновой петлёй",
+      "group": "Плечи",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-43f76148764efaa39b94",
+      "name": "Отжимания на брусьях вертикальным корпусом",
+      "group": "Руки",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-8f370b10a24ed5e579fd",
+      "name": "Скручивания на фитболе",
+      "group": "Корпус",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-f41303ec70ab996e27c5",
+      "name": "Прыжки через линию",
+      "group": "Кардио",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-1404cbf239239cbb9fe1",
+      "name": "Жим от груди стоя на блоках",
+      "group": "Грудь",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-e4b32dc7adcb27e8d670",
+      "name": "Выпады назад со штангой",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-d7360968fe5f221d9eb5",
+      "name": "Разведение гантелей лёжа на наклонной скамье",
+      "group": "Плечи",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-6b1ac66746173893f174",
+      "name": "Разгибание рук с резиновой петлёй",
+      "group": "Руки",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-f75ce386a4d59bba5415",
+      "name": "Скручивания с гантелью на груди",
+      "group": "Корпус",
+      "status": "existing_media_preserved",
+      "existingFrames": 1,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-7e8db0142dcbb956c5ac",
+      "name": "Удары канатами попеременно",
+      "group": "Кардио",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-1251ec03d38ba3ad7693",
+      "name": "Сведение рук с резиновой петлёй",
+      "group": "Грудь",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-3891a46dc4129ba35d76",
+      "name": "Выпады назад в Смите",
+      "group": "Ноги",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-9fc60eaaf422bee9108c",
+      "name": "Тяга резиновой петли к лицу",
+      "group": "Плечи",
+      "status": "existing_media_preserved",
+      "existingFrames": 1,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-0b2ea4747bd7dc03a5de",
+      "name": "Разгибание одной руки на блоке из-за головы",
+      "group": "Руки",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-e7f672b3c0c72609860e",
+      "name": "Косые скручивания лёжа",
+      "group": "Корпус",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-f4e0d21f3273713c2255",
+      "name": "Удары канатами одновременно",
+      "group": "Кардио",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-adf6a7a29d8e2d0fda24",
+      "name": "Жим Свенда с блином",
+      "group": "Грудь",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-04955ab092f2de4824c7",
+      "name": "Тяга лэндмайна одной рукой",
+      "group": "Спина",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-695bee99dc90f1be2b38",
+      "name": "Выпады вперёд со штангой",
+      "group": "Ноги",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-f5d57640415fc752f42c",
+      "name": "Разведение резиновой петли перед грудью",
+      "group": "Плечи",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-a4540d5b5ebfdc126825",
+      "name": "Разгибание рук обратным хватом на блоке",
+      "group": "Руки",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-5774f88170fd48f35367",
+      "name": "Подъём прямых ног в висе",
+      "group": "Корпус",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-092d564038ab923d017d",
+      "name": "Сведение одной руки в кроссовере",
+      "group": "Грудь",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-d87cccca1c7e99528dd3",
+      "name": "Тяга лэндмайна двумя руками",
+      "group": "Спина",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-b55c41b779da53ddbd13",
+      "name": "Зашагивания боком на платформу",
+      "group": "Ноги",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-3623e4419a6d0a60bdb5",
+      "name": "Шраги с трэп-грифом",
+      "group": "Плечи",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-475aad1c95def8349514",
+      "name": "Французский жим EZ-грифа сидя",
+      "group": "Руки",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-9ffa78c11111f50a3e15",
+      "name": "Подъём коленей на фитболе",
+      "group": "Корпус",
+      "status": "existing_media_preserved",
+      "existingFrames": 2,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-f064f7a495cfde4b2c3b",
+      "name": "Тяга штанги с упоров",
+      "group": "Спина",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-4d5093a1d9e279a5f8ff",
+      "name": "Становая тяга с трэп-грифом",
+      "group": "Ноги",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-fe1e0460847b3340f531",
+      "name": "Подъём рук в форме Y на наклонной скамье",
+      "group": "Плечи",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-6c424c6d7d6ed2e75fa8",
+      "name": "Сгибание запястий с гантелями",
+      "group": "Руки",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-8de0e7e8914b9d681762",
+      "name": "Удержание уголка в упоре",
+      "group": "Корпус",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-b851b7ddb26a3e9de029",
+      "name": "Тяга горизонтального блока обратным хватом",
+      "group": "Спина",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-280807a0acebc4c42344",
+      "name": "Тяга гири с пола",
+      "group": "Ноги",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-662d25ebe8f065a3a1ad",
+      "name": "Внешнее вращение плеча на блоке",
+      "group": "Плечи",
+      "status": "existing_media_preserved",
+      "existingFrames": 1,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-ada8e137a6da9cead3a1",
+      "name": "Вращение кисти с гантелью",
+      "group": "Руки",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-2f683ab348dce69f60b1",
+      "name": "Удержание корпуса в положении лодочка",
+      "group": "Корпус",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-5b0a98502d9cca041d83",
+      "name": "Подъём лопаток в висе",
+      "group": "Спина",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    },
+    {
+      "id": "ext-a9f243328cf183a9f5fb",
+      "name": "Становая тяга с дефицита",
+      "group": "Ноги",
+      "status": "awaiting_generation",
+      "existingFrames": 0,
+      "generatedCards": 0
+    }
+  ]
+}
