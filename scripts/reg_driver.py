@@ -9,6 +9,7 @@ import shlex
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOTS = ["www/mysportdairy.ru", "lift-diary-private"]
 def git(*args):
@@ -72,6 +73,109 @@ def write_release_stream(f,code,payload,entries):
         f.write(b"\n")
     print("RELEASE_STREAM_BYTES="+str(total),flush=True)
 
+
+# Fixed-size independently verified chunks of raw concatenated changed blobs.
+# Separate short SSH commands; only acknowledged bytes count as progress.
+PART_SIZE=16*1024*1024
+def prepare_parts(folder,entries,payload):
+    names=sorted(entries)
+    if len(names)>2000:
+        raise RuntimeError("Too many changed files")
+    files=[]
+    parts=[]
+    total=0
+    buf=bytearray()
+    def flush():
+        if not buf:return
+        p=folder/("part-%04d"%len(parts))
+        p.write_bytes(buf)
+        parts.append({"size":len(buf),"sha256":hashlib.sha256(buf).hexdigest()})
+        buf.clear()
+    for name in names:
+        data=content(entries[name])
+        size=len(data)
+        if size>32*1024*1024 or total+size>512*1024*1024:
+            raise RuntimeError("Release exceeds size limit")
+        if hashlib.sha256(data).hexdigest()!=payload["target"][name]:
+            raise RuntimeError("Git blob checksum mismatch")
+        files.append({"name":name,"size":size})
+        total+=size
+        offset=0
+        while offset<size:
+            n=min(PART_SIZE-len(buf),size-offset)
+            buf.extend(data[offset:offset+n])
+            offset+=n
+            if len(buf)==PART_SIZE:flush()
+    flush()
+    spec={"baseline_commit":payload["baseline_commit"],"baseline":payload["baseline"],"target":payload["target"],"files":files,"parts":parts}
+    # Target commit is intentionally omitted: tooling-only commits can reuse identical data.
+    release_id=hashlib.sha256(json.dumps(spec,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    return release_id,spec,total
+
+def send_request(args,code,request,*,part=None,timeout=240):
+    # A small protocol prefix followed by base64 lines; no huge SSH command arguments.
+    with tempfile.TemporaryFile() as f:
+        f.write(remote_input(code,request))
+        if part is not None:
+            with part.open("rb") as src:
+                for block in iter(lambda:src.read(65536),b""):
+                    f.write(base64.b64encode(block)+b"\n")
+        f.seek(0)
+        # Capture bounded protocol output; no untrusted stderr or credentials logged.
+        result=subprocess.run(args,stdin=f,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=timeout)
+    if result.returncode:
+        # Remote diagnostics are from reviewed code, but only allow fixed safe markers.
+        for line in result.stdout.decode("utf-8","replace").splitlines():
+            if line.startswith(("PYTHON_CANDIDATE=","REMOTE_PYTHON_STARTED","STAGE_","PART_")):print(line,flush=True)
+        for line in result.stderr.decode("utf-8","replace").splitlines():
+            if line.startswith("FAILED: "):print(line[:500],flush=True)
+        raise RuntimeError("SSH request failed: exit "+str(result.returncode))
+    return result.stdout.decode("utf-8","replace").splitlines()
+
+def request_retry(args,code,request,*,part=None,timeout=240):
+    for attempt in range(1,4):
+        try:return send_request(args,code,request,part=part,timeout=timeout)
+        except (RuntimeError,subprocess.TimeoutExpired):
+            print("SSH_REQUEST_RETRY operation="+request["operation"]+" attempt="+str(attempt),flush=True)
+            if attempt==3:raise
+            time.sleep(attempt*2)
+
+def resumable_release(args,code,payload,entries,folder):
+    rid,spec,total=prepare_parts(folder,entries,payload)
+    print("RELEASE_ID="+rid,flush=True)
+    print("RELEASE_TOTAL_BYTES="+str(total),flush=True)
+    print("RELEASE_PARTS="+str(len(spec["parts"])),flush=True)
+    common={"release_id":rid,"spec":spec}
+    started=time.monotonic()
+    lines=request_retry(args,code,{"operation":"stage_status",**common},timeout=60)
+    states=[x for x in lines if x.startswith("STAGE_PRESENT=")]
+    if len(states)!=1:raise RuntimeError("Missing staging acknowledgement")
+    present=json.loads(states[0].split("=",1)[1])
+    if not isinstance(present,list) or any(type(i) is not int or i<0 or i>=len(spec["parts"]) for i in present) or len(set(present))!=len(present):
+        raise RuntimeError("Invalid staging acknowledgement")
+    done=sum(spec["parts"][i]["size"] for i in present)
+    reused=done
+    print("RESUMED_BYTES="+str(done),flush=True)
+    def progress():
+        elapsed=max(.001,time.monotonic()-started)
+        print("DELIVERY_PROGRESS bytes=%d/%d percent=%.2f new_MiB_per_sec=%.2f"%(done,total,100*done/max(1,total),(done-reused)/1048576/elapsed),flush=True)
+    progress()
+    for i,part in enumerate(spec["parts"]):
+        if i in present:continue
+        print("SENDING_PART=%d/%d bytes=%d"%(i+1,len(spec["parts"]),part["size"]),flush=True)
+        req={"operation":"stage_part",**common,"part_index":i}
+        lines=request_retry(args,code,req,part=folder/("part-%04d"%i))
+        ack="PART_VERIFIED=%d:%s"%(i,part["sha256"])
+        if ack not in lines:raise RuntimeError("Missing part checksum acknowledgement")
+        done+=part["size"]
+        progress()
+    # Do NOT retry final apply: if connection is lost, inspect journal/site first.
+    print("ALL_PARTS_ACKNOWLEDGED="+str(done),flush=True)
+    request={**payload,**common,"operation":"stage_finish","finish_operation":payload["operation"]}
+    lines=send_request(args,code,request,timeout=900)
+    for line in lines:print(line,flush=True)
+    if "STAGE_FINISH_OK" not in lines:raise RuntimeError("Missing final staging acknowledgement")
+
 def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
@@ -133,17 +237,16 @@ def main():
               "-o","UserKnownHostsFile="+str(known),"-o","GlobalKnownHostsFile=/dev/null",
               "-o","HostKeyAlgorithms=ssh-ed25519","-o","PasswordAuthentication=no",
               "-o","KbdInteractiveAuthentication=no","-o","ForwardAgent=no","-o","ClearAllForwardings=yes",
-              "-o","ConnectTimeout=15","-o","ConnectionAttempts=1","-o","ServerAliveInterval=20",
+              "-o","ConnectTimeout=15","-o","ConnectionAttempts=1","-o","ServerAliveInterval=20","-o","ServerAliveCountMax=3",
               user+"@"+host,remote_command()]
         print("SSH_REMOTE_OPERATION_START", flush=True)
         if stream_entries is None:
             result = subprocess.run(args,input=remote_input(code,payload))
         else:
-            # Build the verified stream on runner disk; no monolithic in-memory JSON.
-            with tempfile.TemporaryFile(dir=tmp) as stream:
-                write_release_stream(stream,code,payload,stream_entries)
-                stream.seek(0)
-                result = subprocess.run(args,stdin=stream)
+            # Independent, resumable pieces; staging is private and persists between runs.
+            resumable_release(args,code,payload,stream_entries,Path(tmp))
+            print("SSH_REMOTE_OPERATION_OK",flush=True)
+            return
         if result.returncode:
             print("SSH_REMOTE_OPERATION_FAILED: exit " + str(result.returncode),file=sys.stderr,flush=True)
             sys.exit(1)

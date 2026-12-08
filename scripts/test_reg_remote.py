@@ -251,5 +251,97 @@ class Operations(unittest.TestCase):
             (dest/"database.sql").write_bytes(b"tampered")
             with self.assertRaisesRegex(RuntimeError,"checksum mismatch"):
                 r.verify_backup(dest)
+    def staging_fixture(self):
+        import hashlib
+        files=[{"name":n,"size":len(base64.b64decode(self.payload["blobs"][n]))} for n in sorted(self.payload["blobs"])]
+        raw=b"".join(base64.b64decode(self.payload["blobs"][f["name"]]) for f in files)
+        spec={k:self.payload[k] for k in ("baseline_commit","baseline","target")}
+        spec.update(files=files,parts=[{"size":len(raw),"sha256":h(raw)}])
+        rid=h(json.dumps(spec,sort_keys=True,separators=(",",":")).encode())
+        return {"release_id":rid,"spec":spec},raw
+    def test_resume_then_preview_and_apply(self):
+        common,raw=self.staging_fixture()
+        r.stage_status(self.home,self.store,common,io.StringIO(""))
+        r.stage_part(self.store,{**common,"part_index":0},io.StringIO(base64.b64encode(raw).decode()+"\n"))
+        stage=r.stage_path(self.store,common["release_id"])
+        self.assertTrue(r.valid_part(r.part_path(stage,0),common["spec"]["parts"][0]))
+        with patch("builtins.print") as log:
+            r.stage_status(self.home,self.store,common,io.StringIO(""))
+            log.assert_called_with("STAGE_PRESENT=[0]",flush=True)
+        payload={k:v for k,v in self.payload.items() if k!="blobs"}
+        req={**payload,**common,"finish_operation":"deploy"}
+        r.stage_finish(self.home,self.store,req,io.StringIO(""))
+        self.assertEqual(self.path.read_bytes(),b"old")
+        self.assertTrue(stage.exists())
+        req["apply"]=True
+        with patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
+            r.stage_finish(self.home,self.store,req,io.StringIO(""))
+            self.assertEqual(self.path.read_bytes(),b"new")
+            self.assertFalse(stage.exists())
+            r.rollback(self.home,self.store,{"backup_id":r.active(self.store).name,"apply":True})
+        self.assertEqual(self.path.read_bytes(),b"old")
+    def test_corrupt_part_does_not_replace_valid_part(self):
+        common,raw=self.staging_fixture()
+        req={**common,"part_index":0}
+        r.stage_part(self.store,req,io.StringIO(base64.b64encode(raw).decode()+"\n"))
+        with self.assertRaisesRegex(RuntimeError,"Part checksum mismatch"):
+            r.stage_part(self.store,req,io.StringIO(base64.b64encode(b"bad").decode()+"\n"))
+        p=r.part_path(r.stage_path(self.store,common["release_id"]),0)
+        self.assertEqual(p.read_bytes(),raw)
+        self.assertEqual(self.path.read_bytes(),b"old")
+    def test_missing_part_blocks_finish(self):
+        common,raw=self.staging_fixture()
+        req={**{k:v for k,v in self.payload.items() if k!="blobs"},**common,"finish_operation":"deploy","apply":True}
+        with self.assertRaisesRegex(RuntimeError,"Missing or corrupt staged part"):
+            r.stage_finish(self.home,self.store,req,io.StringIO(""))
+        self.assertEqual(self.path.read_bytes(),b"old")
+    def test_manifest_id_mismatch(self):
+        common,raw=self.staging_fixture()
+        common["release_id"]="0"*64
+        with self.assertRaisesRegex(RuntimeError,"manifest checksum mismatch"):
+            r.stage_status(self.home,self.store,common,io.StringIO(""))
+    def test_stage_status_rejects_live_drift(self):
+        common,raw=self.staging_fixture()
+        self.path.write_bytes(b"drift")
+        with self.assertRaisesRegex(RuntimeError,"Baseline differs"):
+            r.stage_status(self.home,self.store,common,io.StringIO(""))
+    def test_prepare_parts_and_real_bootstrap_requests(self):
+        # Exercise several independent subprocesses and a file split across a
+        # part boundary. Use smaller part size to keep unit tests quick.
+        payload={k:v for k,v in self.payload.items() if k!="blobs"}
+        entries={self.name:"one",self.added:"two"}
+        values={"one":b"new","two":b"added"}
+        with tempfile.TemporaryDirectory() as tmp,patch.object(d,"PART_SIZE",4),patch.object(r,"PART_SIZE",4),patch.object(d,"content",side_effect=lambda oid:values[oid]):
+            folder=Path(tmp)
+            rid,spec,total=d.prepare_parts(folder,entries,payload)
+            self.assertEqual(total,8)
+            self.assertEqual(len(spec["parts"]),2)
+            common={"release_id":rid,"spec":spec}
+            r.stage_status(self.home,self.store,common,io.StringIO(""))
+            for i in range(2):
+                raw=(folder/("part-%04d"%i)).read_bytes()
+                r.stage_part(self.store,{**common,"part_index":i},io.StringIO(base64.b64encode(raw).decode()+"\n"))
+            r.stage_finish(self.home,self.store,{**payload,**common,"finish_operation":"deploy"},io.StringIO(""))
+            self.assertEqual(self.path.read_bytes(),b"old")
+        code="import sys,json; p=json.loads(sys.stdin.readline()); print('STAGE_PRESENT=[]',flush=True)"
+        lines=d.send_request([sys.executable,"-c",d.BOOTSTRAP],code,{"operation":"stage_status"},timeout=10)
+        self.assertIn("REMOTE_PYTHON_STARTED",lines)
+        self.assertIn("STAGE_PRESENT=[]",lines)
+    def test_retry_resumes_acknowledged_parts(self):
+        payload={k:v for k,v in self.payload.items() if k!="blobs"}
+        entries={self.name:"one",self.added:"two"}
+        with tempfile.TemporaryDirectory() as tmp,patch.object(d,"PART_SIZE",4),patch.object(d,"content",side_effect=lambda oid:{"one":b"new","two":b"added"}[oid]):
+            requests=[]
+            def fake(args,code,request,**kwargs):
+                requests.append(request)
+                if request["operation"]=="stage_status":return ["STAGE_PRESENT=[0]"]
+                if request["operation"]=="stage_part":
+                    i=request["part_index"]
+                    return ["PART_VERIFIED=%d:%s"%(i,request["spec"]["parts"][i]["sha256"])]
+                raise AssertionError("Unexpected request")
+            with patch.object(d,"request_retry",side_effect=fake),patch.object(d,"send_request",return_value=["STAGE_FINISH_OK"]) as finish:
+                d.resumable_release([],"",dict(payload,operation="deploy"),entries,Path(tmp))
+                self.assertEqual([x.get("part_index") for x in requests if x["operation"]=="stage_part"],[1])
+                finish.assert_called_once()
 if __name__=="__main__":
     unittest.main()
