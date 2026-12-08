@@ -2192,5 +2192,65 @@ export const licensedImages = {
       "license": "Сгенерировано для Lift Diary",
       "licenseUrl": "/exercise-media/generated/ABOUT.txt"
     }
+  ],
+  "ext-06148991f0c4d263c4a3": [
+    {
+      "src": "/exercise-media/generated/ext-06148991f0c4d263c4a3.webp",
+      "alt": "Ходьба на беговой дорожке · техника выполнения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-c23681e0fca6653c438f": [
+    {
+      "src": "/exercise-media/generated/ext-c23681e0fca6653c438f.webp",
+      "alt": "Ходьба в гору на дорожке · техника выполнения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-21f104ceb9a5283f8b66": [
+    {
+      "src": "/exercise-media/generated/ext-21f104ceb9a5283f8b66.webp",
+      "alt": "Велотренажёр · техника выполнения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-4754e78c0c21101e4e87": [
+    {
+      "src": "/exercise-media/generated/ext-4754e78c0c21101e4e87.webp",
+      "alt": "Эллиптический тренажёр · техника выполнения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-7094ce11fdc74ce2a25d": [
+    {
+      "src": "/exercise-media/generated/ext-7094ce11fdc74ce2a25d.webp",
+      "alt": "Степпер · техника выполнения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-c5238c958b6e8dff2878": [
+    {
+      "src": "/exercise-media/generated/ext-c5238c958b6e8dff2878.webp",
+      "alt": "Прыжки со скакалкой · две фазы движения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
   ]
 };

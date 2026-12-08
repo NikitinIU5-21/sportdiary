@@ -1,8 +1,8 @@
 {
   "status": "draft_incomplete",
   "target": 250,
-  "generatedDraft": 18,
-  "remainingToGenerate": 232,
+  "generatedDraft": 24,
+  "remainingToGenerate": 226,
   "existingMediaPreserved": 123,
   "files": [
     {
@@ -236,6 +236,84 @@
       "gitBlobSha": "ebf9be5e7f8dc2f24a6152f9141b78688f5db925",
       "generationId": "1f2492e4-3997-4ff2-aa72-fc0c874cc099",
       "phaseCount": 1,
+      "reviewStatus": "draft_preliminary_visual_review",
+      "source": "OpenAI ImageGen"
+    },
+    {
+      "exerciseId": "ext-06148991f0c4d263c4a3",
+      "src": "/exercise-media/generated/ext-06148991f0c4d263c4a3.webp",
+      "width": 503,
+      "height": 484,
+      "bytes": 34724,
+      "sha256": "31a671cb73a5357187e17c3a016eafe62b6eae1b02aab378cbb5febdcabb87a9",
+      "gitBlobSha": "dad191ff5dceb936f0d62c0993b6852ab363fade",
+      "generationId": "64f216c4-87af-4335-8f33-1f8f436e7e47",
+      "phaseCount": 1,
+      "reviewStatus": "draft_preliminary_visual_review",
+      "source": "OpenAI ImageGen"
+    },
+    {
+      "exerciseId": "ext-c23681e0fca6653c438f",
+      "src": "/exercise-media/generated/ext-c23681e0fca6653c438f.webp",
+      "width": 502,
+      "height": 484,
+      "bytes": 35932,
+      "sha256": "31d83cd8a3a0bd83dd66eccd06c0611f17866c292fff4718a430669e01d72100",
+      "gitBlobSha": "00a4537eef0ab1eda3fbbec81f2120aab528109b",
+      "generationId": "64f216c4-87af-4335-8f33-1f8f436e7e47",
+      "phaseCount": 1,
+      "reviewStatus": "draft_preliminary_visual_review",
+      "source": "OpenAI ImageGen"
+    },
+    {
+      "exerciseId": "ext-21f104ceb9a5283f8b66",
+      "src": "/exercise-media/generated/ext-21f104ceb9a5283f8b66.webp",
+      "width": 501,
+      "height": 484,
+      "bytes": 31748,
+      "sha256": "d25865c7f577028751ed1208649227604625602dd56b3a334b96dde07f947e84",
+      "gitBlobSha": "798ade6e142d34b0be3e71ac26f22d74d7e24158",
+      "generationId": "64f216c4-87af-4335-8f33-1f8f436e7e47",
+      "phaseCount": 1,
+      "reviewStatus": "draft_preliminary_visual_review",
+      "source": "OpenAI ImageGen"
+    },
+    {
+      "exerciseId": "ext-4754e78c0c21101e4e87",
+      "src": "/exercise-media/generated/ext-4754e78c0c21101e4e87.webp",
+      "width": 503,
+      "height": 499,
+      "bytes": 39226,
+      "sha256": "17f09220aa1b990cc9ef0d1b61e201f7ea234c7254cfa574ea535e4debe83de4",
+      "gitBlobSha": "2935fb89d07d9c16c5a74d735e4c6dcf2db8a38b",
+      "generationId": "64f216c4-87af-4335-8f33-1f8f436e7e47",
+      "phaseCount": 1,
+      "reviewStatus": "draft_preliminary_visual_review",
+      "source": "OpenAI ImageGen"
+    },
+    {
+      "exerciseId": "ext-7094ce11fdc74ce2a25d",
+      "src": "/exercise-media/generated/ext-7094ce11fdc74ce2a25d.webp",
+      "width": 502,
+      "height": 499,
+      "bytes": 25252,
+      "sha256": "85ff569d79b604d23377e87e97866a5a83adbf2df71e383bfcd65ab06487e334",
+      "gitBlobSha": "5c306fe2a24d170f728f05db677c6ceafa2a418c",
+      "generationId": "64f216c4-87af-4335-8f33-1f8f436e7e47",
+      "phaseCount": 1,
+      "reviewStatus": "draft_preliminary_visual_review",
+      "source": "OpenAI ImageGen"
+    },
+    {
+      "exerciseId": "ext-c5238c958b6e8dff2878",
+      "src": "/exercise-media/generated/ext-c5238c958b6e8dff2878.webp",
+      "width": 501,
+      "height": 499,
+      "bytes": 32356,
+      "sha256": "381717c3964b1c66aea7bd8c262313ee73d003260fe94bba40c6db9b6dfc97eb",
+      "gitBlobSha": "f9edb906ad7bf0c27dd923053e6d5b6b4a74aca7",
+      "generationId": "64f216c4-87af-4335-8f33-1f8f436e7e47",
+      "phaseCount": 2,
       "reviewStatus": "draft_preliminary_visual_review",
       "source": "OpenAI ImageGen"
     }
@@ -1437,17 +1515,17 @@
       "id": "ext-06148991f0c4d263c4a3",
       "name": "Ходьба на беговой дорожке",
       "group": "Кардио",
-      "status": "awaiting_generation",
+      "status": "generated_draft",
       "existingFrames": 0,
-      "generatedCards": 0
+      "generatedCards": 1
     },
     {
       "id": "ext-c23681e0fca6653c438f",
       "name": "Ходьба в гору на дорожке",
       "group": "Кардио",
-      "status": "awaiting_generation",
+      "status": "generated_draft",
       "existingFrames": 0,
-      "generatedCards": 0
+      "generatedCards": 1
     },
     {
       "id": "ext-f0bb18efc5a66e7eef22",
@@ -1461,17 +1539,17 @@
       "id": "ext-21f104ceb9a5283f8b66",
       "name": "Велотренажёр",
       "group": "Кардио",
-      "status": "awaiting_generation",
+      "status": "generated_draft",
       "existingFrames": 0,
-      "generatedCards": 0
+      "generatedCards": 1
     },
     {
       "id": "ext-4754e78c0c21101e4e87",
       "name": "Эллиптический тренажёр",
       "group": "Кардио",
-      "status": "awaiting_generation",
+      "status": "generated_draft",
       "existingFrames": 0,
-      "generatedCards": 0
+      "generatedCards": 1
     },
     {
       "id": "ext-98cb76e1bb28df1a82b3",
@@ -1485,17 +1563,17 @@
       "id": "ext-7094ce11fdc74ce2a25d",
       "name": "Степпер",
       "group": "Кардио",
-      "status": "awaiting_generation",
+      "status": "generated_draft",
       "existingFrames": 0,
-      "generatedCards": 0
+      "generatedCards": 1
     },
     {
       "id": "ext-c5238c958b6e8dff2878",
       "name": "Прыжки со скакалкой",
       "group": "Кардио",
-      "status": "awaiting_generation",
+      "status": "generated_draft",
       "existingFrames": 0,
-      "generatedCards": 0
+      "generatedCards": 1
     },
     {
       "id": "ext-55429f297de9dc8f20e0",
