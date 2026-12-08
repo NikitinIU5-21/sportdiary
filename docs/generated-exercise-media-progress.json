@@ -1,8 +1,8 @@
 {
   "status": "draft_incomplete",
   "target": 250,
-  "generatedDraft": 31,
-  "remainingToGenerate": 219,
+  "generatedDraft": 34,
+  "remainingToGenerate": 216,
   "existingMediaPreserved": 123,
   "files": [
     {
@@ -407,6 +407,45 @@
       "phaseCount": 2,
       "reviewStatus": "draft_preliminary_visual_review",
       "source": "OpenAI ImageGen"
+    },
+    {
+      "exerciseId": "default-face-pull",
+      "src": "/exercise-media/generated/default-face-pull.webp",
+      "width": 900,
+      "height": 900,
+      "bytes": 87802,
+      "sha256": "46aa0317b98cb76f205316959c1564ffaa3d39136aca52071fd5a51600052f2b",
+      "gitBlobSha": "157de510bcfc5541a3d7d77db49e3405e275417b",
+      "generationId": "c4a64ef4-a2dc-4b3d-9306-3f71bf9fae5a",
+      "phaseCount": 2,
+      "reviewStatus": "draft_preliminary_visual_review",
+      "source": "OpenAI ImageGen"
+    },
+    {
+      "exerciseId": "ext-4e2b5b19485f5b1cecf3",
+      "src": "/exercise-media/generated/ext-4e2b5b19485f5b1cecf3.webp",
+      "width": 294,
+      "height": 470,
+      "bytes": 26172,
+      "sha256": "01f375e73fdd8d8c76c998b81df40cb6babcafd425d3bc9adcc4105182854280",
+      "gitBlobSha": "f274c97cf28cc7fce1ac0737a62ba2641a8ec385",
+      "generationId": "4742d9fa-0a29-4a59-a09c-e976d1f4c321",
+      "phaseCount": 2,
+      "reviewStatus": "draft_low_resolution_needs_replacement",
+      "source": "OpenAI ImageGen"
+    },
+    {
+      "exerciseId": "ext-7d559d406c9baa55816d",
+      "src": "/exercise-media/generated/ext-7d559d406c9baa55816d.webp",
+      "width": 294,
+      "height": 471,
+      "bytes": 25738,
+      "sha256": "3cf67533683ef0a3da6236bc82d746f42e24161e29defecb12297a01c058f3a8",
+      "gitBlobSha": "57174f75b15159c51fa68cfdbef4bebdee35ef2e",
+      "generationId": "4742d9fa-0a29-4a59-a09c-e976d1f4c321",
+      "phaseCount": 2,
+      "reviewStatus": "draft_low_resolution_needs_replacement",
+      "source": "OpenAI ImageGen"
     }
   ],
   "catalog": [
@@ -662,9 +701,9 @@
       "id": "default-face-pull",
       "name": "Тяга каната к лицу",
       "group": "Плечи",
-      "status": "awaiting_generation",
+      "status": "generated_draft",
       "existingFrames": 0,
-      "generatedCards": 0
+      "generatedCards": 1
     },
     {
       "id": "default-barbell-curl",
@@ -966,9 +1005,9 @@
       "id": "ext-4e2b5b19485f5b1cecf3",
       "name": "Сведение рук на нижних блоках",
       "group": "Грудь",
-      "status": "awaiting_generation",
+      "status": "generated_draft",
       "existingFrames": 0,
-      "generatedCards": 0
+      "generatedCards": 1
     },
     {
       "id": "ext-d7a67524a8bb74b478f0",
@@ -1150,9 +1189,9 @@
       "id": "ext-7d559d406c9baa55816d",
       "name": "Приседания на одной ноге с опорой",
       "group": "Ноги",
-      "status": "awaiting_generation",
+      "status": "generated_draft",
       "existingFrames": 0,
-      "generatedCards": 0
+      "generatedCards": 1
     },
     {
       "id": "ext-436a24af25a4d10cb236",

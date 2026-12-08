@@ -2322,5 +2322,35 @@ export const licensedImages = {
       "license": "Сгенерировано для Lift Diary",
       "licenseUrl": "/exercise-media/generated/ABOUT.txt"
     }
+  ],
+  "default-face-pull": [
+    {
+      "src": "/exercise-media/generated/default-face-pull.webp",
+      "alt": "Тяга каната к лицу · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-4e2b5b19485f5b1cecf3": [
+    {
+      "src": "/exercise-media/generated/ext-4e2b5b19485f5b1cecf3.webp",
+      "alt": "Сведение рук на нижних блоках · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-7d559d406c9baa55816d": [
+    {
+      "src": "/exercise-media/generated/ext-7d559d406c9baa55816d.webp",
+      "alt": "Приседания на одной ноге с опорой · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
   ]
 };
