@@ -2012,5 +2012,113 @@ export const licensedImages = {
       "license": "CC BY-SA 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
     }
+  ],
+  "default-barbell-row": [
+    {
+      "src": "/exercise-media/licensed/c4bf8c395a592d2ffd744e39.webp",
+      "alt": "Тяга штанги в наклоне · Руки выпрямлены",
+      "source": "https://github.com/MarvinNazari/exercise-images/blob/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/bent-over-row/start.webp",
+      "author": "MarvinNazari (AI-generated illustration)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "src": "/exercise-media/licensed/879922b1abb29c1ab539e087.webp",
+      "alt": "Тяга штанги в наклоне · Гриф у пояса",
+      "source": "https://github.com/MarvinNazari/exercise-images/blob/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/bent-over-row/end.webp",
+      "author": "MarvinNazari (AI-generated illustration)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  ],
+  "ext-ef53eae2a2b7befb88bd": [
+    {
+      "src": "/exercise-media/licensed/5e403cb3ed257decf1b87cbc.webp",
+      "alt": "Тяга верхнего блока к груди широким хватом · Рукоять над головой",
+      "source": "https://github.com/MarvinNazari/exercise-images/blob/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/lat-pulldown/start.webp",
+      "author": "MarvinNazari (AI-generated illustration)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "src": "/exercise-media/licensed/51f25aa48265da23742aa21c.webp",
+      "alt": "Тяга верхнего блока к груди широким хватом · Рукоять у верхней части груди",
+      "source": "https://github.com/MarvinNazari/exercise-images/blob/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/lat-pulldown/end.webp",
+      "author": "MarvinNazari (AI-generated illustration)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  ],
+  "ext-3df4c0208d0e8f908d0b": [
+    {
+      "src": "/exercise-media/licensed/72a082f6e7dd190e0f6c2c8f.webp",
+      "alt": "Жим гантелей на полу · Гантели над грудью",
+      "source": "https://github.com/MarvinNazari/exercise-images/blob/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/dumbbell-floor-press/start.webp",
+      "author": "MarvinNazari (AI-generated illustration)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "src": "/exercise-media/licensed/aaede7e04707ccadd5f1bb0c.webp",
+      "alt": "Жим гантелей на полу · Плечи у пола, локти согнуты",
+      "source": "https://github.com/MarvinNazari/exercise-images/blob/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/dumbbell-floor-press/end.webp",
+      "author": "MarvinNazari (AI-generated illustration)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  ],
+  "default-machine-crunch": [
+    {
+      "src": "/exercise-media/licensed/dd40b217dc7e31e6f44acbca.webp",
+      "alt": "Скручивания в тренажёре · Исходное положение",
+      "source": "https://github.com/MarvinNazari/exercise-images/blob/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/machine-abdominal-crunch/start.webp",
+      "author": "MarvinNazari (AI-generated illustration)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "src": "/exercise-media/licensed/ff770cfa9166e0ff424d7687.webp",
+      "alt": "Скручивания в тренажёре · Рёбра приближены к тазу",
+      "source": "https://github.com/MarvinNazari/exercise-images/blob/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/machine-abdominal-crunch/end.webp",
+      "author": "MarvinNazari (AI-generated illustration)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  ],
+  "ext-c75b6403c9c20473d108": [
+    {
+      "src": "/exercise-media/licensed/2f5a52380cdd1deea746a15a.webp",
+      "alt": "Приседания с собственным весом · Стойка",
+      "source": "https://github.com/MarvinNazari/exercise-images/blob/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/bodyweight-squat/start.webp",
+      "author": "MarvinNazari (AI-generated illustration)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "src": "/exercise-media/licensed/e0ba5984264d5004d4a545d1.webp",
+      "alt": "Приседания с собственным весом · Нижнее положение",
+      "source": "https://github.com/MarvinNazari/exercise-images/blob/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/bodyweight-squat/end.webp",
+      "author": "MarvinNazari (AI-generated illustration)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  ],
+  "ext-d271196dd591bc7080da": [
+    {
+      "src": "/exercise-media/licensed/1163a01582900c420c7c66c5.webp",
+      "alt": "Зашагивания на платформу · Одна стопа на платформе",
+      "source": "https://github.com/MarvinNazari/exercise-images/blob/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/step-ups/start.webp",
+      "author": "MarvinNazari (AI-generated illustration)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "src": "/exercise-media/licensed/be5491ba9a6c64454b1f7b93.webp",
+      "alt": "Зашагивания на платформу · Верхнее положение",
+      "source": "https://github.com/MarvinNazari/exercise-images/blob/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/step-ups/end.webp",
+      "author": "MarvinNazari (AI-generated illustration)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
   ]
 };
