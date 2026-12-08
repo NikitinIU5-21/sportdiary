@@ -3,7 +3,7 @@ import {types as trackingTypes,fields as trackingFields,typeOf,candidates,replac
 import {mountPlanLoad} from "./plan-load.js?v=20261206-smart2";
 import {mountPhotoAdmin} from "./body-photos.js?v=20261205-photojpeg1";
 import {matchesClassification,muscleLabels,classificationFields,mountClassification,readClassification,classificationFilter,updateClassificationFilter} from "./muscle-classification.js?v=20261204-muscles1";
-import {matchesExercise,equipment,gallery,alternatives} from "./catalog-enhance.js?v=20261204-video7";
+import {matchesExercise,equipment,gallery,alternatives} from "./catalog-enhance.js?v=20261209-media1";
 import {mountExerciseDrag,moveItem} from "./exercise-drag.js?v=20261204-planedit";
 import {mountHelp,mountHelpAdmin,setHelpTopic,compressHelpImage} from "./help.js?v=20261208-loadmap1";
 import {mountPush} from "./push-ui.js?v=20261203-pwa";
