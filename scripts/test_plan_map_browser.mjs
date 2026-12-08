@@ -48,9 +48,22 @@ try{
  await page.waitForFunction(()=>navigator.serviceWorker.controller!==null,{},{timeout:20000});
  const missing=await page.evaluate(async()=>{const out=[];for(const p of ['/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261208-loadmap1','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
  assert.deepEqual(missing,[]);
- await context.setOffline(true);
+ console.log('PLAN_MAP_ONLINE_AND_CACHE_OK',profile);
+ // Disconnect the real origin, rather than using WebKit's emulated offline
+ // flag (which can prevent even service-worker-intercepted fetches).
+ const serverPid=Number(process.env.MAP_SERVER_PID);
+ assert(Number.isSafeInteger(serverPid)&&serverPid>1,'isolated server process group required');
+ process.kill(-serverPid,'SIGTERM');
+ let stopped=false;
+ for(let i=0;i<30;i++){
+  try{await fetch(url+'/plan-map-test.html',{signal:AbortSignal.timeout(1000)});}
+  catch{stopped=true;break;}
+  await new Promise(resolve=>setTimeout(resolve,200));
+ }
+ assert(stopped,'Apache origin must be unreachable before offline checks');
  const offlineModules=await page.evaluate(async()=>Promise.all(['/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1'].map(async p=>(await fetch(p)).ok)));
  assert.deepEqual(offlineModules,[true,true,true]);
+ console.log('PLAN_MAP_OFFLINE_NETWORK_DISCONNECTED_OK',profile);
  await host.getByRole('button',{name:'Спереди',exact:true}).click();
  await host.getByRole('button',{name:'План',exact:true}).click();
  await clickMuscle(/Верх груди ·/);
