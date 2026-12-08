@@ -9,13 +9,24 @@ const errors=[];const external=[];
 page.on('pageerror',e=>errors.push(e.message));
 page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:8766/')&&!r.url().startsWith('blob:')&&!r.url().startsWith('data:'))external.push(r.url())});
 try{
-  await page.goto('http://127.0.0.1:8766/avatar-test-harness.html');
+  const origin='http://127.0.0.1:8766';
+  const mainHeaders=(await context.request.get(origin+'/')).headers();
+  const viewerHeaders=(await context.request.get(origin+'/avatar/wardrobe/viewer/index.html?v=4')).headers();
+  const scriptHeaders=(await context.request.get(origin+'/avatar/wardrobe/viewer/viewer.js')).headers();
+  assert.match(mainHeaders['content-security-policy'],/frame-src 'self' https:\/\/www\.youtube-nocookie\.com/);
+  assert.match(mainHeaders['content-security-policy'],/frame-ancestors 'none'/);
+  assert.match(viewerHeaders['content-security-policy'],/frame-ancestors 'self'/);
+  assert.equal(viewerHeaders['x-frame-options'],'SAMEORIGIN');
+  assert.match(scriptHeaders['content-security-policy'],/frame-ancestors 'none'/);
+  await context.addInitScript(()=>{window.cspViolations=[];document.addEventListener('securitypolicyviolation',e=>window.cspViolations.push({directive:e.effectiveDirective,blocked:e.blockedURI}));});
+  await page.goto(origin+'/avatar-test-harness.html');
   // Primary mode opens automatically; no click or separate opt-in.
   await page.locator('iframe[title="Примерочная аватара"]').waitFor();
   assert.equal(await page.locator('#old').isHidden(),true);
   const frame=page.frameLocator('iframe[title="Примерочная аватара"]');
   await frame.locator('#status').filter({hasText:'Каталог: 117'}).waitFor({timeout:120000});
   assert.equal(await frame.locator('#field-height').inputValue(),'175');
+  assert.equal(await frame.locator('h1').evaluate(el=>getComputedStyle(el).fontSize),'21px');
   assert.equal(await frame.locator('#field-waist').inputValue(),'80');
   assert.equal(await frame.locator('#calibrationResult').getAttribute('data-auto-applied'),'true');
   await frame.locator('#slot').selectOption('top');
@@ -23,6 +34,8 @@ try{
   await first[mobile?'tap':'click']();
   await frame.locator('#items button.active').waitFor({timeout:90000});
   await frame.locator('#fitNote[data-unresolved][data-corrected][data-unmatched]').waitFor({timeout:90000});
+  assert.deepEqual(await frame.locator('body').evaluate(()=>window.cspViolations),[]);
+  assert.deepEqual(await page.evaluate(()=>window.cspViolations),[]);
   const metric=await frame.locator('#fitNote').evaluate(el=>({unresolved:Number(el.dataset.unresolved),corrected:Number(el.dataset.corrected),unmatched:Number(el.dataset.unmatched)}));
   assert.ok(Object.values(metric).every(x=>Number.isSafeInteger(x)&&x>=0));
   console.log('GEOMETRIC_FIT_REPORT',profile,JSON.stringify(metric));

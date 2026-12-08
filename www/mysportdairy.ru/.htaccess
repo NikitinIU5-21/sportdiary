@@ -10,11 +10,21 @@ RewriteRule ^api/[a-z/-]+$ api.php [END]
 <IfModule mod_headers.c>
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "same-origin"
-  Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data:; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'"
+  Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data:; frame-src 'self' https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'"
 </IfModule>
 AddType application/manifest+json .webmanifest
 <IfModule mod_headers.c>
 <FilesMatch "^(sw\.js|manifest\.webmanifest|index\.html)$">
 Header always set Cache-Control "no-cache, must-revalidate"
 </FilesMatch>
+</IfModule>
+
+# Only the trusted same-origin wardrobe document may be framed. Keep the
+# rest of the diary protected against framing, including same-origin frames.
+<IfModule mod_headers.c>
+  <If "%{REQUEST_URI} == '/avatar/wardrobe/viewer/index.html'">
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob:; worker-src 'self'; frame-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'; object-src 'none'"
+    Header onsuccess unset X-Frame-Options
+    Header always set X-Frame-Options "SAMEORIGIN"
+  </If>
 </IfModule>

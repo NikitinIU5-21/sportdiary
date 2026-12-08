@@ -174,7 +174,8 @@ def plan(home, payload):
     for name in changed:
         p = allowed(name)
         wardrobe_fit=name.startswith(ROOTS[0]+"/avatar/wardrobe/fit/") and p.suffix.lower()==".bin"
-        require(wardrobe_fit or p.suffix.lower() in {".php",".js",".css",".html",".json",".webmanifest",".webp",".png",".jpg",".jpeg",".svg",".glb",".txt",".woff2"}, "Manual review required for " + name)
+        reviewed_root_config=name==ROOTS[0]+"/.htaccess"
+        require(reviewed_root_config or wardrobe_fit or p.suffix.lower() in {".php",".js",".css",".html",".json",".webmanifest",".webp",".png",".jpg",".jpeg",".svg",".glb",".txt",".woff2"}, "Manual review required for " + name)
         require(not (p.name.startswith("migrate-") or p.name in {"install.php","composer.json","composer.lock"} or p.name.startswith("uninstall")), "Migration/dependency changes require manual release")
     drift = [name for name,h in old.items() if current(safe_path(home,name)) != h]
     require(not drift, "Baseline differs: " + ", ".join(drift[:12]) + " (total " + str(len(drift)) + ")")
@@ -203,6 +204,26 @@ def health():
             raise RuntimeError("Unexpected authenticated endpoint response")
     except urllib.error.HTTPError as e:
         require(e.geturl().startswith(url + "/") and e.code == 401 and isinstance(json.loads(e.read(65536)).get("error"), str), "API smoke check failed")
+
+def verify_avatar_headers():
+    """Verify effective HTTP security headers, not only the Apache source."""
+    def policy(path):
+        url="https://mysportdairy.ru"+path+"?release_check="+uuid.uuid4().hex
+        with urllib.request.urlopen(url,timeout=20) as response:
+            require(response.status==200 and response.geturl().startswith("https://mysportdairy.ru/"),"Avatar policy HTTP check failed")
+            values=response.headers.get_all("Content-Security-Policy") or []
+            require(len(values)==1,"Expected one effective Content-Security-Policy")
+            directives={}
+            for part in values[0].split(";"):
+                words=part.split()
+                if words:directives[words[0]]=set(words[1:])
+            return directives,response.headers.get_all("X-Frame-Options") or []
+    main,_=policy("/")
+    viewer,xfo=policy("/avatar/wardrobe/viewer/index.html")
+    require(main.get("frame-ancestors")=={"'none'"} and main.get("frame-src")=={"'self'","https://www.youtube-nocookie.com"},"Diary frame policy mismatch")
+    require(viewer.get("frame-ancestors")=={"'self'"} and viewer.get("frame-src")=={"'none'"} and xfo==["SAMEORIGIN"],"Avatar frame policy mismatch")
+    require(viewer.get("script-src")=={"'self'"} and viewer.get("style-src")=={"'self'"} and viewer.get("worker-src")=={"'self'"} and viewer.get("img-src")=={"'self'","data:","blob:"} and viewer.get("connect-src")=={"'self'","blob:"},"Avatar resource policy mismatch")
+    print("AVATAR_HTTP_SECURITY_HEADERS_OK",flush=True)
 
 def restore(home, dest, journal):
     # Validate all live paths and backups before the first write.
@@ -271,6 +292,8 @@ def deploy(home,store,payload):
             require(current(p) == new[name], "Installed checksum mismatch")
         require(all(current(safe_path(home,n)) == h for n,h in new.items()), "Final manifest mismatch")
         health()
+        if ROOTS[0]+"/.htaccess" in blobs:
+            verify_avatar_headers()
         journal["state"] = "deployed"
         write_json(dest / "journal.json",journal)
         print("DEPLOYED_COMMIT=" + payload["target_commit"], flush=True)

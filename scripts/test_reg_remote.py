@@ -242,6 +242,23 @@ class Operations(unittest.TestCase):
             if allowed:r.plan(self.home,payload)
             else:
                 with self.assertRaisesRegex(RuntimeError,"Manual review"):r.plan(self.home,payload)
+    def test_only_root_htaccess_is_eligible_for_reviewed_deploy(self):
+        for name,accepted in [(r.ROOTS[0]+"/.htaccess",True),(r.ROOTS[0]+"/nested/.htaccess",False)]:
+            payload=json.loads(json.dumps(self.payload))
+            payload["target"][name]=h(b"fixture config")
+            payload["blobs"][name]=base64.b64encode(b"fixture config").decode()
+            if accepted:r.plan(self.home,payload)
+            else:
+                with self.assertRaisesRegex(RuntimeError,"Manual review"):r.plan(self.home,payload)
+    def test_header_check_failure_rolls_back_root_config(self):
+        name=r.ROOTS[0]+"/.htaccess"
+        self.payload["target"][name]=h(b"fixture config")
+        self.payload["blobs"][name]=base64.b64encode(b"fixture config").decode()
+        self.payload["apply"]=True
+        with patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"),patch.object(r,"verify_avatar_headers",side_effect=RuntimeError("policy mismatch")):
+            with self.assertRaisesRegex(RuntimeError,"file rollback completed"):r.deploy(self.home,self.store,self.payload)
+        self.assertFalse((self.home/name).exists())
+        self.assertEqual(self.path.read_bytes(),b"old")
     def test_actual_file_archive(self):
         with patch.object(r,"db_dump",side_effect=lambda home,out:out.write_bytes(b"fixture database dump")):
             dest=r.backup(self.home,self.store)
