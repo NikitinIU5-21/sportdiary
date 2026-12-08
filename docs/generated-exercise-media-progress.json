@@ -1,8 +1,8 @@
 {
   "status": "draft_incomplete",
   "target": 250,
-  "generatedDraft": 7,
-  "remainingToGenerate": 243,
+  "generatedDraft": 13,
+  "remainingToGenerate": 237,
   "existingMediaPreserved": 123,
   "files": [
     {
@@ -92,6 +92,84 @@
       "sha256": "1afbe7b4c867bb044bed1dd513bf2ab97f1620c4991b9353fd1c211a187c0288",
       "gitBlobSha": "134a31f414a3cb2015917b8d2329a107493bedeb",
       "generationId": "7bdb8895-5138-40bf-8c5b-f7c77dff1329",
+      "phaseCount": 2,
+      "reviewStatus": "draft_preliminary_visual_review",
+      "source": "OpenAI ImageGen"
+    },
+    {
+      "exerciseId": "ext-523c4ee360bdcc3a7928",
+      "src": "/exercise-media/generated/ext-523c4ee360bdcc3a7928.webp",
+      "width": 504,
+      "height": 533,
+      "bytes": 46094,
+      "sha256": "cbaa1dda47805203ad396807020453de117048bf79f5c8ad4b3844783475bea8",
+      "gitBlobSha": "1497b62ae6cc81b6b5f4c58cb3fe96ee5cbafc86",
+      "generationId": "175e14d7-ce2a-4d8c-a563-2944c1b4efb1",
+      "phaseCount": 2,
+      "reviewStatus": "draft_preliminary_visual_review",
+      "source": "OpenAI ImageGen"
+    },
+    {
+      "exerciseId": "ext-23aa5a3f6d99cdba802d",
+      "src": "/exercise-media/generated/ext-23aa5a3f6d99cdba802d.webp",
+      "width": 501,
+      "height": 533,
+      "bytes": 41722,
+      "sha256": "0cf3354d5b3fc5600d55bfc571bb3d406fa5e0a600ac6c9e65dd56f0fdc57cee",
+      "gitBlobSha": "aa3bc3f1b4f81d21c8c14024c6c1e1002ba2b69b",
+      "generationId": "175e14d7-ce2a-4d8c-a563-2944c1b4efb1",
+      "phaseCount": 2,
+      "reviewStatus": "draft_preliminary_visual_review",
+      "source": "OpenAI ImageGen"
+    },
+    {
+      "exerciseId": "ext-bc6701ffe55185739e71",
+      "src": "/exercise-media/generated/ext-bc6701ffe55185739e71.webp",
+      "width": 505,
+      "height": 533,
+      "bytes": 43394,
+      "sha256": "82c108c03439ca43d172b0d2eb315163e6f5517f2142a3831709790d358cd8d0",
+      "gitBlobSha": "5a48dc0f4a0b81e72e748e5a2790075ea759bc38",
+      "generationId": "175e14d7-ce2a-4d8c-a563-2944c1b4efb1",
+      "phaseCount": 2,
+      "reviewStatus": "draft_preliminary_visual_review",
+      "source": "OpenAI ImageGen"
+    },
+    {
+      "exerciseId": "ext-b5a4bbd569847e8cb839",
+      "src": "/exercise-media/generated/ext-b5a4bbd569847e8cb839.webp",
+      "width": 504,
+      "height": 441,
+      "bytes": 41346,
+      "sha256": "5a674c7cbdb248f3ed8d3734f5d672a02652533a06c5be3e4d361b46cf7571ae",
+      "gitBlobSha": "b374f307f39e86db1c5455f0c742edcde9f04e15",
+      "generationId": "175e14d7-ce2a-4d8c-a563-2944c1b4efb1",
+      "phaseCount": 2,
+      "reviewStatus": "draft_preliminary_visual_review",
+      "source": "OpenAI ImageGen"
+    },
+    {
+      "exerciseId": "ext-37b644434bf98d5a1592",
+      "src": "/exercise-media/generated/ext-37b644434bf98d5a1592.webp",
+      "width": 501,
+      "height": 441,
+      "bytes": 36584,
+      "sha256": "bacf961a19b39aa46490e95f67f209af1cab7ecae167d8b31dc43bedb58ff917",
+      "gitBlobSha": "07f6a4577554419d2d4de1b80ec5365e518050e7",
+      "generationId": "175e14d7-ce2a-4d8c-a563-2944c1b4efb1",
+      "phaseCount": 2,
+      "reviewStatus": "draft_preliminary_visual_review",
+      "source": "OpenAI ImageGen"
+    },
+    {
+      "exerciseId": "ext-68cf116a8d4da01e3177",
+      "src": "/exercise-media/generated/ext-68cf116a8d4da01e3177.webp",
+      "width": 505,
+      "height": 441,
+      "bytes": 42518,
+      "sha256": "65abe00da4d2dff418e342b938bec4df5ac21886dfd57920ce4375dad06e5483",
+      "gitBlobSha": "4fc2072dbdca51d47335b9fd81dba69f54c2388c",
+      "generationId": "175e14d7-ce2a-4d8c-a563-2944c1b4efb1",
       "phaseCount": 2,
       "reviewStatus": "draft_preliminary_visual_review",
       "source": "OpenAI ImageGen"
@@ -574,9 +652,9 @@
       "id": "ext-523c4ee360bdcc3a7928",
       "name": "Отжимания с широким упором",
       "group": "Грудь",
-      "status": "awaiting_generation",
+      "status": "generated_draft",
       "existingFrames": 0,
-      "generatedCards": 0
+      "generatedCards": 1
     },
     {
       "id": "ext-2c1a93c20499c3cade09",
@@ -598,9 +676,9 @@
       "id": "ext-23aa5a3f6d99cdba802d",
       "name": "Отжимания от скамьи",
       "group": "Грудь",
-      "status": "awaiting_generation",
+      "status": "generated_draft",
       "existingFrames": 0,
-      "generatedCards": 0
+      "generatedCards": 1
     },
     {
       "id": "ext-5577d968a8fed3501e4c",
@@ -630,9 +708,9 @@
       "id": "ext-bc6701ffe55185739e71",
       "name": "Жим штанги на полу",
       "group": "Грудь",
-      "status": "awaiting_generation",
+      "status": "generated_draft",
       "existingFrames": 0,
-      "generatedCards": 0
+      "generatedCards": 1
     },
     {
       "id": "ext-bf79ab56edbe2ead7eb6",
@@ -814,9 +892,9 @@
       "id": "ext-b5a4bbd569847e8cb839",
       "name": "Приседания сумо с гирей",
       "group": "Ноги",
-      "status": "awaiting_generation",
+      "status": "generated_draft",
       "existingFrames": 0,
-      "generatedCards": 0
+      "generatedCards": 1
     },
     {
       "id": "ext-c89d6ffd9af05743142f",
@@ -878,9 +956,9 @@
       "id": "ext-37b644434bf98d5a1592",
       "name": "Выпады в сторону",
       "group": "Ноги",
-      "status": "awaiting_generation",
+      "status": "generated_draft",
       "existingFrames": 0,
-      "generatedCards": 0
+      "generatedCards": 1
     },
     {
       "id": "ext-392c45904dbd20a0b434",
@@ -958,9 +1036,9 @@
       "id": "ext-68cf116a8d4da01e3177",
       "name": "Ягодичный мост на одной ноге",
       "group": "Ноги",
-      "status": "awaiting_generation",
+      "status": "generated_draft",
       "existingFrames": 0,
-      "generatedCards": 0
+      "generatedCards": 1
     },
     {
       "id": "ext-96bbf64dad01225ea843",

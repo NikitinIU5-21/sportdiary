@@ -2082,5 +2082,65 @@ export const licensedImages = {
       "license": "Сгенерировано для Lift Diary",
       "licenseUrl": "/exercise-media/generated/ABOUT.txt"
     }
+  ],
+  "ext-523c4ee360bdcc3a7928": [
+    {
+      "src": "/exercise-media/generated/ext-523c4ee360bdcc3a7928.webp",
+      "alt": "Отжимания с широким упором · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-23aa5a3f6d99cdba802d": [
+    {
+      "src": "/exercise-media/generated/ext-23aa5a3f6d99cdba802d.webp",
+      "alt": "Отжимания от скамьи · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-bc6701ffe55185739e71": [
+    {
+      "src": "/exercise-media/generated/ext-bc6701ffe55185739e71.webp",
+      "alt": "Жим штанги на полу · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-b5a4bbd569847e8cb839": [
+    {
+      "src": "/exercise-media/generated/ext-b5a4bbd569847e8cb839.webp",
+      "alt": "Приседания сумо с гирей · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-37b644434bf98d5a1592": [
+    {
+      "src": "/exercise-media/generated/ext-37b644434bf98d5a1592.webp",
+      "alt": "Выпады в сторону · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-68cf116a8d4da01e3177": [
+    {
+      "src": "/exercise-media/generated/ext-68cf116a8d4da01e3177.webp",
+      "alt": "Ягодичный мост на одной ноге · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
   ]
 };
