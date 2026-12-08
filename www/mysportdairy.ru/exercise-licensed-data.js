@@ -1958,5 +1958,59 @@ export const licensedImages = {
       "license": "CC BY-SA 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
     }
+  ],
+  "ext-d7360968fe5f221d9eb5": [
+    {
+      "src": "/exercise-media/licensed/83ef24b42dfec51242101e2a.webp",
+      "alt": "Разведение гантелей лёжа на наклонной скамье · Руки разведены в стороны, локти слегка согнуты",
+      "source": "https://github.com/everkinetic/data/blob/446bb9a3d0c3beb6b84f7c9d77dfc8af707a2ab6/dist/png/0062-relaxation.png",
+      "author": "Everkinetic / Greg Priday",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    {
+      "src": "/exercise-media/licensed/b187c0d587ad665484be3a0e.webp",
+      "alt": "Разведение гантелей лёжа на наклонной скамье · Гантели сведены над грудью",
+      "source": "https://github.com/everkinetic/data/blob/446bb9a3d0c3beb6b84f7c9d77dfc8af707a2ab6/dist/png/0062-tension.png",
+      "author": "Everkinetic / Greg Priday",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  ],
+  "ext-df9706280b043cbaf9af": [
+    {
+      "src": "/exercise-media/licensed/f1a9544bb495df4d038f7cf0.webp",
+      "alt": "Разгибание руки с гантелью из-за головы · Гантель за головой, локоть согнут (вариант сидя)",
+      "source": "https://github.com/everkinetic/data/blob/446bb9a3d0c3beb6b84f7c9d77dfc8af707a2ab6/dist/png/0173-relaxation.png",
+      "author": "Everkinetic / Greg Priday",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    {
+      "src": "/exercise-media/licensed/17d08fd3e6d1a6c7ca7d57b7.webp",
+      "alt": "Разгибание руки с гантелью из-за головы · Рука выпрямлена над головой",
+      "source": "https://github.com/everkinetic/data/blob/446bb9a3d0c3beb6b84f7c9d77dfc8af707a2ab6/dist/png/0173-tension.png",
+      "author": "Everkinetic / Greg Priday",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  ],
+  "ext-c1e9a4ec064cb9769069": [
+    {
+      "src": "/exercise-media/licensed/ffd3a8183dee0eba5e27b3cf.webp",
+      "alt": "Подтягивания с паузой вверху · Нижнее положение, руки выпрямлены",
+      "source": "https://github.com/everkinetic/data/blob/446bb9a3d0c3beb6b84f7c9d77dfc8af707a2ab6/dist/png/0087-relaxation.png",
+      "author": "Everkinetic / Greg Priday",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    {
+      "src": "/exercise-media/licensed/fc951a3a9d66e2b6d0705501.webp",
+      "alt": "Подтягивания с паузой вверху · Верхнее положение для паузы",
+      "source": "https://github.com/everkinetic/data/blob/446bb9a3d0c3beb6b84f7c9d77dfc8af707a2ab6/dist/png/0087-tension.png",
+      "author": "Everkinetic / Greg Priday",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
   ]
 };
