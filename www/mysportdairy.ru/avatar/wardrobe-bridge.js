@@ -47,7 +47,7 @@ export function mountWardrobe(host,{profile,latest,fields,avatarHost,save,showLe
     legacy(false);
     frame=document.createElement('iframe');frame.title='Примерочная аватара';frame.style.cssText='display:block;width:100%;height:min(1050px,85dvh);min-height:520px;border:0;border-radius:12px;background:#11151c;';
     frame.referrerPolicy='same-origin';
-    frame.src='/avatar/wardrobe/viewer/index.html?v=3';
+    frame.src='/avatar/wardrobe/viewer/index.html?v=4';
     window.addEventListener('message',onMessage);section.append(frame);
     open.textContent=autoOpen?'Резервный режим · нагрузка и сравнение':'Закрыть примерочную';status.textContent='Загрузка моделей…';
     timeout=setTimeout(()=>{if(!ready)failed('Истекло время загрузки аватара 2.0.');},120000);

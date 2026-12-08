@@ -6,6 +6,8 @@ on:
       - 'www/mysportdairy.ru/avatar/wardrobe/**'
       - 'www/mysportdairy.ru/avatar/wardrobe-bridge.js'
       - 'www/mysportdairy.ru/body.js'
+      - 'www/mysportdairy.ru/.htaccess'
+      - 'scripts/serve_avatar_apache.py'
       - 'lift-diary-private/wardrobe*'
       - 'scripts/test_avatar*'
       - 'scripts/test_surface_fit.mjs'
@@ -41,21 +43,23 @@ jobs:
       - run: npm install --no-save --ignore-scripts playwright@1.51.1
       - run: node scripts/test_surface_fit.mjs
       - run: npx playwright install --with-deps chromium webkit
+      - run: sudo apt-get update -qq && sudo apt-get install -y apache2
       - name: Browser smoke with synthetic account, no production services
         env:
           AVATAR_TEST_PROFILE: ${{ matrix.profile }}
         run: |
           set -euo pipefail
           cat > www/mysportdairy.ru/avatar-test-harness.html <<'EOF'
-          <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><div id="host"></div><div id="old">Резервный режим</div><script type="module">
+          <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><div id="host"></div><div id="old">Резервный режим</div><script type="module" src="./avatar-test-harness.js"></script>
+          EOF
+          cat > www/mysportdairy.ru/avatar-test-harness.js <<'EOF'
           import {mountWardrobe} from './avatar/wardrobe-bridge.js';
           import {mountBody} from './body.js';
           const profile={sex:'male',height:175};
           if(location.search==='?body')mountBody(document.querySelector('#host'));
           else mountWardrobe(document.querySelector('#host'),{profile,autoOpen:true,autoFit:true,latest:{waist:80},fields:{waist:'Талия'},avatarHost:document.querySelector('#old'),save:async payload=>{window.savedWardrobe=payload;profile.wardrobe={...payload,revision:payload.revision+1};return profile.wardrobe;}});
-          </script>
           EOF
-          python3 -m http.server 8766 --bind 127.0.0.1 --directory www/mysportdairy.ru > "$RUNNER_TEMP/avatar-http.log" 2>&1 &
+          python3 scripts/serve_avatar_apache.py www/mysportdairy.ru > "$RUNNER_TEMP/avatar-http.log" 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:8766/avatar-test-harness.html >/dev/null; then break; fi; sleep 1; done
