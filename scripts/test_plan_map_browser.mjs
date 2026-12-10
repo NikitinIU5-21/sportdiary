@@ -69,10 +69,47 @@ try{
  await page.evaluate(()=>document.getElementById('calendar-action-regression').remove());
  if(viewport)await page.setViewportSize(viewport);
  console.log('OVERVIEW_CALENDAR_ACTIONS_OK',profile);
+ // Test actual gym module against an isolated catalog response before offline checks.
+ const gymData={gyms:[{id:'one',name:'Бумеранг',location:'',archived:false,revision:1}],machines:[{id:'test-machine',gymId:'one',name:'Рычажный жим',brand:'Hammer',model:'Press',groups:['Грудь'],notes:'',setup:'',zone:'Силовая',resistance:'Свободные диски',quantity:1,verified:true,exerciseIds:['bench'],photoCount:0,archived:false,revision:1},{id:'draft-machine',gymId:'one',name:'Тяга',brand:'',model:'',groups:['Спина'],notes:'',setup:'',zone:'',resistance:'Свободные диски',quantity:1,verified:false,exerciseIds:[],photoCount:0,archived:false,revision:1}]};
+ await page.route('**/api/gym',route=>route.fulfill({json:gymData}));
+ await page.evaluate(async()=>{
+  const node=document.createElement('section');node.id='gym-test';node.className='stack';document.body.append(node);
+  const {mountGym}=await import('/gym.js?v=1');
+  await mountGym(node,{catalog:[{id:'bench',name:'Жим штанги лёжа',group:'Грудь'}],onExercise:id=>node.dataset.selected=id});
+ });
+ const gym=page.locator('#gym-test');
+ assert.equal(await gym.locator('.gym-card').count(),2);
+ await gym.locator('[data-gym-filter="group"]').selectOption('Грудь');
+ assert.equal(await gym.locator('.gym-card').count(),1);
+ await gym.getByRole('button',{name:'Открыть',exact:true}).click();
+ await gym.getByRole('button',{name:'Жим штанги лёжа',exact:true}).click();
+ assert.equal(await gym.getAttribute('data-selected'),'bench');
+ await gym.getByRole('button',{name:'К списку',exact:true}).click();
+ await gym.locator('[data-gym-filter="group"]').selectOption('');
+ await gym.locator('[data-gym-filter="search"]').fill('тяга');
+ assert.equal(await gym.locator('.gym-card').count(),1);
+ assert.match(await gym.locator('.gym-card').innerText(),/Модель требует уточнения/);
+ assert.equal(await gym.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true,'Gym horizontal overflow');
+ await page.evaluate(()=>document.getElementById('gym-test').remove());
+ await page.unroute('**/api/gym');
+ console.log('GYM_CATALOG_BROWSER_OK',profile);
  // Exact shell resources must already be in the actual service worker cache.
  await page.evaluate(async()=>{await navigator.serviceWorker.register('/sw.js');await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error('PWA activation timeout')),90000))]);});
- await page.waitForFunction(()=>navigator.serviceWorker.controller!==null,{},{timeout:20000});
- const missing=await page.evaluate(async()=>{const out=[];for(const p of ['/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261210-mobilecalendar1','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
+ // WebKit's waitForFunction can use string evaluation when polling and trip the real CSP.
+ // Wait for the browser's native lifecycle event instead; keep the same timeout and assertions.
+ await page.evaluate(async()=>{
+  const sw=navigator.serviceWorker;
+  if(sw.controller)return;
+  await new Promise((resolve,reject)=>{
+   const cleanup=()=>{clearTimeout(timer);sw.removeEventListener('controllerchange',changed);};
+   const changed=()=>{if(sw.controller){cleanup();resolve();}};
+   const timer=setTimeout(()=>{cleanup();reject(new Error('PWA controller timeout'));},20000);
+   sw.addEventListener('controllerchange',changed);
+   changed();
+  });
+ });
+ assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller!==null),true,'PWA must control the page');
+ const missing=await page.evaluate(async()=>{const out=[];for(const p of ['/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261210-mobilecalendar1','/gym.css?v=1','/gym.js?v=1','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
  assert.deepEqual(missing,[]);
  console.log('PLAN_MAP_ONLINE_AND_CACHE_OK',profile);
  // Disconnect the real origin, rather than using WebKit's emulated offline
@@ -89,6 +126,8 @@ try{
  assert(stopped,'Apache origin must be unreachable before offline checks');
  const offlineModules=await page.evaluate(async()=>Promise.all(['/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1'].map(async p=>(await fetch(p)).ok)));
  assert.deepEqual(offlineModules,[true,true,true]);
+ const offlineGym=await page.evaluate(async()=>Promise.all(['/gym.js?v=1','/gym.css?v=1'].map(async p=>(await fetch(p)).ok)));
+ assert.deepEqual(offlineGym,[true,true]);
  console.log('PLAN_MAP_OFFLINE_NETWORK_DISCONNECTED_OK',profile);
  await host.getByRole('button',{name:'Спереди',exact:true}).click();
  await host.getByRole('button',{name:'План',exact:true}).click();

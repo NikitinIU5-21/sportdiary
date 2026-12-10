@@ -1,3 +1,4 @@
+import {mountGym,mountGymExercise} from './gym.js?v=1';
 import {muscles as smartMuscles} from './muscle-classification-data.js?v=20261204-muscles1';
 import {types as trackingTypes,fields as trackingFields,typeOf,candidates,replaceItem,formatSet,levels as smartLevels} from './smart-editor.js?v=1';
 import {mountPlanLoad} from "./plan-load.js?v=20261206-smart2";
@@ -24,11 +25,11 @@ const dialog = document.querySelector("#dialog");
 const notification = document.querySelector("#notification");
 let catalog=[], sharedTemplates=[], account, adminAccounts=[], pendingImport=[], importOffered=false, generatorModule;
 const exercises = new Map();
-const adminNav={"anatomy-extra-admin":["Шуточный режим","extraAccess"],"photo-admin":["Фотодневник","camera"],"help-admin":["Редактор справки","bookEdit"],"coach-admin":["Тренеры","coach"],"achievement-settings":["Настройки достижений","awardSettings"],users:["Пользователи","users"],common:["Общий каталог","library"],"shared-templates":["Общие шаблоны","shared"]};
+const adminNav={"gym-admin":["Оборудование залов","gymAdmin"],"anatomy-extra-admin":["Шуточный режим","extraAccess"],"photo-admin":["Фотодневник","camera"],"help-admin":["Редактор справки","bookEdit"],"coach-admin":["Тренеры","coach"],"achievement-settings":["Настройки достижений","awardSettings"],users:["Пользователи","users"],common:["Общий каталог","library"],"shared-templates":["Общие шаблоны","shared"]};
 let restSettings={...restDefaults}, coachInfo={role:false,athletes:[],coaches:[]}, actorAccount;
 const nav = {
  overview:["Обзор","home"], plan:["Мой план","calendar"], templates:["Шаблоны","layers"],
- achievements:["Достижения","award"], history:["История","clock"], progress:["Прогресс","chart"], catalog:["Упражнения","dumbbell"], body:["Моё тело","body"],anatomy:["Анатомия","anatomy"], settings:["Настройки","settings"], help:["О приложении","bookOpen"]
+ achievements:["Достижения","award"], history:["История","clock"], progress:["Прогресс","chart"], catalog:["Упражнения","dumbbell"], gym:["Мой зал","gym"], body:["Моё тело","body"],anatomy:["Анатомия","anatomy"], settings:["Настройки","settings"], help:["О приложении","bookOpen"]
 };
 const effort = {easy:"Легко",normal:"Нормально",hard:"Сложно"};
 const metrics = {seconds:"Длительность, с",meters:"Дистанция, м",weight:"Максимальный вес, кг",volume:"Объём нагрузки, кг",reps:"Всего повторений",difficulty:"Сложность, 1–5"};
@@ -41,6 +42,8 @@ let progressSearch="";
 let achievementConfig={thresholds:defaultThresholds,revision:0}, achievementHistory=[], diary, draft, weekOffset=0, progressExercise="", progressMetric="weight", toastTimer;
 let draftStorageError=false;
 const paths={
+ gymAdmin:"M4 3h16v18H4z M8 7h8 M8 11h3 M8 15h3 M15 14l2 2-2 2-2-2z",
+ gym:"M3 21V4h18v17 M3 8h18 M7 12v5 M17 12v5 M5 14h4 M15 14h4 M9 14h6",
  calculator:"M5 3h14v18H5z M8 6h8v4H8z M8 14h2 M14 14h2 M8 18h2 M14 18h2",
  extraAccess:"M3 3h18v18H3z M3 8h18 M7 5.5h.01 M10 5.5h.01 M8 13h8v5H8z M12 10v3",
  bookOpen:"M3 4h5q4 0 4 3v14q0-3-4-3H3z M12 7q0-3 4-3h5v14h-5q-4 0-4 3",
@@ -635,6 +638,7 @@ function returnToReplacement(){
 function openDialog(title,content) {
  dialog.querySelector(".dialog-body").innerHTML=`<div class="section-head dialog-head"><h2 id="dialog-title">${title}</h2>${button("close-dialog","Закрыть")}</div>${content}`;
  if(!dialog.open)dialog.showModal();
+ const gymLink=dialog.querySelector("[data-gym-exercise]");if(gymLink)mountGymExercise(gymLink,gymLink.dataset.gymExercise);
 }
 const pickerFilters={search:"",group:"",scope:"",sort:"name",equipment:""};
 function pickerCandidates(){
@@ -706,7 +710,7 @@ function notify(text) {
 function render(focus=false) {
  if(!account||account.temporary){mountRest(null,restSettings,null);renderAuth();return;}
  const current=page();
- const pages={"anatomy-extra-admin":()=>heading("Шуточный режим")+'<div id="anatomy-extra-admin"></div>',anatomy:()=>heading("Анатомия")+'<div id="anatomy-page"></div>',"photo-admin":()=>heading("Фотодневник")+'<div id="photo-admin"></div>',help:()=>heading("О приложении")+'<div id="help-page" class="stack"></div>',"help-admin":()=>heading("Редактор справки")+'<div id="help-admin" class="stack"></div>',overview,coach:()=>heading("Мои подопечные")+'<div id="coach-summary" class="stack">Загрузка…</div>',"coach-admin":()=>heading("Тренеры")+'<div id="coach-admin">Загрузка…</div>',body:()=>heading("Моё тело")+'<div id="body-page" class="stack">Загрузка…</div>',settings:restSettingsPage,"achievement-settings":achievementSettingsPage,achievements:achievementsPage,plan:planCards,templates,history,progress:progressPanel,catalog:catalogPage,users:accountsPage,common:()=>catalogPage(true),
+ const pages={gym:()=>heading("Мой зал")+'<div id="gym-page" class="stack"></div>',"gym-admin":()=>heading("Оборудование залов")+'<div id="gym-admin" class="stack"></div>',"anatomy-extra-admin":()=>heading("Шуточный режим")+'<div id="anatomy-extra-admin"></div>',anatomy:()=>heading("Анатомия")+'<div id="anatomy-page"></div>',"photo-admin":()=>heading("Фотодневник")+'<div id="photo-admin"></div>',help:()=>heading("О приложении")+'<div id="help-page" class="stack"></div>',"help-admin":()=>heading("Редактор справки")+'<div id="help-admin" class="stack"></div>',overview,coach:()=>heading("Мои подопечные")+'<div id="coach-summary" class="stack">Загрузка…</div>',"coach-admin":()=>heading("Тренеры")+'<div id="coach-admin">Загрузка…</div>',body:()=>heading("Моё тело")+'<div id="body-page" class="stack">Загрузка…</div>',settings:restSettingsPage,"achievement-settings":achievementSettingsPage,achievements:achievementsPage,plan:planCards,templates,history,progress:progressPanel,catalog:catalogPage,users:accountsPage,common:()=>catalogPage(true),
   "shared-templates":sharedTemplatesAdmin};
  const links=items=>Object.entries(items).map(([id,[label,symbol]])=>`<a href="#${id}"${current===id?' aria-current="page"':""}>${icon(symbol)}${label}</a>`).join("");
  root.innerHTML=`<div class="shell"><aside class="sidebar"><div class="sidebar-top">
@@ -720,6 +724,7 @@ function render(focus=false) {
  mountWorkoutGenerator();
  mountHelp(root.querySelector("#help-page"),{admin:!!(actorAccount??account).admin,coach:!!coachInfo.role});
  mountHelpAdmin(root.querySelector("#help-admin"));
+ for(const [id,admin] of [["#gym-page",false],["#gym-admin",true]])mountGym(root.querySelector(id),{admin,catalog,onExercise:id=>{const e=getExercise(id);if(e)openDialog(esc(e.name),exerciseDescription(e));}});
  mountStatus(root.querySelector("#connection-status"),currentScope());
  mountBody(root.querySelector("#body-page"),false,!!getAthlete(),{
   owner:offlineOwner??account.login,workouts:diary.workouts,getGroup:id=>exercises.get(id)?.group, catalog, openExercise:id=>{const e=getExercise(id);if(e)openDialog(esc(e.name),exerciseDescription(e));}
@@ -1255,7 +1260,7 @@ function playExerciseVideo(control,value) {
 function exerciseDescription(exercise) {
  const related=alternatives(exercise,catalog);
  return `<div class="stack">${badge(exercise.archived?"В архиве":exercise.personal?"Личное":"Общий каталог")}
-  <p>${esc(exercise.group)} · ${esc(equipment(exercise))}</p>${muscleLabels(exercise)?`<p>${esc(muscleLabels(exercise))}</p>`:""}${exerciseTechnique(exercise)}${button("exercise-gallery","Галерея и изображения",{value:exercise.id,variant:"quiet"})}${related.length?`<section class="panel stack"><h3>Похожие движения</h3><small>Нагрузка и техника могут отличаться; подбери рабочий вес заново.</small>${related.map(x=>button("exercise-info",esc(x.name),{value:x.id,variant:"quiet"})).join("")}</section>`:""}</div>`;
+  <p>${esc(exercise.group)} · ${esc(equipment(exercise))}</p>${muscleLabels(exercise)?`<p>${esc(muscleLabels(exercise))}</p>`:""}${exerciseTechnique(exercise)}${!exercise.personal&&!exercise.archived&&!exercise.removed?`<div data-gym-exercise="${esc(exercise.id)}"></div>`:""}${button("exercise-gallery","Галерея и изображения",{value:exercise.id,variant:"quiet"})}${related.length?`<section class="panel stack"><h3>Похожие движения</h3><small>Нагрузка и техника могут отличаться; подбери рабочий вес заново.</small>${related.map(x=>button("exercise-info",esc(x.name),{value:x.id,variant:"quiet"})).join("")}</section>`:""}</div>`;
 }
 async function openExerciseGallery(exercise){
  const canEdit=!getAthlete()&&(exercise.personal||account?.admin)&&!exercise.removed;

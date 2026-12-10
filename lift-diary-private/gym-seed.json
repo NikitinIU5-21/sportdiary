@@ -1,0 +1,68 @@
+[
+  {
+    "id": "boomerang-001",
+    "name": "Рычажный тренажёр с высокими рычагами",
+    "brand": "Hammer Strength",
+    "model": "Chest/Back — предварительно",
+    "groups": [
+      "Грудь",
+      "Спина"
+    ],
+    "notes": "Два ракурса из зала. Проверить заводскую табличку, направление движения и возможность тяги.",
+    "exerciseIds": [],
+    "zone": "Силовая зона",
+    "resistance": "Свободные диски",
+    "quantity": 1,
+    "verified": false,
+    "setup": ""
+  },
+  {
+    "id": "boomerang-002",
+    "name": "Рычажный жим с наклонной спинкой",
+    "brand": "Hammer Strength",
+    "model": "Decline Press — предварительно",
+    "groups": [
+      "Грудь"
+    ],
+    "notes": "Два ракурса из зала. Подтвердить направление жима.",
+    "exerciseIds": [],
+    "zone": "Силовая зона",
+    "resistance": "Свободные диски",
+    "quantity": 1,
+    "verified": false,
+    "setup": ""
+  },
+  {
+    "id": "boomerang-003",
+    "name": "Рычажный жим, красная рама",
+    "brand": "Hammer Strength",
+    "model": "Bench Press — предварительно",
+    "groups": [
+      "Грудь"
+    ],
+    "notes": "Два ракурса из зала. Уточнить модель и направление жима.",
+    "exerciseIds": [],
+    "zone": "Силовая зона",
+    "resistance": "Свободные диски",
+    "quantity": 1,
+    "verified": false,
+    "setup": ""
+  },
+  {
+    "id": "boomerang-004",
+    "name": "Рычажный жим, белая рама",
+    "brand": "",
+    "model": "Incline Press — предварительно",
+    "groups": [
+      "Грудь",
+      "Плечи"
+    ],
+    "notes": "Два ракурса из зала. Производитель и модель не подтверждены.",
+    "exerciseIds": [],
+    "zone": "Силовая зона",
+    "resistance": "Свободные диски",
+    "quantity": 1,
+    "verified": false,
+    "setup": ""
+  }
+]

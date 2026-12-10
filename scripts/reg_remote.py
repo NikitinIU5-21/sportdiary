@@ -22,6 +22,8 @@ ROOTS = ("www/mysportdairy.ru", "lift-diary-private")
 ID = re.compile(r"[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}")
 SHA = re.compile(r"[0-9a-f]{64}")
 COMMIT = re.compile(r"[0-9a-f]{40}")
+GYM_INSTALL_FILES = {"gym.sql","migrate-gym.php","gym.php","gym-seed.json"} | {"gym-seed-media/boomerang-%03d-%d.webp"%(i,j) for i in range(1,5) for j in (1,2)}
+GYM_MIGRATION_FILES = {ROOTS[1]+"/"+n for n in ("gym.sql","migrate-gym.php")}
 
 def require(ok, message):
     if not ok:
@@ -171,12 +173,16 @@ def plan(home, payload):
     require(COMMIT.fullmatch(payload["baseline_commit"]) and COMMIT.fullmatch(payload["target_commit"]), "Invalid commit")
     require(old.keys() <= new.keys(), "Deletion requires manual release")
     changed = sorted(p for p in new if old.get(p) != new[p])
+    gym = payload.get("operation") == "gym_release"
+    if gym:
+        require(all(ROOTS[1]+"/"+n in changed and ROOTS[1]+"/"+n not in old for n in GYM_INSTALL_FILES), "Gym first installation requires exact new migration and seed files")
     for name in changed:
         p = allowed(name)
         wardrobe_fit=name.startswith(ROOTS[0]+"/avatar/wardrobe/fit/") and p.suffix.lower()==".bin"
         reviewed_root_config=name==ROOTS[0]+"/.htaccess"
-        require(reviewed_root_config or wardrobe_fit or p.suffix.lower() in {".php",".js",".css",".html",".json",".webmanifest",".webp",".png",".jpg",".jpeg",".svg",".glb",".txt",".woff2"}, "Manual review required for " + name)
-        require(not (p.name.startswith("migrate-") or p.name in {"install.php","composer.json","composer.lock"} or p.name.startswith("uninstall")), "Migration/dependency changes require manual release")
+        gym_exception=gym and name in GYM_MIGRATION_FILES and name not in old
+        require(gym_exception or reviewed_root_config or wardrobe_fit or p.suffix.lower() in {".php",".js",".css",".html",".json",".webmanifest",".webp",".png",".jpg",".jpeg",".svg",".glb",".txt",".woff2"}, "Manual review required for " + name)
+        require(gym_exception or not (p.name.startswith("migrate-") or p.name in {"install.php","composer.json","composer.lock"} or p.name.startswith("uninstall")), "Migration/dependency changes require manual release")
     drift = [name for name,h in old.items() if current(safe_path(home,name)) != h]
     require(not drift, "Baseline differs: " + ", ".join(drift[:12]) + " (total " + str(len(drift)) + ")")
     require(all(current(safe_path(home,n)) is None for n in new.keys() - old.keys()), "New file conflicts with existing untracked file")
@@ -256,6 +262,27 @@ def active(store):
     require(dest.is_dir() and not dest.is_symlink(), "Active deployment missing")
     return dest
 
+def run_gym_migration(home,store,blobs,apply=False):
+    """Run only the reviewed first-install bundle; DB credentials remain on host."""
+    config=home/ROOTS[1]/"config.php"
+    require(config.is_file() and not config.is_symlink(),"Missing server config")
+    with tempfile.TemporaryDirectory(prefix=".gym-install-",dir=store) as tmp:
+        folder=Path(tmp)
+        for name in sorted(GYM_INSTALL_FILES):
+            atomic_copy(folder/name,blobs[ROOTS[1]+"/"+name],0o600)
+        # Reuse the already verified live DB helper, without changing production files.
+        for name in ("storage.php","validation.php"):
+            atomic_copy(folder/name,safe_path(home,ROOTS[1]+"/"+name),0o600)
+        try:
+            result=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0",str(folder/"migrate-gym.php"),"--apply" if apply else "--preview",str(config)],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=120,check=True)
+        except (subprocess.SubprocessError,OSError):
+            raise RuntimeError("Gym migration failed; inspect additive tables before retry") from None
+        lines=result.stdout.decode("utf-8","replace").splitlines()
+        marker="GYM_CATALOG_INSTALLED" if apply else "GYM_MIGRATION_PREVIEW_OK"
+        require(marker in lines,"Missing gym migration success marker")
+        for line in lines:
+            if line in {"GYM_SCHEMA_STATE=PENDING","GYM_SCHEMA_STATE=READY","GYM_SEED_PHOTOS=8",marker}:print(line,flush=True)
+
 def deploy(home,store,payload):
     prior = active(store)
     if prior:
@@ -264,6 +291,8 @@ def deploy(home,store,payload):
     print("CHANGED_FILES=" + str(len(blobs)), flush=True)
     for name in blobs:
         print("  " + name, flush=True)
+    gym=payload.get("operation")=="gym_release"
+    if gym:run_gym_migration(home,store,blobs,False)
     if not payload.get("apply") or not blobs:
         print("PREVIEW_ONLY" if not payload.get("apply") else "NO_CHANGES", flush=True)
         return
@@ -281,6 +310,7 @@ def deploy(home,store,payload):
     write_json(dest / "journal.json",journal)
     write_json(store / "active.json",{"id":dest.name})
     try:
+        if gym:run_gym_migration(home,store,blobs,True)
         # Install new assets before existing entrypoints; cache worker last.
         def order(name):
             return (3 if name.endswith("/sw.js") else 2 if name.endswith("/index.html") else 1 if name in old else 0,name)
@@ -299,7 +329,7 @@ def deploy(home,store,payload):
         print("DEPLOYED_COMMIT=" + payload["target_commit"], flush=True)
     except Exception:
         restore(home,dest,journal)
-        print("FILES_ROLLED_BACK; DATABASE_NOT_CHANGED_BY_ROLLBACK",flush=True)
+        print("FILES_ROLLED_BACK; ADDITIVE_GYM_TABLES_MAY_REMAIN" if gym else "FILES_ROLLED_BACK; DATABASE_NOT_CHANGED_BY_ROLLBACK",flush=True)
         raise RuntimeError("Deployment failed; file rollback completed") from None
 
 def rollback(home,store,payload):
@@ -620,7 +650,7 @@ def stage_part(store,payload,source):
 def stage_finish(home,store,payload,source):
     spec,rid,total=staging_spec(payload)
     require(source.read(1)=="","Unexpected final payload")
-    require(payload["finish_operation"] in {"deploy","migration_preview"},"Invalid finish operation")
+    require(payload["finish_operation"] in {"deploy","migration_preview","gym_release"},"Invalid finish operation")
     require(all(payload[k]==spec[k] for k in ("baseline_commit","baseline","target")),"Final manifest differs")
     require(isinstance(payload.get("target_commit"),str) and COMMIT.fullmatch(payload["target_commit"]),"Invalid target commit")
     stage=stage_path(store,rid)
@@ -663,7 +693,7 @@ def stage_finish(home,store,payload,source):
         dispatch(home,store,final)
     # Keep successful preview parts for the apply run. Remove only this exact
     # verified stage after successful application; backup/journal remain.
-    if payload.get("apply") and payload["finish_operation"]=="deploy":
+    if payload.get("apply") and payload["finish_operation"] in {"deploy","gym_release"}:
         shutil.rmtree(stage)
     print("STAGE_FINISH_OK",flush=True)
 
@@ -692,7 +722,7 @@ def main():
         elif payload["operation"]=="stage_finish":
             stage_finish(home,store,payload,sys.stdin)
         elif "stream_names" in payload:
-            require(payload["operation"] in {"deploy","migration_preview"},"Unexpected release stream")
+            require(payload["operation"] in {"deploy","migration_preview","gym_release"},"Unexpected release stream")
             with tempfile.TemporaryDirectory(prefix=".release-stream-",dir=store) as tmp:
                 receive_release_stream(sys.stdin,payload,Path(tmp))
                 dispatch(home,store,payload)
@@ -703,7 +733,7 @@ def dispatch(home,store,payload):
     mode = payload["operation"]
     if mode == "backup":
         backup(home,store)
-    elif mode == "deploy":
+    elif mode in {"deploy","gym_release"}:
         deploy(home,store,payload)
     elif mode == "rollback":
         rollback(home,store,payload)

@@ -38,6 +38,8 @@ jobs:
           php scripts/export_fixture_schema.php > "$RUNNER_TEMP/lift-expected-schema.json"
           python3 scripts/test_schema_metadata_fixture.py "$RUNNER_TEMP/lift-expected-schema.json"
       - run: php scripts/test_mysql_migrations.php schema-ready
+      - run: php scripts/test_gym_mysql.php
+      - run: python3 scripts/test_gym_remote_cli.py
       - name: Dump and restore synthetic database in isolated service
         env:
           MYSQL_CONTAINER: ${{ job.services.mysql.id }}
