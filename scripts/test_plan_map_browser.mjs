@@ -95,7 +95,20 @@ try{
  console.log('GYM_CATALOG_BROWSER_OK',profile);
  // Exact shell resources must already be in the actual service worker cache.
  await page.evaluate(async()=>{await navigator.serviceWorker.register('/sw.js');await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error('PWA activation timeout')),90000))]);});
- await page.waitForFunction(()=>navigator.serviceWorker.controller!==null,{},{timeout:20000});
+ // WebKit's waitForFunction can use string evaluation when polling and trip the real CSP.
+ // Wait for the browser's native lifecycle event instead; keep the same timeout and assertions.
+ await page.evaluate(async()=>{
+  const sw=navigator.serviceWorker;
+  if(sw.controller)return;
+  await new Promise((resolve,reject)=>{
+   const cleanup=()=>{clearTimeout(timer);sw.removeEventListener('controllerchange',changed);};
+   const changed=()=>{if(sw.controller){cleanup();resolve();}};
+   const timer=setTimeout(()=>{cleanup();reject(new Error('PWA controller timeout'));},20000);
+   sw.addEventListener('controllerchange',changed);
+   changed();
+  });
+ });
+ assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller!==null),true,'PWA must control the page');
  const missing=await page.evaluate(async()=>{const out=[];for(const p of ['/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261210-mobilecalendar1','/gym.css?v=1','/gym.js?v=1','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
  assert.deepEqual(missing,[]);
  console.log('PLAN_MAP_ONLINE_AND_CACHE_OK',profile);
