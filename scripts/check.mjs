@@ -40,3 +40,5 @@ for(const value of cached) {
   assert(p.startsWith(web+'/')&&fs.existsSync(p)&&fs.statSync(p).isFile(),'Missing offline resource: '+value);
 }
 console.log('PASS: '+catalog.length+' exercises; '+cached.length+' offline entries; '+deploy.length+' tracked deployment files.');
+
+await import('./test_gym.mjs');

@@ -69,6 +69,7 @@ function setupDatabase(PDO $db, string $adminPassword): void
         $db->exec($sql);
     }
     $db->exec(file_get_contents(__DIR__ . '/shared-templates.sql'));
+    require_once __DIR__.'/gym.php';gymInstall($db);
     transaction($db, function () use ($db, $adminPassword) {
         query($db, 'INSERT INTO catalog_guard (id) VALUES (1) ON DUPLICATE KEY UPDATE id=id');
         if (query($db, "SELECT 1 FROM accounts WHERE login='admin'")->fetchColumn()) {

@@ -551,6 +551,9 @@ function handleRequest(array $config): void
         generatorPreferences($db,$user,$post,$body);
         return;
     }
+    if (in_array($path,['/api/gym','/api/gym/photo','/api/gym/admin'],true)) {
+        require_once __DIR__.'/gym.php';gymEndpoint($db,$user,$path,$post,$body);return;
+    }
     match (true) {
         $path === '/api/help' && !$post => helpCatalog($db,$user),
         $path === '/api/help/admin' && $user['admin'] => $post ? helpSave($db,$body) : helpCatalog($db,$user,true),
