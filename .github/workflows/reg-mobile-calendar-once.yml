@@ -1,0 +1,73 @@
+name: One-shot REG.RU release - Mobile calendar hotfix
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  operation:
+    # Authorized only for this exact transition; no future automatic deploys.
+    if: github.event.before == 'fc3e2697c40c2fcd49ccfeab2a5a7d083c93b443' && github.run_attempt == 1 && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      BASELINE: 'c683bc529d50849ed23ead55d6e8df99aaa375e2'
+      APPROVED_TREE: 'fc3e2697c40c2fcd49ccfeab2a5a7d083c93b443'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Confirm exact approved release and predecessor
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^1)" = "$APPROVED_TREE"
+          git merge-base --is-ancestor "$APPROVED_TREE" HEAD
+          git diff --exit-code "$APPROVED_TREE" HEAD -- . ':(exclude).github/workflows/reg-mobile-calendar-once.yml'
+          git diff --exit-code "$APPROVED_TREE" HEAD -- www/mysportdairy.ru lift-diary-private scripts
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/check.mjs
+      - run: node scripts/test_plan_map.mjs
+      - run: composer validate --no-check-publish
+        working-directory: lift-diary-private
+      - run: python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
+      - name: Stage and verify preview
+        env:
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: deploy
+          APPLY: 'false'
+        run: |
+          set -euo pipefail
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/mobile-calendar-preview.log"
+          grep -Fxq PREVIEW_ONLY "$RUNNER_TEMP/mobile-calendar-preview.log"
+          grep -Fxq SSH_REMOTE_OPERATION_OK "$RUNNER_TEMP/mobile-calendar-preview.log"
+      - name: Apply exact previewed release with backup and health checks
+        env:
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: deploy
+          APPLY: 'true'
+        run: |
+          set -euo pipefail
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/mobile-calendar-apply.log"
+          grep -Fxq "DEPLOYED_COMMIT=$GITHUB_SHA" "$RUNNER_TEMP/mobile-calendar-apply.log"
+          grep -Fxq SSH_REMOTE_OPERATION_OK "$RUNNER_TEMP/mobile-calendar-apply.log"
+          grep -Eq '^BACKUP_ID=.+$' "$RUNNER_TEMP/mobile-calendar-apply.log"
+          echo "MOBILE_CALENDAR_ONE_SHOT_RELEASE_OK"
