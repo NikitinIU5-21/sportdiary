@@ -1,0 +1,140 @@
+{
+  "status": "draft; do not merge until exercise technique reviewed",
+  "licenseSource": "https://github.com/MarvinNazari/exercise-images/blob/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/LICENSE",
+  "sourceDisclosure": "https://github.com/MarvinNazari/exercise-images/blob/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/README.md",
+  "sourceModification": "None; original WebP transferred byte-for-byte",
+  "files": [
+    {
+      "exerciseId": "default-barbell-row",
+      "filename": "c4bf8c395a592d2ffd744e39.webp",
+      "source": "https://github.com/MarvinNazari/exercise-images/blob/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/bent-over-row/start.webp",
+      "gitBlobSha": "c4bf8c395a592d2ffd744e3904c2f88fd58c93c8",
+      "width": 990,
+      "height": 792,
+      "bytes": 35294,
+      "license": "CC0 1.0",
+      "review": "Visual preliminary review only; source is AI-generated and not coach-reviewed. Requires technique approval before release."
+    },
+    {
+      "exerciseId": "default-barbell-row",
+      "filename": "879922b1abb29c1ab539e087.webp",
+      "source": "https://github.com/MarvinNazari/exercise-images/blob/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/bent-over-row/end.webp",
+      "gitBlobSha": "879922b1abb29c1ab539e08776c22495ee6f3cd1",
+      "width": 990,
+      "height": 792,
+      "bytes": 33568,
+      "license": "CC0 1.0",
+      "review": "Visual preliminary review only; source is AI-generated and not coach-reviewed. Requires technique approval before release."
+    },
+    {
+      "exerciseId": "ext-ef53eae2a2b7befb88bd",
+      "filename": "5e403cb3ed257decf1b87cbc.webp",
+      "source": "https://github.com/MarvinNazari/exercise-images/blob/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/lat-pulldown/start.webp",
+      "gitBlobSha": "5e403cb3ed257decf1b87cbc1716525d299d4031",
+      "width": 886,
+      "height": 886,
+      "bytes": 48714,
+      "license": "CC0 1.0",
+      "review": "Visual preliminary review only; source is AI-generated and not coach-reviewed. Requires technique approval before release."
+    },
+    {
+      "exerciseId": "ext-ef53eae2a2b7befb88bd",
+      "filename": "51f25aa48265da23742aa21c.webp",
+      "source": "https://github.com/MarvinNazari/exercise-images/blob/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/lat-pulldown/end.webp",
+      "gitBlobSha": "51f25aa48265da23742aa21c69b7113785241ca2",
+      "width": 886,
+      "height": 886,
+      "bytes": 52652,
+      "license": "CC0 1.0",
+      "review": "Visual preliminary review only; source is AI-generated and not coach-reviewed. Requires technique approval before release."
+    },
+    {
+      "exerciseId": "ext-3df4c0208d0e8f908d0b",
+      "filename": "72a082f6e7dd190e0f6c2c8f.webp",
+      "source": "https://github.com/MarvinNazari/exercise-images/blob/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/dumbbell-floor-press/start.webp",
+      "gitBlobSha": "72a082f6e7dd190e0f6c2c8f7baf1cae1cfa542f",
+      "width": 1024,
+      "height": 768,
+      "bytes": 23992,
+      "license": "CC0 1.0",
+      "review": "Visual preliminary review only; source is AI-generated and not coach-reviewed. Requires technique approval before release."
+    },
+    {
+      "exerciseId": "ext-3df4c0208d0e8f908d0b",
+      "filename": "aaede7e04707ccadd5f1bb0c.webp",
+      "source": "https://github.com/MarvinNazari/exercise-images/blob/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/dumbbell-floor-press/end.webp",
+      "gitBlobSha": "aaede7e04707ccadd5f1bb0cfad182529b88de56",
+      "width": 1024,
+      "height": 768,
+      "bytes": 20044,
+      "license": "CC0 1.0",
+      "review": "Visual preliminary review only; source is AI-generated and not coach-reviewed. Requires technique approval before release."
+    },
+    {
+      "exerciseId": "default-machine-crunch",
+      "filename": "dd40b217dc7e31e6f44acbca.webp",
+      "source": "https://github.com/MarvinNazari/exercise-images/blob/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/machine-abdominal-crunch/start.webp",
+      "gitBlobSha": "dd40b217dc7e31e6f44acbca5c19dc0b381d6742",
+      "width": 768,
+      "height": 1024,
+      "bytes": 30300,
+      "license": "CC0 1.0",
+      "review": "Visual preliminary review only; source is AI-generated and not coach-reviewed. Requires technique approval before release."
+    },
+    {
+      "exerciseId": "default-machine-crunch",
+      "filename": "ff770cfa9166e0ff424d7687.webp",
+      "source": "https://github.com/MarvinNazari/exercise-images/blob/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/machine-abdominal-crunch/end.webp",
+      "gitBlobSha": "ff770cfa9166e0ff424d7687a747025caf27b58c",
+      "width": 768,
+      "height": 1024,
+      "bytes": 28260,
+      "license": "CC0 1.0",
+      "review": "Visual preliminary review only; source is AI-generated and not coach-reviewed. Requires technique approval before release."
+    },
+    {
+      "exerciseId": "ext-c75b6403c9c20473d108",
+      "filename": "2f5a52380cdd1deea746a15a.webp",
+      "source": "https://github.com/MarvinNazari/exercise-images/blob/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/bodyweight-squat/start.webp",
+      "gitBlobSha": "2f5a52380cdd1deea746a15afa678e2df15bb0ae",
+      "width": 886,
+      "height": 886,
+      "bytes": 30648,
+      "license": "CC0 1.0",
+      "review": "Visual preliminary review only; source is AI-generated and not coach-reviewed. Requires technique approval before release."
+    },
+    {
+      "exerciseId": "ext-c75b6403c9c20473d108",
+      "filename": "e0ba5984264d5004d4a545d1.webp",
+      "source": "https://github.com/MarvinNazari/exercise-images/blob/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/bodyweight-squat/end.webp",
+      "gitBlobSha": "e0ba5984264d5004d4a545d1b661039922623e9b",
+      "width": 886,
+      "height": 886,
+      "bytes": 31198,
+      "license": "CC0 1.0",
+      "review": "Visual preliminary review only; source is AI-generated and not coach-reviewed. Requires technique approval before release."
+    },
+    {
+      "exerciseId": "ext-d271196dd591bc7080da",
+      "filename": "1163a01582900c420c7c66c5.webp",
+      "source": "https://github.com/MarvinNazari/exercise-images/blob/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/step-ups/start.webp",
+      "gitBlobSha": "1163a01582900c420c7c66c54fce52c479bd5717",
+      "width": 886,
+      "height": 886,
+      "bytes": 30426,
+      "license": "CC0 1.0",
+      "review": "Visual preliminary review only; source is AI-generated and not coach-reviewed. Requires technique approval before release."
+    },
+    {
+      "exerciseId": "ext-d271196dd591bc7080da",
+      "filename": "be5491ba9a6c64454b1f7b93.webp",
+      "source": "https://github.com/MarvinNazari/exercise-images/blob/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/step-ups/end.webp",
+      "gitBlobSha": "be5491ba9a6c64454b1f7b9351cebef17ec7a3d4",
+      "width": 886,
+      "height": 886,
+      "bytes": 27612,
+      "license": "CC0 1.0",
+      "review": "Visual preliminary review only; source is AI-generated and not coach-reviewed. Requires technique approval before release."
+    }
+  ]
+}
