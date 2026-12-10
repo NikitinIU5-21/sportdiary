@@ -38,6 +38,29 @@ class Operations(unittest.TestCase):
             (p/name).write_bytes(b"fixture")
         r.write_json(p/"checksums.json",{n:r.digest(p/n) for n in ("files.tar.gz","database.sql")})
         return p
+    def test_gym_links_preview_does_not_backup_or_apply(self):
+        p={"baseline":{self.name:h(b"old")},"apply":False}
+        with patch.object(r,"run_gym_links",return_value=4) as m,patch.object(r,"backup") as b:
+            r.gym_links(self.home,self.store,p)
+            m.assert_called_once_with(self.home,self.store,p,False)
+            b.assert_not_called()
+        self.assertEqual(self.path.read_bytes(),b"old")
+    def test_gym_links_backup_before_apply_and_verify(self):
+        p={"baseline":{self.name:h(b"old")},"apply":True}
+        events=[]
+        def run(home,store,payload,apply):
+            events.append("apply" if apply else "preview")
+            return 0 if len(events)>2 else 4
+        def backup(*args):events.append("backup");return self.fake_backup()
+        with patch.object(r,"run_gym_links",side_effect=run),patch.object(r,"backup",side_effect=backup),patch.object(r,"verify_backup"),patch.object(r,"health"):
+            r.gym_links(self.home,self.store,p)
+        self.assertEqual(events,["preview","backup","apply","preview"])
+        self.assertEqual(self.path.read_bytes(),b"old")
+    def test_gym_links_drift_refuses_before_sql(self):
+        p={"baseline":{self.name:h(b"other")},"apply":True}
+        with patch.object(r,"run_gym_links") as m,patch.object(r,"backup") as b:
+            with self.assertRaisesRegex(RuntimeError,"Baseline differs"):r.gym_links(self.home,self.store,p)
+            m.assert_not_called();b.assert_not_called()
     def test_backup_without_manual_confirmation_uses_strict_ssh(self):
         env = {"GITHUB_REF":"refs/heads/main","OPERATION":"backup",
                "SSH_HOST":"example.invalid","SSH_PORT":"22","SSH_USER":"fixture",

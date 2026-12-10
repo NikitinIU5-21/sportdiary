@@ -729,6 +729,46 @@ def main():
         else:
             dispatch(home,store,payload)
 
+def run_gym_links(home,store,payload,apply):
+    code,plan=payload["link_code"],payload["link_plan"]
+    require(isinstance(code,str) and len(code)<20000 and isinstance(plan,list) and len(plan)==4,"Invalid gym link bundle")
+    with tempfile.TemporaryDirectory(prefix=".gym-links-",dir=store) as tmp:
+        folder=Path(tmp)
+        atomic_write(folder/"update.php",code.encode("utf-8"))
+        write_json(folder/"plan.json",plan)
+        try:
+            result=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0",str(folder/"update.php"),"--apply" if apply else "--preview",str(home/ROOTS[1]),str(folder/"plan.json")],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=60,check=True)
+        except (subprocess.SubprocessError,OSError):
+            raise RuntimeError("Gym link update refused: inspect active exercises or equipment revisions") from None
+        lines=result.stdout.decode("utf-8","replace").splitlines()
+        marker="GYM_LINKS_APPLY_OK" if apply else "GYM_LINKS_PREVIEW_OK"
+        require(marker in lines and "GYM_LINKS_TOTAL=5" in lines,"Missing gym link result")
+        pending=[line for line in lines if re.fullmatch(r"GYM_LINKS_PENDING=[0-4]",line)]
+        require(len(pending)==1,"Invalid gym link result")
+        for line in lines:
+            if re.fullmatch(r"GYM_LINKS_(PENDING|ALREADY)=[0-4]",line) or line in {marker,"GYM_LINKS_TOTAL=5"}:print(line,flush=True)
+        return int(pending[0].split("=")[1])
+
+def gym_links(home,store,payload):
+    prior=active(store)
+    if prior:
+        require(read_json(prior/"journal.json")["state"] in {"deployed","rolled_back"},"Incomplete deployment: rollback required")
+    baseline=manifest(payload["baseline"])
+    require(all(current(safe_path(home,name))==h for name,h in baseline.items()),"Baseline differs before gym link update")
+    pending=run_gym_links(home,store,payload,False)
+    if not payload.get("apply") or not pending:
+        print("GYM_LINKS_NO_CHANGES" if payload.get("apply") else "PREVIEW_ONLY",flush=True)
+        return
+    health()
+    dest=backup(home,store)
+    verify_backup(dest)
+    require(all(current(safe_path(home,name))==h for name,h in baseline.items()),"Baseline differs after backup")
+    # PHP rechecks all four revisions and active IDs under a single DB transaction.
+    run_gym_links(home,store,payload,True)
+    require(run_gym_links(home,store,payload,False)==0,"Gym link verification failed")
+    health()
+    print("GYM_LINKS_VERIFIED",flush=True)
+
 def dispatch(home,store,payload):
     mode = payload["operation"]
     if mode == "backup":
@@ -741,6 +781,8 @@ def dispatch(home,store,payload):
         verify_restore(home,store,payload)
     elif mode == "schema_audit":
         schema_audit(home,payload)
+    elif mode == "gym_links":
+        gym_links(home,store,payload)
     elif mode == "migration_preview":
         migration_preview(home,store,payload)
     else:

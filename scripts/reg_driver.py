@@ -186,7 +186,7 @@ def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
     operation = os.environ["OPERATION"]
-    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","migration_preview","gym_release"}:
+    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","migration_preview","gym_release","gym_links"}:
         raise RuntimeError("Invalid operation")
     # Temporary removal of manual support-confirmation gate; pinned host verification remains mandatory.
     print("NOTICE: external SSH fingerprint not independently confirmed; strict pinned host verification remains enabled", flush=True)
@@ -213,6 +213,17 @@ def main():
             payload["contract"] = json.loads(Path("scripts/schema-contract.json").read_text(encoding="utf-8"))
             payload["expected_metadata"] = json.loads(Path(os.environ["EXPECTED_SCHEMA_PATH"]).read_text(encoding="utf-8"))
             payload["preview_files"] = {name:Path("scripts",name).read_text(encoding="utf-8") for name in ("migration_engine.php","mysql_schema_metadata.php","migration_preview.php","migrations.json")}
+    elif operation == "gym_links":
+        baseline = os.environ["BASELINE"]
+        target = git("rev-parse","HEAD").decode().strip()
+        if not re.fullmatch("[0-9a-f]{40}",baseline) or target != os.environ["GITHUB_SHA"]:
+            raise RuntimeError("Exact baseline and main checkout required")
+        subprocess.run(["git","merge-base","--is-ancestor",baseline,target],check=True)
+        if tree(baseline) != tree(target):
+            raise RuntimeError("Gym link update must not change installed files")
+        payload.update(baseline=manifest(tree(baseline)),
+                       link_plan=json.loads(Path("scripts/gym-link-plan.json").read_text(encoding="utf-8")),
+                       link_code=Path("scripts/gym-link-update.php").read_text(encoding="utf-8"))
     elif operation == "rollback":
         payload["backup_id"] = os.environ["BACKUP_ID"]
     elif operation == "verify_restore":
