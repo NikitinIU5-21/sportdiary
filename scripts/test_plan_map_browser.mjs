@@ -43,10 +43,36 @@ try{
  await page.locator('[data-planner=date][data-value="2026-12-09"]').click();
  assert.equal(await host.getByRole('button',{name:'Факт',exact:true}).getAttribute('aria-pressed'),'true');
  assert.equal(await host.locator('.loadmap-stat strong').first().textContent(),'6 подх.');
+ // Reproduce overview calendar cards at iPhone and Android widths.
+ const viewport=page.viewportSize();
+ await page.evaluate(()=>{
+  const fixture=document.createElement('section');
+  fixture.id='calendar-action-regression';
+  fixture.className='panel';
+  fixture.innerHTML='<div class="week"><section class="day"><div class="day-entry"><strong>Запланированная тренировка ног</strong><span class="pill planned">В плане</span><button class="button" type="button">Открыть</button><button class="button primary" type="button">Начать</button></div><div class="day-entry"><strong>Завершённая тренировка</strong><span class="pill">Завершена</span><button class="button" type="button">Результат</button></div></section></div>';
+  document.body.append(fixture);
+ });
+ for(const width of [320,360,375,390,430]){
+  await page.setViewportSize({width,height:844});
+  const result=await page.locator('#calendar-action-regression').evaluate(fixture=>{
+   return [...fixture.querySelectorAll('.day-entry')].every(card=>{
+    const bounds=card.getBoundingClientRect();
+    const rects=[...card.children].map(el=>el.getBoundingClientRect());
+    const inside=rects.every(r=>r.left>=bounds.left-1&&r.right<=bounds.right+1&&r.top>=bounds.top-1&&r.bottom<=bounds.bottom+1);
+    const separated=rects.every((a,i)=>rects.slice(i+1).every(b=>a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1));
+    const touch=[...card.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=44);
+    return inside&&separated&&touch;
+   });
+  });
+  assert.equal(result,true,'overview calendar action overlap at '+width+'px');
+ }
+ await page.evaluate(()=>document.getElementById('calendar-action-regression').remove());
+ if(viewport)await page.setViewportSize(viewport);
+ console.log('OVERVIEW_CALENDAR_ACTIONS_OK',profile);
  // Exact shell resources must already be in the actual service worker cache.
  await page.evaluate(async()=>{await navigator.serviceWorker.register('/sw.js');await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error('PWA activation timeout')),90000))]);});
  await page.waitForFunction(()=>navigator.serviceWorker.controller!==null,{},{timeout:20000});
- const missing=await page.evaluate(async()=>{const out=[];for(const p of ['/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261208-loadmap1','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
+ const missing=await page.evaluate(async()=>{const out=[];for(const p of ['/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261210-mobilecalendar1','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
  assert.deepEqual(missing,[]);
  console.log('PLAN_MAP_ONLINE_AND_CACHE_OK',profile);
  // Disconnect the real origin, rather than using WebKit's emulated offline
