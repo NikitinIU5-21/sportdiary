@@ -7,8 +7,10 @@ function gymLinkUpdate(PDO $db,array $plan,bool $apply): array {
  if(array_column($plan,'id')!==array_keys($expected))throw new RuntimeException('Unexpected equipment IDs');
  $normalize=function(array $data): array {ksort($data);return $data;};
  $work=function()use($db,$plan,$apply,$expected,$normalize){
-  $active=gymActiveExercises($db);$updates=[];$links=0;$already=0;
   if($apply&&(int)query($db,'SELECT id FROM catalog_guard WHERE id=1 FOR UPDATE')->fetchColumn()!==1)throw new RuntimeException('Catalog guard missing');
+  $gym=query($db,"SELECT archived FROM gym_locations WHERE id='boomerang'".($apply?' FOR UPDATE':''))->fetch();
+  if(!$gym||(bool)$gym['archived'])throw new RuntimeException('Gym missing or archived');
+  $active=gymActiveExercises($db);$updates=[];$links=0;$already=0;
   foreach($plan as $entry){
    $id=$entry['id'];$before=$entry['before'];$after=$entry['after'];
    if(($before['verified']??null)!==false||($before['exerciseIds']??null)!==[]||($after['verified']??null)!==true||($after['exerciseIds']??null)!==$expected[$id])throw new RuntimeException('Unexpected link set');
