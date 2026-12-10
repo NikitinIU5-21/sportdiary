@@ -93,11 +93,57 @@ function gymEndpoint(PDO $db,array $user,string $path,bool $post,stdClass $body)
  }
  fail('Раздел недоступен.',404);
 }
-function gymInstall(PDO $db): void {
- foreach(explode(';',file_get_contents(__DIR__.'/gym.sql')) as $sql)if(trim($sql)!=='')$db->exec($sql);
+// Read-only preflight refuses partial or incompatible prior installations.
+function gymMigrationState(PDO $db): string {
+ $tables=query($db,"SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('gym_locations','gym_equipment')")->fetchAll(PDO::FETCH_KEY_PAIR);
+ if(!$tables)return 'pending';
+ if(count($tables)!==2||($tables['gym_locations']??null)!=='InnoDB'||($tables['gym_equipment']??null)!=='InnoDB')throw new RuntimeException('Partial or incompatible gym schema');
+ $expected=['gym_locations'=>['id'=>'varchar(64)','name'=>'varchar(120)','location'=>'varchar(200)','archived'=>'tinyint(1)','revision'=>'int unsigned'],'gym_equipment'=>['id'=>'varchar(64)','gym_id'=>'varchar(64)','data'=>'json','photos'=>'json','archived'=>'tinyint(1)','revision'=>'int unsigned']];
+ $actual=[];
+ foreach(query($db,"SELECT TABLE_NAME,COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,COLLATION_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('gym_locations','gym_equipment')")->fetchAll() as $row){
+  if($row['IS_NULLABLE']!=='NO'||(in_array($row['COLUMN_NAME'],['id','gym_id'],true)&&$row['COLLATION_NAME']!=='ascii_bin'))throw new RuntimeException('Gym column mismatch');
+  $actual[$row['TABLE_NAME']][$row['COLUMN_NAME']]=strtolower($row['COLUMN_TYPE']);
+ }
+ if($actual!=$expected)throw new RuntimeException('Gym column type mismatch');
+ foreach(array_keys($expected) as $table){
+  $pk=query($db,"SELECT COLUMN_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND INDEX_NAME='PRIMARY' ORDER BY SEQ_IN_INDEX",$table)->fetchAll(PDO::FETCH_COLUMN);
+  if($pk!==['id'])throw new RuntimeException('Gym primary key mismatch');
+ }
+ $fk=query($db,"SELECT COUNT(*) FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_equipment' AND COLUMN_NAME='gym_id' AND REFERENCED_TABLE_NAME='gym_locations' AND REFERENCED_COLUMN_NAME='id'")->fetchColumn();
+ if((int)$fk!==1)throw new RuntimeException('Gym foreign key mismatch');
+ return 'ready';
+}
+function gymSeedData(): array {
  $items=json_decode(file_get_contents(__DIR__.'/gym-seed.json'),true,flags:JSON_THROW_ON_ERROR);
+ if(count($items)!==4)throw new RuntimeException('Expected four seed machines');
+ $ids=[];
+ foreach($items as &$item){
+  $id=$item['id']??null;
+  if(!is_string($id)||!preg_match('/^boomerang-00[1-4]$/D',$id)||isset($ids[$id]))throw new RuntimeException('Unexpected seed ID');
+  $ids[$id]=true;$photos=[];
+  for($i=1;$i<=2;$i++){
+   $path=__DIR__.'/gym-seed-media/'.$id.'-'.$i.'.webp';
+   if(!is_file($path)||is_link($path))throw new RuntimeException('Seed photo missing');
+   $bin=file_get_contents($path);
+   $src='data:image/webp;base64,'.base64_encode($bin);
+   if(!gymPhotoValid($src))throw new RuntimeException('Invalid seed photo');
+   $photos[]=$src;
+  }
+  $item['photos']=$photos;
+  if(gymCleanMachine((object)$item,[])===null||$item['verified'])throw new RuntimeException('Invalid provisional seed');
+ }
+ unset($item);
+ return $items;
+}
+function gymInstall(PDO $db): void {
+ $items=gymSeedData();
+ $state=gymMigrationState($db);
+ if($state==='pending'){
+  foreach(explode(';',file_get_contents(__DIR__.'/gym.sql')) as $sql)if(trim($sql)!=='')$db->exec($sql);
+ }
+ if(gymMigrationState($db)!=='ready')throw new RuntimeException('Gym schema not ready after migration');
  transaction($db,function()use($db,$items){
-  query($db,"INSERT IGNORE INTO gym_locations(id,name,location) VALUES('boomerang','Бумеранг','')");
-  foreach($items as $item){$id=$item['id'];unset($item['id']);query($db,"INSERT IGNORE INTO gym_equipment(id,gym_id,data,photos) VALUES(?,'boomerang',?,'[]')",$id,encodeJson($item));}
+  query($db,"INSERT INTO gym_locations(id,name,location) VALUES('boomerang','Бумеранг','') ON DUPLICATE KEY UPDATE id=id");
+  foreach($items as $item){$id=$item['id'];$photos=$item['photos'];unset($item['id'],$item['photos']);query($db,"INSERT INTO gym_equipment(id,gym_id,data,photos) VALUES(?,'boomerang',?,?) ON DUPLICATE KEY UPDATE id=id",$id,encodeJson($item),encodeJson($photos));}
  });
 }

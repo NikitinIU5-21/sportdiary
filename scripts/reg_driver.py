@@ -186,13 +186,13 @@ def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
     operation = os.environ["OPERATION"]
-    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","migration_preview"}:
+    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","migration_preview","gym_release"}:
         raise RuntimeError("Invalid operation")
     # Temporary removal of manual support-confirmation gate; pinned host verification remains mandatory.
     print("NOTICE: external SSH fingerprint not independently confirmed; strict pinned host verification remains enabled", flush=True)
     payload = {"operation":operation,"apply":os.environ.get("APPLY") == "true"}
     stream_entries = None
-    if operation in {"deploy","migration_preview"}:
+    if operation in {"deploy","migration_preview","gym_release"}:
         baseline = os.environ["BASELINE"]
         target = git("rev-parse","HEAD").decode().strip()
         if not re.fullmatch("[0-9a-f]{40}",baseline) or target != os.environ["GITHUB_SHA"]:
@@ -201,7 +201,7 @@ def main():
         migrations = json.loads(Path("scripts/migrations.json").read_text(encoding="utf-8"))
         if not isinstance(migrations,list):
             raise RuntimeError("Invalid migration manifest")
-        if operation == "deploy" and migrations:
+        if operation in {"deploy","gym_release"} and migrations:
             raise RuntimeError("Production migration apply not enabled; regular deploy blocked with nonempty migration manifest")
         old,new = tree(baseline),tree(target)
         a,b = manifest(old),manifest(new)

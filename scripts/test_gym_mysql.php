@@ -15,7 +15,12 @@ query($db,'INSERT IGNORE INTO catalog_guard(id) VALUES(1)');
 query($db,"INSERT INTO exercises(owner,id,name,canonical,muscle,description) VALUES('','gym-fixture-exercise','Fixture press','gym-fixture-exercise','Грудь','Fixture')");
 $seed=gymCapture(fn()=>gymList($db,false));
 gymCheck(count($seed['machines'])===4&&count($seed['gyms'])===1,'Seed not idempotent');
-foreach($seed['machines'] as $m)gymCheck(!$m['verified']&&$m['exerciseIds']===[],'Unverified seed exposed links');
+foreach($seed['machines'] as $m){gymCheck(!$m['verified']&&$m['exerciseIds']===[],'Unverified seed exposed links');gymCheck($m['photoCount']===2,'Seed photo count mismatch');}
+$media=query($db,"SELECT photos FROM gym_equipment WHERE id='boomerang-001'")->fetchColumn();
+foreach(json_decode($media,true,flags:JSON_THROW_ON_ERROR) as $src)gymCheck(gymPhotoValid($src),'Invalid stored WebP');
+query($db,"UPDATE gym_equipment SET revision=7 WHERE id='boomerang-001'");gymInstall($db);
+gymCheck((int)query($db,"SELECT revision FROM gym_equipment WHERE id='boomerang-001'")->fetchColumn()===7,'Seed rerun overwrote revision');
+gymCheck(gymMigrationState($db)==='ready','Schema preflight failed');
 $body=(object)['action'=>'machine','id'=>'fixture-machine','gymId'=>'boomerang','revision'=>0,'archived'=>false,'name'=>'Fixture machine','brand'=>'Fixture','model'=>'Test','zone'=>'Test','notes'=>'','setup'=>'','groups'=>['Грудь'],'resistance'=>'Свободные диски','quantity'=>1,'verified'=>true,'exerciseIds'=>['gym-fixture-exercise'],'photos'=>[]];
 gymCapture(fn()=>gymEndpoint($db,['admin'=>0],'/api/gym/admin',true,$body),403);
 $bad=clone $body;$bad->verified=false;

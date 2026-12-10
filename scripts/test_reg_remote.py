@@ -113,6 +113,48 @@ class Operations(unittest.TestCase):
         self.payload["target"][name]=h(b"sql")
         with self.assertRaisesRegex(RuntimeError,"Manual review"):
             r.plan(self.home,self.payload)
+    def gym_payload(self):
+        p=json.loads(json.dumps(self.payload))
+        for name in r.GYM_INSTALL_FILES:
+            path=r.ROOTS[1]+"/"+name
+            p["target"][path]=h(b"fixture")
+            p["blobs"][path]=base64.b64encode(b"fixture").decode()
+        p["operation"]="gym_release"
+        return p
+    def test_gym_migration_restricted_to_explicit_mode(self):
+        p=self.gym_payload()
+        r.plan(self.home,p)
+        p["operation"]="deploy"
+        with self.assertRaisesRegex(RuntimeError,"Manual review|Migration/dependency"):r.plan(self.home,p)
+    def test_gym_unrelated_sql_rejected(self):
+        p=self.gym_payload()
+        name=r.ROOTS[1]+"/other.sql"
+        p["target"][name]=h(b"fixture")
+        p["blobs"][name]=base64.b64encode(b"fixture").decode()
+        with self.assertRaisesRegex(RuntimeError,"Manual review"):r.plan(self.home,p)
+    def test_gym_preview_never_applies(self):
+        p=self.gym_payload()
+        with patch.object(r,"run_gym_migration") as m,patch.object(r,"backup") as b:
+            r.deploy(self.home,self.store,p)
+            self.assertEqual(m.call_count,1)
+            self.assertFalse(m.call_args.args[-1])
+            b.assert_not_called()
+        self.assertEqual(self.path.read_bytes(),b"old")
+    def test_gym_backup_precedes_migration(self):
+        p=self.gym_payload();p["apply"]=True
+        events=[]
+        def migration(home,store,blobs,apply):events.append("apply" if apply else "preview")
+        def backup(*args):events.append("backup");return self.fake_backup()
+        with patch.object(r,"run_gym_migration",side_effect=migration),patch.object(r,"backup",side_effect=backup),patch.object(r,"health"):
+            r.deploy(self.home,self.store,p)
+        self.assertEqual(events,["preview","backup","apply"])
+        self.assertEqual(self.path.read_bytes(),b"new")
+    def test_gym_failed_migration_leaves_old_files(self):
+        p=self.gym_payload();p["apply"]=True
+        with patch.object(r,"run_gym_migration",side_effect=[None,RuntimeError("migration failed")]),patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
+            with self.assertRaisesRegex(RuntimeError,"file rollback completed"):r.deploy(self.home,self.store,p)
+        self.assertEqual(self.path.read_bytes(),b"old")
+        self.assertFalse((self.home/r.ROOTS[1]/"gym.sql").exists())
     def test_deploy_rollback(self):
         self.payload["apply"]=True
         with patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
