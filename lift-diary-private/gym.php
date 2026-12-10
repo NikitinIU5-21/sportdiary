@@ -18,14 +18,15 @@ function gymPhotoValid(mixed $src): bool {
 function gymCleanMachine(stdClass $b,array $activeIds): ?array {
  foreach(['name'=>120,'brand'=>100,'model'=>120,'zone'=>100,'notes'=>1200,'setup'=>1200] as $k=>$max)
   if(!gymText($b->$k??null,$max,$k==='name'))return null;
- if(!is_array($b->groups??null)||count($b->groups)<1||count($b->groups)>count(GYM_GROUPS)||array_diff($b->groups,GYM_GROUPS)||count(array_unique($b->groups))!==count($b->groups))return null;
+ if(!is_array($b->groups??null)||count($b->groups)<1||count($b->groups)>count(GYM_GROUPS))return null;
+ $seenGroups=[];foreach($b->groups as $g){if(!is_string($g)||!in_array($g,GYM_GROUPS,true)||in_array($g,$seenGroups,true))return null;$seenGroups[]=$g;}
  if(!in_array($b->resistance??null,GYM_RESISTANCE,true)||!is_int($b->quantity??null)||$b->quantity<1||$b->quantity>100||!is_bool($b->verified??null))return null;
  if(!is_array($b->exerciseIds??null)||count($b->exerciseIds)>100)return null;
- $ids=[];foreach($b->exerciseIds as $id){if(!is_string($id)||!isset($activeIds[$id])||isset($ids[$id]))return null;$ids[$id]=true;}
+ $ids=[];foreach($b->exerciseIds as $id){if(!is_string($id)||!isset($activeIds[$id])||in_array($id,$ids,true))return null;$ids[]=$id;}
  if(!$b->verified&&$ids)return null;
  if(!is_array($b->photos??null)||count($b->photos)>5)return null;
  foreach($b->photos as $src)if(!gymPhotoValid($src))return null;
- return ['name'=>trim($b->name),'brand'=>trim($b->brand),'model'=>trim($b->model),'zone'=>trim($b->zone),'notes'=>trim($b->notes),'setup'=>trim($b->setup),'groups'=>array_values($b->groups),'resistance'=>$b->resistance,'quantity'=>$b->quantity,'verified'=>$b->verified,'exerciseIds'=>array_keys($ids)];
+ return ['name'=>trim($b->name),'brand'=>trim($b->brand),'model'=>trim($b->model),'zone'=>trim($b->zone),'notes'=>trim($b->notes),'setup'=>trim($b->setup),'groups'=>array_values($b->groups),'resistance'=>$b->resistance,'quantity'=>$b->quantity,'verified'=>$b->verified,'exerciseIds'=>$ids];
 }
 function gymActiveExercises(PDO $db): array {
  return array_fill_keys(query($db,"SELECT id FROM exercises WHERE owner='' AND archived=0")->fetchAll(PDO::FETCH_COLUMN),true);

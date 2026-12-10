@@ -25,7 +25,7 @@ const dialog = document.querySelector("#dialog");
 const notification = document.querySelector("#notification");
 let catalog=[], sharedTemplates=[], account, adminAccounts=[], pendingImport=[], importOffered=false, generatorModule;
 const exercises = new Map();
-const adminNav={"gym-admin":["Оборудование залов","gym"],"anatomy-extra-admin":["Шуточный режим","extraAccess"],"photo-admin":["Фотодневник","camera"],"help-admin":["Редактор справки","bookEdit"],"coach-admin":["Тренеры","coach"],"achievement-settings":["Настройки достижений","awardSettings"],users:["Пользователи","users"],common:["Общий каталог","library"],"shared-templates":["Общие шаблоны","shared"]};
+const adminNav={"gym-admin":["Оборудование залов","gymAdmin"],"anatomy-extra-admin":["Шуточный режим","extraAccess"],"photo-admin":["Фотодневник","camera"],"help-admin":["Редактор справки","bookEdit"],"coach-admin":["Тренеры","coach"],"achievement-settings":["Настройки достижений","awardSettings"],users:["Пользователи","users"],common:["Общий каталог","library"],"shared-templates":["Общие шаблоны","shared"]};
 let restSettings={...restDefaults}, coachInfo={role:false,athletes:[],coaches:[]}, actorAccount;
 const nav = {
  overview:["Обзор","home"], plan:["Мой план","calendar"], templates:["Шаблоны","layers"],
@@ -42,6 +42,7 @@ let progressSearch="";
 let achievementConfig={thresholds:defaultThresholds,revision:0}, achievementHistory=[], diary, draft, weekOffset=0, progressExercise="", progressMetric="weight", toastTimer;
 let draftStorageError=false;
 const paths={
+ gymAdmin:"M4 3h16v18H4z M8 7h8 M8 11h3 M8 15h3 M15 14l2 2-2 2-2-2z",
  gym:"M3 21V4h18v17 M3 8h18 M7 12v5 M17 12v5 M5 14h4 M15 14h4 M9 14h6",
  calculator:"M5 3h14v18H5z M8 6h8v4H8z M8 14h2 M14 14h2 M8 18h2 M14 18h2",
  extraAccess:"M3 3h18v18H3z M3 8h18 M7 5.5h.01 M10 5.5h.01 M8 13h8v5H8z M12 10v3",
