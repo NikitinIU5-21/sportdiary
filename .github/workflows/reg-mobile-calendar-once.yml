@@ -1,19 +1,23 @@
 name: One-shot REG.RU release - Mobile calendar hotfix
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
 permissions:
   contents: read
-concurrency:
-  group: reg-production-operations
-  cancel-in-progress: false
 jobs:
   operation:
     # Authorized only for this exact transition; no future automatic deploys.
-    if: github.event.before == 'fc3e2697c40c2fcd49ccfeab2a5a7d083c93b443' && github.run_attempt == 1 && !github.event.deleted
+    if: github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_commit.message == 'Retry exact mobile calendar release after successful CI' && github.run_attempt == 1
+    concurrency:
+      group: reg-production-operations
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
+      VERIFIED_PREDECESSOR: '49678c31969117f3e20b2d44e3482b16ea0ab005'
+      CI_HEAD: ${{ github.event.workflow_run.head_sha }}
       BASELINE: 'c683bc529d50849ed23ead55d6e8df99aaa375e2'
       APPROVED_TREE: 'fc3e2697c40c2fcd49ccfeab2a5a7d083c93b443'
     steps:
@@ -24,7 +28,8 @@ jobs:
       - name: Confirm exact approved release and predecessor
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^1)" = "$APPROVED_TREE"
+          test "$GITHUB_SHA" = "$CI_HEAD"
+          test "$(git rev-parse HEAD^1)" = "$VERIFIED_PREDECESSOR"
           git merge-base --is-ancestor "$APPROVED_TREE" HEAD
           git diff --exit-code "$APPROVED_TREE" HEAD -- . ':(exclude).github/workflows/reg-mobile-calendar-once.yml'
           git diff --exit-code "$APPROVED_TREE" HEAD -- www/mysportdairy.ru lift-diary-private scripts
