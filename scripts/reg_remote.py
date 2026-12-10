@@ -736,18 +736,22 @@ def run_gym_links(home,store,payload,apply):
         folder=Path(tmp)
         atomic_write(folder/"update.php",code.encode("utf-8"))
         write_json(folder/"plan.json",plan)
+        write_json(folder/"exercises.json",payload["exercises"])
         try:
-            result=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0",str(folder/"update.php"),"--apply" if apply else "--preview",str(home/ROOTS[1]),str(folder/"plan.json")],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=60,check=True)
+            result=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0",str(folder/"update.php"),"--apply" if apply else "--preview",str(home/ROOTS[1]),str(folder/"plan.json"),str(folder/"exercises.json")],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=60,check=True)
         except (subprocess.SubprocessError,OSError):
             raise RuntimeError("Gym link update refused: inspect active exercises or equipment revisions") from None
         lines=result.stdout.decode("utf-8","replace").splitlines()
         marker="GYM_LINKS_APPLY_OK" if apply else "GYM_LINKS_PREVIEW_OK"
-        require(marker in lines and "GYM_LINKS_TOTAL=5" in lines,"Missing gym link result")
+        require(marker in lines and "GYM_LINKS_TOTAL=11" in lines,"Missing gym link result")
         pending=[line for line in lines if re.fullmatch(r"GYM_LINKS_PENDING=[0-4]",line)]
         require(len(pending)==1,"Invalid gym link result")
         for line in lines:
-            if re.fullmatch(r"GYM_LINKS_(PENDING|ALREADY)=[0-4]",line) or line in {marker,"GYM_LINKS_TOTAL=5"}:print(line,flush=True)
-        return int(pending[0].split("=")[1])
+            if re.fullmatch(r"GYM_LINKS_(PENDING|ALREADY)=[0-4]",line) or line in {marker,"GYM_LINKS_TOTAL=11"}:print(line,flush=True)
+        added=[line for line in lines if re.fullmatch(r"GYM_NEW_EXERCISES_PENDING=[0-5]",line)]
+        require(len(added)==1,"Invalid exercise count")
+        print(added[0],flush=True)
+        return int(pending[0].split("=")[1])+int(added[0].split("=")[1])
 
 def gym_links(home,store,payload):
     prior=active(store)

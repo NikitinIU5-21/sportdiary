@@ -223,7 +223,8 @@ def main():
             raise RuntimeError("Gym link update must not change installed files")
         payload.update(baseline=manifest(tree(baseline)),
                        link_plan=json.loads(Path("scripts/gym-link-plan.json").read_text(encoding="utf-8")),
-                       link_code=Path("scripts/gym-link-update.php").read_text(encoding="utf-8"))
+                       link_code=Path("scripts/gym-link-update.php").read_text(encoding="utf-8"),
+                       exercises=json.loads(Path("scripts/gym-new-exercises.json").read_text(encoding="utf-8")))
     elif operation == "rollback":
         payload["backup_id"] = os.environ["BACKUP_ID"]
     elif operation == "verify_restore":
