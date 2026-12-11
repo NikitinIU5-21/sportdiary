@@ -1,3 +1,4 @@
+import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish} from './motivator.js?v=1';
 import {mountGym,mountGymExercise} from './gym.js?v=1';
 import {muscles as smartMuscles} from './muscle-classification-data.js?v=20261204-muscles1';
 import {types as trackingTypes,fields as trackingFields,typeOf,candidates,replaceItem,formatSet,levels as smartLevels} from './smart-editor.js?v=1';
@@ -13,7 +14,7 @@ import {mountPlanner} from "./planner.js?v=20261208-loadmap1";
 import {coachBar,mountCoachSummary,mountCoachAdmin,mountCoachConsent} from "./coach.js?v=20261204-training1";
 import { mountBody } from "./body.js?v=20261208-avatar-csp4";
 import { mountWorkoutNames } from "./workout-names.js?v=20261203-names";
-import { defaults as restDefaults, mountRest, autoRest } from "./rest-timer.js?v=20261203-pwa";
+import { defaults as restDefaults, mountRest, autoRest } from "./rest-timer.js?v=20261212-motivator1";
 import { calculateAchievements, categories, levels, metals, defaultThresholds } from './achievements.js?v=20261203-settings';
 import { request, legacyRecords, importLegacy, setAthlete, getAthlete } from "./account.js?v=20261204-video7";
 import { occurrenceDates, recurrenceMaxDays, recurrenceWeekday } from "./recurrence.js";
@@ -612,7 +613,7 @@ async function finishEditor(form,startAfterSave=false,destination=null) {
  if(!draft)render(sameEditor);
  if(sameEditor&&!destination&&kind==="workout"&&!entry.editing){
   const finished=diary.workouts.find(workout=>workout.id===id);
-  if(finished)details(finished);
+  if(finished){details(finished);if(!getAthlete()&&account?.login===login)mountMotivatorFinish(dialog.querySelector(".dialog-body"),offlineOwner??login);}
  }
  if(!getAthlete()&&before&&beforeRevision===achievementConfig.revision&&account?.login===login&&diary)showNewAchievements(before,achievementState());
  notify(entry.shared?"Общий шаблон сохранён":kind==="workout"?"Тренировка сохранена":kind==="plan"?"План сохранён":"Шаблон сохранён");
@@ -708,7 +709,7 @@ function notify(text) {
  toastTimer=setTimeout(()=>{notification.hidden=true;},4200);
 }
 function render(focus=false) {
- if(!account||account.temporary){mountRest(null,restSettings,null);renderAuth();return;}
+ if(!account||account.temporary){clearMotivator();mountRest(null,restSettings,null);renderAuth();return;}
  const current=page();
  const pages={gym:()=>heading("Мой зал")+'<div id="gym-page" class="stack"></div>',"gym-admin":()=>heading("Оборудование залов")+'<div id="gym-admin" class="stack"></div>',"anatomy-extra-admin":()=>heading("Шуточный режим")+'<div id="anatomy-extra-admin"></div>',anatomy:()=>heading("Анатомия")+'<div id="anatomy-page"></div>',"photo-admin":()=>heading("Фотодневник")+'<div id="photo-admin"></div>',help:()=>heading("О приложении")+'<div id="help-page" class="stack"></div>',"help-admin":()=>heading("Редактор справки")+'<div id="help-admin" class="stack"></div>',overview,coach:()=>heading("Мои подопечные")+'<div id="coach-summary" class="stack">Загрузка…</div>',"coach-admin":()=>heading("Тренеры")+'<div id="coach-admin">Загрузка…</div>',body:()=>heading("Моё тело")+'<div id="body-page" class="stack">Загрузка…</div>',settings:restSettingsPage,"achievement-settings":achievementSettingsPage,achievements:achievementsPage,plan:planCards,templates,history,progress:progressPanel,catalog:catalogPage,users:accountsPage,common:()=>catalogPage(true),
   "shared-templates":sharedTemplatesAdmin};
@@ -738,14 +739,16 @@ function render(focus=false) {
  mountCoachAdmin(root.querySelector("#coach-admin"));
  mountCoachConsent(root.querySelector("#coach-consent"),coachInfo);
  mountPush(root.querySelector("#push-settings"));
+ mountMotivatorSettings(root.querySelector("#motivator-settings"),!getAthlete()?(offlineOwner??account.login):null);
  const chooser=root.querySelector("#coach-athlete");if(chooser){chooser.value=getAthlete();chooser.addEventListener("change",()=>switchAthlete(chooser.value));}
  mountExerciseDrag(root.querySelector("#exercise-list"),(from,to)=>reorderExercises(from,to));
  if(draft?.kind==="plan")mountPlanLoad(root.querySelector("#plan-load"),draft,getExercise);
  mountWorkoutNames(root.querySelector(".workout-name-picker"),diary);
  mountRest(root.querySelector("#rest-panel"),restSettings,draft?.kind==="workout"&&!draft.editing?account.login+":"+draft.id:null);
+ mountMotivator(!getAthlete()&&draft?.kind==="workout"&&!draft.editing?{owner:offlineOwner??account.login,workout:draft.id,items:draft.items,history:diary.workouts}:{});
  if(focus){
   root.querySelector("main").focus({preventScroll:true});
-  window.scrollTo(0,0);
+  root.scrollTop=0;window.scrollTo(0,0);
  }
 }
 async function mountWorkoutGenerator(){
@@ -1016,7 +1019,7 @@ async function onClick(event) {
   if(action==="picker")openPicker();
   if(action==="close-dialog"&&!returnToReplacement())dialog.close();
   if(action==="add-exercise")addExerciseToDraft(value);
-  if(action==="rest-after-set"){rememberForm();const set=draft.items[Number(value)]?.sets.at(-1);if(set&&trackingFields[trackingOf(draft.items[Number(value)])].every(k=>set[k]!=null)){set.completed=true;const doneControl=root.querySelector('[name="done-'+value+'-'+(draft.items[Number(value)].sets.length-1)+'"]');if(doneControl)doneControl.checked=true;saveDraft();const item=draft.items[Number(value)];const members=item.superset?draft.items.filter(x=>x.superset===item.superset):[];if(!item.superset||members.at(-1)===item)autoRest(item.superset?item.supersetRest:item.restSeconds);else notify("Следующее упражнение суперсета — без отдыха");}else notify("Заполни показатели подхода");}
+  if(action==="rest-after-set"){rememberForm();const set=draft.items[Number(value)]?.sets.at(-1);if(set&&trackingFields[trackingOf(draft.items[Number(value)])].every(k=>set[k]!=null)){set.completed=true;const doneControl=root.querySelector('[name="done-'+value+'-'+(draft.items[Number(value)].sets.length-1)+'"]');if(doneControl)doneControl.checked=true;saveDraft();const item=draft.items[Number(value)];if(!getAthlete()&&!draft.editing)motivatorSet(item,set,trackingFields[trackingOf(item)],draft.id);const members=item.superset?draft.items.filter(x=>x.superset===item.superset):[];if(!item.superset||members.at(-1)===item)autoRest(item.superset?item.supersetRest:item.restSeconds);else notify("Следующее упражнение суперсета — без отдыха");}else notify("Заполни показатели подхода");}
   if(["add-set","add-drop","drop-set","drop-exercise","move-up","move-down"].includes(action))rowAction(action,value);
  }catch(error){notify(error.message);}
 }
@@ -1075,6 +1078,7 @@ function onField(event) {
  }
  if(isAutosaved(draft)&&target.form?.id==="editor"){
   rememberForm(target.form);
+  if(!getAthlete()&&draft.kind==="workout"&&!draft.editing&&/^done-\d+-\d+$/.test(target.name)&&target.checked){const [,i,j]=target.name.split("-");const item=draft.items[Number(i)];if(item)motivatorSet(item,item.sets[Number(j)],trackingFields[trackingOf(item)],draft.id);}
   saveDraft();
  }
 }
@@ -1169,7 +1173,7 @@ function showImport() {
 }
 function restSettingsPage(){
  const check=(key,label)=>`<label class="rest-check"><input type="checkbox" name="${key}" ${restSettings[key]?"checked":""}> ${label}</label>`;
- return heading("Настройки")+(getAthlete()?'<section class="panel">Личные настройки доступны только в собственном дневнике.</section>':'<section id="coach-consent" class="panel stack"></section><section id="push-settings" class="panel stack"></section>'+panel(`<form id="rest-settings-form" class="stack"><h2>Таймер и секундомер</h2>
+ return heading("Настройки")+(getAthlete()?'<section class="panel">Личные настройки доступны только в собственном дневнике.</section>':'<section id="coach-consent" class="panel stack"></section><section id="push-settings" class="panel stack"></section><section id="motivator-settings" class="panel stack"></section>'+panel(`<form id="rest-settings-form" class="stack"><h2>Таймер и секундомер</h2>
  ${check("enabled","Использовать во время тренировки")}
  ${select("Режим по умолчанию","mode",[["timer","Таймер"],["stopwatch","Секундомер"]],restSettings.mode)}
  ${input("Продолжительность отдыха (секунды)","seconds",restSettings.seconds,"number",'min="1" max="3600" required step="1"')}

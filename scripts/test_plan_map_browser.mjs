@@ -93,6 +93,25 @@ try{
  await page.evaluate(()=>document.getElementById('gym-test').remove());
  await page.unroute('**/api/gym');
  console.log('GYM_CATALOG_BROWSER_OK',profile);
+ await page.evaluate(async()=>{
+  const {mountMotivator,emitMotivator,saveMotivatorSettings}=await import('/motivator.js?v=1');
+  const app=document.createElement('div');app.id='app';app.innerHTML='<form id="editor"><input type="number" aria-label="Test weight"><button type="button">Test save</button></form>';document.body.append(app);
+  saveMotivatorSettings('fixture',{enabled:true,side:'left',size:'medium',frequency:'often'});
+  mountMotivator({owner:'fixture',workout:'test',items:[],history:[]});window.motTest=emitMotivator;
+ });
+ const mot=page.locator('.motivator-dock');
+ assert.equal(await mot.getAttribute('data-side'),'left');
+ assert.equal(await mot.getAttribute('data-size'),'medium');
+ assert.equal(await mot.locator('svg').count(),1);
+ assert.equal(await page.evaluate(()=>document.querySelector('#app').getBoundingClientRect().bottom<=document.querySelector('.motivator-dock').getBoundingClientRect().top+1),true,'Motivator overlaps editor');
+ await mot.getByRole('button',{name:'Свернуть'}).click();
+ assert.equal(await mot.getByRole('button',{name:'Показать мотиватор'}).getAttribute('aria-expanded'),'false');
+ await mot.getByRole('button',{name:'Показать мотиватор'}).click();
+ await page.evaluate(()=>window.motTest('record'));
+ assert.match(await mot.locator('[role=status]').innerText(),/рекорд|максимум|прогресс|достижение|отметка/i);
+ await page.evaluate(async()=>{const {clearMotivator}=await import('/motivator.js?v=1');clearMotivator();document.querySelector('#app').remove();delete window.motTest;});
+ assert.equal(await mot.count(),0);
+ console.log('MOTIVATOR_MOBILE_LAYOUT_AND_EVENTS_OK',profile);
  // Exact shell resources must already be in the actual service worker cache.
  await page.evaluate(async()=>{await navigator.serviceWorker.register('/sw.js');await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error('PWA activation timeout')),90000))]);});
  // WebKit's waitForFunction can use string evaluation when polling and trip the real CSP.
@@ -109,7 +128,7 @@ try{
   });
  });
  assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller!==null),true,'PWA must control the page');
- const missing=await page.evaluate(async()=>{const out=[];for(const p of ['/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261210-mobilecalendar1','/gym.css?v=1','/gym.js?v=1','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
+ const missing=await page.evaluate(async()=>{const out=[];for(const p of ['/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261210-mobilecalendar1','/gym.css?v=1','/gym.js?v=1','/motivator.js?v=1','/motivator-engine.js?v=1','/motivator-mascot.js?v=1','/motivator.css?v=1','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
  assert.deepEqual(missing,[]);
  console.log('PLAN_MAP_ONLINE_AND_CACHE_OK',profile);
  // Disconnect the real origin, rather than using WebKit's emulated offline
