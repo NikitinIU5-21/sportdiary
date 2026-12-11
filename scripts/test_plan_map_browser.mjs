@@ -93,6 +93,62 @@ try{
  await page.evaluate(()=>document.getElementById('gym-test').remove());
  await page.unroute('**/api/gym');
  console.log('GYM_CATALOG_BROWSER_OK',profile);
+ await page.evaluate(async()=>{
+  const {mountMotivator,emitMotivator,saveMotivatorSettings}=await import('/motivator.js?v=1');
+  document.querySelector('#planner').hidden=true;window.scrollTo(0,0);
+  const app=document.createElement('div');app.id='app';app.innerHTML='<form id="editor"><input type="number" aria-label="Test weight"><button type="button">Test save</button></form>';document.body.append(app);
+  saveMotivatorSettings('fixture',{enabled:true,side:'left',size:'medium',frequency:'often'});
+  mountMotivator({owner:'fixture',workout:'test',items:[],history:[]});window.motTest=emitMotivator;
+ });
+ const mot=page.locator('.motivator-dock');
+ assert.equal(await mot.getAttribute('data-side'),'left');
+ assert.equal(await mot.getAttribute('data-size'),'medium');
+ assert.equal(await mot.locator('svg').count(),1);
+ assert.equal(await page.evaluate(()=>document.querySelector('#app').getBoundingClientRect().bottom<=document.querySelector('.motivator-dock').getBoundingClientRect().top+1),true,'Motivator overlaps editor');
+ await mot.getByRole('button',{name:'Свернуть'}).click();
+ assert.equal(await mot.getByRole('button',{name:'Показать мотиватор'}).getAttribute('aria-expanded'),'false');
+ await mot.getByRole('button',{name:'Показать мотиватор'}).click();
+ await page.evaluate(()=>window.motTest('record'));
+ assert.equal(await page.evaluate(async()=>{const {phrases,actions}=await import('/motivator-engine.js?v=1');const n=document.querySelector('.motivator-dock');return phrases.record.includes(n.querySelector('[role=status]').textContent)&&actions.record.includes(n.querySelector('svg').dataset.motion);}),true);
+ await page.getByLabel('Test weight').focus();
+ assert.equal(await mot.evaluate(el=>getComputedStyle(el).visibility),'hidden');
+ await page.getByLabel('Test weight').blur();
+ const eventCheck=await page.evaluate(async()=>{
+  const {mountMotivator,motivatorSet,loadMotivatorSettings,saveMotivatorSettings,clearMotivator}=await import('/motivator.js?v=1');
+  saveMotivatorSettings('other-fixture',{enabled:false,side:'right'});
+  if(!loadMotivatorSettings('fixture').enabled||loadMotivatorSettings('other-fixture').enabled)return false;
+  clearMotivator();
+  const set={kg:51,reps:5,completed:false},item={id:'bench',sets:[set]};
+  mountMotivator({owner:'fixture',workout:'record-test',items:[item],history:[{id:'previous',items:[{id:'bench',sets:[{kg:50,reps:5}]}]}]});
+  set.completed=true;
+  motivatorSet(item,set,['kg','reps'],'record-test');
+  const panel=document.querySelector('.motivator-dock'),status=panel.querySelector('[role=status]'),phrase=status.textContent;
+  const {phrases}=await import('/motivator-engine.js?v=1');
+  if(!phrases.record.includes(phrase))return false;
+  status.textContent='duplicate check';
+  motivatorSet(item,set,['kg','reps'],'record-test');
+  if(status.textContent!=='duplicate check')return false;
+  mountMotivator({owner:'other-fixture',workout:'test',items:[],history:[]});
+  return !document.querySelector('.motivator-dock');
+ });
+ assert.equal(eventCheck,true,'Completed set, repeat suppression or account settings failed');
+ await page.evaluate(async()=>{
+  const {mountRest}=await import('/rest-timer.js?v=20261212-motivator1');
+  const panel=document.createElement('section');panel.id='motivator-rest-test';document.querySelector('#app').append(panel);
+  window.motRestEvents=[];window.motRestListener=e=>window.motRestEvents.push(e.detail);
+  document.addEventListener('lift:rest',window.motRestListener);
+  mountRest(panel,{seconds:1,enabled:true,sound:false,vibration:false,compact:true},'motivator-rest-test');
+ });
+ await page.locator('#motivator-rest-test [data-rest=start]').click();
+ await page.locator('#motivator-rest-test [data-rest-status]').filter({hasText:'Отдых завершён'}).waitFor({state:'attached',timeout:10000});
+ assert.deepEqual(await page.evaluate(()=>window.motRestEvents),['rest','ready']);
+ await page.evaluate(async()=>{
+  const {mountRest}=await import('/rest-timer.js?v=20261212-motivator1');mountRest(null,{},null);
+  document.removeEventListener('lift:rest',window.motRestListener);delete window.motRestListener;delete window.motRestEvents;
+ });
+ await page.evaluate(async()=>{const {clearMotivator}=await import('/motivator.js?v=1');clearMotivator();document.querySelector('#app').remove();document.querySelector('#planner').hidden=false;delete window.motTest;});
+ assert.equal(await mot.count(),0);
+ console.log('MOTIVATOR_MOBILE_LAYOUT_AND_EVENTS_OK',profile);
  // Exact shell resources must already be in the actual service worker cache.
  await page.evaluate(async()=>{await navigator.serviceWorker.register('/sw.js');await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error('PWA activation timeout')),90000))]);});
  // WebKit's waitForFunction can use string evaluation when polling and trip the real CSP.
@@ -109,7 +165,7 @@ try{
   });
  });
  assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller!==null),true,'PWA must control the page');
- const missing=await page.evaluate(async()=>{const out=[];for(const p of ['/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261210-mobilecalendar1','/gym.css?v=1','/gym.js?v=1','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
+ const missing=await page.evaluate(async()=>{const out=[];for(const p of ['/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261210-mobilecalendar1','/gym.css?v=1','/gym.js?v=1','/motivator.js?v=1','/motivator-engine.js?v=1','/motivator-mascot.js?v=1','/motivator.css?v=1','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
  assert.deepEqual(missing,[]);
  console.log('PLAN_MAP_ONLINE_AND_CACHE_OK',profile);
  // Disconnect the real origin, rather than using WebKit's emulated offline
@@ -128,6 +184,8 @@ try{
  assert.deepEqual(offlineModules,[true,true,true]);
  const offlineGym=await page.evaluate(async()=>Promise.all(['/gym.js?v=1','/gym.css?v=1'].map(async p=>(await fetch(p)).ok)));
  assert.deepEqual(offlineGym,[true,true]);
+ const offlineMotivator=await page.evaluate(async()=>Promise.all(['/motivator.js?v=1','/motivator-engine.js?v=1','/motivator-mascot.js?v=1','/motivator.css?v=1','/rest-timer.js?v=20261212-motivator1'].map(async p=>(await fetch(p)).ok)));
+ assert.deepEqual(offlineMotivator,[true,true,true,true,true]);
  console.log('PLAN_MAP_OFFLINE_NETWORK_DISCONNECTED_OK',profile);
  await host.getByRole('button',{name:'Спереди',exact:true}).click();
  await host.getByRole('button',{name:'План',exact:true}).click();

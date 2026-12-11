@@ -42,3 +42,6 @@ for(const value of cached) {
 console.log('PASS: '+catalog.length+' exercises; '+cached.length+' offline entries; '+deploy.length+' tracked deployment files.');
 
 await import('./test_gym.mjs');
+
+await import('./test_motivator.mjs');
+for(const p of ['/motivator.js?v=1','/motivator-engine.js?v=1','/motivator-mascot.js?v=1','/motivator.css?v=1'])assert(cached.includes(p),'Missing motivator offline resource '+p);
