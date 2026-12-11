@@ -162,7 +162,8 @@ try{
  assert.equal(await wizard.locator('[data-gw-heading]').innerText(),'Формат');
  await next();assert.equal(await wizard.locator('[data-gw-heading]').innerText(),'Мышцы');
  await next();assert.match(await wizard.locator('[data-gen-error]').innerText(),/Выбери/);
- await wizard.locator('[data-gen=groupChip][data-value="Грудь"]').click();
+ await wizard.locator('[data-gw-body] path[data-gen=groupChip][data-value="Грудь"]').first().click();
+ assert.equal(await wizard.locator('[data-gw-groups] [data-value="Грудь"]').getAttribute('aria-pressed'),'true');
  await next();assert.equal(await wizard.locator('[data-gw-heading]').innerText(),'Место и время');
  await wizard.locator('[data-gen=place][data-value=gym]').click();
  await wizard.locator('[name=selectedGym]').selectOption('a');

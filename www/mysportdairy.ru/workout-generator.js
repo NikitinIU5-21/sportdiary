@@ -1,5 +1,6 @@
 import {createGenerator,gear,groups,nameOf,recordFrom,summarize,targets,weekdays,weekTargets} from "./workout-generator-engine.js?v=20261212-wizard2";
 import {stagesFor,stepNames,placeNames,presets,gymChoices,availableCatalog,stepError} from "./generator-wizard.js?v=1";
+import {outline,front,back} from "./plan-map-art.js?v=1";
 
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const btn=(action,label,more="")=>`<button type="button" class="button" data-gen="${action}" ${more}>${esc(label)}</button>`;
@@ -45,9 +46,9 @@ export function mountGenerator(host,{catalog,workouts,scope,coach,today,onEdit,o
     if(!coach)try{localStorage.setItem("lift-generator-v1:"+scope,JSON.stringify({settings,goals:state.goals,excluded:state.excluded,byDay:state.byDay,advanced:state.advanced,weekly:state.weekly,start:state.start,flow:state.flow,place:state.place,gymId:state.gymId,step:state.step,visited:state.visited}));}catch{}
   };
   host.innerHTML=`<section class="panel gen-wizard stack"><header class="gw-header"><div><small>Конструктор 2.0</small><h2 data-gw-heading tabindex="-1">Формат</h2></div><span class="pill" data-gw-count></span></header><nav class="gw-rail" data-gw-rail aria-label="Этапы подбора"></nav><form class="stack" data-gen-form novalidate><section class="stack" data-gw-step="start"><h2>Что создаём?</h2><input name="weekly" type="checkbox" ${state.weekly?"checked":""} hidden><div class="gw-choices"><button type="button" class="gw-choice" data-gen="mode" data-value="single" aria-pressed="${!state.weekly}"><strong>Одна тренировка</strong><small>Подбор на сегодня или выбранный день</small></button><button type="button" class="gw-choice" data-gen="mode" data-value="weekly" aria-pressed="${state.weekly}"><strong>Программа тренировок</strong><small>Несколько тренировок в неделю</small></button></div><h3>Режим подбора</h3><div class="gw-choices"><button type="button" class="gw-choice" data-gen="flow" data-value="quick" aria-pressed="${state.flow==='quick'}"><strong>Быстрый подбор</strong><small>Мышцы, место и время. Остальное — из настроек.</small></button><button type="button" class="gw-choice" data-gen="flow" data-value="detail" aria-pressed="${state.flow==='detail'}"><strong>Подробный подбор</strong><small>Цели, ограничения, нагрузка и расписание.</small></button></div><small>Параметры сохраняются в этом браузере для собственного аккаунта.</small></section>
-    <section class="stack" data-gw-step="muscles"><h3>Выбери целевые мышцы</h3><div class="gw-muscle-chips" data-gw-groups></div>
+    <section class="stack" data-gw-step="muscles"><h3>Выбери целевые мышцы</h3><div class="gw-body-grid"><div class="gw-body"><div class="gw-chips"><button type="button" class="button" data-gen="bodyView" data-value="front" aria-pressed="true">Спереди</button><button type="button" class="button" data-gen="bodyView" data-value="back" aria-pressed="false">Сзади</button></div><div data-gw-body></div></div><div class="stack"><div class="gw-muscle-chips" data-gw-groups></div><small>Нажми группу мышц или область на силуэте.</small></div></div><details class="gen-section"><summary>Уточнить мышцы, приоритеты и исключения</summary><div class="stack">
     <div class="actions">${btn("basic","По группам",'aria-pressed="'+!state.advanced+'"')}${btn("advanced","Точно по мышцам",'aria-pressed="'+state.advanced+'"')}</div>
-    <div data-gen-targets></div><div data-gen-selected></div>
+    <div data-gen-targets></div></div></details><div data-gen-selected></div>
     <div class="gen-toolbar"><button type="button" class="button" data-gen="atlas">Выбрать на 3D-атласе</button></div><div data-gw-atlas-target><div data-gen-atlas hidden></div></div></section>
     <section class="stack" data-gw-step="goal"><h3>Цель и опыт</h3><div class="gen-fields">
     ${select("Цель","goal",Object.entries(goalName),settings.goal)}
@@ -116,10 +117,20 @@ export function mountGenerator(host,{catalog,workouts,scope,coach,today,onEdit,o
     const token=++gymRequest;gymStatus="loading";paintPlaces();reflectStale();
     try{const data=await onGyms();if(token!==gymRequest||!host.isConnected)return;gyms=gymChoices(data,catalog);gymStatus="ready";}
     catch{if(token!==gymRequest||!host.isConnected)return;gyms=[];gymStatus="error";}
-    paintPlaces();reflectStale();if(state.step==="review")paintReview();
+    paintPlaces();reflectStale();if(state.step==="review")paintReview();if(state.step==="result")paintResult();
+  }
+  let bodyView="front";
+  const regionGroups={neck:"Спина",chestUpper:"Грудь",chest:"Грудь",frontDelt:"Плечи",sideDelt:"Плечи",biceps:"Руки",brachialis:"Руки",brachioradialis:"Руки",flexors:"Руки",serratus:"Корпус",abs:"Корпус",obliques:"Корпус",sartorius:"Ноги",adductors:"Ноги",quadOuter:"Ноги",quadCenter:"Ноги",quadInner:"Ноги",shin:"Ноги",calfOuter:"Ноги",soleus:"Ноги",trapUpper:"Спина",trapMiddle:"Спина",trapLower:"Спина",rearDelt:"Плечи",infra:"Плечи",teres:"Спина",lats:"Спина",erectors:"Спина",triceps:"Руки",extensors:"Руки",gluteMed:"Ноги",gluteMax:"Ноги",hamOuter:"Ноги",hamInner:"Ноги",calfInner:"Ноги"};
+  function paintBody(){
+    const selected=new Set(state.goals.map(t=>t.group));
+    const paths=Object.entries(bodyView==="front"?front:back).map(([id,path])=>`<path d="${path}" class="gw-region ${selected.has(regionGroups[id])?"gw-selected":""}" data-gen="groupChip" data-value="${regionGroups[id]}"/>`).join("");
+    const half=`<path d="${outline}" fill="#55545d" stroke="#82818a" stroke-width="1.5"/>${paths}`;
+    el("[data-gw-body]").innerHTML=`<svg viewBox="0 0 260 590" role="img" aria-label="Схема мышечных групп ${bodyView==="front"?"спереди":"сзади"}"><ellipse cx="130" cy="36" rx="26" ry="33" fill="#777781"/>${half}<g transform="translate(260 0) scale(-1 1)">${half}</g></svg>`;
+    host.querySelectorAll('[data-gen="bodyView"]').forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.value===bodyView)));
   }
   function paintGroups(){
     el("[data-gw-groups]").innerHTML=[...new Set([...groups,...catalog.map(e=>e.group)])].filter(Boolean).map(group=>'<button type="button" class="button" data-gen="groupChip" data-value="'+esc(group)+'" aria-pressed="'+state.goals.some(t=>t.group===group&&!t.key&&!t.subgroup)+'">'+esc(group)+'</button>').join("");
+    paintBody();
   }
   function paintReview(){
     const rows=[["Формат",state.weekly?"Программа · "+settings.weeks+" нед.":"Одна тренировка","start"],["Цель и опыт",goalName[settings.goal]+" · "+({beginner:"Начальный",intermediate:"Средний",advanced:"Продвинутый"}[settings.level]||""),"goal"],["Мышцы",state.goals.map(nameOf).join(", ")||"Не выбраны","muscles"],["Оборудование",state.place==="gym"?(selectedGym()?.name||"Зал не выбран"):placeNames[state.place]+(state.place==="custom"?" · "+settings.equipment.join(", "):""),"place"],["Нагрузка",settings.minutes+" мин · "+({light:"лёгкая",medium:"средняя",high:"высокая"}[settings.intensity]||"")+" · "+(settings.history?"с историей":"без истории"),"load"],...(state.weekly?[["Расписание",settings.days.map(d=>weekdays[d]).join(", ")+" · "+state.start,"schedule"]]:[])];
@@ -244,12 +255,12 @@ export function mountGenerator(host,{catalog,workouts,scope,coach,today,onEdit,o
     ${plan.warnings.length?`<ul class="gen-warnings">${plan.warnings.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
     <div class="stack">${plan.items.map((item,i)=>`<article class="gen-item">
     <strong>${esc(item.name)}</strong><small>${esc(item.equipment.join(" · "))}${item.previous?" · сложность в истории "+item.previous+"/5":""}</small>
-    <span>${item.cardioMinutes?item.cardioMinutes+" мин кардио":item.sets.filter(s=>!s.drop).length+" × "+item.sets[0].reps+" · отдых "+item.restSeconds+" с"}${item.superset?" · группа "+item.superset+" · отдых "+item.supersetRest+" с после круга":""}${item.sets.some(s=>s.drop)?" · дроп-сет, вес уточни":""}</span>
+    <span>${item.cardioMinutes?item.cardioMinutes+" мин кардио":item.sets.filter(s=>!s.drop).length+" подх. · "+(item.sets[0].reps!=null?item.sets[0].reps+" повт.":item.sets[0].seconds!=null?item.sets[0].seconds+" с":"показатели уточни")+(item.restSeconds?" · отдых "+item.restSeconds+" с":"")}${item.superset?" · группа "+item.superset+" · отдых "+item.supersetRest+" с после круга":""}${item.sets.some(s=>s.drop)?" · дроп-сет, вес уточни":""}</span>
     ${item.historyDate?`<small>Из истории ${esc(item.historyDate)} · ${item.sets[0].kg} кг</small>`:""}
     ${item.progression?`<small>В прошлом выполнено ${item.progression} повторений с этим весом. Можно повторить этот результат.</small>`:""}
     <small>${item.related.map(x=>esc(x.name)+(x.direct?" · целевая":" · дополнительная")).join(" / ")}</small>
     ${state.place==="gym"?`<small>${esc((selectedGym()?.links.get(item.id)??[]).join(" · "))}</small>`:""}<details class="gw-item-menu"><summary>${locks.some(x=>x.id===item.id)?"Закреплено · ":""}Действия с упражнением</summary><div class="actions">${btn("lock",locks.some(x=>x.id===item.id)?"Открепить":"Закрепить",'data-index="'+i+'"')}${btn("swap","Заменить",'data-index="'+i+'"')}${btn("info","Техника",'data-index="'+i+'"')}${btn("progress","Прогресс",'data-index="'+i+'"')}</div><div data-gen-alts="${i}"></div></details></article>`).join("")}</div>
-    ${plan.items.length?`<div class="actions">${btn("heat","Карта нагрузки")}${btn("edit","Редактировать и сохранить шаблон")}${btn("workout","Открыть как тренировку")}${week?"":btn("calendar","Открыть в плане")}</div>`:""}
+    ${plan.items.length?`<div class="stack">${btn("workout","Начать тренировку")}<div class="actions">${btn("heat","Карта нагрузки")}${btn("edit","В шаблоны")}${week?"":btn("calendar","В план")}</div></div>`:""}
     ${week&&rows.some(r=>r.items.length)?`<div class="actions">${btn("weekHeat","Нагрузка за неделю")}${btn("calendarWeek","Добавить программу в план")}</div>`:""}<div data-gen-calendar></div>`;
     reflectStale();
     if(atlasHeat)paintAtlasLoad();
@@ -365,6 +376,7 @@ export function mountGenerator(host,{catalog,workouts,scope,coach,today,onEdit,o
     }
     if(action==="reloadGyms"){loadGyms();return;}
     if(action==="minutes"){form.elements.minutes.value=b.dataset.value;collect();return;}
+    if(action==="bodyView"){bodyView=b.dataset.value==="back"?"back":"front";paintBody();return;}
     if(action==="groupChip"){
       const group=b.dataset.value;
       if(state.goals.some(t=>t.group===group&&!t.key&&!t.subgroup)){state.goals=state.goals.filter(t=>!(t.group===group&&!t.key&&!t.subgroup));delete state.byDay[group];paintTargets();persist();reflectStale();}
