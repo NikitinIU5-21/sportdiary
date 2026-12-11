@@ -113,6 +113,39 @@ try{
  await page.getByLabel('Test weight').focus();
  assert.equal(await mot.evaluate(el=>getComputedStyle(el).visibility),'hidden');
  await page.getByLabel('Test weight').blur();
+ const eventCheck=await page.evaluate(async()=>{
+  const {mountMotivator,motivatorSet,loadMotivatorSettings,saveMotivatorSettings,clearMotivator}=await import('/motivator.js?v=1');
+  saveMotivatorSettings('other-fixture',{enabled:false,side:'right'});
+  if(!loadMotivatorSettings('fixture').enabled||loadMotivatorSettings('other-fixture').enabled)return false;
+  clearMotivator();
+  const set={kg:51,reps:5,completed:false},item={id:'bench',sets:[set]};
+  mountMotivator({owner:'fixture',workout:'record-test',items:[item],history:[{id:'previous',items:[{id:'bench',sets:[{kg:50,reps:5}]}]}]});
+  set.completed=true;
+  motivatorSet(item,set,['kg','reps'],'record-test');
+  const panel=document.querySelector('.motivator-dock'),status=panel.querySelector('[role=status]'),phrase=status.textContent;
+  const {phrases}=await import('/motivator-engine.js?v=1');
+  if(!phrases.record.includes(phrase))return false;
+  status.textContent='duplicate check';
+  motivatorSet(item,set,['kg','reps'],'record-test');
+  if(status.textContent!=='duplicate check')return false;
+  mountMotivator({owner:'other-fixture',workout:'test',items:[],history:[]});
+  return !document.querySelector('.motivator-dock');
+ });
+ assert.equal(eventCheck,true,'Completed set, repeat suppression or account settings failed');
+ await page.evaluate(async()=>{
+  const {mountRest}=await import('/rest-timer.js?v=20261212-motivator1');
+  const panel=document.createElement('section');panel.id='motivator-rest-test';document.querySelector('#app').append(panel);
+  window.motRestEvents=[];window.motRestListener=e=>window.motRestEvents.push(e.detail);
+  document.addEventListener('lift:rest',window.motRestListener);
+  mountRest(panel,{seconds:1,enabled:true,sound:false,vibration:false,compact:true},'motivator-rest-test');
+ });
+ await page.locator('#motivator-rest-test [data-rest=start]').click();
+ await page.locator('#motivator-rest-test [data-rest-status]').filter({hasText:'Отдых завершён'}).waitFor({state:'attached',timeout:10000});
+ assert.deepEqual(await page.evaluate(()=>window.motRestEvents),['rest','ready']);
+ await page.evaluate(async()=>{
+  const {mountRest}=await import('/rest-timer.js?v=20261212-motivator1');mountRest(null,{},null);
+  document.removeEventListener('lift:rest',window.motRestListener);delete window.motRestListener;delete window.motRestEvents;
+ });
  await page.evaluate(async()=>{const {clearMotivator}=await import('/motivator.js?v=1');clearMotivator();document.querySelector('#app').remove();document.querySelector('#planner').hidden=false;delete window.motTest;});
  assert.equal(await mot.count(),0);
  console.log('MOTIVATOR_MOBILE_LAYOUT_AND_EVENTS_OK',profile);
@@ -151,6 +184,8 @@ try{
  assert.deepEqual(offlineModules,[true,true,true]);
  const offlineGym=await page.evaluate(async()=>Promise.all(['/gym.js?v=1','/gym.css?v=1'].map(async p=>(await fetch(p)).ok)));
  assert.deepEqual(offlineGym,[true,true]);
+ const offlineMotivator=await page.evaluate(async()=>Promise.all(['/motivator.js?v=1','/motivator-engine.js?v=1','/motivator-mascot.js?v=1','/motivator.css?v=1','/rest-timer.js?v=20261212-motivator1'].map(async p=>(await fetch(p)).ok)));
+ assert.deepEqual(offlineMotivator,[true,true,true,true,true]);
  console.log('PLAN_MAP_OFFLINE_NETWORK_DISCONNECTED_OK',profile);
  await host.getByRole('button',{name:'Спереди',exact:true}).click();
  await host.getByRole('button',{name:'План',exact:true}).click();
