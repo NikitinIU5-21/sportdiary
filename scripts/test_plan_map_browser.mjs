@@ -149,6 +149,48 @@ try{
  await page.evaluate(async()=>{const {clearMotivator}=await import('/motivator.js?v=1');clearMotivator();document.querySelector('#app').remove();document.querySelector('#planner').hidden=false;delete window.motTest;});
  assert.equal(await mot.count(),0);
  console.log('MOTIVATOR_MOBILE_LAYOUT_AND_EVENTS_OK',profile);
+ await page.evaluate(async()=>{
+  document.querySelector('#planner').hidden=true;window.scrollTo(0,0);
+  const app=document.createElement('div');app.id='app';app.innerHTML='<div id="wizard-test"></div>';document.body.append(app);
+  const {mountGenerator}=await import('/workout-generator.js?v=20261212-wizard2');
+  const catalog=[{id:'default-chest-press',name:'Жим от груди в тренажёре',group:'Грудь'},{id:'bench',name:'Жим штанги лёжа',group:'Грудь'}];
+  window.genFixture={catalog,workouts:[],today:'2026-12-12',scope:'wizard-test',coach:false,onGyms:async()=>({gyms:[{id:'a',name:'Тестовый зал'}],machines:[{gymId:'a',name:'Подтверждённый жим',verified:true,exerciseIds:['default-chest-press']},{gymId:'a',name:'Неподтверждённый',verified:false,exerciseIds:['bench']}]}),onEdit:(kind,record)=>{window.genSaved={kind,record}},onDetails:()=>{},onProgress:()=>{},onWeek:async()=>{}};
+  mountGenerator(app.querySelector('#wizard-test'),window.genFixture);
+ });
+ const wizard=page.locator('#wizard-test');
+ const next=()=>wizard.locator('[data-gen=next]').click();
+ assert.equal(await wizard.locator('[data-gw-heading]').innerText(),'Формат');
+ await next();assert.equal(await wizard.locator('[data-gw-heading]').innerText(),'Мышцы');
+ await next();assert.match(await wizard.locator('[data-gen-error]').innerText(),/Выбери/);
+ await wizard.locator('[data-gen=groupChip][data-value="Грудь"]').click();
+ await next();assert.equal(await wizard.locator('[data-gw-heading]').innerText(),'Место и время');
+ await wizard.locator('[data-gen=place][data-value=gym]').click();
+ await wizard.locator('[name=selectedGym]').selectOption('a');
+ await wizard.locator('[data-gen=minutes][data-value="30"]').click();
+ await next();assert.equal(await wizard.locator('[data-gw-heading]').innerText(),'Проверка');
+ assert.match(await wizard.locator('[data-gw-review]').innerText(),/Тестовый зал/);
+ await next();assert.equal(await wizard.locator('[data-gw-heading]').innerText(),'Результат');
+ assert.equal(await wizard.locator('.gen-item').count(),1);
+ assert.match(await wizard.locator('.gen-item').innerText(),/Жим от груди в тренажёре/);
+ assert.equal(await wizard.locator('.gen-item').getByText('Жим штанги лёжа',{exact:true}).count(),0);
+ await wizard.locator('.gw-item-menu summary').click();await wizard.locator('[data-gen=lock]').click();
+ assert.match(await wizard.locator('.gw-item-menu summary').innerText(),/Закреплено/);
+ await wizard.locator('[data-gen=workout]').click();
+ assert.equal(await page.evaluate(()=>window.genSaved.record.items[0].id),'default-chest-press');
+ await page.evaluate(async()=>{const {clearGenerator,mountGenerator}=await import('/workout-generator.js?v=20261212-wizard2');clearGenerator();const old=document.querySelector('#wizard-test'),node=old.cloneNode(false);old.replaceWith(node);mountGenerator(node,window.genFixture);});
+ assert.equal(await wizard.locator('[data-gw-heading]').innerText(),'Проверка');
+ await wizard.locator('[data-gw-review] [data-gen=editStep][data-value=place]').click();
+ await wizard.locator('[data-gen=place][data-value=any]').click();await next();
+ assert.equal(await wizard.locator('[data-gw-heading]').innerText(),'Проверка');
+ await wizard.locator('[data-gen=restart]').click();
+ await wizard.locator('[data-gen=mode][data-value=weekly]').click();
+ await wizard.locator('[data-gen=flow][data-value=detail]').click();
+ await next();assert.equal(await wizard.locator('[data-gw-heading]').innerText(),'Цель и опыт');
+ await next();await next();await next();await next();
+ assert.equal(await wizard.locator('[data-gw-heading]').innerText(),'Расписание');
+ assert.equal(await wizard.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true,'Wizard horizontal overflow');
+ await page.evaluate(()=>{document.querySelector('#app').remove();document.querySelector('#planner').hidden=false;delete window.genFixture;delete window.genSaved;});
+ console.log('GENERATOR_WIZARD_BROWSER_OK',profile);
  // Exact shell resources must already be in the actual service worker cache.
  await page.evaluate(async()=>{await navigator.serviceWorker.register('/sw.js');await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error('PWA activation timeout')),90000))]);});
  // WebKit's waitForFunction can use string evaluation when polling and trip the real CSP.
@@ -182,6 +224,8 @@ try{
  assert(stopped,'Apache origin must be unreachable before offline checks');
  const offlineModules=await page.evaluate(async()=>Promise.all(['/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1'].map(async p=>(await fetch(p)).ok)));
  assert.deepEqual(offlineModules,[true,true,true]);
+ const offlineGenerator=await page.evaluate(async()=>Promise.all(['/generator-wizard.js?v=1','/generator-wizard.css?v=1','/workout-generator.js?v=20261212-wizard2','/workout-generator-engine.js?v=20261212-wizard2'].map(async p=>(await fetch(p)).ok)));
+ assert.deepEqual(offlineGenerator,[true,true,true,true]);
  const offlineGym=await page.evaluate(async()=>Promise.all(['/gym.js?v=1','/gym.css?v=1'].map(async p=>(await fetch(p)).ok)));
  assert.deepEqual(offlineGym,[true,true]);
  const offlineMotivator=await page.evaluate(async()=>Promise.all(['/motivator.js?v=1','/motivator-engine.js?v=1','/motivator-mascot.js?v=1','/motivator.css?v=1','/rest-timer.js?v=20261212-motivator1'].map(async p=>(await fetch(p)).ok)));
