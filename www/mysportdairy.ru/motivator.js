@@ -1,4 +1,4 @@
-import {defaults,normalizeSettings,createMotivation,cooldowns,isWeightRecord} from './motivator-engine.js?v=1';
+import {normalizeSettings,createMotivation,cooldowns,isWeightRecord} from './motivator-engine.js?v=1';
 import {mountMascot} from './motivator-mascot.js?v=1';
 const prefix="lift-diary.motivator.beta.v1.";
 let session=null,dock=null,avatar=null,idle=null,quietTimer=null,collapsed=false;
@@ -9,7 +9,7 @@ function detach(){clearInterval(idle);clearTimeout(quietTimer);idle=null;avatar?
 export function clearMotivator(){detach();session=null;collapsed=false;}
 function layout(){if(!dock||!session)return;dock.dataset.side=session.settings.side;dock.dataset.size=session.settings.size;dock.classList.toggle("mot-collapsed",collapsed);const app=document.querySelector("#app");app?.classList.toggle("motivator-active",true);app?.classList.toggle("motivator-medium",session.settings.size==="medium");app?.classList.toggle("motivator-collapsed",collapsed);document.body.classList.add("motivator-visible");const button=dock.querySelector("button");button.setAttribute("aria-expanded",String(!collapsed));button.textContent=collapsed?"Показать мотиватор":"Свернуть";}
 function makeDock(){dock=document.createElement("aside");dock.className="motivator-dock";dock.setAttribute("aria-label","Мой мотиватор — Beta");dock.innerHTML='<div class="mot-panel"><div class="mot-visual"></div><div class="mot-copy"><small>Мой мотиватор · Beta</small><p role="status" aria-live="polite"></p></div><button type="button" class="mot-toggle"></button></div>';document.body.append(dock);avatar=mountMascot(dock.querySelector(".mot-visual"));dock.querySelector("button").addEventListener("click",()=>{collapsed=!collapsed;layout();if(!collapsed)avatar?.play("wave");});layout();}
-export function emitMotivator(event,options={}){if(!session||!dock||collapsed||document.hidden||document.querySelector("dialog[open]"))return null;const reaction=session.engine.next(event,session.settings,options);if(!reaction)return null;avatar?.play(reaction.action);const p=dock.querySelector("[role=status]");p.textContent=reaction.phrase;clearTimeout(quietTimer);quietTimer=setTimeout(()=>{if(dock)p.textContent="";},9000);return reaction;}
+export function emitMotivator(event,options={}){if(!session||!dock||collapsed||document.hidden||document.querySelector("dialog[open]")||getComputedStyle(dock).visibility==="hidden")return null;const reaction=session.engine.next(event,session.settings,options);if(!reaction)return null;avatar?.play(reaction.action);const p=dock.querySelector("[role=status]");p.textContent=reaction.phrase;clearTimeout(quietTimer);quietTimer=setTimeout(()=>{if(dock)p.textContent="";},9000);return reaction;}
 export function mountMotivator({owner,workout,items=[],history=[]}={}){
  if(!owner||!workout){clearMotivator();return;}
  const settings=loadMotivatorSettings(owner);

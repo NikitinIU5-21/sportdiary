@@ -29,5 +29,7 @@
 @media(max-width:360px){.mot-panel{gap:5px}.mot-visual{width:70px}.motivator-dock[data-size=medium] .mot-visual{width:85px}.mot-toggle{font-size:11px;padding:4px}.mot-copy p{font-size:12px}}
 /* Keyboard entry gets the entire visible area. */
 body:has(#editor input:not([type=checkbox]):not([type=radio]):focus) .motivator-dock,body:has(#editor textarea:focus) .motivator-dock{visibility:hidden}
-body:has(#editor input:not([type=checkbox]):not([type=radio]):focus) #app.motivator-active,body:has(#editor textarea:focus) #app.motivator-active{height:auto;overflow:visible}
+body:has(#editor input:not([type=checkbox]):not([type=radio]):focus) #app.motivator-active,body:has(#editor textarea:focus) #app.motivator-active{height:100dvh;overflow:auto}
 @media(prefers-reduced-motion:reduce){.motivator-figure *{animation:none!important}}
+
+#app.motivator-active .sidebar{height:100% ;max-height:calc(100dvh - 106px - env(safe-area-inset-bottom,0px))}#app.motivator-medium .sidebar{max-height:calc(100dvh - 144px - env(safe-area-inset-bottom,0px))}#app.motivator-collapsed .sidebar{max-height:calc(100dvh - 48px - env(safe-area-inset-bottom,0px))}@media(max-width:900px){#app.motivator-active .sidebar{height:auto;max-height:none}}

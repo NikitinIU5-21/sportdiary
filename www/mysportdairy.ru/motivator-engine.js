@@ -22,5 +22,5 @@ export function createMotivation({random=Math.random,now=Date.now}={}){
 export function isWeightRecord(history,id,set,draftId){
  if(!Number.isFinite(set?.kg)||set.kg<=0||!Number.isFinite(set.reps)||set.reps<=0)return false;
  const past=(history??[]).filter(w=>w.id!==draftId).flatMap(w=>(w.items??[]).filter(i=>i.id===id).flatMap(i=>i.sets??[])).filter(s=>Number.isFinite(s.kg)&&Number.isFinite(s.reps)&&s.reps>0);
- return past.length>0&&set.kg>Math.max(...past.map(s=>s.kg));
+ return past.length>0&&set.kg>past.reduce((max,s)=>Math.max(max,s.kg),-Infinity);
 }

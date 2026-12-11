@@ -95,6 +95,7 @@ try{
  console.log('GYM_CATALOG_BROWSER_OK',profile);
  await page.evaluate(async()=>{
   const {mountMotivator,emitMotivator,saveMotivatorSettings}=await import('/motivator.js?v=1');
+  document.querySelector('#planner').hidden=true;window.scrollTo(0,0);
   const app=document.createElement('div');app.id='app';app.innerHTML='<form id="editor"><input type="number" aria-label="Test weight"><button type="button">Test save</button></form>';document.body.append(app);
   saveMotivatorSettings('fixture',{enabled:true,side:'left',size:'medium',frequency:'often'});
   mountMotivator({owner:'fixture',workout:'test',items:[],history:[]});window.motTest=emitMotivator;
@@ -108,8 +109,11 @@ try{
  assert.equal(await mot.getByRole('button',{name:'Показать мотиватор'}).getAttribute('aria-expanded'),'false');
  await mot.getByRole('button',{name:'Показать мотиватор'}).click();
  await page.evaluate(()=>window.motTest('record'));
- assert.match(await mot.locator('[role=status]').innerText(),/рекорд|максимум|прогресс|достижение|отметка/i);
- await page.evaluate(async()=>{const {clearMotivator}=await import('/motivator.js?v=1');clearMotivator();document.querySelector('#app').remove();delete window.motTest;});
+ assert.equal(await page.evaluate(async()=>{const {phrases,actions}=await import('/motivator-engine.js?v=1');const n=document.querySelector('.motivator-dock');return phrases.record.includes(n.querySelector('[role=status]').textContent)&&actions.record.includes(n.querySelector('svg').dataset.motion);}),true);
+ await page.getByLabel('Test weight').focus();
+ assert.equal(await mot.evaluate(el=>getComputedStyle(el).visibility),'hidden');
+ await page.getByLabel('Test weight').blur();
+ await page.evaluate(async()=>{const {clearMotivator}=await import('/motivator.js?v=1');clearMotivator();document.querySelector('#app').remove();document.querySelector('#planner').hidden=false;delete window.motTest;});
  assert.equal(await mot.count(),0);
  console.log('MOTIVATOR_MOBILE_LAYOUT_AND_EVENTS_OK',profile);
  // Exact shell resources must already be in the actual service worker cache.
