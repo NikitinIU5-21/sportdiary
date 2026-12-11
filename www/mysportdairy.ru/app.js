@@ -1,5 +1,5 @@
-import {setCompletionRow,firstPendingSet} from "./set-completion.js?v=1";
-import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish} from './motivator.js?v=1';
+import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish} from './motivator.js?v=2';
+import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
 import {mountGym,mountGymExercise} from './gym.js?v=1';
 import {muscles as smartMuscles} from './muscle-classification-data.js?v=20261204-muscles1';
 import {types as trackingTypes,fields as trackingFields,typeOf,candidates,replaceItem,formatSet,levels as smartLevels} from './smart-editor.js?v=1';
@@ -504,9 +504,9 @@ function exerciseCard(item,index) {
    const aria=esc(name+", подход "+(setIndex+1));
    return `<tr class="${set.drop?"drop-stage":""}"><th scope="row">${set.drop?"↳ Снижение":setIndex+1}</th>
     ${keys.map(k=>'<td><input aria-label="'+trackingNames[k]+': '+aria+'" name="'+k+'-'+key+'" type="number" step="'+(["kg","meters"].includes(k)?"any":"1")+'" min="'+(k==="kg"?0:1)+'" inputmode="decimal" value="'+esc(set[k])+'" '+(trackingOf(item)==="carry"&&k!=="kg"?"":mandatory)+'>'+(k==="seconds"&&draft.kind==="workout"?button("static-clock",staticTimers.has(set)?"Остановить":"Старт",{value:key,variant:"quiet"})+'<small data-static-time="'+key+'"></small>':"")+'</td>').join("")}
-    <td>${item.sets.length>1?`<button type="button" class="button quiet remove-set" data-action="drop-set" data-value="${key}" aria-label="Убрать подход ${setIndex+1}">×</button>`:""}</td></tr>${draft.kind==="workout"&&!draft.editing?setCompletionRow(key,set.completed,keys.length+2,name,setIndex+1):""}`;
+    <td class="set-actions"><div class="set-actions-inner">${draft.kind==="workout"&&!draft.editing?setCompletionMark(key,set.completed,name,setIndex+1):""}${item.sets.length>1?`<button type="button" class="button quiet remove-set" data-action="drop-set" data-value="${key}" aria-label="Убрать подход ${setIndex+1}">×</button>`:""}</div></td></tr>`;
   }).join("")}</tbody></table>${feedback}
-  <div class="actions">${button("add-set","Добавить подход",{value:index,symbol:"plus"})+(trackingOf(item)==="strength"?button("add-drop","Добавить ступень дроп-сета",{value:index}):"")}${draft.kind==="workout"&&!draft.editing&&restSettings.enabled&&restSettings.auto?button("rest-after-set","Следующий подход + отдых",{value:index,variant:"quiet",symbol:"check"}):""}</div></div></section>`;
+  <div class="actions">${button("add-set","Добавить подход",{value:index,symbol:"plus"})+(trackingOf(item)==="strength"?button("add-drop","Добавить ступень дроп-сета",{value:index}):"")}${draft.kind==="workout"&&!draft.editing&&restSettings.enabled&&restSettings.auto?button("rest-after-set","Начать отдых",{value:index,variant:"quiet",symbol:"check"}):""}</div></div></section>`;
 }
 function editorPage() {
  const kind=draft.kind;
@@ -747,7 +747,7 @@ function render(focus=false) {
  if(draft?.kind==="plan")mountPlanLoad(root.querySelector("#plan-load"),draft,getExercise);
  mountWorkoutNames(root.querySelector(".workout-name-picker"),diary);
  mountRest(root.querySelector("#rest-panel"),restSettings,draft?.kind==="workout"&&!draft.editing?account.login+":"+draft.id:null);
- mountMotivator(!getAthlete()&&draft?.kind==="workout"&&!draft.editing?{owner:offlineOwner??account.login,workout:draft.id,items:draft.items,history:diary.workouts}:{});
+ mountMotivator(!getAthlete()&&draft?.kind==="workout"&&!draft.editing?{owner:offlineOwner??account.login,workout:draft.id,items:draft.items,history:diary.workouts,fieldsFor:item=>trackingFields[trackingOf(item)]}:{});
  if(focus){
   root.querySelector("main").focus({preventScroll:true});
   root.scrollTop=0;window.scrollTo(0,0);
@@ -1000,12 +1000,15 @@ async function onClick(event) {
    const item=draft.items[replacementIndex],next=getExercise(value);
    if(!item||!next||!pickerCandidates().some(x=>x.id===value))return;
    if(draft.editing&&draft.kind==="workout")throw new Error("Исторические подходы не заменяются.");
-   const done=item.sets.filter(x=>x.completed),pending=item.sets.filter(x=>!x.completed);
-   if(!pending.length)throw new Error("Все подходы выполнены.");
-   if(done.length&&(item.superset||item.sets.some(x=>x.drop)))throw new Error("Нельзя разделить суперсет или дроп-сет.");
+   const fields=trackingFields[trackingOf(item)];
+   const recorded=draft.kind==="workout"?item.sets.filter(s=>hasRecordedMetrics(s,fields)):[];
+   const pending=item.sets.filter(s=>!recorded.includes(s));
+   const canSplit=recorded.length>0&&pending.length>0&&!item.superset&&!item.sets.some(x=>x.drop);
+   const done=canSplit?recorded:[],remaining=canSplit?pending:item.sets;
    if(item.sets.some(x=>x.drop)&&typeOf(next)!=="strength")throw new Error("Несовместимый тип дроп-сета.");
-   if(!confirm("Заменить упражнение? Отмеченные галочкой выполненные подходы сохранятся. Рабочий вес нужно указать заново."))return;
-   const repl=replaceItem({...item,sets:pending},value,trackingOf(item),typeOf(next));delete repl.comment;delete repl.difficulty;
+   const warning=canSplit?"Заменить упражнение? Подходы с заполненными показателями сохранятся. Для остальных рабочий вес нужно указать заново.":recorded.length?"Заменить упражнение целиком? Его заполненные показатели будут сброшены. Если подходы уже выполнены, лучше добавить другое упражнение отдельно.":"Заменить упражнение? Рабочие показатели нужно указать заново.";
+   if(!confirm(warning))return;
+   const repl=replaceItem({...item,sets:remaining},value,trackingOf(item),typeOf(next));delete repl.comment;delete repl.difficulty;for(const set of repl.sets)delete set.completed;
    if(done.length){item.sets=done;draft.items.splice(replacementIndex+1,0,repl);}else draft.items.splice(replacementIndex,1,repl);
    exerciseExpanded.set(repl,true);saveDraft();dialog.close();render();return;
   }
@@ -1023,14 +1026,11 @@ async function onClick(event) {
   if(action==="close-dialog"&&!returnToReplacement())dialog.close();
   if(action==="add-exercise")addExerciseToDraft(value);
   if(action==="rest-after-set"){
-   rememberForm();const item=draft.items[Number(value)],j=firstPendingSet(item);
-   if(j<0){notify("Все подходы уже выполнены");return;}
-   const set=item.sets[j],fields=trackingFields[trackingOf(item)];
-   if(fields.every(k=>set[k]!=null)){set.completed=true;const doneControl=root.querySelector('[name="done-'+value+'-'+j+'"]');if(doneControl)doneControl.checked=true;saveDraft();
-    if(!getAthlete()&&!draft.editing)motivatorSet(item,set,fields,draft.id);
-    const members=item.superset?draft.items.filter(x=>x.superset===item.superset):[];
-    if(!item.superset||members.at(-1)===item)autoRest(item.superset?item.supersetRest:item.restSeconds);else notify("Следующее упражнение суперсета — без отдыха");
-   }else notify("Заполни показатели следующего подхода");
+   if(draft?.kind!=="workout"||draft.editing)return;
+   rememberForm();const item=draft.items[Number(value)];if(!item)return;
+   const members=item.superset?draft.items.filter(x=>x.superset===item.superset):[];
+   if(!item.superset||members.at(-1)===item)autoRest(item.superset?item.supersetRest:item.restSeconds);
+   else notify("Следующее упражнение суперсета — без отдыха");
   }
   if(["add-set","add-drop","drop-set","drop-exercise","move-up","move-down"].includes(action))rowAction(action,value);
  }catch(error){notify(error.message);}
@@ -1038,7 +1038,7 @@ async function onClick(event) {
 function onField(event) {
  const {target}=event;
  const modeIndex=target.name?.match(/^smart-tracking-(\d+)$/)?.[1];
- if(modeIndex!==undefined&&event.type==="change"&&draft){rememberForm();const item=draft.items[Number(modeIndex)];if(!item||!trackingTypes[target.value])return;if(item.sets.some(s=>s.completed||s.drop)||!confirm("Изменить тип учёта? Несовместимые поля будут очищены.")){target.value=trackingOf(item);return;}item.sets=item.sets.map(s=>Object.fromEntries(trackingFields[target.value].map(k=>[k,s[k]??null])));item.tracking=target.value;saveDraft();render();return;}
+ if(modeIndex!==undefined&&event.type==="change"&&draft){rememberForm();const item=draft.items[Number(modeIndex)];if(!item||!trackingTypes[target.value])return;if(item.sets.some(s=>s.drop)||!confirm("Изменить тип учёта? Несовместимые поля будут очищены.")){target.value=trackingOf(item);return;}item.sets=item.sets.map(s=>Object.fromEntries(trackingFields[target.value].map(k=>[k,s[k]??null])));item.tracking=target.value;saveDraft();render();return;}
  const smartField=target.name?.match(/^smart-(search|level|group|equipment|scope|type|muscle)$/)?.[1];if(smartField&&replacementFilters[smartField]!==target.value&&dialog.querySelector("#smart-results")){replacementFilters[smartField]=target.value;dialog.querySelector("#smart-results").innerHTML=replacementRows();}
  const pickerField=target.name?.match(/^picker-(search|group|scope|sort|equipment)$/)?.[1];
  if(pickerField&&pickerFilters[pickerField]!==target.value&&dialog.querySelector("#picker-rows")&&(event.type==="input"||event.type==="change")){pickerFilters[pickerField]=target.value;refreshPicker();}
@@ -1090,7 +1090,7 @@ function onField(event) {
  }
  if(isAutosaved(draft)&&target.form?.id==="editor"){
   rememberForm(target.form);
-  if(!getAthlete()&&draft.kind==="workout"&&!draft.editing&&/^done-\d+-\d+$/.test(target.name)&&target.checked){const [,i,j]=target.name.split("-");const item=draft.items[Number(i)];if(item)motivatorSet(item,item.sets[Number(j)],trackingFields[trackingOf(item)],draft.id);}
+  if(event.type==="change"&&!getAthlete()&&draft.kind==="workout"&&!draft.editing&&/^(kg|reps|seconds|meters)-\d+-\d+$/.test(target.name)&&target.validity.valid){const [,field,i,j]=target.name.match(/^(kg|reps|seconds|meters)-(\d+)-(\d+)$/);const item=draft.items[Number(i)];if(item)motivatorSet(item,item.sets[Number(j)],trackingFields[trackingOf(item)],draft.id);}
   saveDraft();
  }
 }

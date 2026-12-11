@@ -1,5 +1,6 @@
 import {normalizeSettings,createMotivation,cooldowns,isWeightRecord} from './motivator-engine.js?v=1';
 import {mountMascot} from './motivator-mascot.js?v=1';
+import {hasRecordedMetrics} from './set-completion.js?v=1';
 const prefix="lift-diary.motivator.beta.v1.";
 let session=null,dock=null,avatar=null,idle=null,quietTimer=null,collapsed=false;
 const memory=new Map();
@@ -10,23 +11,23 @@ export function clearMotivator(){detach();session=null;collapsed=false;}
 function layout(){if(!dock||!session)return;dock.dataset.side=session.settings.side;dock.dataset.size=session.settings.size;dock.classList.toggle("mot-collapsed",collapsed);const app=document.querySelector("#app");app?.classList.toggle("motivator-active",true);app?.classList.toggle("motivator-medium",session.settings.size==="medium");app?.classList.toggle("motivator-collapsed",collapsed);document.body.classList.add("motivator-visible");const button=dock.querySelector("button");button.setAttribute("aria-expanded",String(!collapsed));button.textContent=collapsed?"Показать мотиватор":"Свернуть";}
 function makeDock(){dock=document.createElement("aside");dock.className="motivator-dock";dock.setAttribute("aria-label","Мой мотиватор — Beta");dock.innerHTML='<div class="mot-panel"><div class="mot-visual"></div><div class="mot-copy"><small>Мой мотиватор · Beta</small><p role="status" aria-live="polite"></p></div><button type="button" class="mot-toggle"></button></div>';document.body.append(dock);avatar=mountMascot(dock.querySelector(".mot-visual"));dock.querySelector("button").addEventListener("click",()=>{collapsed=!collapsed;layout();if(!collapsed)avatar?.play("wave");});layout();}
 export function emitMotivator(event,options={}){if(!session||!dock||collapsed||document.hidden||document.querySelector("dialog[open]")||getComputedStyle(dock).visibility==="hidden")return null;const reaction=session.engine.next(event,session.settings,options);if(!reaction)return null;avatar?.play(reaction.action);const p=dock.querySelector("[role=status]");p.textContent=reaction.phrase;clearTimeout(quietTimer);quietTimer=setTimeout(()=>{if(dock)p.textContent="";},9000);return reaction;}
-export function mountMotivator({owner,workout,items=[],history=[]}={}){
+export function mountMotivator({owner,workout,items=[],history=[],fieldsFor=()=>["kg","reps"]}={}){
  if(!owner||!workout){clearMotivator();return;}
  const settings=loadMotivatorSettings(owner);
  const key=JSON.stringify([owner,workout]);
  const fresh=session?.key!==key;
- if(fresh){clearMotivator();session={key,settings,engine:createMotivation(),seen:new WeakSet(),finished:new WeakSet(),records:new Map(),history};for(const item of items){for(const set of item.sets??[])if(set.completed)session.seen.add(set);if(item.sets?.length&&item.sets.every(s=>s.completed))session.finished.add(item);}}
+ if(fresh){clearMotivator();session={key,settings,engine:createMotivation(),seen:new WeakSet(),finished:new WeakSet(),records:new Map(),history};for(const item of items){const fields=fieldsFor(item);for(const set of item.sets??[])if(hasRecordedMetrics(set,fields))session.seen.add(set);if(item.sets?.length&&item.sets.every(s=>hasRecordedMetrics(s,fields)))session.finished.add(item);}}
  session.settings=settings;session.history=history;
  if(!settings.enabled){detach();return;}
  if(!dock){makeDock();if(fresh)emitMotivator("start");else avatar?.play("breathe");}
  layout();clearInterval(idle);idle=setInterval(()=>emitMotivator("idle"),cooldowns[settings.frequency]);
 }
 export function motivatorSet(item,set,fields,workoutId){
- if(!session||!item||!set?.completed||session.seen.has(set)||!fields?.every(k=>Number.isFinite(set[k])&&(k==="kg"?set[k]>=0:set[k]>0)))return;
+ if(!session||!item||!set||session.seen.has(set)||!hasRecordedMetrics(set,fields))return;
  session.seen.add(set);
  const max=session.records.get(item.id)??-Infinity;
  if(isWeightRecord(session.history,item.id,set,workoutId)&&set.kg>max){session.records.set(item.id,set.kg);emitMotivator("record");return;}
- if(item.sets.every(s=>s.completed&&fields.every(k=>Number.isFinite(s[k])&&(k==="kg"?s[k]>=0:s[k]>0)))&&!session.finished.has(item)){session.finished.add(item);emitMotivator("exercise");return;}
+ if(item.sets.every(s=>hasRecordedMetrics(s,fields))&&!session.finished.has(item)){session.finished.add(item);emitMotivator("exercise");return;}
  emitMotivator("set");
 }
 export function mountMotivatorSettings(host,owner){

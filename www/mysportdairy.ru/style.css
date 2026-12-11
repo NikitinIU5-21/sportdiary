@@ -462,17 +462,14 @@ textarea { min-width: 0; width: 100%; font: inherit; color: var(--text); backgro
   .day-entry > .button { width: 100%; }
 }
 
-/* Completion status has its own full-width table row. Never squeeze it into the delete column. */
-.active-sets tr:not(.set-completion-row)>td,.active-sets tr:not(.set-completion-row)>th[scope=row]{border-bottom:0}
-.active-sets .set-completion-row>td{padding:.15rem .2rem .75rem}
-.set-completion{display:block;position:relative;cursor:pointer;min-width:0}
-.set-completion-face{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.45rem;min-height:44px;min-width:0;padding:.45rem .6rem;border:1px solid #6f6b75;border-radius:10px;background:#28272d;color:#f0edf3;font-weight:650;font-size:.88rem;line-height:1.25;text-align:center;overflow-wrap:anywhere;user-select:none;-webkit-tap-highlight-color:transparent}
-.set-completion-icon{flex:0 0 19px;height:19px;border:2px solid currentColor;border-radius:5px;display:grid;place-items:center}
-.set-completion .set-done-text,.set-completion .set-undo-text{display:none}
-.set-completion input:checked+.set-completion-face{background:#183c2b;border-color:#65c48d;color:#a8efbf}
-.set-completion input:checked+.set-completion-face .set-completion-icon::before{content:"✓";font-size:.84rem;line-height:1}
-.set-completion input:checked+.set-completion-face .set-pending-text{display:none}
-.set-completion input:checked+.set-completion-face .set-done-text,.set-completion input:checked+.set-completion-face .set-undo-text{display:inline}
-.set-completion .set-undo-text{margin-inline-start:auto;font-size:.76rem;text-decoration:underline;color:#b9e8ca;font-weight:500}
-.set-completion input:focus-visible+.set-completion-face{outline:2px solid #fff;outline-offset:3px}
-@media(max-width:480px){.active-sets th:first-child{width:3.2rem}.active-sets th:last-child{width:2.5rem}.active-sets td,.active-sets th{padding-inline:.2rem}.set-completion-face{font-size:.82rem}}
+/* Optional mark inside the existing actions column. No text or extra row. */
+.active-sets th:last-child{width:3.3rem}
+.active-sets .set-actions{padding-inline:.15rem;vertical-align:middle}
+.set-actions-inner{display:grid;justify-items:center;gap:0;min-width:0}
+.set-completion{position:relative;display:grid;place-items:center;width:44px;height:44px;min-width:44px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.set-completion-icon{display:grid;place-items:center;width:22px;height:22px;border:2px solid #a6a4ae;border-radius:5px;background:#19191d;color:#ddffe9;box-sizing:border-box}
+.set-completion input:checked+.set-completion-icon{background:#236641;border-color:#76cf96}
+.set-completion input:checked+.set-completion-icon::before{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.set-completion input:focus-visible+.set-completion-icon{outline:2px solid #fff;outline-offset:3px}
+.active-sets .remove-set{min-width:44px;min-height:44px;width:44px}
+@media(max-width:480px){.active-sets th:first-child{width:2.8rem}.active-sets td,.active-sets th{padding-inline:.15rem}.active-sets input:not([type=checkbox]){padding-inline:.3rem}.active-sets thead th{font-size:.76rem;overflow-wrap:anywhere}}

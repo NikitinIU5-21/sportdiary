@@ -1,6 +1,12 @@
-// Real native checkbox; readable visual state on touch screens and in keyboard navigation.
+// Optional visual annotation; never used to count or validate a recorded set.
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
-export function setCompletionRow(key,completed,cols,exerciseName,ordinal){
- return '<tr class="set-completion-row"><td colspan="'+cols+'"><label class="set-completion"><input class="sr" type="checkbox" name="done-'+esc(key)+'" '+(completed?"checked":"")+' aria-label="'+esc(exerciseName+", подход "+ordinal+": выполнен")+'"><span class="set-completion-face" aria-hidden="true"><span class="set-completion-icon"></span><span class="set-pending-text">Выполнить подход</span><span class="set-done-text">Подход выполнен</span><span class="set-undo-text">Отменить</span></span></label></td></tr>';
+export function setCompletionMark(key,checked,exerciseName,ordinal){
+ return '<label class="set-completion"><input class="sr" type="checkbox" name="done-'+esc(key)+'" '+(checked?"checked":"")+' aria-label="'+esc(exerciseName+", подход "+ordinal+": личная отметка")+'"><span class="set-completion-icon" aria-hidden="true"></span></label>';
 }
-export function firstPendingSet(item){return item?.sets?.findIndex(set=>!set.completed)??-1;}
+// The carry tracking type accepts weight and either seconds or meters, like server validation.
+export function hasRecordedMetrics(set,fields){
+ if(!set||!Array.isArray(fields)||!fields.length)return false;
+ const valid=k=>Number.isFinite(set[k])&&(k==="kg"?set[k]>=0:set[k]>0)&&(!["reps","seconds"].includes(k)||Number.isInteger(set[k]));
+ if(fields.length===3&&["kg","seconds","meters"].every(k=>fields.includes(k)))return valid("kg")&&(valid("seconds")||valid("meters"))&&fields.every(k=>set[k]==null||valid(k));
+ return fields.every(valid);
+}
