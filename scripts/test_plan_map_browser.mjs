@@ -192,6 +192,34 @@ try{
  assert.equal(await wizard.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true,'Wizard horizontal overflow');
  await page.evaluate(()=>{document.querySelector('#app').remove();document.querySelector('#planner').hidden=false;delete window.genFixture;delete window.genSaved;});
  console.log('GENERATOR_WIZARD_BROWSER_OK',profile);
+ await page.evaluate(async()=>{
+  const {setCompletionRow,firstPendingSet}=await import('/set-completion.js?v=1');
+  const app=document.createElement('div');app.id='app';
+  app.innerHTML='<section class="panel"><form id="set-test"><table class="sets active-sets"><thead><tr><th>Подход</th><th>Вес, кг</th><th>Повторы</th><th>Действия</th></tr></thead><tbody>'+[0,1,2].map(j=>'<tr><th scope="row">'+(j+1)+'</th><td><input type="number" value="80"></td><td><input type="number" value="10"></td><td><button type="button" class="button quiet remove-set">×</button></td></tr>'+setCompletionRow('0-'+j,false,4,'Жим лёжа',j+1)).join('')+'</tbody></table></form></section>';
+  document.querySelector('#planner').hidden=true;document.body.append(app);
+  window.nextTest=firstPendingSet;
+ });
+ const sets=page.locator('#set-test'),labels=sets.locator('.set-completion');
+ assert.equal(await labels.count(),3);
+ for(const width of profile==='desktop'?[1280,320]:[null]){
+  if(width)await page.setViewportSize({width,height:900});
+  assert.equal(await sets.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true,'Set editor overflow');
+  const bb=await labels.first().locator('.set-completion-face').boundingBox();assert(bb.height>=44&&bb.width>=150,'Touch target must be full-width');
+ }
+ if(profile==='desktop')await page.setViewportSize({width:1280,height:900});
+ assert.equal(await labels.first().locator('.set-pending-text').isVisible(),true);
+ await labels.first().locator('.set-completion-face').click();
+ assert.equal(await labels.first().locator('input').isChecked(),true);
+ assert.equal(await labels.first().locator('.set-done-text').isVisible(),true);
+ assert.equal(await labels.first().locator('.set-undo-text').isVisible(),true);
+ assert.equal(await page.evaluate(()=>new FormData(document.querySelector('#set-test')).has('done-0-0')),true);
+ await labels.first().locator('.set-completion-face').click();
+ assert.equal(await labels.first().locator('input').isChecked(),false);
+ assert.equal(await labels.first().locator('.set-pending-text').isVisible(),true);
+ assert.equal(await page.evaluate(()=>new FormData(document.querySelector('#set-test')).has('done-0-0')),false);
+ assert.equal(await page.evaluate(()=>window.nextTest({sets:[{completed:true},{completed:false},{completed:false}]})),1);
+ await page.evaluate(()=>{document.querySelector('#app').remove();document.querySelector('#planner').hidden=false;delete window.nextTest;});
+ console.log('SET_COMPLETION_TOUCH_STATUS_OK',profile);
  // Exact shell resources must already be in the actual service worker cache.
  await page.evaluate(async()=>{await navigator.serviceWorker.register('/sw.js');await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error('PWA activation timeout')),90000))]);});
  // WebKit's waitForFunction can use string evaluation when polling and trip the real CSP.
@@ -208,7 +236,7 @@ try{
   });
  });
  assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller!==null),true,'PWA must control the page');
- const missing=await page.evaluate(async()=>{const out=[];for(const p of ['/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261210-mobilecalendar1','/gym.css?v=1','/gym.js?v=1','/motivator.js?v=1','/motivator-engine.js?v=1','/motivator-mascot.js?v=1','/motivator.css?v=1','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
+ const missing=await page.evaluate(async()=>{const out=[];for(const p of ['/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261212-setstatus1','/gym.css?v=1','/gym.js?v=1','/motivator.js?v=1','/motivator-engine.js?v=1','/motivator-mascot.js?v=1','/motivator.css?v=1','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
  assert.deepEqual(missing,[]);
  console.log('PLAN_MAP_ONLINE_AND_CACHE_OK',profile);
  // Disconnect the real origin, rather than using WebKit's emulated offline
@@ -227,6 +255,7 @@ try{
  assert.deepEqual(offlineModules,[true,true,true]);
  const offlineGenerator=await page.evaluate(async()=>Promise.all(['/generator-wizard.js?v=1','/generator-wizard.css?v=1','/workout-generator.js?v=20261212-wizard2','/workout-generator-engine.js?v=20261212-wizard2'].map(async p=>(await fetch(p)).ok)));
  assert.deepEqual(offlineGenerator,[true,true,true,true]);
+ const offlineSet=await page.evaluate(async()=>(await fetch('/set-completion.js?v=1')).ok);assert.equal(offlineSet,true);
  const offlineGym=await page.evaluate(async()=>Promise.all(['/gym.js?v=1','/gym.css?v=1'].map(async p=>(await fetch(p)).ok)));
  assert.deepEqual(offlineGym,[true,true]);
  const offlineMotivator=await page.evaluate(async()=>Promise.all(['/motivator.js?v=1','/motivator-engine.js?v=1','/motivator-mascot.js?v=1','/motivator.css?v=1','/rest-timer.js?v=20261212-motivator1'].map(async p=>(await fetch(p)).ok)));

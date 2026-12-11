@@ -1,3 +1,4 @@
+import {setCompletionRow,firstPendingSet} from "./set-completion.js?v=1";
 import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish} from './motivator.js?v=1';
 import {mountGym,mountGymExercise} from './gym.js?v=1';
 import {muscles as smartMuscles} from './muscle-classification-data.js?v=20261204-muscles1';
@@ -497,15 +498,15 @@ function exerciseCard(item,index) {
   ${item.restSeconds!=null?input("Отдых, с","generator-rest-"+index,item.restSeconds,"number",'min="0" max="360" step="1" required'):""}
   ${previous.length?`<p class="previous">В прошлый раз: ${previous.map(setText).join(" · ")}</p>`:""}
   <div class="special-set-controls"><label>Суперсет <select name="super-${index}"><option value="">Обычное упражнение</option>${Array.from({length:25},(_,i)=>`<option value="${i+1}" ${item.superset===i+1?"selected":""}>Группа ${i+1}</option>`).join("")}</select></label><label>Отдых после круга, с<input name="super-rest-${index}" type="number" min="1" max="3600" step="1" value="${item.supersetRest??90}"></label><small>Одинаковая группа, число обычных подходов и отдых у всех её упражнений.</small></div>
-  <table class="sets"><thead><tr><th scope="col">Подход</th>${keys.map(k=>"<th scope=col>"+trackingNames[k]+"</th>").join("")}<th scope="col"><span class="sr">Действия</span></th></tr></thead>
+  <table class="sets${draft.kind==="workout"&&!draft.editing?" active-sets":""}"><thead><tr><th scope="col">Подход</th>${keys.map(k=>"<th scope=col>"+trackingNames[k]+"</th>").join("")}<th scope="col"><span class="sr">Действия</span></th></tr></thead>
   <tbody>${item.sets.map((set,setIndex)=>{
    const key=index+"-"+setIndex;
    const aria=esc(name+", подход "+(setIndex+1));
    return `<tr class="${set.drop?"drop-stage":""}"><th scope="row">${set.drop?"↳ Снижение":setIndex+1}</th>
     ${keys.map(k=>'<td><input aria-label="'+trackingNames[k]+': '+aria+'" name="'+k+'-'+key+'" type="number" step="'+(["kg","meters"].includes(k)?"any":"1")+'" min="'+(k==="kg"?0:1)+'" inputmode="decimal" value="'+esc(set[k])+'" '+(trackingOf(item)==="carry"&&k!=="kg"?"":mandatory)+'>'+(k==="seconds"&&draft.kind==="workout"?button("static-clock",staticTimers.has(set)?"Остановить":"Старт",{value:key,variant:"quiet"})+'<small data-static-time="'+key+'"></small>':"")+'</td>').join("")}
-    <td>${draft.kind==="workout"&&!draft.editing?'<label><input type="checkbox" name="done-'+key+'" '+(set.completed?"checked":"")+'> ✓</label>':""}${item.sets.length>1?`<button type="button" class="button quiet remove-set" data-action="drop-set" data-value="${key}" aria-label="Убрать подход ${setIndex+1}">×</button>`:""}</td></tr>`;
+    <td>${item.sets.length>1?`<button type="button" class="button quiet remove-set" data-action="drop-set" data-value="${key}" aria-label="Убрать подход ${setIndex+1}">×</button>`:""}</td></tr>${draft.kind==="workout"&&!draft.editing?setCompletionRow(key,set.completed,keys.length+2,name,setIndex+1):""}`;
   }).join("")}</tbody></table>${feedback}
-  <div class="actions">${button("add-set","Добавить подход",{value:index,symbol:"plus"})+(trackingOf(item)==="strength"?button("add-drop","Добавить ступень дроп-сета",{value:index}):"")}${draft.kind==="workout"&&!draft.editing&&restSettings.enabled&&restSettings.auto?button("rest-after-set","Подход выполнен",{value:index,variant:"quiet",symbol:"check"}):""}</div></div></section>`;
+  <div class="actions">${button("add-set","Добавить подход",{value:index,symbol:"plus"})+(trackingOf(item)==="strength"?button("add-drop","Добавить ступень дроп-сета",{value:index}):"")}${draft.kind==="workout"&&!draft.editing&&restSettings.enabled&&restSettings.auto?button("rest-after-set","Следующий подход + отдых",{value:index,variant:"quiet",symbol:"check"}):""}</div></div></section>`;
 }
 function editorPage() {
  const kind=draft.kind;
@@ -1021,7 +1022,16 @@ async function onClick(event) {
   if(action==="picker")openPicker();
   if(action==="close-dialog"&&!returnToReplacement())dialog.close();
   if(action==="add-exercise")addExerciseToDraft(value);
-  if(action==="rest-after-set"){rememberForm();const set=draft.items[Number(value)]?.sets.at(-1);if(set&&trackingFields[trackingOf(draft.items[Number(value)])].every(k=>set[k]!=null)){set.completed=true;const doneControl=root.querySelector('[name="done-'+value+'-'+(draft.items[Number(value)].sets.length-1)+'"]');if(doneControl)doneControl.checked=true;saveDraft();const item=draft.items[Number(value)];if(!getAthlete()&&!draft.editing)motivatorSet(item,set,trackingFields[trackingOf(item)],draft.id);const members=item.superset?draft.items.filter(x=>x.superset===item.superset):[];if(!item.superset||members.at(-1)===item)autoRest(item.superset?item.supersetRest:item.restSeconds);else notify("Следующее упражнение суперсета — без отдыха");}else notify("Заполни показатели подхода");}
+  if(action==="rest-after-set"){
+   rememberForm();const item=draft.items[Number(value)],j=firstPendingSet(item);
+   if(j<0){notify("Все подходы уже выполнены");return;}
+   const set=item.sets[j],fields=trackingFields[trackingOf(item)];
+   if(fields.every(k=>set[k]!=null)){set.completed=true;const doneControl=root.querySelector('[name="done-'+value+'-'+j+'"]');if(doneControl)doneControl.checked=true;saveDraft();
+    if(!getAthlete()&&!draft.editing)motivatorSet(item,set,fields,draft.id);
+    const members=item.superset?draft.items.filter(x=>x.superset===item.superset):[];
+    if(!item.superset||members.at(-1)===item)autoRest(item.superset?item.supersetRest:item.restSeconds);else notify("Следующее упражнение суперсета — без отдыха");
+   }else notify("Заполни показатели следующего подхода");
+  }
   if(["add-set","add-drop","drop-set","drop-exercise","move-up","move-down"].includes(action))rowAction(action,value);
  }catch(error){notify(error.message);}
 }
