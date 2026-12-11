@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {stagesFor,gymChoices,availableCatalog,stepError} from '../www/mysportdairy.ru/generator-wizard.js';
+import {createGenerator} from '../www/mysportdairy.ru/workout-generator-engine.js';
+assert.deepEqual(stagesFor('quick',false),['start','muscles','quickload','review','result']);
+assert.deepEqual(stagesFor('detail',true),['start','goal','muscles','place','load','schedule','review','result']);
+const catalog=[{id:'bench',name:'Жим штанги лёжа',group:'Грудь'},{id:'default-chest-press',name:'Жим от груди в тренажёре',group:'Грудь'},{id:'excluded',name:'Жим в тренажёре',group:'Грудь',archived:true},{id:'mine',name:'Личный жим',group:'Грудь',personal:true}];
+const gyms=gymChoices({gyms:[{id:'a',name:'Зал'},{id:'b',name:'Архив',archived:true}],machines:[{gymId:'a',name:'Жим',verified:true,exerciseIds:['default-chest-press','excluded','mine']},{gymId:'a',name:'Не подтверждён',verified:false,exerciseIds:['bench']},{gymId:'a',name:'Архив',verified:true,archived:true,exerciseIds:['bench']}]},catalog);
+assert.equal(gyms.length,1);assert.deepEqual([...gyms[0].links.keys()],['default-chest-press']);
+assert.deepEqual(availableCatalog(catalog,'gym',gyms[0]).map(e=>e.id),['default-chest-press']);
+assert.deepEqual(availableCatalog(catalog,'gym',null),[]);
+const settings={goal:'muscle',level:'beginner',type:'strength',intensity:'medium',minutes:45,rest:0,warmup:5,count:'',equipment:[],autoWarmup:true,history:false,strict:true,days:[0,2],weeks:2};
+const state={settings,goals:[{group:'Грудь',priority:2}],place:'gym',weekly:true,start:'2026-12-15'};
+assert.equal(stepError('place',state,gyms[0],'2026-12-12'),'');
+assert(stepError('place',state,null,'2026-12-12'));
+assert.equal(stepError('schedule',state,gyms[0],'2026-12-12'),'');
+const result=createGenerator(availableCatalog(catalog,'gym',gyms[0]),[],'2026-12-12',settings,state.goals,[]).generate();
+assert(result.items.length);assert(result.items.every(x=>x.id==='default-chest-press'));
+console.log('GENERATOR_WIZARD_STAGES_GYM_FILTER_AND_ENGINE_OK');

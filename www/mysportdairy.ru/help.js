@@ -1,4 +1,4 @@
-import {defaults} from "./help-data.js?v=20261208-loadmap1";
+import {defaults} from "./help-data.js?v=20261212-generator2";
 import {helpScreens} from "./help-screens.js?v=20261206-smart2";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const icons={start:"✦",training:"▰",plan:"▦",progress:"↗",body:"♙",awards:"★",mobile:"▣",settings:"⚙",exercises:"▦",advanced:"⇅",clock:"◷",offline:"◌",troubleshoot:"?",coach:"♧",admin:"▤"};
@@ -71,7 +71,7 @@ export async function mountHelp(host,role){
    else if(b.dataset.h==="root"){selected="";category="";q="";draw();}
   };
  }
- if(initial){const hit=cs.flatMap(c=>c.articles).find(a=>a.target===initial);if(hit)selected=hit.id;}
+ if(initial){const hit=cs.flatMap(c=>c.articles).find(a=>initial==="generator"?a.id==="generator-select":a.target===initial);if(hit)selected=hit.id;}
  draw();
  try{const data=await request();if(data.categories!==null){cs=visible([...data.categories,...defaults.filter(c=>c.id==="smart-editor"&&!data.categories.some(x=>x.id===c.id))],role);if(selected&&!cs.some(c=>c.articles.some(a=>a.id===selected)))selected="";}draw();}catch{offline=true;draw();}
 }
