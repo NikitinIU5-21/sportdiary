@@ -6,3 +6,6 @@ for(const bad of [{...raw,approved:false},{...raw,src:'https://example.test/pose
 assert.equal(lookupPoseTrack(2,1,'wave',{}),null,'No track without explicit registration');
 assert.equal(lookupPoseTrack(2,0,'wave',{'2:1':{wave:raw}}),null);
 console.log('CHARACTER_POSE_ATLAS_VALIDATION_OK');
+
+import {readFileSync} from 'node:fs';
+const pilot=readFileSync(new URL('./character-wave-pilot.webp',import.meta.url));assert.equal(pilot.toString('ascii',0,4),'RIFF');assert.equal(pilot.toString('ascii',8,12),'WEBP');assert.equal(pilot.readUInt32LE(4)+8,pilot.length);assert.equal(pilot[20]&16,16,'Pilot must have alpha');assert(pilot.length<200000);

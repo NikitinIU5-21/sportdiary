@@ -145,10 +145,14 @@ export function mountMotivatorSettings(host,owner,onSave){
  }
  async function refresh(){
   const stamp=++token;text();preview?.destroy();preview=mountSprite(el("[data-character-preview]"),state);
-  const values=await Promise.all(heroes.map((_,i)=>loadCharacter(i).catch(()=>null)));
-  if(stamp!==token||!host.isConnected)return;
-  cards(el("[data-character-heroes]"),heroes,"hero",state.hero,values.map(x=>x?.sprites[0]));
-  cards(el("[data-character-outfits]"),outfits,"outfit",state.outfit,values[state.hero]?.sprites??[]);
+  // Controls are usable immediately; slow sprite downloads must not block settings.
+  cards(el("[data-character-heroes]"),heroes,"hero",state.hero,[]);
+  cards(el("[data-character-outfits]"),outfits,"outfit",state.outfit,[]);
+  const attach=(attr,i,src)=>{if(stamp!==token||!host.isConnected||!src)return;const img=el("[data-"+attr+"='"+i+"'] img");if(img)img.src=src;};
+  for(let i=0;i<heroes.length;i++)loadCharacter(i).then(asset=>{
+   attach("hero",i,asset.sprites[0]);
+   if(i===state.hero)asset.sprites.forEach((src,j)=>attach("outfit",j,src));
+  }).catch(()=>{});
  }
  form.addEventListener("input",()=>{state=collect();text();});
  host.addEventListener("click",event=>{
@@ -165,6 +169,8 @@ export function mountMotivatorSettings(host,owner,onSave){
   catch(e){if(host.isConnected)status.textContent=e.message||"Не удалось сохранить настройки.";}
   finally{btn.disabled=false;}
  });
+ const cleanup=new MutationObserver(()=>{if(!host.isConnected){token++;preview?.destroy();preview=null;cleanup.disconnect();}});
+ cleanup.observe(document.body,{childList:true,subtree:true});
  refresh();
 }
 export function mountMotivatorFinish(host,owner,{offline=false}={}){
