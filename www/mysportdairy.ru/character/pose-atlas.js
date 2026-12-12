@@ -26,10 +26,10 @@ const loadSheet=src=>new Promise((resolve,reject)=>{const img=new Image();img.on
 export function createPoseAtlasPlayer(canvas,{registry=poseAtlases,load=loadSheet,show=()=>{},hide=()=>{}}={}){
  let frame=0,token=0,alive=true,active=null,last=-1,started=0,direction='right',pausedAt=null,waiting=false;
  const ctx=canvas.getContext("2d",{alpha:true});const cache=new Map();
- function stop(){token++;cancelAnimationFrame(frame);frame=0;active=null;last=-1;pausedAt=null;waiting=false;canvas.hidden=true;canvas.dataset.mirror='false';hide();}
+ function stop(){token++;cancelAnimationFrame(frame);frame=0;active=null;last=-1;pausedAt=null;waiting=false;canvas.hidden=true;canvas.dataset.mirror='false';delete canvas.dataset.rate;hide();}
  function setDirection(next){direction=next==='left'?'left':'right';canvas.dataset.mirror=String(!!active&&active.track.facing!=='front'&&active.track.facing!==direction);}
  function draw(ms){if(!active||!ctx)return null;const p=poseFrame(active.track,ms);if(last!==p.n){last=p.n;const {width,height}=active.track;ctx.clearRect(0,0,width,height);ctx.drawImage(active.sheet,p.x,p.y,width,height,0,0,width,height);}return p.n;}
- function loop(t){frame=0;if(!alive||!active||document.hidden)return;const ms=t-started;draw(ms);if(!poseFinished(active.track,ms))frame=requestAnimationFrame(loop);}
+ function loop(t){frame=0;if(!alive||!active||document.hidden)return;const ms=(t-started)*active.rate;draw(ms);if(!poseFinished(active.track,ms))frame=requestAnimationFrame(loop);}
  function sheetFor(track){
   let task=cache.get(track.src);
   if(task){cache.delete(track.src);cache.set(track.src,task);return task;}
@@ -43,7 +43,7 @@ export function createPoseAtlasPlayer(canvas,{registry=poseAtlases,load=loadShee
   const track=lookupPoseTrack(hero,outfit,name,registry);if(!track||!ctx||!alive)return false;
   try{return matchesSheet(await sheetFor(track),track)&&alive;}catch{return false;}
  }
- async function play(hero,outfit,name,{keepVisible=false}={}){
+ async function play(hero,outfit,name,{keepVisible=false,rate=1}={}){
   const track=lookupPoseTrack(hero,outfit,name,registry);
   if(!track||!ctx||!alive){stop();return false;}
   // Keep the last complete pose visible only within the same identity.
@@ -54,10 +54,10 @@ export function createPoseAtlasPlayer(canvas,{registry=poseAtlases,load=loadShee
   try{
    const sheet=await sheetFor(track);if(!alive||current!==token)return false;
    if(!matchesSheet(sheet,track)){stop();return false;}
-   canvas.width=track.width;canvas.height=track.height;active={track,sheet,hero,outfit};waiting=false;started=performance.now();pausedAt=document.hidden?started:null;last=-1;setDirection(direction);draw(0);canvas.hidden=false;show();if(!document.hidden)frame=requestAnimationFrame(loop);return true;
+   canvas.width=track.width;canvas.height=track.height;active={track,sheet,hero,outfit,rate:Number.isFinite(rate)?Math.max(.7,Math.min(1.3,rate)):1};canvas.dataset.rate=String(active.rate);waiting=false;started=performance.now();pausedAt=document.hidden?started:null;last=-1;setDirection(direction);draw(0);canvas.hidden=false;show();if(!document.hidden)frame=requestAnimationFrame(loop);return true;
   }catch{if(alive&&current===token)stop();return false;}
  }
- function visibility(){cancelAnimationFrame(frame);frame=0;if(!active||waiting)return;const now=performance.now();if(document.hidden){if(pausedAt===null)pausedAt=now;return;}if(pausedAt!==null){started+=now-pausedAt;pausedAt=null;}if(!poseFinished(active.track,now-started))frame=requestAnimationFrame(loop);}
+ function visibility(){cancelAnimationFrame(frame);frame=0;if(!active||waiting)return;const now=performance.now();if(document.hidden){if(pausedAt===null)pausedAt=now;return;}if(pausedAt!==null){started+=now-pausedAt;pausedAt=null;}if(!poseFinished(active.track,(now-started)*active.rate))frame=requestAnimationFrame(loop);}
  document.addEventListener("visibilitychange",visibility);
  return {play,prepare,stop,setDirection,seek(ms){cancelAnimationFrame(frame);frame=0;return draw(ms);},destroy(){alive=false;stop();cache.clear();document.removeEventListener("visibilitychange",visibility);}};
 }

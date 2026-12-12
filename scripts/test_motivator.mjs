@@ -31,3 +31,17 @@ console.log('CHARACTER_CONTEXT_CHOREOGRAPHY_OK');
 import {visibleReactionAction} from '../www/mysportdairy.ru/motivator-engine.js';
 for(const event of Object.keys(actions))for(const action of actions[event])assert(['idle','wave','thumb','victory'].includes(visibleReactionAction(event,action)));
 assert.equal(visibleReactionAction('rest','water'),'idle');assert.equal(visibleReactionAction('record','trophy'),'victory');assert.equal(visibleReactionAction('start','salute'),'wave');assert.equal(visibleReactionAction('set','clap'),'thumb');
+
+import {walkTravelPlan} from '../www/mysportdairy.ru/motivator-engine.js';
+for(const viewportWidth of [320,390,1280,2560])for(const spriteHeight of [70,140,210])for(const behavior of ['calm','lively','funny'])for(const side of ['left','right'])for(const phase of ['arrival','departure']){
+ const boxWidth=Math.min(viewportWidth-16,Math.max(132,Math.round(spriteHeight*.78))),laneX=(viewportWidth-boxWidth)/2;
+ const p=walkTravelPlan({viewportWidth,boxWidth,laneX,spriteHeight,behavior,side,phase});
+ assert(p.walking);assert(Math.abs(p.distance-spriteHeight*.84)<1e-6);
+ assert.equal(p.duration*p.rate,800,'Movement and frame cycle must have the same duration');
+ assert(Math.abs(Math.abs(p.to-p.from)-p.distance)<1e-6);
+ assert(p.from>=-boxWidth&&p.from<=viewportWidth&&p.to>=-boxWidth&&p.to<=viewportWidth);
+ assert.equal(phase==='arrival'?p.to:p.from,laneX);
+ assert.equal(Math.sign(p.to-p.from),side==='left'?(phase==='arrival'?1:-1):(phase==='arrival'?-1:1));
+}
+assert.equal(walkTravelPlan({viewportWidth:320,boxWidth:20,laneX:0,spriteHeight:140,side:'left'}).walking,false);
+console.log('CHARACTER_V51_GAIT_TRAVEL_ONE_CYCLE_OK');

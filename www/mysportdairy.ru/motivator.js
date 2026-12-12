@@ -1,6 +1,6 @@
-import {normalizeSettings,createMotivation,isWeightRecord,priorities,greetingEvent,reactionScene,reactionPlacement,pendingAfterEvent,visibleReactionAction} from './motivator-engine.js?v=2.7';
+import {normalizeSettings,createMotivation,isWeightRecord,priorities,greetingEvent,reactionScene,reactionPlacement,pendingAfterEvent,visibleReactionAction,walkTravelPlan} from './motivator-engine.js?v=2.8';
 import {heroes,fixedOutfits,frequencies,behaviors,idleIntervals} from './character/preferences.js?v=3';
-import {mountSprite,loadCharacter} from './character/renderer.js?v=12';
+import {mountSprite,loadCharacter} from './character/renderer.js?v=13';
 import {motions} from './character/motions.js?v=1';
 import {hasRecordedMetrics} from './set-completion.js?v=1';
 const prefix="lift-diary.motivator.beta.v1.";
@@ -59,28 +59,44 @@ async function showReaction(reaction,settings,{finishHost=null}={}){
  node.innerHTML='<div class="character-traveller"><p class="character-bubble" role="status" aria-live="polite" hidden></p><div class="character-visual"></div><span class="character-accent" aria-hidden="true"></span></div>';
  (finishHost||document.body).append(node);overlay=node;
  const traveller=node.querySelector(".character-traveller"),bubble=node.querySelector(".character-bubble"),visual=node.querySelector(".character-visual");
- traveller.style.width=width+"px";traveller.style.height=height+"px";traveller.style.top=lane.y+"px";visual.style.height=spriteH+"px";visual.style.width=spriteW+"px";
+ traveller.style.opacity="0";traveller.style.width=width+"px";traveller.style.height=height+"px";traveller.style.top=lane.y+"px";visual.style.height=spriteH+"px";visual.style.width=spriteW+"px";
  bubble.textContent=reaction.phrase||"";
  avatar=mountSprite(visual,settings);const model=avatar;
  if(!await model.ready||id!==generation){if(id===generation){removeOverlay();flushPending();}return;}
  if(document.hidden||inputBlocked(settings)){if(!document.hidden)deferReaction(reaction);removeOverlay();return;}
- const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches,from=lane.side==="left"?-width-12:w+12;
- const move=async(a,b,duration)=>{animation?.cancel();traveller.style.transform="translateX("+b+"px)";if(reduced)return true;const anim=traveller.animate([{transform:"translateX("+a+"px)"},{transform:"translateX("+b+"px)"}],{duration,easing:"linear",fill:"none"});animation=anim;try{await anim.finished;return id===generation;}catch{return false;}};
+ const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const travel=async(side,phase)=>{
+  animation?.cancel();const plan=walkTravelPlan({viewportWidth:w,boxWidth:width,laneX:lane.x,spriteHeight:spriteH,side,behavior:settings.behavior,phase});
+  const arrival=phase==="arrival",endOpacity=arrival?1:0;
+  if(reduced){traveller.style.transform="translateX("+lane.x+"px)";traveller.style.opacity=String(endOpacity);model.play("idle");return id===generation;}
+  traveller.style.transform="translateX("+plan.from+"px)";
+  const walking=plan.walking&&(await model.play("walk",{rate:plan.rate}));
+  if(id!==generation)return false;
+  const a=walking?plan.from:lane.x,b=walking?plan.to:lane.x,duration=walking?plan.duration:240;
+  if(!walking)model.play("idle");
+  node.dataset.walkDistance=String(Math.abs(b-a));node.dataset.walkDuration=String(duration);node.dataset.walkRate=String(walking?plan.rate:0);
+  traveller.style.transform="translateX("+b+"px)";traveller.style.opacity=String(endOpacity);
+  const x=f=>"translateX("+(a+(b-a)*f)+"px)";
+  // Fade near the ends of the path, with constant velocity through the stride.
+  const keyframes=arrival?[{transform:x(0),opacity:0},{transform:x(.25),opacity:1,offset:.25},{transform:x(1),opacity:1}]:
+   [{transform:x(0),opacity:1},{transform:x(.75),opacity:1,offset:.75},{transform:x(1),opacity:0}];
+  const anim=traveller.animate(keyframes,{duration,easing:"linear",fill:"none"});animation=anim;
+  try{await anim.finished;return id===generation;}catch{return false;}
+ };
  const pop=scene.style==="pop";
- model.setDirection(lane.side==='left'?'right':'left');
- // Prepare the next gesture while entering. Start a pop reaction only once,
- // after the entrance, so an achievement cannot restart mid-gesture.
  void model.preload(visibleAction);
- model.play(pop?"idle":"walk");
  if(pop){
-  traveller.style.transform="translateX("+lane.x+"px)";
+  model.play("idle");traveller.style.opacity="1";traveller.style.transform="translateX("+lane.x+"px)";
   if(!reduced){const anim=traveller.animate([{opacity:0,translate:"0 10px",scale:".92"},{opacity:1,translate:"0 0",scale:"1"}],{duration:scene.enterMs,easing:"ease-out"});animation=anim;try{await anim.finished;}catch{return;}}
- }else if(!await move(scene.style==="peek"?(lane.side==="left"?-width:w):from,lane.x,scene.enterMs))return;
+ }else{
+  model.setDirection(lane.side==="left"?"right":"left");
+  if(!await travel(lane.side,"arrival"))return;
+ }
  if(id!==generation)return;
  void model.play(visibleAction);bubble.hidden=!reaction.phrase;node.dataset.event=reaction.event;node.dataset.phase="reaction";
  exitTimer=setTimeout(async()=>{if(id!==generation)return;node.dataset.phase="departure";bubble.hidden=true;
  if(pop){if(!reduced){const anim=traveller.animate([{opacity:1},{opacity:0}],{duration:scene.exitMs,easing:"ease-in"});animation=anim;try{await anim.finished;}catch{return;}}}
- else{const to=scene.style==="peek"?from:Math.random()<.5?-width-12:w+12;model.setDirection(to<lane.x?'left':'right');model.play("walk");if(!await move(lane.x,to,scene.exitMs))return;}
+ else{const side=scene.style==="peek"?lane.side:Math.random()<.5?"left":"right";model.setDirection(side);if(!await travel(side,"departure"))return;}
  if(id===generation){removeOverlay();flushPending();}},reaction.holdMs??3300);
 }
 function deferReaction(reaction){
