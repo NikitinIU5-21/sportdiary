@@ -102,7 +102,7 @@ try{
   mountMotivator({owner:'fixture',workout:'test',items:[],history:[]});window.motTest=emitMotivator;
  });
  const mot=page.locator('.character-overlay');
- await mot.locator('svg').waitFor();
+ await mot.locator('.character-figure').waitFor();
  await mot.locator('.char-composite[data-art-source=atlas] .char-atlas').waitFor({state:'visible',timeout:15000});
  const gait=await mot.evaluate(el=>({distance:Number(el.dataset.walkDistance),duration:Number(el.dataset.walkDuration),rate:Number(el.dataset.walkRate),spriteHeight:parseFloat(el.querySelector('.character-visual').style.height),atlasRate:Number(el.querySelector('.char-atlas').dataset.rate)}));
  assert(gait.distance>0&&gait.distance<=gait.spriteHeight*.85,'Gait slides across viewport');assert.equal(gait.duration*gait.rate,800);assert.equal(gait.atlasRate,gait.rate);
@@ -153,13 +153,13 @@ try{
  assert.equal(await settingsPage.locator('[data-hero="2"]').getAttribute('aria-pressed'),'true','Retired hero falls back to athlete');
  assert.equal(await settingsPage.locator('[data-outfit]').count(),0);
  assert.equal(await settingsPage.locator('[data-preview]').count(),8);
- await settingsPage.locator('[data-character-preview] svg').waitFor();
+ await settingsPage.locator('[data-character-preview] .character-figure').waitFor();
  await settingsPage.locator('[data-preview=victory]').click();
  await settingsPage.locator('[data-character-preview] [data-motion=victory]').waitFor({state:'attached'});
  await settingsPage.locator('[data-character-preview] .char-composite[data-art-source=atlas] .char-atlas').waitFor({state:'visible'});
  await settingsPage.locator('[name=name]').fill('Жимыч');
  await settingsPage.locator('[data-hero="1"]').click();
- await settingsPage.locator('[data-character-preview] svg').waitFor();
+ await settingsPage.locator('[data-character-preview] .character-figure').waitFor();
  await settingsPage.locator('[type=submit]').click();
  await settingsPage.getByText('Настройки сохранены в аккаунте.').waitFor();
  const saved=await page.evaluate(()=>window.savedCharacter);
@@ -444,14 +444,14 @@ try{
   mountRest(panel,{mode:'stopwatch',seconds:1,enabled:true,sound:false,vibration:false,compact:false},'motivator-rest-test');
  });
  await page.locator('#motivator-rest-test [data-rest=start]').click();
- await page.locator('.character-overlay[data-event=rest][data-phase=reaction] svg').waitFor({timeout:15000});
+ await page.locator('.character-overlay[data-event=rest][data-phase=reaction] .character-figure').waitFor({timeout:15000});
  assert.equal(await page.evaluate(()=>window.motRestResize),true,'Rest survives a resize during arrival');
  assert.equal(await mot.evaluate(el=>Number(getComputedStyle(el).zIndex)>12&&[...el.querySelectorAll('*')].every(x=>getComputedStyle(x).pointerEvents==='none')),true,'Character above rest panel and click-through');
  await page.locator('#motivator-rest-test [data-rest=timer]').click();
  await page.locator('#motivator-rest-test [data-rest=start]').click();
  await page.locator('#motivator-rest-test [data-rest-status]').filter({hasText:'Отдых завершён'}).waitFor({state:'attached',timeout:10000});
  assert.deepEqual(await page.evaluate(()=>window.motRestEvents),['rest','rest','ready']);
- await page.locator('.character-overlay[data-event=ready] svg').waitFor({timeout:15000});
+ await page.locator('.character-overlay[data-event=ready] .character-figure').waitFor({timeout:15000});
  assert.equal(await page.locator('.character-overlay[data-event=ready]').getAttribute('data-scene'),'pop');
  await page.evaluate(async()=>{
   const {mountRest}=await import('/rest-timer.js?v=20261212-motivator2');mountRest(null,{},null);
