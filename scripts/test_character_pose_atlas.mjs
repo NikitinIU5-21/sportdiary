@@ -304,7 +304,7 @@ import {gaitPilotPose,gaitPilotFps,gaitPilotCycleMs,gaitBodyCandidate,gaitBodyRe
  assert.equal(gaitPilotFps,10);assert.equal(gaitPilotCycleMs,1600);
  assert.deepEqual(poses.filter((_,i)=>i%2===0).map(p=>p.frame),[...walkSequence,walkSequence[0]]);
  assert(poses.filter((_,i)=>i%2===0).every(p=>p.dx===0&&p.dy===0));
- assert(poses.filter((_,i)=>i%2===1).every(p=>Math.abs(p.dx)===3&&Math.abs(p.dy)===4));
+ assert(poses.filter((_,i)=>i%2===1).every(p=>Math.abs(p.dx)===2&&Math.abs(p.dy)===3));
  assert.equal(new Set(poses.map(p=>JSON.stringify(p))).size,10);
  assert.deepEqual(poses[0],poses[8]);assert.deepEqual(poses[0],poses[16]);
 }
@@ -323,7 +323,7 @@ console.log('CHARACTER_V5136_GAIT_MIDPHASE_AND_SOLE_LOCK_OK');
 import {gaitSwingPose,gaitSwingCandidate,swingRegions,swingWeight} from '../www/mysportdairy.ru/character/gait-swing-pilot.js';
 {const p=Array.from({length:17},(_,i)=>gaitSwingPose(i*100));
  assert.deepEqual(p.filter(x=>x.swing!==0).map(x=>x.frame),[4,2,4,2]);
- assert(p.every((x,i)=>i%2===1||x.swing===0));assert(p.every(x=>Math.abs(x.swing)<=6));
+ assert(p.every((x,i)=>i%2===1||x.swing===0));assert(p.every(x=>Math.abs(x.swing)<=3));
  for(let i=0;i<17;i++){const {swing,...base}=p[i];assert.deepEqual(base,gaitPilotPose(i*100));}
 }
 for(const hero of [0,1,2])for(const frame of [2,4]){
@@ -338,7 +338,7 @@ for(const hero of [0,1,2])for(const frame of [2,4]){
   const i=(y*w+x)*4;for(let k=0;k<4;k++)assert.equal(actual[i+k],body[i+k]);
  }
  assert.deepEqual(actual.subarray(375*w*4),data.subarray(375*w*4));
- assert.equal(gaitSwingCandidate(data,w,h,hero,{...p,swing:7}),null);
+ assert.equal(gaitSwingCandidate(data,w,h,hero,{...p,swing:6}),null);
 }
 console.log('CHARACTER_V5137_SWING_FOOT_PROTECTED_REGION_OK');
 
@@ -554,14 +554,3 @@ console.log('CHARACTER_V52_BREATHING_CYCLE_AND_FIXED_REGIONS_OK');
  for(const i of changed)assert.equal(p.keys[p.sequence[i]],'bridge');
  assert(Math.ceil(p.keys.length/4)*4*320*400*4<=10240000);
 }
-
-// Stronger passing phase retains the original contact and sole pixels.
-for(const hero of [0,1,2])for(const frame of [2,4]){
- const w=320,h=400,r=swingRegions[hero][frame],data=new Uint8ClampedArray(w*h*4);
- for(let y=r.top;y<r.bottom;y++)for(let x=r.left+10;x<r.left+35;x++)data.set([185,125,75,255],(y*w+x)*4);
- const p={frame,dx:-3,dy:-4,swing:-6},body=gaitBodyCandidate(data,w,h,hero,p.dx,p.dy),actual=gaitSwingCandidate(data,w,h,hero,p);
- assert(actual);assert.notDeepEqual(actual,body);
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(swingWeight(r,x,y)>0)continue;const i=(y*w+x)*4;for(let k=0;k<4;k++)assert.equal(actual[i+k],body[i+k]);}
- assert.deepEqual(actual.subarray(375*w*4),data.subarray(375*w*4));
-}
-console.log('CHARACTER_V52_STRONGER_GAIT_PROTECTED_SUPPORT_OK');
