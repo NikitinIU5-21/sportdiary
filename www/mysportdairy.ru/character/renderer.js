@@ -1,7 +1,7 @@
 import {heroes,fixedAppearance} from './preferences.js?v=3';
 import {motions} from './motions.js?v=1';
 import {mountMesh} from './mesh-renderer.js?v=2';
-import {createPoseAtlasPlayer,lookupPoseTrack} from './pose-atlas.js?v=5';
+import {createPoseAtlasPlayer,lookupPoseTrack} from './pose-atlas.js?v=6';
 import {poseAtlases} from './pose-atlas-manifest.js?v=1';
 const loaders=[()=>import('./assets-0.js?v=1'),()=>import('./assets-1.js?v=1'),()=>import('./assets-2.js?v=1')];
 const cache=new Map();
@@ -34,17 +34,17 @@ export function mountSprite(host,value,{registry=poseAtlases}={}){
  const play=async next=>{
   action=Object.hasOwn(motions,next)?next:"idle";
   const current=++request;if(!alive||!rig)return false;
-  const name=action;rig.dataset.motion=name;atlas?.stop();
-  if(media?.matches){mesh?.play("idle");source("reduced");return false;}
+  const name=action;rig.dataset.motion=name;
+  if(media?.matches){atlas?.stop();mesh?.play("idle");source("reduced");return false;}
   if(lookupPoseTrack(settings.hero,settings.outfit,name,registry)&&atlas){
    // During a candidate/approved sheet load, retain the whole neutral sprite
    // instead of flashing a weak mesh version of the same gesture.
    mesh?.play("idle");source("loading-atlas");
-   const ok=await atlas.play(settings.hero,settings.outfit,name);
+   const ok=await atlas.play(settings.hero,settings.outfit,name,{keepVisible:true});
    if(!alive||current!==request||media?.matches)return false;
    if(ok){source("atlas");return true;}
   }
-  mesh?.play(name);source("fallback");return false;
+  atlas?.stop();mesh?.play(name);source("fallback");return false;
  };
  const ready=loadCharacter(settings.hero).then(data=>{
   if(!alive||!host.isConnected)return false;asset=data;
@@ -60,5 +60,5 @@ export function mountSprite(host,value,{registry=poseAtlases}={}){
   else{initMesh();void play(action);}
  };
  media?.addEventListener?.("change",reduced);
- return {ready,play,setDirection(next){direction=next==='left'?'left':'right';atlas?.setDirection(direction);},seek(name,ms){if(!rig||!mesh)return null;request++;atlas?.stop();source("fallback");rig.dataset.motion=Object.hasOwn(motions,name)?name:"idle";return mesh.seek(name,ms);},destroy(){alive=false;request++;media?.removeEventListener?.("change",reduced);atlas?.destroy();atlas=null;mesh?.destroy();mesh=null;host.replaceChildren();rig=null;composite=null;}};
+ return {ready,play,preload(name){return alive&&!media?.matches&&atlas?atlas.prepare(settings.hero,settings.outfit,name):Promise.resolve(false);},setDirection(next){direction=next==='left'?'left':'right';atlas?.setDirection(direction);},seek(name,ms){if(!rig||!mesh)return null;request++;atlas?.stop();source("fallback");rig.dataset.motion=Object.hasOwn(motions,name)?name:"idle";return mesh.seek(name,ms);},destroy(){alive=false;request++;media?.removeEventListener?.("change",reduced);atlas?.destroy();atlas=null;mesh?.destroy();mesh=null;host.replaceChildren();rig=null;composite=null;}};
 }

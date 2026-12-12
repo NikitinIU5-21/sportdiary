@@ -24,22 +24,40 @@ export function poseFrame(track,ms){
 export function poseFinished(track,ms){return track.playback==='once'&&ms>=((track.sequence?.length??track.frames)-1)*1000/track.fps;}
 const loadSheet=src=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error("Pose image unavailable"));img.src=src;});
 export function createPoseAtlasPlayer(canvas,{registry=poseAtlases,load=loadSheet,show=()=>{},hide=()=>{}}={}){
- let frame=0,token=0,alive=true,active=null,last=-1,started=0,direction='right',pausedAt=null;
+ let frame=0,token=0,alive=true,active=null,last=-1,started=0,direction='right',pausedAt=null,waiting=false;
  const ctx=canvas.getContext("2d",{alpha:true});const cache=new Map();
- function stop(){token++;cancelAnimationFrame(frame);frame=0;active=null;last=-1;pausedAt=null;canvas.hidden=true;canvas.dataset.mirror='false';hide();}
+ function stop(){token++;cancelAnimationFrame(frame);frame=0;active=null;last=-1;pausedAt=null;waiting=false;canvas.hidden=true;canvas.dataset.mirror='false';hide();}
  function setDirection(next){direction=next==='left'?'left':'right';canvas.dataset.mirror=String(!!active&&active.track.facing!=='front'&&active.track.facing!==direction);}
  function draw(ms){if(!active||!ctx)return null;const p=poseFrame(active.track,ms);if(last!==p.n){last=p.n;const {width,height}=active.track;ctx.clearRect(0,0,width,height);ctx.drawImage(active.sheet,p.x,p.y,width,height,0,0,width,height);}return p.n;}
  function loop(t){frame=0;if(!alive||!active||document.hidden)return;const ms=t-started;draw(ms);if(!poseFinished(active.track,ms))frame=requestAnimationFrame(loop);}
- async function play(hero,outfit,name){
-  stop();const current=token,track=lookupPoseTrack(hero,outfit,name,registry);if(!track||!ctx||!alive)return false;
+ function sheetFor(track){
+  let task=cache.get(track.src);
+  if(task){cache.delete(track.src);cache.set(track.src,task);return task;}
+  task=Promise.resolve().then(()=>load(track.src));cache.set(track.src,task);
+  task.catch(()=>{if(cache.get(track.src)===task)cache.delete(track.src);});
+  if(cache.size>3)cache.delete(cache.keys().next().value);
+  return task;
+ }
+ const matchesSheet=(sheet,track)=>sheet.width===track.width*track.cols&&sheet.height===track.height*track.rows;
+ async function prepare(hero,outfit,name){
+  const track=lookupPoseTrack(hero,outfit,name,registry);if(!track||!ctx||!alive)return false;
+  try{return matchesSheet(await sheetFor(track),track)&&alive;}catch{return false;}
+ }
+ async function play(hero,outfit,name,{keepVisible=false}={}){
+  const track=lookupPoseTrack(hero,outfit,name,registry);
+  if(!track||!ctx||!alive){stop();return false;}
+  // Keep the last complete pose visible only within the same identity.
+  if(keepVisible&&active&&active.hero===hero&&active.outfit===outfit&&!canvas.hidden){
+   token++;cancelAnimationFrame(frame);frame=0;pausedAt=null;waiting=true;
+  }else stop();
+  const current=token;
   try{
-   if(!cache.has(track.src)){const task=Promise.resolve().then(()=>load(track.src));cache.set(track.src,task);task.catch(()=>{if(cache.get(track.src)===task)cache.delete(track.src);});if(cache.size>3)cache.delete(cache.keys().next().value);}
-   const sheet=await cache.get(track.src);if(!alive||current!==token)return false;
-   if(sheet.width!==track.width*track.cols||sheet.height!==track.height*track.rows)return false;
-   canvas.width=track.width;canvas.height=track.height;active={track,sheet};started=performance.now();pausedAt=document.hidden?started:null;last=-1;setDirection(direction);draw(0);canvas.hidden=false;show();if(!document.hidden)frame=requestAnimationFrame(loop);return true;
+   const sheet=await sheetFor(track);if(!alive||current!==token)return false;
+   if(!matchesSheet(sheet,track)){stop();return false;}
+   canvas.width=track.width;canvas.height=track.height;active={track,sheet,hero,outfit};waiting=false;started=performance.now();pausedAt=document.hidden?started:null;last=-1;setDirection(direction);draw(0);canvas.hidden=false;show();if(!document.hidden)frame=requestAnimationFrame(loop);return true;
   }catch{if(alive&&current===token)stop();return false;}
  }
- function visibility(){cancelAnimationFrame(frame);frame=0;if(!active)return;const now=performance.now();if(document.hidden){if(pausedAt===null)pausedAt=now;return;}if(pausedAt!==null){started+=now-pausedAt;pausedAt=null;}if(!poseFinished(active.track,now-started))frame=requestAnimationFrame(loop);}
+ function visibility(){cancelAnimationFrame(frame);frame=0;if(!active||waiting)return;const now=performance.now();if(document.hidden){if(pausedAt===null)pausedAt=now;return;}if(pausedAt!==null){started+=now-pausedAt;pausedAt=null;}if(!poseFinished(active.track,now-started))frame=requestAnimationFrame(loop);}
  document.addEventListener("visibilitychange",visibility);
- return {play,stop,setDirection,seek(ms){cancelAnimationFrame(frame);frame=0;return draw(ms);},destroy(){alive=false;stop();cache.clear();document.removeEventListener("visibilitychange",visibility);}};
+ return {play,prepare,stop,setDirection,seek(ms){cancelAnimationFrame(frame);frame=0;return draw(ms);},destroy(){alive=false;stop();cache.clear();document.removeEventListener("visibilitychange",visibility);}};
 }
