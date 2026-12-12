@@ -28,3 +28,16 @@ test('all static module imports reachable from app entry are in the exact PWA ca
  assert.deepEqual(missing.sort(),[],'module URLs missing from precache (including query versions)');
  for(const match of html.matchAll(/<link\s+rel="stylesheet"\s+href="([^"]+)"/g))assert.ok(assets.has(pathOf(new URL(match[1],origin+'/'))),'missing stylesheet '+match[1]);
 });
+
+test('retain prior released module URLs alongside current versions',async()=>{
+ const sw=await readFile(new URL('sw.js',root),'utf8');
+ const assets=new Set(runInNewContext(sw.slice(0,sw.indexOf('self.addEventListener('))+'\nassets;'));
+ for(const resource of [
+ '/motivator.js?v=5.1.48-breath','/motivator.js?v=5.1.48-breath-tour1',
+ '/planner.js?v=20261208-loadmap1','/planner.js?v=20261208-loadmap1-tour1',
+ '/body.js?v=20261208-avatar-csp5','/body.js?v=20261208-avatar-csp5-tour1',
+ '/coach.js?v=20261204-training1','/coach.js?v=20261204-training1-tour1',
+ '/rest-timer.js?v=20261212-motivator2','/rest-timer.js?v=20261213-shared1',
+ '/catalog-enhance.js?v=20261204-video7','/catalog-enhance.js?v=20261209-media1'
+ ])assert.ok(assets.has(resource),'missing compatibility URL '+resource);
+});
