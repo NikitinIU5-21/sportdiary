@@ -420,6 +420,31 @@ try{
      }
      if(new Set(after).size<12||after.length!==37||after[0]!==before[0]||after[36]!==before[36])throw Error('Wrist motion preview endpoints or variety');
      output.wristMovie={before,after};
+     // Elbow candidate uses the same untouched raised-hand reference. Keep it
+     // separate from the live wrist animation until visual acceptance.
+     const {elbowCandidate,elbowRegions,elbowAngles}=await import('/character/elbow-pilot.js');
+     const er=elbowRegions[hero],elbowSheet=document.createElement('canvas');
+     elbowSheet.width=320*7;elbowSheet.height=400*2;
+     const ec=elbowSheet.getContext('2d'),elbowDistinct=new Set(),elbowMetrics=[];
+     for(let j=0;j<elbowAngles.length;j++){
+      const pixels=elbowCandidate(original.data,320,400,hero,elbowAngles[j]);
+      let changed=0,alphaCount=0,sourceAlpha=0;
+      for(let y=0;y<400;y++)for(let x=0;x<320;x++){
+       const i=(y*320+x)*4,inside=x>=er.left&&x<er.right&&y>=er.top&&y<er.bottom;
+       let diff=false;for(let k=0;k<4;k++)if(pixels[i+k]!==original.data[i+k])diff=true;
+       if(diff&&!inside)throw Error('Elbow pilot changed protected pixels');
+       if(diff)changed++;alphaCount+=pixels[i+3]>64?1:0;sourceAlpha+=original.data[i+3]>64?1:0;
+      }
+      if(elbowAngles[j]===0?changed!==0:changed<20)throw Error('Elbow pilot motion missing');
+      if(Math.abs(alphaCount-sourceAlpha)>sourceAlpha*.02)throw Error('Elbow silhouette drift');
+      hc.putImageData(new ImageData(pixels,320,400),0,0);elbowDistinct.add(hand.toDataURL());
+      for(const [row,bg] of [[0,'#ffffff'],[1,'#171717']]){
+       ec.fillStyle=bg;ec.fillRect(j*320,row*400,320,400);ec.drawImage(hand,j*320,row*400);
+      }
+      elbowMetrics.push({angle:elbowAngles[j],changed,alphaCount,sourceAlpha});
+     }
+     if(elbowDistinct.size!==7)throw Error('Elbow pilot duplicate positions');
+     output.elbow={png:elbowSheet.toDataURL('image/png'),metrics:elbowMetrics};
      const liveCanvas=document.createElement('canvas');document.body.append(liveCanvas);
      const live=createPoseAtlasPlayer(liveCanvas,{wavePilot:true});
      try{
@@ -592,6 +617,8 @@ try{
     for(let i=0;i<count;i++)await writeFile(qaDir+'/v5-'+output+'-'+name+'-'+i+'.png',Buffer.from(frames[name][i].split(',')[1],'base64'));
    }
    wristMovies.push({name:['Классический','Комикс','Реалистичный атлет'][hero],...frames.wristMovie});
+   await writeFile(qaDir+'/elbow-pilot-'+output+'.png',Buffer.from(frames.elbow.png.split(',')[1],'base64'));
+   await writeFile(qaDir+'/elbow-pilot-'+output+'.json',JSON.stringify(frames.elbow.metrics,null,2));
    await writeFile(qaDir+'/wrist-pilot-'+output+'.png',Buffer.from(frames.wrist.png.split(',')[1],'base64'));
    await writeFile(qaDir+'/wrist-pilot-'+output+'.json',JSON.stringify(frames.wrist.metrics,null,2));
    for(const a of frames.matte)await writeFile(qaDir+'/matte-'+output+'-'+a.name+'.png',Buffer.from(a.png.split(',')[1],'base64'));

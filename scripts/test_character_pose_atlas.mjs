@@ -190,3 +190,21 @@ console.log('CHARACTER_V5125_LIVE_WRIST_BOUNDED_ATLAS_OK');
 
 {const p=liveWristFrames(),angles=p.sequence.map(i=>p.keys[i]).filter(k=>k[0]==='w').map(k=>Number(k.slice(1)));assert.equal(angles[0],0);assert.equal(angles.at(-1),0);assert(angles.every((a,i)=>i===0||Math.abs(a-angles[i-1])<=4),'Wrist angle step exceeds four degrees');}
 console.log('CHARACTER_V5126_ALL_NINE_ANGLES_AND_SMOOTH_STEPS_OK');
+
+import {elbowCandidate,elbowRegions,elbowAngles} from '../www/mysportdairy.ru/character/elbow-pilot.js';
+for(const hero of [0,1,2]){
+ const w=320,h=400,data=new Uint8ClampedArray(w*h*4),r=elbowRegions[hero];
+ const at=(x,y)=>(y*w+x)*4;
+ for(let y=r.top+20;y<r.pivotY;y++)for(let x=r.pivotX-10;x<r.pivotX+10;x++)data.set([185,125,75,255],at(x,y));
+ data.set([10,20,30,255],at(165,50));
+ const frames=elbowAngles.map(a=>elbowCandidate(data,w,h,hero,a));
+ assert.deepEqual(frames[3],data);assert.notDeepEqual(frames[0],frames[6]);
+ for(const frame of frames){
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   if(x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom)continue;
+   const i=at(x,y);assert.equal(frame[i],data[i]);assert.equal(frame[i+3],data[i+3]);
+  }
+ }
+ assert.equal(elbowCandidate(data,w,h,hero,7),null);
+}
+console.log('CHARACTER_V5127_ELBOW_PILOT_PIVOT_AND_REGION_OK');
