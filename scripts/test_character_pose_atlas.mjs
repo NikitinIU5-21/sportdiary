@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {validatePoseTrack,lookupPoseTrack,poseFrame} from '../www/mysportdairy.ru/character/pose-atlas.js';
+import {validatePoseTrack,lookupPoseTrack,poseFrame,poseFinished} from '../www/mysportdairy.ru/character/pose-atlas.js';
 const raw={approved:true,src:'/character/poses/h2-o1-wave.webp',width:240,height:480,cols:4,rows:2,frames:8,fps:8};
 const track=validatePoseTrack(2,1,'wave',raw);assert(track);assert.deepEqual(poseFrame(track,625),{n:5,x:240,y:480});assert.equal(poseFrame(track,1000).n,0);
 for(const bad of [{...raw,approved:false},{...raw,src:'https://example.test/pose.webp'},{...raw,src:'/character/poses/h2-o0-wave.webp'},{...raw,frames:9},{...raw,cols:30},{...raw,fps:0}])assert.equal(validatePoseTrack(2,1,'wave',bad),null);
@@ -29,3 +29,16 @@ for(const name of ['thumb','victory','surprise','ponder']){
  const p=readFileSync(new URL('./character-athlete-'+name+'-v2.webp',import.meta.url));
  assert.equal(p.toString('ascii',0,4),'RIFF');assert.equal(p.toString('ascii',8,12),'WEBP');assert.equal(p.readUInt32LE(4)+8,p.length);assert.equal(p[20]&16,16);assert.equal(p.readUIntLE(24,3)+1,640);assert.equal(p.readUIntLE(27,3)+1,800);assert(p.length<100000);
 }
+
+const coreMeta={approved:true,src:'/character/poses/h2-o0-wave.webp',width:320,height:400,cols:2,rows:2,frames:4,fps:4,playback:'once',sequence:[0,1,2,2,2,3]};
+const gesture=validatePoseTrack(2,0,'wave',coreMeta);assert(gesture);
+assert.deepEqual([0,250,500,750,1000,1250,5000].map(t=>poseFrame(gesture,t).n),[0,1,2,2,2,3,3]);
+assert.equal(poseFinished(gesture,1000),false);assert.equal(poseFinished(gesture,1250),true);
+assert.equal(validatePoseTrack(2,0,'wave',{...coreMeta,sequence:[0,1,2,4]}),null);
+assert.equal(validatePoseTrack(2,0,'wave',{...coreMeta,sequence:[0,1,2]}),null);
+assert.equal(validatePoseTrack(2,0,'wave',{...coreMeta,playback:'bad'}),null);
+for(const name of ['walk','wave','thumb','victory']){
+ const p=readFileSync(new URL('./character-fixed-'+name+'.webp',import.meta.url));
+ assert.equal(p.toString('ascii',0,4),'RIFF');assert.equal(p.toString('ascii',8,12),'WEBP');assert.equal(p.readUInt32LE(4)+8,p.length);assert.equal(p[20]&16,16);assert.equal(p.readUIntLE(24,3)+1,640);assert.equal(p.readUIntLE(27,3)+1,800);assert(p.length<100000);
+}
+console.log('CHARACTER_V5_CORE_CANDIDATE_FORMAT_AND_ONCE_PLAYBACK_OK');

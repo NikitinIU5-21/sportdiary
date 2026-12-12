@@ -53,7 +53,7 @@ await import('./test_set_completion.mjs');
 assert(cached.includes('/set-completion.js?v=1'));
 
 await import('./test_character_v4.mjs');
-for(const p of ["/character/pose-atlas.js?v=1","/character/pose-atlas-manifest.js?v=1","/character/motions.js?v=1","/character/mesh-renderer.js?v=2","/character/preferences.js?v=2","/character/renderer.js?v=5","/character/assets-0.js?v=1","/character/assets-1.js?v=1","/character/assets-2.js?v=1","/character/assets-3.js?v=1","/character/assets-4.js?v=1","/character/assets-5.js?v=1"])assert(cached.includes(p),'Missing character offline resource '+p);
+for(const p of ["/character/pose-atlas.js?v=2","/character/pose-atlas-manifest.js?v=1","/character/motions.js?v=1","/character/mesh-renderer.js?v=2","/character/preferences.js?v=2","/character/renderer.js?v=6","/character/assets-0.js?v=1","/character/assets-1.js?v=1","/character/assets-2.js?v=1","/character/assets-3.js?v=1","/character/assets-4.js?v=1","/character/assets-5.js?v=1"])assert(cached.includes(p),'Missing character offline resource '+p);
 
 await import('./test_avatar_material_ownership.mjs');
 

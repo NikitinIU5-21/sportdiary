@@ -159,7 +159,7 @@ try{
  // Inspect the actual textured mesh, not just the presence of the SVG fallback.
  const qaDir='character-qa-'+profile;await mkdir(qaDir,{recursive:true});
  await page.evaluate(async()=>{
-  const {mountSprite}=await import('/character/renderer.js?v=5');
+  const {mountSprite}=await import('/character/renderer.js?v=6');
   const {motions}=await import('/character/motions.js?v=1');
   const host=document.createElement('div');host.id='character-visual-qa';host.className='character-preview-model';
   document.querySelector('#app').append(host);
@@ -197,7 +197,7 @@ try{
  console.log('CHARACTER_MESH_VISUAL_QA',profile,JSON.stringify(report.filter(x=>x.mode)));
  // 5.0 isolated experiment: one fixed original look for each of the six heroes.
  const rig5=await page.evaluate(async()=>{
-  const {loadCharacter}=await import('/character/renderer.js?v=5');
+  const {loadCharacter}=await import('/character/renderer.js?v=6');
   const {fixedOutfits}=await import('/character/preferences.js?v=2');
   const {createSharedRig,decodeLayer,composeRig}=await import('/character/rig-v5.js?v=3');
   const {createRigPreview}=await import('/character/rig-v5-preview.js?v=3');
@@ -227,7 +227,7 @@ try{
 
  // Exercise a complete-frame sheet with synthetic colors only, never production art.
  const atlasCheck=await page.evaluate(async()=>{
-  const {createPoseAtlasPlayer}=await import('/character/pose-atlas.js?v=1');
+  const {createPoseAtlasPlayer}=await import('/character/pose-atlas.js?v=2');
   const sheet=document.createElement('canvas');sheet.width=192;sheet.height=64;const sc=sheet.getContext('2d');
   for(const [i,color] of ['#ff0000','#00ff00','#0000ff'].entries()){sc.fillStyle=color;sc.fillRect(i*64,0,64,64);}
   const dest=document.createElement('canvas');dest.hidden=true;document.body.append(dest);
@@ -246,7 +246,7 @@ try{
   await page.route('**/character/poses/h2-o1-'+name+'.webp',route=>route.fulfill({contentType:'image/webp',body:pilot}));
  }
  const pilotFrames=await page.evaluate(async(fullFrameTracks)=>{
-  const {createPoseAtlasPlayer}=await import('/character/pose-atlas.js?v=1');
+  const {createPoseAtlasPlayer}=await import('/character/pose-atlas.js?v=2');
   const dest=document.createElement('canvas');dest.hidden=true;document.body.append(dest);
   const registry={'2:1':Object.fromEntries(Object.entries(fullFrameTracks).map(([name,meta])=>[name,{approved:true,src:'/character/poses/h2-o1-'+name+'.webp',width:256,height:400,...meta}]))};
   const player=createPoseAtlasPlayer(dest,{registry});
@@ -275,6 +275,45 @@ try{
   for(let i=0;i<fullFrameTracks[name].frames;i++)await writeFile(qaDir+'/athlete-'+name+'-'+i+'.png',Buffer.from(pilotFrames[name][i].split(',')[1],'base64'));
  }
  console.log('CHARACTER_ACTUAL_PILOT_ATLAS_OK',profile,'14 tracks / 60 frames');
+ // 5.0 fixed white-shirt reference hero: four whole-frame candidates.
+ // Test-only routes and registry. The production manifest stays unchanged.
+ const coreNames=['walk','wave','thumb','victory'];
+ for(const name of coreNames){
+  const pilot=await readFile(new URL('./character-fixed-'+name+'.webp',import.meta.url));
+  await page.route('**/character/poses/h2-o0-'+name+'.webp',route=>route.fulfill({contentType:'image/webp',body:pilot}));
+ }
+ const coreFrames=await page.evaluate(async(names)=>{
+  const {createPoseAtlasPlayer,lookupPoseTrack}=await import('/character/pose-atlas.js?v=2');
+  const dest=document.createElement('canvas');document.body.append(dest);
+  const registry={'2:0':Object.fromEntries(names.map(name=>[name,{approved:true,src:'/character/poses/h2-o0-'+name+'.webp',width:320,height:400,cols:2,rows:2,frames:4,fps:name==='walk'?5:4,playback:name==='walk'?'loop':'once',sequence:name==='walk'?[0,1,2,3]:[0,1,2,2,2,3]}]))};
+  const player=createPoseAtlasPlayer(dest,{registry});
+  try{
+   const output={};
+   for(const name of names){
+    if(lookupPoseTrack(2,0,name))throw Error('Unapproved art in live manifest');
+    if(!await player.play(2,0,name))throw Error('Candidate load '+name);
+    const times=name==='walk'?[0,200,400,600]:[0,250,500,1250];
+    output[name]=[];
+    for(let i=0;i<times.length;i++){
+     if(player.seek(times[i])!==i)throw Error('Core frame order '+name);
+     const data=dest.getContext('2d').getImageData(0,0,320,400).data;let count=0,x0=320,x1=-1,y0=400,y1=-1;
+     for(let y=0;y<400;y++)for(let x=0;x<320;x++)if(data[(y*320+x)*4+3]>16){count++;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+     if(count<10000||x0<3||x1>316||y0<3||y1>397)throw Error('Core silhouette '+name+'/'+i);
+     output[name].push(dest.toDataURL('image/png'));
+    }
+    if(player.seek(4000)!==(name==='walk'?0:3))throw Error('Wrong loop/hold '+name);
+   }
+   if(await player.play(0,0,'wave')||!dest.hidden)throw Error('Candidate leaked to another hero');
+   return output;
+  }finally{player.destroy();dest.remove();}
+ },coreNames);
+ for(const name of coreNames){
+  await page.unroute('**/character/poses/h2-o0-'+name+'.webp');
+  assert.equal(new Set(coreFrames[name]).size,4);
+  for(let i=0;i<4;i++)await writeFile(qaDir+'/v5-core-'+name+'-'+i+'.png',Buffer.from(coreFrames[name][i].split(',')[1],'base64'));
+ }
+ console.log('CHARACTER_V5_FOUR_FIXED_CORE_CANDIDATES_OK',profile);
+
 
  const weak=report.filter(x=>x.hero===2&&x.name&&x.scale<.5).map(x=>({name:x.name,scale:x.scale}));
  await writeFile(qaDir+'/art-required.json',JSON.stringify({threshold:.5,weak,approved:false,note:'Geometry-only checks cannot approve visual poses.'},null,2));
@@ -417,7 +456,7 @@ try{
  const offlineGenerator=await page.evaluate(async()=>Promise.all(['/generator-wizard.js?v=1','/generator-wizard.css?v=1','/workout-generator.js?v=20261212-wizard2','/workout-generator-engine.js?v=20261212-wizard2'].map(async p=>(await fetch(p)).ok)));
  assert.deepEqual(offlineGenerator,[true,true,true,true]);
  const offlineSet=await page.evaluate(async()=>(await fetch('/set-completion.js?v=1')).ok);assert.equal(offlineSet,true);
- const offlineCharacters=await page.evaluate(async()=>Promise.all(["/character/pose-atlas.js?v=1","/character/pose-atlas-manifest.js?v=1","/character/motions.js?v=1","/character/mesh-renderer.js?v=2","/character/preferences.js?v=2","/character/renderer.js?v=5","/character/assets-0.js?v=1","/character/assets-1.js?v=1","/character/assets-2.js?v=1","/character/assets-3.js?v=1","/character/assets-4.js?v=1","/character/assets-5.js?v=1"].map(async p=>(await fetch(p)).ok)));assert(offlineCharacters.every(Boolean));
+ const offlineCharacters=await page.evaluate(async()=>Promise.all(["/character/pose-atlas.js?v=2","/character/pose-atlas-manifest.js?v=1","/character/motions.js?v=1","/character/mesh-renderer.js?v=2","/character/preferences.js?v=2","/character/renderer.js?v=6","/character/assets-0.js?v=1","/character/assets-1.js?v=1","/character/assets-2.js?v=1","/character/assets-3.js?v=1","/character/assets-4.js?v=1","/character/assets-5.js?v=1"].map(async p=>(await fetch(p)).ok)));assert(offlineCharacters.every(Boolean));
  const offlineGym=await page.evaluate(async()=>Promise.all(['/gym.js?v=1','/gym.css?v=1'].map(async p=>(await fetch(p)).ok)));
  assert.deepEqual(offlineGym,[true,true]);
  const offlineMotivator=await page.evaluate(async()=>Promise.all(['/motivator.js?v=5.0.1','/motivator-engine.js?v=2.5','/motivator-mascot.js?v=1','/motivator.css?v=4.3.1','/rest-timer.js?v=20261212-motivator2'].map(async p=>(await fetch(p)).ok)));
