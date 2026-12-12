@@ -101,3 +101,42 @@ export function buildLiveFullArmAtlas(sheet,track,hero,bridgeImage=null){
  }
  return {sheet:atlas,track:{...track,cols,rows,frames:plan.keys.length,fps:plan.fps,sequence:plan.sequence,offsetsX:Array(plan.keys.length).fill(0)}};
 }
+
+// Wave bridge: reproduce the landmark-based offline midpoint in the browser.
+// The wrist is a single element. Only the bounded arm region is resampled.
+const marks=[
+ [[97,47,19,30],[95,75,12,25],[94,98,3,20],[91,126,0,13],[89,139,3,8],[118,113,3,7]],
+ [[90,22,25,48],[91,53,18,40],[89,80,5,32],[87,109,0,24],[88,125,1,20],[119,106,2,10]],
+ [[98,30,20,38],[98,52,15,32],[94,71,4,30],[89,100,0,22],[88,117,1,14],[120,97,2,8]]
+];
+function triangulate(points){
+ const p=[...points,[-1000,-1000],[2000,-1000],[0,2000]],n=points.length;
+ const circle=(a,b,c)=>{const [x,y]=p[a],[u,v]=p[b],[s,t]=p[c],d=2*(x*(v-t)+u*(t-y)+s*(y-v));if(Math.abs(d)<1e-9)return null;const A=x*x+y*y,B=u*u+v*v,C=s*s+t*t,cx=(A*(v-t)+B*(t-y)+C*(y-v))/d,cy=(A*(s-u)+B*(x-s)+C*(u-x))/d;return {a,b,c,cx,cy,r:(cx-x)**2+(cy-y)**2};};
+ let tris=[circle(n,n+1,n+2)];
+ for(let i=0;i<n;i++){const [x,y]=p[i],bad=tris.filter(t=>(x-t.cx)**2+(y-t.cy)**2<=t.r+1e-7),edges=new Map();for(const t of bad)for(const [a,b] of [[t.a,t.b],[t.b,t.c],[t.c,t.a]]){const k=Math.min(a,b)+':'+Math.max(a,b);if(edges.has(k))edges.delete(k);else edges.set(k,[a,b]);}const remove=new Set(bad);tris=tris.filter(t=>!remove.has(t));for(const [a,b] of edges.values()){const t=circle(a,b,i);if(t)tris.push(t);}}
+ return tris.filter(t=>t.a<n&&t.b<n&&t.c<n).map(t=>[t.a,t.b,t.c]);
+}
+export function landmarkBridge(data,width,height,hero){
+ if(!marks[hero]||width!==320||height!==400||data.length!==width*height*4)return null;
+ const pts=new Map(),add=(x,y,dx=0,dy=0)=>pts.set(x+':'+y,[x,y,dx,dy]);
+ for(let x=36;x<=145;x+=12){add(x,0);add(x,180);}
+ for(let y=0;y<=180;y+=12){add(36,y);add(145,y);}
+ add(36,180);add(145,0);add(145,180);
+ for(const [x,y,dx,dy] of marks[hero])for(const shift of [-19,0,19])if(x+shift>36&&x+shift<145)add(x+shift,y,dx*.5,dy*.5);
+ for(const y of [55,95,120,150])add(139,y);
+ const src=[...pts.values()],dst=src.map(([x,y,dx,dy])=>[x+dx,y+dy]),tris=triangulate(dst);
+ const out=new Uint8ClampedArray(data),covered=new Uint8Array(110*181);
+ for(const [i,j,k] of tris){const [ax,ay]=dst[i],[bx,by]=dst[j],[cx,cy]=dst[k],d=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(Math.abs(d)<1e-9)continue;
+ for(let y=Math.max(0,Math.ceil(Math.min(ay,by,cy)-1e-7));y<=Math.min(180,Math.floor(Math.max(ay,by,cy)+1e-7));y++)for(let x=Math.max(36,Math.ceil(Math.min(ax,bx,cx)-1e-7));x<=Math.min(145,Math.floor(Math.max(ax,bx,cx)+1e-7));x++){
+ const u=((by-cy)*(x-cx)+(cx-bx)*(y-cy))/d,v=((cy-ay)*(x-cx)+(ax-cx)*(y-cy))/d,w=1-u-v;if(Math.min(u,v,w)<-1e-7)continue;
+ covered[y*110+x-36]=1;
+ const sx=Math.max(0,Math.min(319,src[i][0]*u+src[j][0]*v+src[k][0]*w)),sy=Math.max(0,Math.min(399,src[i][1]*u+src[j][1]*v+src[k][1]*w));
+ const x0=Math.floor(sx),y0=Math.floor(sy),fx=sx-x0,fy=sy-y0,ix=(y*320+x)*4;
+ let a=0,r=0,g=0,b=0;for(const [xx,yy,q] of [[x0,y0,(1-fx)*(1-fy)],[Math.min(319,x0+1),y0,fx*(1-fy)],[x0,Math.min(399,y0+1),(1-fx)*fy],[Math.min(319,x0+1),Math.min(399,y0+1),fx*fy]]){const o=(yy*320+xx)*4,c=data[o+3]*q;a+=c;r+=data[o]*c;g+=data[o+1]*c;b+=data[o+2]*c;}
+ out[ix+3]=a;out[ix]=a?r/a:0;out[ix+1]=a?g/a:0;out[ix+2]=a?b/a:0;
+ }}
+ if(covered.some(v=>!v))return null;
+ return out;
+}
+
+export function buildLandmarkWaveAtlas(sheet,track,hero){if(!sheet||!track||track.width!==320||track.height!==400||sheet.width!==1280||sheet.height!==800)return null;const c=document.createElement('canvas');c.width=320;c.height=400;const ctx=c.getContext('2d',{willReadFrequently:true});if(!ctx)return null;ctx.drawImage(sheet,640,0,320,400,0,0,320,400);const data=landmarkBridge(ctx.getImageData(0,0,320,400).data,320,400,hero);if(!data)return null;ctx.putImageData(new ImageData(data,320,400),0,0);return buildLiveFullArmAtlas(sheet,track,hero,c);}

@@ -2,7 +2,7 @@ import {buildBreathingAtlas} from './breathing-pilot.js';
 import {buildRestGestureAtlas} from './rest-gesture-pilot.js';
 import {buildGaitAtlas} from './gait-atlas-pilot.js';
 import {buildClapAtlas} from './clap-pilot.js';
-import {buildLiveFullArmAtlas} from './full-arm-pilot.js?v=1';
+import {buildLiveFullArmAtlas,buildLandmarkWaveAtlas} from './full-arm-pilot.js?v=1';
 import {buildLiveArmAtlas} from './arm-pilot.js?v=1';
 import {buildLiveWristAtlas} from './wrist-pilot.js?v=2';
 import {motions} from './motions.js?v=1';
@@ -186,8 +186,9 @@ export function createPoseAtlasPlayer(canvas,{registry=poseAtlases,load=loadShee
   if(!wavePilot||registry!==poseAtlases||name!=='wave')return {sheet,track,pilot:false,variant:'original'};
   if(!wristSheets.has(sheet)){
    let candidate=null;
-   if(wavePilot==='full-arm'){try{const full=buildLiveFullArmAtlas(sheet,track,hero);if(full)candidate={...full,variant:'full-arm'};}catch{}}
-   if(!candidate&&(wavePilot==='arm'||wavePilot==='full-arm')){try{const arm=buildLiveArmAtlas(sheet,track,hero);if(arm)candidate={...arm,variant:'arm'};}catch{}}
+   if(wavePilot==='landmark'){try{const bridge=buildLandmarkWaveAtlas(sheet,track,hero);if(bridge)candidate={...bridge,variant:'landmark'};}catch{}}
+   if(!candidate&&(wavePilot==='full-arm'||wavePilot==='landmark')){try{const full=buildLiveFullArmAtlas(sheet,track,hero);if(full)candidate={...full,variant:'full-arm'};}catch{}}
+   if(!candidate&&(wavePilot==='arm'||wavePilot==='full-arm'||wavePilot==='landmark')){try{const arm=buildLiveArmAtlas(sheet,track,hero);if(arm)candidate={...arm,variant:'arm'};}catch{}}
    if(!candidate){try{const wrist=buildLiveWristAtlas(sheet,track,hero);if(wrist)candidate={...wrist,variant:'wrist'};}catch{}}
    wristSheets.set(sheet,candidate);
   }

@@ -656,7 +656,8 @@ try{
      // Experimental bridge: use the original raised-arm texture, displaced
      // towards the preparation pose around the shoulder attachment.
      // No crossfade, no changes to the face/body outside the arm region.
-     const bridgePixels=fullArmCandidate(original.data,320,400,hero,-5,-6,-8);
+     const {landmarkBridge}=await import('/character/full-arm-pilot.js');
+     const bridgePixels=landmarkBridge(original.data,320,400,hero);
      if(!bridgePixels)throw Error('Bridge candidate unavailable');
      hc.putImageData(new ImageData(bridgePixels,320,400),0,0);
      const bridgePNG=hand.toDataURL('image/png');
@@ -672,6 +673,15 @@ try{
       bridgeContext.drawImage(bridgePrepImage,0,row*400);bridgeContext.drawImage(hand,320,row*400);bridgeContext.drawImage(bridgeRaisedImage,640,row*400);
      }
      output.waveBridge={png:bridgeSheet.toDataURL('image/png'),before:fullAfter,after:bridgeAfter};
+     const bridgeLiveCanvas=document.createElement('canvas');document.body.append(bridgeLiveCanvas);
+     const bridgeLive=createPoseAtlasPlayer(bridgeLiveCanvas,{wavePilot:'landmark'});
+     try{
+      if(!await bridgeLive.play(hero,0,'wave')||bridgeLiveCanvas.dataset.waveVariant!=='landmark')throw Error('Landmark runtime unavailable');
+      const uniqueBridge=new Set();
+      for(let t=0;t<=1800;t+=50){bridgeLive.seek(t);const png=bridgeLiveCanvas.toDataURL('image/png');uniqueBridge.add(png);if(png!==bridgeAfter[t/50])throw Error('Landmark runtime frame mismatch '+hero+'/'+t);}
+      if(uniqueBridge.size!==20)throw Error('Landmark frame count '+uniqueBridge.size);
+     }finally{bridgeLive.destroy();bridgeLiveCanvas.remove();}
+
 
      const liveCanvas=document.createElement('canvas');document.body.append(liveCanvas);
      const live=createPoseAtlasPlayer(liveCanvas,{wavePilot:true});
@@ -1003,7 +1013,7 @@ try{
       }finally{smileObserver.disconnect();}
       if(!sprite.smile())throw Error('Smile interrupt restart failed');
       const smileGesture=sprite.play('wave');if(expression.dataset.expressionPhase!=='open'||!await smileGesture||sprite.smile())throw Error('Smile leaked onto gesture');
-      if(atlasCanvas.dataset.waveVariant!=='full-arm')throw Error('Default renderer did not select full arm for '+hero);
+      if(atlasCanvas.dataset.waveVariant!=='landmark')throw Error('Default renderer did not select landmark bridge for '+hero);
 
       function checkRegistered(name){
        const target=neutralRegistration[hero],w=atlasCanvas.width,h=atlasCanvas.height;
