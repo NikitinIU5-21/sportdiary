@@ -57,6 +57,14 @@ export function liveFullArmFrames(){
  }
  return {keys,poses,sequence,fps:20};
 }
+// Experimental timing only: ease into and out of the original raised-hand
+// sequence by holding the preparation pose and the unwarped endpoint.
+// Keep the default atlas unchanged until browser and visual acceptance.
+export function fullArmTransitionPreviewPose(ms){
+ const t=clamp(Number.isFinite(ms)?ms:0,0,wristPreviewDuration);
+ const ease=t<300?200*smooth(t/300):t>1500?1650+150*smooth((t-1500)/300):200+(t-300)*1450/1200;
+ return fullArmPreviewPose(ease);
+}
 export function buildLiveFullArmAtlas(sheet,track,hero){
  if(!fullArmRegion(hero)||!sheet||!track||track.width!==320||track.height!==400||track.cols!==4||track.rows!==2||track.frames!==8||sheet.width!==1280||sheet.height!==800)return null;
  const plan=liveFullArmFrames(),cols=4,rows=Math.ceil(plan.keys.length/cols);
