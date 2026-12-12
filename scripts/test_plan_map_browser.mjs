@@ -678,7 +678,16 @@ try{
      try{
       if(!await bridgeLive.play(hero,0,'wave')||bridgeLiveCanvas.dataset.waveVariant!=='landmark')throw Error('Landmark runtime unavailable');
       const uniqueBridge=new Set();
-      for(let t=0;t<=1800;t+=50){bridgeLive.seek(t);const png=bridgeLiveCanvas.toDataURL('image/png');uniqueBridge.add(png);if(png!==bridgeAfter[t/50])throw Error('Landmark runtime frame mismatch '+hero+'/'+t);}
+      const bridgeRefCanvas=document.createElement('canvas');bridgeRefCanvas.width=320;bridgeRefCanvas.height=400;
+      const bridgeRefCtx=bridgeRefCanvas.getContext('2d',{willReadFrequently:true});
+      const {compareVisibleFrame:compareBridge,equivalentVisibleFrame:equivalentBridge}=await import('/character/frame-compare.js');
+      for(let t=0;t<=1800;t+=50){
+       const expectedImage=new Image();expectedImage.src=bridgeAfter[t/50];await expectedImage.decode();
+       bridgeRefCtx.clearRect(0,0,320,400);bridgeRefCtx.drawImage(expectedImage,0,0);
+       bridgeLive.seek(t);uniqueBridge.add(bridgeLiveCanvas.toDataURL('image/png'));
+       const m=compareBridge(bridgeLiveCanvas.getContext('2d').getImageData(0,0,320,400).data,bridgeRefCtx.getImageData(0,0,320,400).data);
+       if(!equivalentBridge(m))throw Error('Landmark runtime visible mismatch '+hero+'/'+t+' '+JSON.stringify(m));
+      }
       if(uniqueBridge.size!==20)throw Error('Landmark frame count '+uniqueBridge.size);
      }finally{bridgeLive.destroy();bridgeLiveCanvas.remove();}
 

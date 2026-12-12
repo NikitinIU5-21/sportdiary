@@ -24,10 +24,10 @@ export function gaitSwingPose(ms){
  const p=gaitPilotPose(ms);
  // The passing foot advances from behind the body toward the next contact.
  // No extra movement on contact frames, or on an original key timestamp.
- return {...p,swing:p.dx!==0&&(p.frame===2||p.frame===4)?-3:0};
+ return {...p,swing:p.dx!==0&&(p.frame===2||p.frame===4)?-6:0};
 }
 export function gaitSwingCandidate(data,width,height,hero,pose){
- if(!pose||!Number.isFinite(pose.swing)||Math.abs(pose.swing)>3)return null;
+ if(!pose||!Number.isFinite(pose.swing)||Math.abs(pose.swing)>6)return null;
  const body=gaitBodyCandidate(data,width,height,hero,pose.dx,pose.dy);
  if(!body)return null;
  if(pose.swing===0)return body;

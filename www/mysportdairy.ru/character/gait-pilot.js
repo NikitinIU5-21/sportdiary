@@ -18,7 +18,7 @@ export function gaitPilotPose(ms){
  // Compression after double support; slight rise during single support.
  // Keep both original contact and passing images on their original timestamps.
  const passing=frame===2||frame===4;
- return {frame,dx:middle?(passing?-2:2):0,dy:middle?(passing?-3:3):0};
+ return {frame,dx:middle?(passing?-3:3):0,dy:middle?(passing?-4:4):0};
 }
 export function gaitBodyCandidate(data,width,height,hero,dx,dy){
  const r=gaitBodyRegions[hero];
