@@ -44,7 +44,7 @@ console.log('PASS: '+catalog.length+' exercises; '+cached.length+' offline entri
 await import('./test_gym.mjs');
 
 await import('./test_motivator.mjs');
-for(const p of ['/motivator.js?v=5.1.38-transition','/motivator-engine.js?v=2.18','/motivator-mascot.js?v=1','/motivator.css?v=5.0.5'])assert(cached.includes(p),'Missing motivator offline resource '+p);
+for(const p of ['/motivator.js?v=5.1.39-face','/motivator-engine.js?v=2.18','/motivator-mascot.js?v=1','/motivator.css?v=5.0.5'])assert(cached.includes(p),'Missing motivator offline resource '+p);
 
 await import('./test_generator_wizard.mjs');
 for(const p of ['/generator-wizard.js?v=1','/generator-wizard.css?v=1','/workout-generator.js?v=20261212-wizard2','/workout-generator-engine.js?v=20261212-wizard2'])assert(cached.includes(p),'Missing generator offline resource '+p);
@@ -53,7 +53,7 @@ await import('./test_set_completion.mjs');
 assert(cached.includes('/set-completion.js?v=1'));
 
 await import('./test_character_v4.mjs');
-for(const p of ["/character/full-arm-pilot.js?v=1","/character/shoulder-pilot.js?v=1","/character/arm-pilot.js?v=1","/character/elbow-pilot.js?v=1","/character/wrist-pilot.js?v=2","/character/pose-atlas.js?v=26","/character/pose-atlas-manifest.js?v=9","/character/motions.js?v=1","/character/mesh-renderer.js?v=2","/character/preferences.js?v=3","/character/renderer.js?v=34","/character/assets-0.js?v=1","/character/assets-1.js?v=1","/character/assets-2.js?v=1"])assert(cached.includes(p),'Missing character offline resource '+p);
+for(const p of ["/character/full-arm-pilot.js?v=1","/character/shoulder-pilot.js?v=1","/character/arm-pilot.js?v=1","/character/elbow-pilot.js?v=1","/character/wrist-pilot.js?v=2","/character/pose-atlas.js?v=26","/character/pose-atlas-manifest.js?v=9","/character/motions.js?v=1","/character/mesh-renderer.js?v=2","/character/preferences.js?v=3","/character/renderer.js?v=35","/character/assets-0.js?v=1","/character/assets-1.js?v=1","/character/assets-2.js?v=1"])assert(cached.includes(p),'Missing character offline resource '+p);
 
 await import('./test_avatar_material_ownership.mjs');
 
@@ -69,7 +69,7 @@ for(const i of [3,4,5])assert(!cached.includes('/character/assets-'+i+'.js?v=1')
 import {blinkArt,blinkPhaseAt,advanceBlink} from '../www/mysportdairy.ru/character/face.js';
 {let i=0,t=0;const actual=[];for(const now of [300,350,380,500]){const n=advanceBlink(i,t,now);actual.push(n.phase);i=n.index;t=n.since;}assert.deepEqual(actual,['closed','closed','half','open'],'Late frame must show closed eyes before reopening');}
 assert.equal(blinkArt.length,3);assert.deepEqual([0,64,65,139,140,204,205].map(blinkPhaseAt),['half','half','closed','closed','half','half','open']);
-assert(cached.includes('/character/face.js?v=3'));for(const m of blinkArt){assert(cached.includes(m.src));const b=fs.readFileSync(web+m.src);assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');assert.equal(b.readUInt32LE(4)+8,b.length);assert.equal(b.readUIntLE(24,3)+1,m.w*2);assert.equal(b.readUIntLE(27,3)+1,m.h);assert(b.length<3000);}
+assert(cached.includes('/character/face.js?v=4'));for(const m of blinkArt){assert(cached.includes(m.src));const b=fs.readFileSync(web+m.src);assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');assert.equal(b.readUInt32LE(4)+8,b.length);assert.equal(b.readUIntLE(24,3)+1,m.w*2);assert.equal(b.readUIntLE(27,3)+1,m.h);assert(b.length<3000);}
 console.log('CHARACTER_V5110_BLINK_ART_AND_TIMING_OK');
 
 import {smileArt,smilePhaseAt,smileDuration} from '../www/mysportdairy.ru/character/face.js';

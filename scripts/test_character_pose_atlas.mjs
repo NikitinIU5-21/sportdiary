@@ -340,3 +340,32 @@ for(const hero of [0,1,2])for(const frame of [2,4]){
  assert.equal(gaitSwingCandidate(data,w,h,hero,{...p,swing:6}),null);
 }
 console.log('CHARACTER_V5137_SWING_FOOT_PROTECTED_REGION_OK');
+
+import {expressionRegions,expressionMask,surpriseCandidate,surpriseLevel} from '../www/mysportdairy.ru/character/expression-pilot.js';
+for(const hero of [0,1,2]){
+ const r=expressionRegions[hero],w=r.width,h=r.height,data=new Uint8ClampedArray(w*h*4);
+ for(let y=75;y<200;y++)for(let x=170;x<290;x++)data.set([(x*17+y*7)%256,(x*3+y*11)%256,90,253],(y*w+x)*4);
+ const p=surpriseCandidate(data,w,h,hero,1);
+ assert.deepEqual(surpriseCandidate(data,w,h,hero,0),data);
+ assert.notDeepEqual(p,data);assert.equal(surpriseCandidate(data,w,h,hero,1.1),null);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=(y*w+x)*4;assert.equal(p[i+3],data[i+3]);
+  if(!r.features.some(f=>expressionMask(f,x,y)>0))for(let c=0;c<3;c++)assert.equal(p[i+c],data[i+c]);
+ }
+}
+assert.deepEqual([0,180,500,720,1100,2000].map(surpriseLevel),[0,1,1,1,0,0]);
+assert(surpriseLevel(90)>0&&surpriseLevel(90)<1);
+assert(surpriseLevel(900)>0&&surpriseLevel(900)<1);
+console.log('CHARACTER_V52_EXPRESSION_MASK_AND_TIMELINE_OK');
+
+{const r=expressionRegions[0],data=new Uint8ClampedArray(r.width*r.height*4);for(let y=100;y<180;y++)for(let x=200;x<265;x++)data.set([(x*17+y*7)%256,90,120,249],(y*r.width+x)*4);assert.deepEqual(surpriseCandidate(data,r.width,r.height,0,1),data);}
+console.log('CHARACTER_V52_EXPRESSION_NEAR_OPAQUE_REFERENCE_OK');
+
+assert(expressionRegions[2].features[0].raise<expressionRegions[0].features[0].raise);
+assert(expressionRegions[2].features[1].stretch<expressionRegions[1].features[1].stretch);
+assert(expressionRegions[2].features[2].stretch<expressionRegions[1].features[2].stretch);
+console.log('CHARACTER_V52_EXPRESSION_STYLE_LIMITS_OK');
+
+import {advanceSmile,smilePhases} from '../www/mysportdairy.ru/character/face.js';
+{let state=advanceSmile(0,0,1800);assert.deepEqual(state,{index:1,since:1800,phase:'smile'});state=advanceSmile(state.index,state.since,2000);assert.equal(state.phase,'smile');state=advanceSmile(state.index,state.since,2600);assert.deepEqual(state,{index:2,since:2600,phase:'half'});state=advanceSmile(state.index,state.since,2720);assert.equal(state.phase,'open');assert.equal(smilePhases.reduce((sum,p)=>sum+p[1],0),940);}
+console.log('CHARACTER_V52_SMILE_PHASES_SURVIVE_DELAYED_PAINT_OK');
