@@ -1,6 +1,6 @@
 /* Read-only contextual tours over real app sections. */
 import './onboarding-engine.js?v=3';
-import {onboardingSettings,onboardingClient} from './onboarding-settings.js?v=2';
+import {onboardingSettings,onboardingClient} from './onboarding-settings.js?v=3';
 import {createTutorialGuide} from './onboarding-guide.js?v=1';
 const make=(id,selector,title,text)=>Object.freeze({id,target:id,selector,title,text,advance:'manual'});
 const tours={
@@ -47,8 +47,9 @@ export function mountContextEntry(container,opts){
  const start=el('button','button quiet');start.type='button';
  const dismiss=el('button','button quiet','Не сейчас');dismiss.type='button';
  function refresh(){
+  if(progress?.conflicted(page)){state=normalizeContextState(progress.read(page),page);}
   const first=!state,paused=state?.status==='in_progress';
-  text.textContent=(first?'Впервые в этом разделе?':paused?'Можно продолжить знакомство.':'Подсказки по разделу')+(storageFailed?' · Статус не сохранён.':'');
+  text.textContent=(first?'Впервые в этом разделе?':paused?'Можно продолжить знакомство.':'Подсказки по разделу')+(storageFailed?' · Статус не сохранён.':'')+(progress?.conflicted(page)?' · Использовано состояние с другого устройства.':'');
   start.textContent=paused?'Продолжить':first?'Показать возможности':'Пройти заново';
   dismiss.hidden=!first;
  }

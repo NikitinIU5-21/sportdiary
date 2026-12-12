@@ -1,5 +1,5 @@
 import './onboarding-engine.js?v=3';
-import {onboardingSettings,onboardingClient} from './onboarding-settings.js?v=2';
+import {onboardingSettings,onboardingClient} from './onboarding-settings.js?v=3';
 import {createTutorialGuide} from './onboarding-guide.js?v=1';
 import './onboarding-practice.js?v=1';
 const engineAPI=globalThis.LiftOnboarding, practiceAPI=globalThis.LiftOnboardingPractice;
@@ -21,7 +21,7 @@ const label=(name,input)=>{const l=el('label','',name);l.append(input);return l;
 function getStore(accountId){try{return practiceAPI.createDraftStore(window.localStorage,accountId);}catch{return null;}}
 function initial(store){
  const remote=onboardingClient()?.progress.read('main');
- if(remote){if(remote.status!=='in_progress')return undefined;try{return practiceAPI.createSession({snapshot:remote.draft}).serialize();}catch{return undefined;}}
+ if(remote){if(remote.status!=='in_progress'||!remote.draft)return undefined;try{return practiceAPI.createSession({snapshot:remote.draft}).serialize();}catch{return undefined;}}
  const loaded=store?.load();return loaded?.ok&&loaded.snapshot?loaded.snapshot:undefined;
 }
 export function selectPracticeExercises(catalog,typeOf){
@@ -53,6 +53,7 @@ function launch(opts){
   const stepId=status==='in_progress'?(view.nextStep??'summary'):event.step.id;
   // Last step completion is followed immediately by complete; keep the draft valid.
   if(status==='in_progress'&&view.completed)return;
+  if(event.type==='complete')progress?.record('main',{status,stepId},'step_complete',stepId);
   progress?.record('main',{status,stepId,draft:session.serialize()},event.type,event.completedStepId??event.step.id);
   if(['paused','skipped','complete'].includes(event.type))void progress?.flush();
  }

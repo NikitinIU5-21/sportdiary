@@ -8,7 +8,7 @@ export function normalizeRemote(value){
  return {version:1,revision:value.revision,welcome:value.welcome,settings:normalizeSettings(value.settings),tours:value.tours&&typeof value.tours==='object'?value.tours:{}};
 }
 let client=null;
-import {createProgressSync} from './onboarding-sync.js?v=1';
+import {createProgressSync} from './onboarding-sync.js?v=2';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const btn=(text,handler)=>{const b=el('button','button quiet',text);b.type='button';b.addEventListener('click',handler);return b;};
 export function createOnboardingClient({owner,request,valid=()=>true,storage}){
@@ -16,7 +16,7 @@ export function createOnboardingClient({owner,request,valid=()=>true,storage}){
  const key='lift-diary.onboarding.settings.v1.'+encodeURIComponent(owner);
  try{state=normalizeRemote(JSON.parse(storage?.getItem(key)||'null'));}catch{}
  function persist(){try{storage?.setItem(key,JSON.stringify(state));}catch{}}
- function accept(value){const next=normalizeRemote(value);if(!next)throw Error('Некорректный ответ обучения');if(!valid())throw Error('Сменился аккаунт');state=next;persist();return state;}
+ function accept(value){const next=normalizeRemote(value);if(!next)throw Error('Некорректный ответ обучения');if(!valid())throw Error('Сменился аккаунт');if(!state||next.revision>=state.revision){state=next;persist();}return state;}
  async function fetchState(){
   if(!valid())return null;
   try{const r=await request('onboarding');connected=true;return accept(r.onboarding);}
@@ -33,7 +33,7 @@ export function createOnboardingClient({owner,request,valid=()=>true,storage}){
   });
   queue=task.catch(()=>{});return task;
  }
- const progress=createProgressSync({owner,storage,valid,get:()=>state,send,refresh:fetchState});
+ const progress=createProgressSync({owner,storage,valid,get:()=>state,send,refresh:async()=>{await fetchState();return connected;}});
  async function refresh(){const r=await fetchState();if(connected)await progress.flush();return state??r;}
  return Object.freeze({owner,refresh,send,progress,get:()=>state,settings:()=>normalizeSettings(state?.settings),connected:()=>connected});
 }

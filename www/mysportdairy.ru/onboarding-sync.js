@@ -33,7 +33,7 @@ export function createProgressSync({owner,storage,valid=()=>true,get,send,refres
   if(busy)return busy;
   busy=(async()=>{
    if(!valid())return;
-   await refresh();if(!valid()||!get())return;
+   const online=await refresh();if(online===false||!valid()||!get())return;
    for(const tour of Object.keys(pending)){
     while(valid()&&pending[tour]){
      const entry=pending[tour],part=entry.predecessor??entry;
@@ -50,7 +50,7 @@ export function createProgressSync({owner,storage,valid=()=>true,get,send,refres
       else if(latest?.predecessor?.change.op===part.change.op)delete latest.predecessor;
       persist();
      }catch(e){
-      if(pending[tour]?.change.op===part.change.op)delete pending[tour].sending;
+      // Keep sending=true: an ambiguous failure may already have committed.
       if(e?.status===409){const r=fingerprint(remote(tour));if(r!==part.base&&r!==part.change.op){delete pending[tour];conflicts.add(tour);persist();break;}}
       persist();return; // retry later; no blind overwrite
      }
