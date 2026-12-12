@@ -365,3 +365,7 @@ assert(expressionRegions[2].features[0].raise<expressionRegions[0].features[0].r
 assert(expressionRegions[2].features[1].stretch<expressionRegions[1].features[1].stretch);
 assert(expressionRegions[2].features[2].stretch<expressionRegions[1].features[2].stretch);
 console.log('CHARACTER_V52_EXPRESSION_STYLE_LIMITS_OK');
+
+import {advanceSmile,smilePhases} from '../www/mysportdairy.ru/character/face.js';
+{let state=advanceSmile(0,0,1800);assert.deepEqual(state,{index:1,since:1800,phase:'smile'});state=advanceSmile(state.index,state.since,2000);assert.equal(state.phase,'smile');state=advanceSmile(state.index,state.since,2600);assert.deepEqual(state,{index:2,since:2600,phase:'half'});state=advanceSmile(state.index,state.since,2720);assert.equal(state.phase,'open');assert.equal(smilePhases.reduce((sum,p)=>sum+p[1],0),940);}
+console.log('CHARACTER_V52_SMILE_PHASES_SURVIVE_DELAYED_PAINT_OK');
