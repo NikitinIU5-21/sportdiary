@@ -446,6 +446,30 @@ try{
      }
      if(elbowDistinct.size!==7)throw Error('Elbow pilot duplicate positions');
      output.elbow={png:elbowSheet.toDataURL('image/png'),metrics:elbowMetrics};
+     // Separate shoulder candidate; do not activate it in the runtime.
+     const {shoulderCandidate,shoulderRegions,shoulderAngles}=await import('/character/shoulder-pilot.js');
+     const sr=shoulderRegions[hero],shoulderSheet=document.createElement('canvas');
+     shoulderSheet.width=320*7;shoulderSheet.height=400*2;
+     const shc=shoulderSheet.getContext('2d'),shoulderDistinct=new Set(),shoulderMetrics=[];
+     for(let j=0;j<shoulderAngles.length;j++){
+      const pixels=shoulderCandidate(original.data,320,400,hero,shoulderAngles[j]);
+      let changed=0,alphaCount=0,sourceAlpha=0;
+      for(let y=0;y<400;y++)for(let x=0;x<320;x++){
+       const i=(y*320+x)*4,inside=x>=sr.left&&x<sr.right&&y>=sr.top&&y<sr.bottom;
+       let diff=false;for(let k=0;k<4;k++)if(pixels[i+k]!==original.data[i+k])diff=true;
+       if(diff&&!inside)throw Error('Shoulder pilot changed protected pixels');
+       if(diff)changed++;alphaCount+=pixels[i+3]>64?1:0;sourceAlpha+=original.data[i+3]>64?1:0;
+      }
+      if(shoulderAngles[j]===0?changed!==0:changed<20)throw Error('Shoulder pilot motion missing');
+      if(Math.abs(alphaCount-sourceAlpha)>sourceAlpha*.03)throw Error('Shoulder silhouette drift');
+      hc.putImageData(new ImageData(pixels,320,400),0,0);shoulderDistinct.add(hand.toDataURL());
+      for(const [row,bg] of [[0,'#ffffff'],[1,'#171717']]){
+       shc.fillStyle=bg;shc.fillRect(j*320,row*400,320,400);shc.drawImage(hand,j*320,row*400);
+      }
+      shoulderMetrics.push({angle:shoulderAngles[j],changed,alphaCount,sourceAlpha});
+     }
+     if(shoulderDistinct.size!==7)throw Error('Shoulder pilot duplicate positions');
+     output.shoulder={png:shoulderSheet.toDataURL('image/png'),metrics:shoulderMetrics};
      const {armCandidate,armRegion,armPreviewPose}=await import('/character/arm-pilot.js');
      const ar=armRegion(hero),armCache=new Map(),armPixelCache=new Map(),armExpected=[],armAfter=[],armMetrics=[];
      for(let t=0;t<=1800;t+=50){
@@ -668,6 +692,8 @@ try{
    armMovies.push({name:['Классический','Комикс','Реалистичный атлет'][hero],before:frames.armMovie.before,after:frames.armMovie.after});
    await writeFile(qaDir+'/arm-pilot-'+output+'.json',JSON.stringify(frames.armMovie.metrics,null,2));
    await writeFile(qaDir+'/arm-frame-compare-'+output+'.json',JSON.stringify(frames.armMovie.comparisons,null,2));
+   await writeFile(qaDir+'/shoulder-pilot-'+output+'.png',Buffer.from(frames.shoulder.png.split(',')[1],'base64'));
+   await writeFile(qaDir+'/shoulder-pilot-'+output+'.json',JSON.stringify(frames.shoulder.metrics,null,2));
    await writeFile(qaDir+'/elbow-pilot-'+output+'.png',Buffer.from(frames.elbow.png.split(',')[1],'base64'));
    await writeFile(qaDir+'/elbow-pilot-'+output+'.json',JSON.stringify(frames.elbow.metrics,null,2));
    await writeFile(qaDir+'/wrist-pilot-'+output+'.png',Buffer.from(frames.wrist.png.split(',')[1],'base64'));

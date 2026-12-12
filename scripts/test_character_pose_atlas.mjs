@@ -249,3 +249,24 @@ import {compareVisibleFrame,equivalentVisibleFrame} from '../www/mysportdairy.ru
  assert.throws(()=>compareVisibleFrame(ref,ref.subarray(0,4)));
 }
 console.log('CHARACTER_V5131_VISIBLE_FRAME_COMPARISON_OK');
+
+import {shoulderCandidate,shoulderSourcePoint,shoulderRegions,shoulderAngles} from '../www/mysportdairy.ru/character/shoulder-pilot.js';
+for(const hero of [0,1,2]){
+ const r=shoulderRegions[hero],data=new Uint8ClampedArray(320*400*4);
+ for(let y=25;y<125;y++)for(let x=75;x<100;x++)data.set([185,125,75,255],(y*320+x)*4);
+ const poses=shoulderAngles.map(a=>shoulderCandidate(data,320,400,hero,a));
+ assert.deepEqual(poses[3],data);assert.notDeepEqual(poses[0],poses[6]);
+ for(const angle of shoulderAngles){
+  assert.deepEqual(shoulderSourcePoint(hero,r.pivotX,r.pivotY,angle),{x:r.pivotX,y:r.pivotY});
+  assert.deepEqual(shoulderSourcePoint(hero,r.right-1,70,angle),{x:r.right-1,y:70});
+  assert.deepEqual(shoulderSourcePoint(hero,160,50,angle),{x:160,y:50});
+ }
+ for(const pose of poses)for(let y=0;y<400;y++)for(let x=0;x<320;x++){
+  if(x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom)continue;
+  const i=(y*320+x)*4;for(let k=0;k<4;k++)assert.equal(pose[i+k],data[i+k]);
+ }
+ assert.equal(shoulderCandidate(data,320,400,hero,6),null);
+ const p=shoulderSourcePoint(hero,85,40,5),q=shoulderSourcePoint(hero,85,40,-5);
+ assert(Math.hypot(p.x-q.x,p.y-q.y)>5);
+}
+console.log('CHARACTER_V5132_SHOULDER_PIVOT_AND_REGION_OK');
