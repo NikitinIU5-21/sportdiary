@@ -33,7 +33,10 @@ export function gaitBodyCandidate(data,width,height,hero,dx,dy){
    const sx=x-dx*weight,sy=y-dy*weight;
    const x0=Math.floor(sx),y0=Math.floor(sy),fx=sx-x0,fy=sy-y0;
    let a=0,red=0,green=0,blue=0;
-   for(const [xx,yy,w] of [[x0,y0,(1-fx)*(1-fy)],[x0+1,y0,fx*(1-fy)],[x0,y0+1,(1-fx)*fy],[x0+1,y0+1,fx*fy]]){
+   // Scalar bilinear neighbours: avoid allocating five arrays per pixel.
+   // Preserve the original sample order and arithmetic for exact RGBA output.
+   for(let k=0;k<4;k++){
+    const xx=x0+(k&1),yy=y0+(k>>1),w=(k&1?fx:1-fx)*(k&2?fy:1-fy);
     if(xx<0||xx>=width||yy<0||yy>=height)continue;
     const i=(yy*width+xx)*4,c=data[i+3]*w;
     a+=c;red+=data[i]*c;green+=data[i+1]*c;blue+=data[i+2]*c;
