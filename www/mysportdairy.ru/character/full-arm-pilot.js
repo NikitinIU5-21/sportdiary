@@ -1,0 +1,50 @@
+// Three-joint animation experiment; not imported by the live renderer.
+import {shoulderRegions,shoulderSourcePoint} from './shoulder-pilot.js';
+import {armPreviewPose} from './arm-pilot.js?v=1';
+import {elbowRegions} from './elbow-pilot.js?v=1';
+import {wristRegions,wristPreviewPose,wristPreviewDuration} from './wrist-pilot.js?v=2';
+const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function fullArmRegion(hero){
+ const e=elbowRegions[hero],w=wristRegions[hero],s=shoulderRegions[hero];
+ return e&&w&&s?{left:Math.min(e.left,w.left,s.left),right:Math.max(e.right,w.right,s.right),top:Math.min(e.top,w.top,s.top),bottom:Math.max(e.bottom,w.bottom,s.bottom)}:null;
+}
+export function fullArmCandidate(data,width,height,hero,shoulder,elbow,wrist){
+ const e=elbowRegions[hero],w=wristRegions[hero],r=fullArmRegion(hero);
+ if(!r||width!==320||height!==400||data.length!==width*height*4||!Number.isFinite(shoulder)||Math.abs(shoulder)>5||!Number.isFinite(elbow)||!Number.isFinite(wrist)||Math.abs(elbow)>6||Math.abs(wrist)>8)return null;
+ const out=new Uint8ClampedArray(data);if(shoulder===0&&elbow===0&&wrist===0)return out;
+ const tilt=Math.tan(wrist*Math.PI/180);
+ for(let y=r.top;y<r.bottom;y++)for(let x=r.left;x<r.right;x++){
+  // Compose inverse shoulder, elbow and wrist transforms before sampling.
+  const parent=shoulderSourcePoint(hero,x,y,shoulder);
+  let sx=parent.x,sy=parent.y;
+  if(elbow!==0&&sx>=e.left&&sx<e.right&&sy>=e.top&&sy<e.bottom){
+   const weight=smooth((sx-e.left)/16)*smooth((e.right-1-sx)/20)*smooth((e.bottom-1-sy)/20)*smooth((sy-e.top)/5);
+   const t=-elbow*Math.PI/180*weight,cs=Math.cos(t),sn=Math.sin(t),dx=sx-e.pivotX,dy=sy-e.pivotY;
+   sx=clamp(e.pivotX+dx*cs-dy*sn,e.left,e.right-1);sy=clamp(e.pivotY+dx*sn+dy*cs,e.top,e.bottom-1);
+  }
+  if(wrist!==0&&sx>=w.left&&sx<=w.right-1&&sy>=w.top&&sy<=w.bottom-1){
+   const side=smooth(Math.min(sx-w.left,w.right-1-sx)/12);
+   const vertical=smooth((w.bottom-1-sy)/14)*smooth((sy-w.top)/8);
+   sx=clamp(sx-tilt*Math.max(0,w.pivot-sy)*side*vertical,w.left,w.right-1);
+  }
+  if(Math.abs(sx-x)+Math.abs(sy-y)<.001)continue;
+  const x0=Math.floor(sx),y0=Math.floor(sy),x1=Math.min(width-1,x0+1),y1=Math.min(height-1,y0+1),fx=sx-x0,fy=sy-y0;
+  let a=0,red=0,green=0,blue=0;
+  for(const [xx,yy,weight] of [[x0,y0,(1-fx)*(1-fy)],[x1,y0,fx*(1-fy)],[x0,y1,(1-fx)*fy],[x1,y1,fx*fy]]){
+   const i=(yy*width+xx)*4,c=data[i+3]*weight;
+   a+=c;red+=data[i]*c;green+=data[i+1]*c;blue+=data[i+2]*c;
+  }
+  const i=(y*width+x)*4;out[i+3]=a;out[i]=a?red/a:0;out[i+1]=a?green/a:0;out[i+2]=a?blue/a:0;
+ }
+ return out;
+}
+
+// Shoulder leads elbow; wrist lags elbow. Preserve the existing arm
+// timeline and add only a low-amplitude parent motion.
+export function fullArmPreviewPose(ms){
+ const p=armPreviewPose(ms);if(p.frame!==2)return {...p,shoulder:0};
+ const t=clamp(Number.isFinite(ms)?ms:0,0,wristPreviewDuration),u=t-200;
+ const envelope=Math.min(smooth(u/200),smooth((1450-u)/200));
+ return {...p,shoulder:Math.round(3*envelope*Math.sin(2*Math.PI*u/550+Math.PI/5))||0};
+}

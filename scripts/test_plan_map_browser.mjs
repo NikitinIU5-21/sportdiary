@@ -293,6 +293,7 @@ try{
  const coreNames=['walk','wave','thumb','victory'];
  const wristMovies=[];
  const armMovies=[];
+ const fullArmMovies=[];
  for(const {hero,pack,output} of candidateHeroes){
   {
    const frames=await page.evaluate(async({hero,names})=>{
@@ -496,6 +497,32 @@ try{
      }
      if(armAfter.length!==37||new Set(armAfter).size<12||armAfter[0]!==before[0]||armAfter[36]!==before[36])throw Error('Arm pilot endpoints or motion variety');
      output.armMovie={before,after:armAfter,metrics:armMetrics};
+     const {fullArmCandidate,fullArmRegion,fullArmPreviewPose}=await import('/character/full-arm-pilot.js');
+     const fr=fullArmRegion(hero),fullCache=new Map(),fullAfter=[],fullMetrics=[];
+     for(let t=0;t<=1800;t+=50){
+      const p=fullArmPreviewPose(t);
+      if(p.frame!==2){fullAfter.push(output.wave[p.frame]);continue;}
+      const key=p.shoulder+':'+p.elbow+':'+p.wrist;
+      if(!fullCache.has(key)){
+       const pixels=fullArmCandidate(original.data,320,400,hero,p.shoulder,p.elbow,p.wrist);
+       let changed=0,alphaCount=0,sourceAlpha=0;
+       for(let y=0;y<400;y++)for(let x=0;x<320;x++){
+        const i=(y*320+x)*4,inside=x>=fr.left&&x<fr.right&&y>=fr.top&&y<fr.bottom;
+        let diff=false;for(let k=0;k<4;k++)if(pixels[i+k]!==original.data[i+k])diff=true;
+        if(diff&&!inside)throw Error('Full arm changed protected pixels');
+        if(diff)changed++;alphaCount+=pixels[i+3]>64?1:0;sourceAlpha+=original.data[i+3]>64?1:0;
+       }
+       if(p.shoulder===0&&p.elbow===0&&p.wrist===0?changed!==0:changed<20)throw Error('Full arm motion missing');
+       if(Math.abs(alphaCount-sourceAlpha)>sourceAlpha*.03)throw Error('Full arm silhouette drift');
+       hc.putImageData(new ImageData(pixels,320,400),0,0);
+       fullCache.set(key,hand.toDataURL('image/png'));
+       fullMetrics.push({...p,changed,alphaCount,sourceAlpha});
+      }
+      fullAfter.push(fullCache.get(key));
+     }
+     if(fullAfter.length!==37||new Set(fullAfter).size!==19||fullAfter[0]!==before[0]||fullAfter[36]!==before[36])throw Error('Full arm endpoints or variety');
+     if(fullAfter.every((png,i)=>png===armAfter[i]))throw Error('Shoulder contribution missing');
+     output.fullArmMovie={before:armAfter,after:fullAfter,metrics:fullMetrics};
      const liveCanvas=document.createElement('canvas');document.body.append(liveCanvas);
      const live=createPoseAtlasPlayer(liveCanvas,{wavePilot:true});
      try{
@@ -690,6 +717,8 @@ try{
    }
    wristMovies.push({name:['Классический','Комикс','Реалистичный атлет'][hero],...frames.wristMovie});
    armMovies.push({name:['Классический','Комикс','Реалистичный атлет'][hero],before:frames.armMovie.before,after:frames.armMovie.after});
+   fullArmMovies.push({name:['Классический','Комикс','Реалистичный атлет'][hero],before:frames.fullArmMovie.before,after:frames.fullArmMovie.after});
+   await writeFile(qaDir+'/full-arm-pilot-'+output+'.json',JSON.stringify(frames.fullArmMovie.metrics,null,2));
    await writeFile(qaDir+'/arm-pilot-'+output+'.json',JSON.stringify(frames.armMovie.metrics,null,2));
    await writeFile(qaDir+'/arm-frame-compare-'+output+'.json',JSON.stringify(frames.armMovie.comparisons,null,2));
    await writeFile(qaDir+'/shoulder-pilot-'+output+'.png',Buffer.from(frames.shoulder.png.split(',')[1],'base64'));
@@ -706,6 +735,7 @@ try{
 
  await writeFile(qaDir+'/wrist-motion-comparison.html',wristMotionPreview(wristMovies));
  await writeFile(qaDir+'/arm-motion-comparison.html',wristMotionPreview(armMovies).replace('Слева текущие кадры, справа локальный наклон кисти.','Слева рабочая анимация кисти 5.1.26, справа совместное движение предплечья и кисти.'));
+ await writeFile(qaDir+'/full-arm-motion-comparison.html',wristMotionPreview(fullArmMovies).replace('Слева текущие кадры, справа локальный наклон кисти.','Слева локоть и кисть 5.1.30, справа добавлено согласованное движение плеча.'));
  const weak=report.filter(x=>x.hero===2&&x.name&&x.scale<.5).map(x=>({name:x.name,scale:x.scale}));
  await writeFile(qaDir+'/art-required.json',JSON.stringify({threshold:.5,weak,approved:false,note:'Geometry-only checks cannot approve visual poses.'},null,2));
 

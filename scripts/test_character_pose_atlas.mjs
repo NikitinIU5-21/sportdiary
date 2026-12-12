@@ -270,3 +270,26 @@ for(const hero of [0,1,2]){
  assert(Math.hypot(p.x-q.x,p.y-q.y)>5);
 }
 console.log('CHARACTER_V5132_SHOULDER_PIVOT_AND_REGION_OK');
+
+import {fullArmCandidate,fullArmRegion,fullArmPreviewPose} from '../www/mysportdairy.ru/character/full-arm-pilot.js';
+for(const hero of [0,1,2]){
+ const w=320,h=400,data=new Uint8ClampedArray(w*h*4),r=fullArmRegion(hero);
+ for(let y=25;y<125;y++)for(let x=75;x<100;x++)data.set([185,125,75,255],(y*w+x)*4);
+ const combined=fullArmCandidate(data,w,h,hero,3,4,6);
+ assert.deepEqual(fullArmCandidate(data,w,h,hero,0,0,0),data);
+ assert.deepEqual(fullArmCandidate(data,w,h,hero,0,4,6),armCandidate(data,w,h,hero,4,6));
+ assert.notDeepEqual(combined,armCandidate(data,w,h,hero,4,6));
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  if(x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom)continue;
+  const i=(y*w+x)*4;for(let k=0;k<4;k++)assert.equal(combined[i+k],data[i+k]);
+ }
+ assert.equal(fullArmCandidate(data,w,h,hero,6,0,0),null);
+}
+{const a=Array.from({length:37},(_,i)=>fullArmPreviewPose(i*50));
+ assert.equal(new Set(a.map(p=>JSON.stringify(p))).size,19);
+ assert.equal(a[4].shoulder,0);assert.equal(a[33].shoulder,0);
+ assert(a.some(p=>p.shoulder===3)&&a.some(p=>p.shoulder===-3));
+ assert(a.every((p,i)=>!i||Math.abs(p.shoulder-a[i-1].shoulder)<=2));
+ for(let i=0;i<a.length;i++){const {shoulder,...p}=a[i];assert.deepEqual(p,armPreviewPose(i*50));}
+}
+console.log('CHARACTER_V5133_FULL_ARM_HIERARCHY_OK');
