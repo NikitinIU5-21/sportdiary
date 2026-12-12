@@ -664,12 +664,12 @@ try{
      const bridgePlan=waveBridgePlan();if(!bridgePlan)throw Error('Bridge timing unavailable');
      const bridgeAfter=fullAfter.map((png,i)=>bridgePlan.keys[bridgePlan.sequence[i]]==='bridge'?bridgePNG:png);
      const bridgeSheet=document.createElement('canvas');bridgeSheet.width=320*3;bridgeSheet.height=400*2;
-     const bc=bridgeSheet.getContext('2d');
-     const prepImage=new Image();prepImage.src=output.wave[1];await prepImage.decode();
-     const raisedImage=new Image();raisedImage.src=output.wave[2];await raisedImage.decode();
+     const bridgeContext=bridgeSheet.getContext('2d');
+     const bridgePrepImage=new Image();bridgePrepImage.src=output.wave[1];await bridgePrepImage.decode();
+     const bridgeRaisedImage=new Image();bridgeRaisedImage.src=output.wave[2];await bridgeRaisedImage.decode();
      for(const [row,bg] of [[0,'#ffffff'],[1,'#171717']]){
-      bc.fillStyle=bg;bc.fillRect(0,row*400,960,400);
-      bc.drawImage(prepImage,0,row*400);bc.drawImage(hand,320,row*400);bc.drawImage(raisedImage,640,row*400);
+      bridgeContext.fillStyle=bg;bridgeContext.fillRect(0,row*400,960,400);
+      bridgeContext.drawImage(bridgePrepImage,0,row*400);bridgeContext.drawImage(hand,320,row*400);bridgeContext.drawImage(bridgeRaisedImage,640,row*400);
      }
      output.waveBridge={png:bridgeSheet.toDataURL('image/png'),before:fullAfter,after:bridgeAfter};
 
