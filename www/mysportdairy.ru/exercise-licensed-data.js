@@ -2332,5 +2332,265 @@ export const licensedImages = {
       "license": "Сгенерировано для Lift Diary",
       "licenseUrl": "/exercise-media/generated/ABOUT.txt"
     }
+  ],
+  "ext-4e2b5b19485f5b1cecf3": [
+    {
+      "src": "/exercise-media/generated/ext-4e2b5b19485f5b1cecf3.webp",
+      "alt": "Сведение рук на нижних блоках · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-7d559d406c9baa55816d": [
+    {
+      "src": "/exercise-media/generated/ext-7d559d406c9baa55816d.webp",
+      "alt": "Приседания на одной ноге с опорой · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-ba3919277e4e40a2e192": [
+    {
+      "src": "/exercise-media/generated/ext-ba3919277e4e40a2e192.webp",
+      "alt": "Жим гантелей стоя · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-013dee31c79130b080c8": [
+    {
+      "src": "/exercise-media/generated/ext-013dee31c79130b080c8.webp",
+      "alt": "Перенос гири в одной руке · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-8b14fcb1d6b4962a6143": [
+    {
+      "src": "/exercise-media/generated/ext-8b14fcb1d6b4962a6143.webp",
+      "alt": "Жим ногами одной ногой · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-8ed41152bd27e19aa983": [
+    {
+      "src": "/exercise-media/generated/ext-8ed41152bd27e19aa983.webp",
+      "alt": "Подъём на носки одной ногой · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-ba09844c0ea5ea046627": [
+    {
+      "src": "/exercise-media/generated/ext-ba09844c0ea5ea046627.webp",
+      "alt": "Тяга гири в наклоне · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-f34f3e0425d2a287fd4a": [
+    {
+      "src": "/exercise-media/generated/ext-f34f3e0425d2a287fd4a.webp",
+      "alt": "Тяга горизонтального блока широким хватом · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-04a256e1603d780e64b4": [
+    {
+      "src": "/exercise-media/generated/ext-04a256e1603d780e64b4.webp",
+      "alt": "Тяга верхнего блока одной рукой · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-1c2451bd2a82df091bf5": [
+    {
+      "src": "/exercise-media/generated/ext-1c2451bd2a82df091bf5.webp",
+      "alt": "Жим одной рукой с гирей · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-e8e7eba9407529011c43": [
+    {
+      "src": "/exercise-media/generated/ext-e8e7eba9407529011c43.webp",
+      "alt": "Жим в Смите сидя · исходное и конечное положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-42732d41a63677fa839a": [
+    {
+      "src": "/exercise-media/generated/ext-42732d41a63677fa839a.webp",
+      "alt": "Румынская тяга на одной ноге · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-3ca967daa3b7cb2ddc33": [
+    {
+      "src": "/exercise-media/generated/ext-3ca967daa3b7cb2ddc33.webp",
+      "alt": "Планка с подъёмом ноги · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-535ee67c3355ab84be77": [
+    {
+      "src": "/exercise-media/generated/ext-535ee67c3355ab84be77.webp",
+      "alt": "Скручивания на полу · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-a1847397377b84544b52": [
+    {
+      "src": "/exercise-media/generated/ext-a1847397377b84544b52.webp",
+      "alt": "Ходьба на месте · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-96adfec299a0f8cc1f5c": [
+    {
+      "src": "/exercise-media/generated/ext-96adfec299a0f8cc1f5c.webp",
+      "alt": "Бег на месте · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-55429f297de9dc8f20e0": [
+    {
+      "src": "/exercise-media/generated/ext-55429f297de9dc8f20e0.webp",
+      "alt": "Ходьба по лестнице · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-dd43546f42615bdd6e46": [
+    {
+      "src": "/exercise-media/generated/ext-dd43546f42615bdd6e46.webp",
+      "alt": "Сгибание рук с резиновой петлёй · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-ba11e25c4c72c57d358b": [
+    {
+      "src": "/exercise-media/generated/ext-ba11e25c4c72c57d358b.webp",
+      "alt": "Болгарские приседания с собственным весом · исходное и рабочее положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "default-cable-lateral-raise": [
+    {
+      "src": "/exercise-media/generated/default-cable-lateral-raise.webp",
+      "alt": "Подъём руки в сторону на нижнем блоке · исходное и конечное положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-46c8a914332e7d20d6a3": [
+    {
+      "src": "/exercise-media/generated/ext-46c8a914332e7d20d6a3.webp",
+      "alt": "Подъём коленей в висе · исходное и конечное положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-e2233f197cf036772974": [
+    {
+      "src": "/exercise-media/generated/ext-e2233f197cf036772974.webp",
+      "alt": "Тяга на кольцах · исходное и конечное положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-79cdfc034d87d087fce8": [
+    {
+      "src": "/exercise-media/generated/ext-79cdfc034d87d087fce8.webp",
+      "alt": "Сплит-приседания со штангой · исходное и конечное положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-c69a0d7d7eed0668f803": [
+    {
+      "src": "/exercise-media/generated/ext-c69a0d7d7eed0668f803.webp",
+      "alt": "Подтягивания с полотенцем · исходное и конечное положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-d904c30e3c19df69fa23": [
+    {
+      "src": "/exercise-media/generated/ext-d904c30e3c19df69fa23.webp",
+      "alt": "Приседания с двумя гирями у груди · исходное и конечное положения",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
+  ],
+  "ext-715e3803840a8c9a818a": [
+    {
+      "src": "/exercise-media/generated/ext-715e3803840a8c9a818a.webp",
+      "alt": "Планка на фитболе · удержание",
+      "source": "/exercise-media/generated/ABOUT.txt",
+      "author": "Lift Diary / OpenAI ImageGen",
+      "license": "Сгенерировано для Lift Diary",
+      "licenseUrl": "/exercise-media/generated/ABOUT.txt"
+    }
   ]
 };
