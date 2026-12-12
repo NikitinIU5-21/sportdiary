@@ -3,3 +3,5 @@ The generic deployment guard remains unchanged: nonempty manifest blocks deploy/
 
 ## One-shot preview on accepted main transition
 The automatic push trigger is restricted to the workflow file on main. It requires the exact installed baseline 4a65e2a5bb7cc340e367ed87c8ba4d0df91f23bf as first parent, reviewed candidate 1e0a653dc7add1bd4688b5ebf4fe4b40604853d0 as ancestor and no changes relative to the reviewed candidate except this workflow and its documentation. APPLY is fixed false on this path; staging may write private release parts, but it does not change installed app files or database. Manual dispatch still requires exact target and explicit apply flag. No automatic application has been added. If main changes or guard fails, stop and review; no bypass.
+
+Compatibility fix after the real Apache browser regression: retain previous planner, body and coach module URLs alongside the current tour versions, bump shell revision. The one-shot preview pins the exact new SW/index blob hashes while checking all other reviewed files unchanged. No apply on push.

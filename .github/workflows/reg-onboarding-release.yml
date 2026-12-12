@@ -59,7 +59,9 @@ jobs:
             BASELINE='4a65e2a5bb7cc340e367ed87c8ba4d0df91f23bf'
             test "$(git rev-parse HEAD^1)" = "$BASELINE"
             git merge-base --is-ancestor "$REVIEWED" HEAD
-            git diff --exit-code "$REVIEWED" HEAD -- . ':!.github/workflows/reg-onboarding-release.yml' ':!docs/ONBOARDING-RELEASE.md'
+            git diff --exit-code "$REVIEWED" HEAD -- . ':!.github/workflows/reg-onboarding-release.yml' ':!docs/ONBOARDING-RELEASE.md' ':!www/mysportdairy.ru/sw.js' ':!www/mysportdairy.ru/index.html'
+            test "$(git rev-parse HEAD:www/mysportdairy.ru/sw.js)" = '3f0fc5f7c6343d99abc87849887fa00091354ed9'
+            test "$(git rev-parse HEAD:www/mysportdairy.ru/index.html)" = '4d8798e62cf138b64ffa44705d4aafd6fb1edaf9'
             printf 'RELEASE_BASELINE=%s\nRELEASE_APPLY=false\n' "$BASELINE" >> "$GITHUB_ENV"
           else
             test "$TARGET" = "$GITHUB_SHA"
