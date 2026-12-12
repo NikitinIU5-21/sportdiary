@@ -1,0 +1,22 @@
+name: Onboarding browser acceptance
+on:
+  push:
+    branches: ['feature/onboarding-acceptance']
+    paths: ['www/mysportdairy.ru/**', 'scripts/*onboarding*', '.github/workflows/onboarding-browser.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts playwright@1.51.1
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node scripts/test-onboarding-browser.mjs
