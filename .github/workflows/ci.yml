@@ -26,5 +26,7 @@ jobs:
           node-version: '22'
       - run: node scripts/check.mjs
       - run: node scripts/test_plan_map.mjs
+      - run: node --test scripts/test-onboarding-*.mjs scripts/test-onboarding-*.cjs
+      - run: php scripts/test-onboarding-state.php
       - run: composer validate --no-check-publish
         working-directory: lift-diary-private
