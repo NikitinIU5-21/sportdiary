@@ -166,8 +166,8 @@ try{
  const heroesToCheck=profile==='desktop'?[0,1,2,3,4,5]:[2];
  for(const hero of heroesToCheck){
   await page.evaluate(async hero=>{const q=window.characterQA;q.sprite?.destroy();q.sprite=q.mountSprite(q.host,{hero,outfit:hero===2?1:0});await q.sprite.ready;},hero);
-  await page.waitForFunction(()=>['mesh','fallback','reduced'].includes(document.querySelector('#character-visual-qa canvas')?.dataset.renderer),{},{timeout:20000});
-  const mode=await qa.locator('canvas').getAttribute('data-renderer');
+  await page.waitForFunction(()=>['mesh','fallback','reduced'].includes(document.querySelector('#character-visual-qa .char-mesh')?.dataset.renderer),{},{timeout:20000});
+  const mode=await qa.locator('.char-mesh').getAttribute('data-renderer');
   report.push({hero,mode});
   assert.equal(mode,'mesh','Visual acceptance requires actual mesh renderer');
   const neutral=await page.evaluate(()=>window.characterQA.sprite.seek('idle',0));
