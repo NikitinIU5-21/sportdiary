@@ -22,7 +22,7 @@ const waveKeys=[[0,{}],[.18,{rs:-22,re:-42}],[.34,{rs:-48,re:-58,neck:-2}],[.47,
 export function poseAt(name,ms){
  const d=durations[name]||durations.idle,t=Math.max(0,Number.isFinite(ms)?ms:0),p=zero();
  if(name==='wave'){const u=Math.min(1,t/d);let i=0;while(i<waveKeys.length-2&&u>waveKeys[i+1][0])i++;const [a,x]=waveKeys[i],[b,y]=waveKeys[i+1],f=ease((u-a)/(b-a));for(const k of Object.keys(p))p[k]=mix(x[k]||0,y[k]||0,f);return p;}
- if(name==='walk'){const phase=t/d*Math.PI*2,s=Math.sin(phase),c=Math.cos(phase),liftL=Math.max(0,s),liftR=Math.max(0,-s);
+ if(name==='walk'){const phase=(t%d)/d*Math.PI*2,s=Math.sin(phase),c=Math.cos(phase),liftL=Math.max(0,s),liftR=Math.max(0,-s);
   p.lh=10*c;p.rh=-10*c;p.lk=-18*liftL;p.rk=18*liftR;p.la=-p.lh-p.lk;p.ra=-p.rh-p.rk;p.ls=-8*c;p.rs=8*c;p.le=-5*liftR;p.re=5*liftL;p.waist=1.5*c;p.neck=-p.waist;p.y=-3*Math.abs(s);return p;}
  return p;
 }
