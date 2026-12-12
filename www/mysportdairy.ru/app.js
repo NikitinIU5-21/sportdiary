@@ -23,8 +23,8 @@ import { occurrenceDates, recurrenceMaxDays, recurrenceWeekday } from "./recurre
 import { sortedWorkouts, plannedDates, lastSets, fillMissingSets, workoutStats, exerciseProgress } from "./model.js?v=20261206-smart2";
 import { exerciseVideo, exerciseVideoSearch } from "./exercise-videos.js?v=20261204-video7";
 
-import { mountOnboardingEntry, reconcileOnboarding, pauseOnboarding, isOnboardingActive } from "./onboarding-flow.js?v=7";
-import { mountContextEntry, pauseContextTour, isContextActive } from "./onboarding-context.js?v=5";
+import { mountOnboardingEntry, reconcileOnboarding, pauseOnboarding, isOnboardingActive } from "./onboarding-flow.js?v=8";
+import { mountContextEntry, pauseContextTour, isContextActive } from "./onboarding-context.js?v=6";
 import { setOnboardingAccount, onboardingSettings, onboardingClient, mountLearningSettings, mountWelcome } from "./onboarding-settings.js?v=3";
 
 const root = document.querySelector("#app");

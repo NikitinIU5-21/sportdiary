@@ -1,5 +1,5 @@
 /* Read-only contextual tours over real app sections. */
-import './onboarding-engine.js?v=3';
+import './onboarding-engine.js?v=4';
 import {onboardingSettings,onboardingClient} from './onboarding-settings.js?v=3';
 import {createTutorialGuide} from './onboarding-guide.js?v=1';
 const make=(id,selector,title,text)=>Object.freeze({id,target:id,selector,title,text,advance:'manual'});
@@ -11,8 +11,8 @@ const tours={
  achievements:[make('award-level','.award-hero','Уровень','Уровень растёт по мере выполнения тренировок.'),make('award-next','.award-track','Ближайшая награда','Здесь видно, сколько осталось до следующей цели.'),make('award-collection','.award-grid','Коллекция','Медали отражают реальные достижения, а не учебные действия.')],
  body:[make('body-tabs','#body-page .body-tabs','Вкладки','Обзор, замеры, прогресс и аватар — отдельные вкладки раздела.'),make('body-measure','#body-page [data-value="measure"]','Замеры','Во вкладке замеров можно вести контрольные записи.'),make('body-progress','#body-page [data-value="progress"]','Сравнение','Отслеживай динамику показателей и сравнивай даты.'),make('body-avatar','#body-page [data-value="avatar"]','Мой аватар','Здесь можно посмотреть модель тела.')],
  coach:[make('coach-switch','#coach-athlete','Дневник спортсмена','Выбор подопечного меняет контекст. Перед редактированием проверь, чей дневник открыт.'),make('coach-filter','[data-coach-filter]','Фильтр','Выбери спортсмена для просмотра сводки.'),make('coach-list','#coach-summary .coach-list','Подопечные','Открывай дневник спортсмена, если у тебя есть доступ. В обучении переход заблокирован.')],
- templates:[make('template-new','.page-head [data-action="new"][data-value="template"]','Шаблон','Сохрани набор упражнений для повторного использования.'),make('template-list','.record, .empty','Повторное использование','Из шаблона можно начать тренировку или добавить её в план. Суперсеты и дроп-сеты настраиваются в редакторе.'),make('template-generator','#workout-generator','Генератор','Если генератор доступен, здесь можно подобрать программу тренировок.')],
- character:[make('character-settings','#motivator-settings','Подходыч','Выбери оригинальный образ и настройки поведения персонажа.'),make('character-preview','#motivator-settings .character-preview-model','Предпросмотр','Проверь внешний вид и анимации. Отключение персонажа не отключает само обучение.')]
+ templates:[make('template-new','.page-head [data-action="new"][data-value="template"]','Шаблон','Сохрани набор упражнений для повторного использования.'),make('template-list','.record, .empty','Повторное использование','Из шаблона можно начать тренировку или добавить её в план. Суперсеты и дроп-сеты настраиваются в редакторе.'),make('template-generator','.page-head a[href="#generator"], a[href="#generator"]','Генератор','Если генератор доступен, здесь можно подобрать программу тренировок.')],
+ character:[make('character-settings','#motivator-settings form, #motivator-settings','Подходыч','Выбери оригинальный образ и настройки поведения персонажа.'),make('character-preview','#motivator-settings .character-preview-model','Предпросмотр','Проверь внешний вид и анимации. Отключение персонажа не отключает само обучение.')]
 };
 export const contextTours=Object.freeze(Object.fromEntries(Object.entries(tours).map(([k,v])=>[k,Object.freeze(v)])));
 const allowedStatuses=new Set(['in_progress','completed','skipped']);
@@ -63,7 +63,7 @@ export function mountContextEntry(container,opts){
   try{
    engine=globalThis.LiftOnboarding.createEngine({readOnly:true,resolveTarget:id=>{
     const s=steps.find(x=>x.id===id);if(!s)return null;
-    return [...container.querySelectorAll(s.selector)].find(n=>n.getClientRects().length&&n.getBoundingClientRect().width>0&&n.getBoundingClientRect().height>0)||null;
+    for(const selector of s.selector.split(',')){const node=[...container.querySelectorAll(selector.trim())].find(n=>n.getClientRects().length&&n.getBoundingClientRect().width>0&&n.getBoundingClientRect().height>0);if(node)return node;}return null;
    },decorateCard:card=>{
     const figure=el('div','ld-tour-guide');figure.setAttribute('aria-hidden','true');card.prepend(figure);
     guide=createTutorialGuide(figure,{owner:opts.characterOwner??owner,allowCharacter:onboardingSettings().mascot});

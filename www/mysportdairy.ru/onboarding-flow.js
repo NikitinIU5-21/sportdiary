@@ -1,4 +1,4 @@
-import './onboarding-engine.js?v=3';
+import './onboarding-engine.js?v=4';
 import {onboardingSettings,onboardingClient} from './onboarding-settings.js?v=3';
 import {createTutorialGuide} from './onboarding-guide.js?v=1';
 import './onboarding-practice.js?v=1';

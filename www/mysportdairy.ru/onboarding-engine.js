@@ -72,7 +72,7 @@
     function findTarget(id){
       if(!id)return null;
       const resolved=typeof options.resolveTarget==='function'?options.resolveTarget(id):null;
-      const nodes=resolved?[resolved]:doc.querySelectorAll('[data-tour-id]');
+      const nodes=typeof options.resolveTarget==='function'?(resolved?[resolved]:[]):doc.querySelectorAll('[data-tour-id]');
       for(const node of nodes){
         if((!resolved&&node.getAttribute('data-tour-id')!==id)||!node.isConnected)continue;
         const style=win.getComputedStyle(node),r=node.getBoundingClientRect();
@@ -124,7 +124,7 @@
       if(!state[method](id))return false;
       if(method==='back')notify('back',{fromStepId:before.step.id});
       else notify('step_complete',{completedStepId:before.step.id});
-      if(state.snapshot().status==='completed'){notify('complete');cleanup();}else{render();notify('step_view');}
+      if(state.snapshot().status==='completed'){notify('complete');cleanup();}else{notify('step_view');render();}
       return true;
     }
     function exit(reason){

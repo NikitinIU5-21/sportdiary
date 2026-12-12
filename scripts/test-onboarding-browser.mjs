@@ -53,6 +53,28 @@ try{
    for(let i=0;i<3;i++)await card.getByRole('button',{name:'Далее',exact:true}).click();
    await card.waitFor({state:'detached'});assert.equal(await page.evaluate(()=>window.realWrites),0);
    assert.equal(await page.locator('#app').evaluate(n=>n.inert),false);
+   let contextualCount=3;
+   for(const [section,count] of Object.entries({catalog:4,history:2,progress:3,achievements:3,body:4,coach:3,templates:3,character:2})){
+    await page.evaluate(section=>window.openContextFixture(section),section);
+    await page.locator('.ld-context-entry button').first().click();
+    for(let n=0;n<count;n++){
+     await page.locator('.ld-tour-outline').waitFor({state:'visible'});
+     assert.equal(await page.locator('.ld-tour-notice').evaluate(n=>n.hidden||!n.textContent.includes('недоступен')),true,section+' target missing');
+     await card.getByRole('button',{name:'Далее',exact:true}).click();
+     contextualCount++;
+    }
+    await card.waitFor({state:'detached'});
+   }
+   assert.equal(contextualCount,27);
+   if(profile==='desktop'){
+    for(const hero of [0,1,2]){
+     assert.equal(await page.evaluate(hero=>window.testCharacter(hero),hero),true,'original hero failed '+hero);
+     await page.locator('.ld-tour-guide .char-rig').waitFor({state:'attached'});
+     await page.waitForFunction(()=>document.querySelector('.ld-tour-guide .char-rig')?.dataset.motion==='wave');
+     await page.evaluate(()=>window.clearCharacter());
+     assert.equal(await page.locator('.ld-tour-guide').count(),0);
+    }
+   }
    assert.deepEqual(errors,[]);
    console.log('ONBOARDING_BROWSER_OK',profile);
   }finally{await browser.close();}
