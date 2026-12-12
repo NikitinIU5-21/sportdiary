@@ -422,6 +422,29 @@ try{
      }
      if(swingCol!==4||swingFrames[0]!==gaitFrames[0]||swingFrames[16]!==gaitFrames[16])throw Error('Swing cycle endpoints');
      output.swing={png:swingSheet.toDataURL('image/png'),metrics:swingMetrics,frames:swingFrames};
+     // Build an isolated complete atlas, verify every cell against reviewed
+     // swing frames; preserve contact times and never apply offsets twice.
+     const {buildGaitAtlas,gaitAtlasPlan}=await import('/character/gait-atlas-pilot.js');
+     const gaitTrack=lookupPoseTrack(hero,0,'walk',registry),gaitImg=new Image();
+     await new Promise((ok,fail)=>{gaitImg.onload=ok;gaitImg.onerror=fail;gaitImg.src=gaitTrack.src;});
+     const builtGait=buildGaitAtlas(gaitImg,gaitTrack,hero),planGait=gaitAtlasPlan();
+     if(!builtGait||builtGait.track.frames!==10||builtGait.track.fps!==10||builtGait.track.sequence.length!==16||builtGait.track.offsetsX.some(x=>x!==0))throw Error('Gait atlas metadata');
+     const gaitCompare=document.createElement('canvas');gaitCompare.width=320;gaitCompare.height=400;
+     const gaitCompareCtx=gaitCompare.getContext('2d',{willReadFrequently:true});
+     const {compareVisibleFrame:compareGait,equivalentVisibleFrame:equivalentGait}=await import('/character/frame-compare.js');
+     const distinctGait=new Set();
+     for(let i=0;i<16;i++){
+      const n=planGait.sequence[i];
+      gaitCompareCtx.clearRect(0,0,320,400);
+      gaitCompareCtx.drawImage(builtGait.sheet,n%4*320,Math.floor(n/4)*400,320,400,0,0,320,400);
+      distinctGait.add(gaitCompare.toDataURL());
+      const p=planGait.poses[n],expectedGait=gaitSwingCandidate(gaitSources[p.frame],320,400,hero,p);
+      gctx.putImageData(new ImageData(expectedGait,320,400),0,0);
+      const m=compareGait(gaitCompareCtx.getImageData(0,0,320,400).data,gctx.getImageData(0,0,320,400).data);
+      if(!equivalentGait(m))throw Error('Gait atlas differs '+hero+'/'+i+' '+JSON.stringify(m));
+     }
+     if(distinctGait.size!==10)throw Error('Gait atlas distinct poses');
+
 
      if(!await player.play(hero,0,'walk',{startMs:800,rate:.8}))throw Error('Walk variant start');
      if(player.seek(1200)!==3||player.seek(1400)!==2)throw Error('Departure variant phase order');

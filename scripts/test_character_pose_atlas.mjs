@@ -369,3 +369,7 @@ console.log('CHARACTER_V52_EXPRESSION_STYLE_LIMITS_OK');
 import {advanceSmile,smilePhases} from '../www/mysportdairy.ru/character/face.js';
 {let state=advanceSmile(0,0,1800);assert.deepEqual(state,{index:1,since:1800,phase:'smile'});state=advanceSmile(state.index,state.since,2000);assert.equal(state.phase,'smile');state=advanceSmile(state.index,state.since,2600);assert.deepEqual(state,{index:2,since:2600,phase:'half'});state=advanceSmile(state.index,state.since,2720);assert.equal(state.phase,'open');assert.equal(smilePhases.reduce((sum,p)=>sum+p[1],0),940);}
 console.log('CHARACTER_V52_SMILE_PHASES_SURVIVE_DELAYED_PAINT_OK');
+
+import {gaitAtlasPlan} from '../www/mysportdairy.ru/character/gait-atlas-pilot.js';
+{const p=gaitAtlasPlan();assert.equal(p.fps,10);assert.equal(p.cycleMs,1600);assert.equal(p.sequence.length,16);assert.equal(p.poses.length,10);assert.equal(p.sequence[0],p.sequence[8]);for(let i=0;i<16;i++){assert.deepEqual(p.poses[p.sequence[i]],gaitSwingPose(i*100));if(i%2===0){assert.equal(p.poses[p.sequence[i]].dx,0);assert.equal(p.poses[p.sequence[i]].dy,0);assert.equal(p.poses[p.sequence[i]].swing,0);}}}
+console.log('CHARACTER_V52_GAIT_ATLAS_TIMEBASE_OK');
