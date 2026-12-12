@@ -521,3 +521,17 @@ console.log('CHARACTER_V52_BREATHING_CYCLE_AND_FIXED_REGIONS_OK');
  const data=Uint8ClampedArray.from({length:320*400*4},(_,i)=>(i*31+Math.floor(i/127)*17)%256);
  for(let hero=0;hero<3;hero++)for(const [s,e,w] of [[3,4,6],[-3,-4,-6],[1.5,-2.5,3.5],[0,0,0]])assert.deepEqual(fullArmCandidate(data,320,400,hero,s,e,w),legacyFullArmCandidate(data,320,400,hero,s,e,w));
 }
+
+// Experimental wave retiming retains original endpoints and visits preparation,
+// raised hand and release in order without re-entering the raised phase.
+{
+ const {fullArmTransitionPreviewPose:pose}=await import('../www/mysportdairy.ru/character/full-arm-pilot.js');
+ const samples=Array.from({length:1801},(_,t)=>pose(t));
+ assert.deepEqual(samples[0],fullArmPreviewPose(0));
+ assert.deepEqual(samples[1800],fullArmPreviewPose(1800));
+ assert.deepEqual(pose(-100),samples[0]);assert.deepEqual(pose(Infinity),samples[0]);assert.deepEqual(pose(2000),samples[1800]);
+ const phases=samples.map(p=>p.frame).filter((f,i,a)=>i===0||f!==a[i-1]);
+ assert.deepEqual(phases,[0,1,2,1,3]);
+ for(const t of [300,1500])assert.deepEqual(samples[t-1],samples[t+1]);
+ for(const p of samples){assert(Math.abs(p.shoulder)<=3);assert(Math.abs(p.elbow)<=4);assert(Math.abs(p.wrist)<=6);if(p.frame!==2)assert.equal(Math.abs(p.shoulder)+Math.abs(p.elbow)+Math.abs(p.wrist),0);}
+}
