@@ -1,4 +1,4 @@
-name: One-shot REG.RU release - Character 4.0 verified deploy
+name: One-shot REG.RU release - Character 4.1 verified deploy
 on:
   workflow_run:
     workflows: [MySQL migration tests]
@@ -13,11 +13,11 @@ concurrency:
   cancel-in-progress: false
 jobs:
   operation:
-    if: github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_commit.message == 'Release Character 4.0 verified deploy' && github.run_attempt == 1
+    if: github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_commit.message == 'Release Character 4.1 verified deploy' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      BASELINE: c72e1ff6eeb45d2dd25cec86a0b0e22b6efdfb2e
+      BASELINE: affb20061252b09f62ce74c431fb66c7101c6d6f
       CI_HEAD: ${{ github.event.workflow_run.head_sha }}
     steps:
       - uses: actions/checkout@v4
@@ -30,11 +30,12 @@ jobs:
         run: |
           set -euo pipefail
           test "$GITHUB_SHA" = "$CI_HEAD"
-          test "$(git rev-parse HEAD^1)" = "ea255091f3ffd661bea1d2abd0e59c3331a23f20"
-          test "$(git show -s --format=%s HEAD)" = "Release Character 4.0 verified deploy"
-          git diff --exit-code c01def7fe4a46694aa84ec361ca2d54cb4bbdfe4 HEAD -- www/mysportdairy.ru lift-diary-private scripts
-          test "$(git diff --name-only "$BASELINE" HEAD -- lift-diary-private | sort | paste -sd , -)" = "lift-diary-private/api.php,lift-diary-private/rest-settings.php"
-          export PR_HEAD="c01def7fe4a46694aa84ec361ca2d54cb4bbdfe4"
+          test "$(git rev-parse HEAD^1)" = "00164f2136973ba782df2cac0bccbefbfb81d37f"
+          test "$(git show -s --format=%s HEAD)" = "Release Character 4.1 verified deploy"
+          git diff --exit-code 358fbcd0cf4453419558b073afe2818a7a38b420 HEAD -- www/mysportdairy.ru lift-diary-private scripts
+          git diff --exit-code "$BASELINE" HEAD -- lift-diary-private
+          git diff --exit-code "00164f2136973ba782df2cac0bccbefbfb81d37f" HEAD -- . ':(exclude).github/workflows/reg-set-completion-once.yml'
+          export PR_HEAD="358fbcd0cf4453419558b073afe2818a7a38b420"
           python3 - <<'PY'
           import json, os, time, urllib.request
           root='https://api.github.com/repos/'+os.environ['GITHUB_REPOSITORY']
@@ -90,4 +91,4 @@ jobs:
           grep -Fxq "DEPLOYED_COMMIT=$GITHUB_SHA" "$RUNNER_TEMP/character-apply.log"
           grep -Fxq SSH_REMOTE_OPERATION_OK "$RUNNER_TEMP/character-apply.log"
           grep -Eq '^BACKUP_ID=.+$' "$RUNNER_TEMP/character-apply.log"
-          echo CHARACTER_V4_RELEASE_OK
+          echo CHARACTER_V41_RELEASE_OK
