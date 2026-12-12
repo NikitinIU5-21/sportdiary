@@ -1,4 +1,5 @@
-import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings} from './motivator.js?v=4.2.3';
+import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings} from './motivator.js?v=4.3';
+import {weeklyPlanComplete,completionEvent} from './motivator-engine.js?v=2.3';
 import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
 import {mountGym,mountGymExercise} from './gym.js?v=1';
 import {muscles as smartMuscles} from './muscle-classification-data.js?v=20261204-muscles1';
@@ -190,8 +191,9 @@ function achievementsPage(){
 function showNewAchievements(before,after){
  const earned=after.medals.filter(m=>m.earned&&!before.medals.find(old=>old.key===m.key)?.earned);
  const levelUp=after.level.number>before.level.number;
- if(!earned.length&&!levelUp)return;
+ if(!earned.length&&!levelUp)return false;
  openDialog("Новое достижение!",`<div class="stack">${levelUp?`<div class="award-detail">${awardImage("level-"+after.level.number)}<h3>Уровень ${after.level.number} · ${after.level.name}</h3></div>`:""}${earned.map(m=>`<div class="award-next">${awardImage(m.key)}<div><strong>${m.name}</strong><p>${m.metal} · ${m.target} ${m.unit}</p></div></div>`).join("")}${button("close-dialog","Продолжить",{variant:"primary"})}</div>`);
+ return true;
 }
 function overview() {
  const now=today(), plans=plannedDates(diary), workouts=sortedWorkouts(diary);
@@ -594,6 +596,7 @@ async function finishEditor(form,startAfterSave=false,destination=null) {
  if(kind==="workout")Object.assign(record,{effort:entry.effort,comment:entry.comment,durationMinutes:entry.durationMinutes,planId,planDate,createdAt});
  const before=kind==="workout"?achievementState():null;
  const beforeRevision=achievementConfig.revision;
+ const reactionDay=today(),weekBefore=kind==="workout"&&weeklyPlanComplete(diary,reactionDay);
  if(kind==="plan"&&!entry.editing&&getAthlete()&&entry.batchAthletes?.length)await request("coach/batch",{athletes:[getAthlete(),...entry.batchAthletes],record});
  else {
  const payload={kind,record,revision:entry.revision};
@@ -613,11 +616,19 @@ async function finishEditor(form,startAfterSave=false,destination=null) {
   go("plan");notify("План сохранён. Выбери незавершённую дату в календаре.");return;
  }
  if(!draft)render(sameEditor);
+ let finishHost=null;
  if(sameEditor&&!destination&&kind==="workout"&&!entry.editing){
   const finished=diary.workouts.find(workout=>workout.id===id);
-  if(finished){details(finished);if(!getAthlete()&&account?.login===login)mountMotivatorFinish(dialog.querySelector(".dialog-body"),offlineOwner??login);}
+  if(finished){details(finished);finishHost=dialog.querySelector(".dialog-body");}
  }
- if(!getAthlete()&&before&&beforeRevision===achievementConfig.revision&&account?.login===login&&diary)showNewAchievements(before,achievementState());
+ const own=!getAthlete()&&account?.login===login;
+ const after=own&&before&&beforeRevision===achievementConfig.revision&&diary?achievementState():null;
+ if(after&&showNewAchievements(before,after))finishHost=dialog.querySelector(".dialog-body");
+ // One reaction after the final dialog is mounted. No achievement celebration for edits or offline guesses.
+ if(own&&sameEditor&&kind==="workout"&&!entry.editing&&diary?.workouts.some(w=>w.id===id)){
+  const event=completionEvent(before,after,{weekBefore,weekAfter:reactionDay===today()&&weeklyPlanComplete(diary,reactionDay)});
+  if(finishHost||event==="week")mountMotivatorFinish(finishHost??document.body,offlineOwner??login,{event});
+ }
  notify(entry.shared?"Общий шаблон сохранён":kind==="workout"?"Тренировка сохранена":kind==="plan"?"План сохранён":"Шаблон сохранён");
 }
 function details(workout) {
@@ -748,7 +759,7 @@ function render(focus=false) {
  if(draft?.kind==="plan")mountPlanLoad(root.querySelector("#plan-load"),draft,getExercise);
  mountWorkoutNames(root.querySelector(".workout-name-picker"),diary);
  mountRest(root.querySelector("#rest-panel"),restSettings,draft?.kind==="workout"&&!draft.editing?account.login+":"+draft.id:null);
- mountMotivator(!getAthlete()&&draft?.kind==="workout"&&!draft.editing?{owner:offlineOwner??account.login,workout:draft.id,items:draft.items,history:diary.workouts,fieldsFor:item=>trackingFields[trackingOf(item)]}:{});
+ mountMotivator(!getAthlete()&&draft?.kind==="workout"&&!draft.editing?{owner:offlineOwner??account.login,workout:draft.id,items:draft.items,history:diary.workouts,today:today(),fieldsFor:item=>trackingFields[trackingOf(item)]}:{});
  if(focus){
   root.querySelector("main").focus({preventScroll:true});
   root.scrollTop=0;window.scrollTo(0,0);

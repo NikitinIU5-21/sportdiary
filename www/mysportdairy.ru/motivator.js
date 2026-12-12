@@ -1,4 +1,4 @@
-import {normalizeSettings,createMotivation,isWeightRecord} from './motivator-engine.js?v=2.2';
+import {normalizeSettings,createMotivation,isWeightRecord,priorities,greetingEvent} from './motivator-engine.js?v=2.3';
 import {heroes,outfits,frequencies,behaviors,idleIntervals} from './character/preferences.js?v=1';
 import {mountSprite,loadCharacter} from './character/renderer.js?v=4';
 import {motions,motionGroups} from './character/motions.js?v=1';
@@ -17,7 +17,6 @@ export function saveMotivatorSettings(owner,value){
 }
 export function hydrateMotivatorSettings(owner,server){if(owner&&server&&typeof server==="object")return saveMotivatorSettings(owner,server);return loadMotivatorSettings(owner);}
 const escape=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
-const priorities={idle:0,start:1,rest:2,set:3,ready:4,exercise:5,record:6,finish:7};
 function removeOverlay(){activeReaction=null;generation++;clearTimeout(exitTimer);exitTimer=null;animation?.cancel();animation=null;avatar?.destroy();avatar=null;overlay?.remove();overlay=null;}
 function stopSession(){clearInterval(idle);idle=null;pending=null;removeOverlay();}
 export function clearMotivator(){stopSession();session=null;}
@@ -54,7 +53,7 @@ async function showReaction(reaction,settings,{finishHost=null}={}){
  const lane=foregroundLane(w,h,{w:width,h:height},session?.side||"right");
  activeReaction=reaction;
  if(session)session.side=lane.side==="left"?"right":"left";
- const node=document.createElement("aside");node.className="character-overlay";node.setAttribute("aria-label",settings.name);node.dataset.hideInput=String(settings.hideOnInput);node.dataset.event=reaction.event;
+ const node=document.createElement("aside");node.className="character-overlay";node.setAttribute("aria-label",settings.name);node.dataset.hideInput=String(settings.hideOnInput);node.dataset.event=reaction.event;node.dataset.mood=reaction.mood||"calm";node.dataset.phase="arrival";
  node.innerHTML='<div class="character-traveller"><p class="character-bubble" role="status" aria-live="polite" hidden></p><div class="character-visual"></div></div>';
  (finishHost||document.body).append(node);overlay=node;
  const traveller=node.querySelector(".character-traveller"),bubble=node.querySelector(".character-bubble"),visual=node.querySelector(".character-visual");
@@ -65,15 +64,16 @@ async function showReaction(reaction,settings,{finishHost=null}={}){
  if(document.hidden||inputBlocked(settings)){removeOverlay();return;}
  const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches,from=lane.side==="left"?-width-12:w+12;
  const move=async(a,b,duration)=>{animation?.cancel();traveller.style.transform="translateX("+b+"px)";if(reduced)return true;const anim=traveller.animate([{transform:"translateX("+a+"px)"},{transform:"translateX("+b+"px)"}],{duration,easing:"linear",fill:"none"});animation=anim;try{await anim.finished;return id===generation;}catch{return false;}};
- const arrival=["walk","run","sneak","jog"][Math.floor(Math.random()*4)];
+ const arrivals=settings.behavior==="calm"?["walk"]:settings.behavior==="funny"&&reaction.event==="idle"?["walk","sneak"]:["walk","run"];
+ const arrival=arrivals[Math.floor(Math.random()*arrivals.length)];
  const pace=arrival==="run"||arrival==="jog"?3.2:arrival==="sneak"?6.5:5;
  model.play(arrival);
  if(!await move(from,lane.x,Math.min(2200,Math.max(650,Math.abs(from-lane.x)*pace)))||id!==generation)return;
- model.play(reaction.action);bubble.hidden=!reaction.phrase;node.dataset.event=reaction.event;
- exitTimer=setTimeout(async()=>{if(id!==generation)return;bubble.hidden=true;model.play(Math.random()<.3?"run":"walk");const to=Math.random()<.5?-width-12:w+12;if(await move(lane.x,to,Math.min(2000,Math.max(600,Math.abs(lane.x-to)*5)))&&id===generation){removeOverlay();flushPending();}},reaction.event==="finish"?4800:3300);
+ model.play(reaction.action);bubble.hidden=!reaction.phrase;node.dataset.event=reaction.event;node.dataset.phase="reaction";
+ exitTimer=setTimeout(async()=>{if(id!==generation)return;node.dataset.phase="departure";bubble.hidden=true;model.play(settings.behavior!=="calm"&&Math.random()<.3?"run":"walk");const to=Math.random()<.5?-width-12:w+12;if(await move(lane.x,to,Math.min(2000,Math.max(600,Math.abs(lane.x-to)*5)))&&id===generation){removeOverlay();flushPending();}},reaction.holdMs??3300);
 }
 function deferReaction(reaction){
- if(!session)return;
+ if(!session||reaction.event==="idle")return;
  if(!pending||priorities[reaction.event]>=priorities[pending.reaction.event])pending={reaction,until:Date.now()+15000,key:session.key};
 }
 function flushPending(){
@@ -87,7 +87,7 @@ export function emitMotivator(event,options={}){
  if(inputBlocked(session.settings)){
   deferReaction(reaction);removeOverlay();return reaction;
  }
- if(activeReaction&&priorities[activeReaction.event]>priorities[reaction.event]){
+ if(activeReaction&&priorities[activeReaction.event]>=priorities[reaction.event]){
   if(reaction.event!=="idle")deferReaction(reaction);
   return reaction;
  }
@@ -104,7 +104,7 @@ function scheduleIdle(){
  clearInterval(idle);idle=null;const ms=session&&idleIntervals[session.settings.frequency];
  if(ms&&session.settings.enabled)idle=setInterval(()=>{if(!overlay&&!pending)emitMotivator("idle",{silent:Math.random()<.65});},ms);
 }
-export function mountMotivator({owner,workout,items=[],history=[],fieldsFor=()=>["kg","reps"]}={}){
+export function mountMotivator({owner,workout,items=[],history=[],today=new Date().toISOString().slice(0,10),fieldsFor=()=>["kg","reps"]}={}){
  if(!owner||!workout){clearMotivator();return;}
  const settings=loadMotivatorSettings(owner),key=JSON.stringify([owner,workout]),fresh=session?.key!==key;
  const changed=fresh||JSON.stringify(session?.settings)!==JSON.stringify(settings);
@@ -115,7 +115,7 @@ export function mountMotivator({owner,workout,items=[],history=[],fieldsFor=()=>
  session.settings=settings;session.history=history;
  if(!settings.enabled){stopSession();return;}
  if(changed)scheduleIdle();
- if(fresh&&markStarted(owner,workout))emitMotivator("start");
+ if(fresh&&markStarted(owner,workout))emitMotivator(greetingEvent(history,today,workout));
 }
 export function motivatorSet(item,set,fields,workoutId){
  if(!session||!item||!set||session.seen.has(set)||!hasRecordedMetrics(set,fields))return;
@@ -130,7 +130,7 @@ const options=(items,selected)=>Object.entries(items).map(([v,n])=>'<option valu
 export function mountMotivatorSettings(host,owner,onSave){
  if(!host||!owner)return;
  let state=loadMotivatorSettings(owner),preview=null,token=0;
- host.innerHTML='<div class="character-settings-layout"><section class="panel stack character-preview"><div class="section-head"><div><h2 data-character-name></h2><small>Предпросмотр</small></div></div><div class="character-preview-model" data-character-preview></div><div class="actions"><button type="button" class="button" data-preview="walk">Прогулка</button><button type="button" class="button" data-preview="wave">Приветствие</button><button type="button" class="button" data-preview="flex">Рекорд</button><button type="button" class="button" data-preview="water">Отдых</button></div><details class="character-motion-library"><summary>Все анимации</summary><div data-motion-library></div></details><small>2D-спрайт с плавной деформацией, не 3D-модель.</small></section><form class="panel stack" data-character-form><label class="rest-check"><input type="checkbox" name="enabled"> Включить персонажа</label><label>Имя персонажа<div class="character-name-row"><input name="name" maxlength="60" placeholder="Подходыч" autocomplete="off"><button type="button" class="button quiet" data-character-reset>Сбросить имя</button></div></label><small>До 30 символов. Имя остаётся при смене героя и одежды.</small><h3>Персонаж</h3><div class="character-picks" data-character-heroes></div><h3>Образ</h3><div class="character-picks" data-character-outfits></div><label>Размер — <span data-size-value></span><input type="range" name="size" min="50" max="150" step="10"></label><label>Частота появления<select name="frequency">'+options(frequencies,state.frequency)+'</select></label><label>Характер<select name="behavior">'+options(behaviors,state.behavior)+'</select></label><label class="rest-check"><input type="checkbox" name="speech"> Показывать реплики</label><label class="rest-check"><input type="checkbox" name="hideOnInput"> Скрывать при вводе показателей</label><small>Выбор сохраняется в аккаунте и доступен офлайн после синхронизации.</small><button type="submit" class="button primary">Сохранить настройки</button><p role="status" data-character-status></p></form></div>';
+ host.innerHTML='<div class="character-settings-layout"><section class="panel stack character-preview"><div class="section-head"><div><h2 data-character-name></h2><small>Предпросмотр</small></div></div><div class="character-preview-model" data-character-preview></div><div class="actions"><button type="button" class="button" data-preview="wave">Приветствие</button><button type="button" class="button" data-preview="thumb">Поддержка</button><button type="button" class="button" data-preview="water">Отдых</button><button type="button" class="button" data-preview="trophy">Достижение</button></div><details class="character-motion-library"><summary>Все анимации</summary><div data-motion-library></div></details><small>Реакции на тренировку, отдых и достижения. Упражнения — дополнительные анимации только для предпросмотра.</small></section><form class="panel stack" data-character-form><label class="rest-check"><input type="checkbox" name="enabled"> Включить персонажа</label><label>Имя персонажа<div class="character-name-row"><input name="name" maxlength="60" placeholder="Подходыч" autocomplete="off"><button type="button" class="button quiet" data-character-reset>Сбросить имя</button></div></label><small>До 30 символов. Имя остаётся при смене героя и одежды.</small><h3>Персонаж</h3><div class="character-picks" data-character-heroes></div><h3>Образ</h3><div class="character-picks" data-character-outfits></div><label>Размер — <span data-size-value></span><input type="range" name="size" min="50" max="150" step="10"></label><label>Частота появления<select name="frequency">'+options(frequencies,state.frequency)+'</select></label><label>Характер<select name="behavior">'+options(behaviors,state.behavior)+'</select></label><label class="rest-check"><input type="checkbox" name="speech"> Показывать реплики</label><label class="rest-check"><input type="checkbox" name="hideOnInput"> Скрывать при вводе показателей</label><small>Выбор сохраняется в аккаунте и доступен офлайн после синхронизации.</small><button type="submit" class="button primary">Сохранить настройки</button><p role="status" data-character-status></p></form></div>';
  const el=q=>host.querySelector(q),form=el("[data-character-form]"),status=el("[data-character-status]");
  el("[data-motion-library]").innerHTML=motionGroups.map(group=>'<h3>'+escape(group)+'</h3><div class="character-motion-buttons">'+Object.entries(motions).filter(([,m])=>m.group===group).map(([id,m])=>'<button type="button" class="button" data-preview="'+id+'">'+escape(m.label)+'</button>').join("")+'</div>').join("");
  const collect=()=>normalizeSettings({...state,name:form.elements.name.value,enabled:form.elements.enabled.checked,size:Number(form.elements.size.value),frequency:form.elements.frequency.value,behavior:form.elements.behavior.value,speech:form.elements.speech.checked,hideOnInput:form.elements.hideOnInput.checked});
@@ -173,15 +173,15 @@ export function mountMotivatorSettings(host,owner,onSave){
  cleanup.observe(document.body,{childList:true,subtree:true});
  refresh();
 }
-export function mountMotivatorFinish(host,owner,{offline=false}={}){
+export function mountMotivatorFinish(host,owner,{offline=false,event="finish"}={}){
  if(!host||!owner)return;const s=loadMotivatorSettings(owner);if(!s.enabled)return;
- const r=createMotivation().next("finish",s);if(!r)return;
+ const allowed=["finish","week","medal","level"];const r=createMotivation().next(offline||!allowed.includes(event)?"finish":event,s);if(!r)return;
  if(offline)r.phrase=s.speech?"Тренировка записана офлайн.":"";
  showReaction(r,s,{finishHost:host});
 }
 if(typeof document!=="undefined"){
  document.addEventListener("lift:rest",e=>emitMotivator(e.detail));
- document.addEventListener("focusin",()=>{if(session&&inputBlocked(session.settings))removeOverlay();});
+ document.addEventListener("focusin",()=>{if(session&&inputBlocked(session.settings)){if(activeReaction&&overlay?.dataset.phase==="arrival")deferReaction(activeReaction);removeOverlay();}});
  document.addEventListener("focusout",()=>setTimeout(flushPending,50));
  document.addEventListener("visibilitychange",()=>{if(document.hidden){pending=null;removeOverlay();}});
  window.addEventListener("resize",()=>{if(overlay)removeOverlay();});
