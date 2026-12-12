@@ -36,7 +36,7 @@ export function createPoseAtlasPlayer(canvas,{registry=poseAtlases,load=loadShee
    const sheet=await cache.get(track.src);if(!alive||current!==token)return false;
    if(sheet.width!==track.width*track.cols||sheet.height!==track.height*track.rows)return false;
    canvas.width=track.width;canvas.height=track.height;active={track,sheet};started=performance.now();pausedAt=document.hidden?started:null;last=-1;setDirection(direction);draw(0);canvas.hidden=false;show();if(!document.hidden)frame=requestAnimationFrame(loop);return true;
-  }catch{return false;}
+  }catch{if(alive&&current===token)stop();return false;}
  }
  function visibility(){cancelAnimationFrame(frame);frame=0;if(!active)return;const now=performance.now();if(document.hidden){if(pausedAt===null)pausedAt=now;return;}if(pausedAt!==null){started+=now-pausedAt;pausedAt=null;}if(!poseFinished(active.track,now-started))frame=requestAnimationFrame(loop);}
  document.addEventListener("visibilitychange",visibility);
