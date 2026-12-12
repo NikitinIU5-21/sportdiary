@@ -1,3 +1,4 @@
+import {clapPilotFps,clapPilotSequence} from './character/clap-pilot.js';
 import {walkStrideMs,poseAtlases,walkPhaseDistances,registeredWalkScale} from './character/pose-atlas-manifest.js?v=9';
 import {defaults,normalizeSettings} from "./character/preferences.js?v=3";
 import {occurrenceDates,recurrenceWeekday} from "./recurrence.js";
@@ -143,7 +144,9 @@ export function walkTravelPlan({viewportWidth,boxWidth,laneX,spriteHeight,sprite
 export function neutralAfterGestureMs(action,hero,hold){
  const track=poseAtlases[hero+':0']?.[action];
  if(!track||track.playback!=='once'||!Number.isFinite(hold))return null;
- const delay=Math.ceil((track.sequence.length-1)*1000/track.fps)+150;
+ const originalMs=(track.sequence.length-1)*1000/track.fps;
+ const duration=action==='clap'?Math.max(originalMs,(clapPilotSequence.length-1)*1000/clapPilotFps):originalMs;
+ const delay=Math.ceil(duration)+150;
  return hold>=delay+350?delay:null;
 }
 export function smileAfterGestureMs(event,action,hero,hold){

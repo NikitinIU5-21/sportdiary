@@ -57,7 +57,9 @@ console.log('CHARACTER_V51_GAIT_TRAVEL_ONE_CYCLE_OK');
 
 import {smileAfterGestureMs,neutralAfterGestureMs} from '../www/mysportdairy.ru/motivator-engine.js';
 for(const hero of [0,1,2]){
- assert.equal(smileAfterGestureMs('set','clap',hero,3000),1484);
+ assert.equal(smileAfterGestureMs('set','clap',hero,3000),1900);
+ assert.equal(neutralAfterGestureMs('clap',hero,3000),1900);
+ assert.equal(neutralAfterGestureMs('clap',hero,2200),null);
  assert.equal(smileAfterGestureMs('exercise','nod',hero,3000),1650);
  assert.equal(smileAfterGestureMs('rest','nod',hero,3000),null);
  assert.equal(smileAfterGestureMs('record','victory',hero,4800),1750);

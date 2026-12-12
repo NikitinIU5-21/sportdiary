@@ -1,4 +1,5 @@
 import {buildGaitAtlas} from './gait-atlas-pilot.js';
+import {buildClapAtlas} from './clap-pilot.js';
 import {buildLiveFullArmAtlas} from './full-arm-pilot.js?v=1';
 import {buildLiveArmAtlas} from './arm-pilot.js?v=1';
 import {buildLiveWristAtlas} from './wrist-pilot.js?v=2';
@@ -101,11 +102,11 @@ const loadSheet=src=>new Promise((resolve,reject)=>{
  const timer=setTimeout(()=>finish(false),4500);
  img.onload=()=>finish(true);img.onerror=()=>finish(false);img.src=src;
 });
-export function createPoseAtlasPlayer(canvas,{registry=poseAtlases,load=loadSheet,show=()=>{},hide=()=>{},register=false,wavePilot=false,gaitPilot=false}={}){
+export function createPoseAtlasPlayer(canvas,{registry=poseAtlases,load=loadSheet,show=()=>{},hide=()=>{},register=false,wavePilot=false,clapPilot=false,gaitPilot=false}={}){
  let frame=0,token=0,alive=true,active=null,last=-1,started=0,direction='right',pausedAt=null,waiting=false,handoff=null;
- const ctx=canvas.getContext("2d",{alpha:true});const cache=new Map(),layouts=new WeakMap(),wristSheets=new WeakMap(),gaitSheets=new WeakMap();
+ const ctx=canvas.getContext("2d",{alpha:true});const cache=new Map(),layouts=new WeakMap(),wristSheets=new WeakMap(),clapSheets=new WeakMap(),gaitSheets=new WeakMap();
  function cancelHandoff(){const old=handoff;handoff=null;old?.cancel();canvas.style.removeProperty('opacity');delete canvas.dataset.handoff;}
- function stop(){cancelHandoff();token++;cancelAnimationFrame(frame);frame=0;active=null;last=-1;pausedAt=null;waiting=false;canvas.hidden=true;canvas.dataset.mirror='false';delete canvas.dataset.rate;delete canvas.dataset.frame;delete canvas.dataset.segmentEnd;delete canvas.dataset.clock;delete canvas.dataset.registered;delete canvas.dataset.wavePilot;delete canvas.dataset.waveVariant;delete canvas.dataset.gaitVariant;hide();}
+ function stop(){cancelHandoff();token++;cancelAnimationFrame(frame);frame=0;active=null;last=-1;pausedAt=null;waiting=false;canvas.hidden=true;canvas.dataset.mirror='false';delete canvas.dataset.rate;delete canvas.dataset.frame;delete canvas.dataset.segmentEnd;delete canvas.dataset.clock;delete canvas.dataset.registered;delete canvas.dataset.wavePilot;delete canvas.dataset.waveVariant;delete canvas.dataset.clapVariant;delete canvas.dataset.gaitVariant;hide();}
  function setDirection(next){direction=next==='left'?'left':'right';canvas.dataset.mirror=String(!!active&&active.track.facing!=='front'&&active.track.facing!==direction);}
  function draw(ms){if(!active||!ctx)return null;const p=poseFrame(active.track,ms);if(last!==p.n){last=p.n;canvas.dataset.frame=String(p.n);const {width,height}=active.track,l=active.layout;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(active.sheet,p.x,p.y,width,height,l.x+active.track.offsetsX[p.n]*l.scale,l.y,width*l.scale,height*l.scale);}return p.n;}
  function loop(t){frame=0;if(!alive||!active||active.external||document.hidden)return;const sample=posePlaybackSample(active.track,(t-started)*active.rate,active.endAt);draw(sample.ms);if(!sample.finished)frame=requestAnimationFrame(loop);}
@@ -164,6 +165,12 @@ export function createPoseAtlasPlayer(canvas,{registry=poseAtlases,load=loadShee
    const candidate=gaitSheets.get(sheet);
    return candidate?{...candidate,pilot:false,variant:'original',gaitVariant:'swing'}:{sheet,track,pilot:false,variant:'original',gaitVariant:'original'};
   }
+
+  if(clapPilot&&registry===poseAtlases&&name==='clap'){
+   if(!clapSheets.has(sheet)){let candidate=null;try{candidate=buildClapAtlas(sheet,track,hero);}catch{}clapSheets.set(sheet,candidate);}
+   const candidate=clapSheets.get(sheet);
+   return candidate?{...candidate,pilot:false,variant:'original',clapVariant:'approach'}:{sheet,track,pilot:false,variant:'original',clapVariant:'original'};
+  }
   if(!wavePilot||registry!==poseAtlases||name!=='wave')return {sheet,track,pilot:false,variant:'original'};
   if(!wristSheets.has(sheet)){
    let candidate=null;
@@ -201,7 +208,7 @@ export function createPoseAtlasPlayer(canvas,{registry=poseAtlases,load=loadShee
    const offset=track.playback==='loop'&&Number.isFinite(startMs)?Math.max(0,Math.min(startMs,cycle-1)):0;
    const endAt=track.playback==='loop'&&Number.isFinite(segmentMs)&&segmentMs>0?offset+Math.min(segmentMs,cycle):null;
    canvas.width=layout.width;canvas.height=layout.height;active={track,sheet,hero,outfit,layout,endAt,offset,external:externalClock===true&&endAt!==null,rate:Number.isFinite(rate)?Math.max(.7,Math.min(1.3,rate)):1};
-   canvas.dataset.registered=String(register);canvas.dataset.wavePilot=String(candidate.pilot);canvas.dataset.waveVariant=candidate.variant;canvas.dataset.gaitVariant=candidate.gaitVariant??'original';canvas.dataset.clock=active.external?'travel':'internal';canvas.dataset.rate=String(active.rate);if(endAt!==null)canvas.dataset.segmentEnd=String(endAt);else delete canvas.dataset.segmentEnd;
+   canvas.dataset.registered=String(register);canvas.dataset.wavePilot=String(candidate.pilot);canvas.dataset.waveVariant=candidate.variant;canvas.dataset.clapVariant=candidate.clapVariant??'original';canvas.dataset.gaitVariant=candidate.gaitVariant??'original';canvas.dataset.clock=active.external?'travel':'internal';canvas.dataset.rate=String(active.rate);if(endAt!==null)canvas.dataset.segmentEnd=String(endAt);else delete canvas.dataset.segmentEnd;
    waiting=false;const now=performance.now();started=now-offset/active.rate;pausedAt=document.hidden?now:null;last=-1;setDirection(direction);draw(offset);canvas.hidden=false;show();
    if(turn)void fadePose(.4,1,100,'in');
    if(!document.hidden&&!active.external)frame=requestAnimationFrame(loop);return true;
