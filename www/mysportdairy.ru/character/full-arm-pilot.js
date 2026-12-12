@@ -60,7 +60,7 @@ export function liveFullArmFrames(){
  return {keys,poses,sequence,fps:20};
 }
 export function buildLiveFullArmAtlas(sheet,track,hero){
- if(!fullArmRegion(hero)||track.width!==320||track.height!==400||track.cols!==4||track.rows!==2||track.frames!==8||sheet.width!==1280||sheet.height!==800)return null;
+ if(!fullArmRegion(hero)||!sheet||!track||track.width!==320||track.height!==400||track.cols!==4||track.rows!==2||track.frames!==8||sheet.width!==1280||sheet.height!==800)return null;
  const plan=liveFullArmFrames(),cols=4,rows=Math.ceil(plan.keys.length/cols);
  if(rows>5)return null;
  const atlas=document.createElement('canvas');atlas.width=cols*320;atlas.height=rows*400;
