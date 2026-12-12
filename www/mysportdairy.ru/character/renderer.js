@@ -3,7 +3,7 @@ import {motions} from './motions.js?v=1';
 import {mountMesh} from './mesh-renderer.js?v=2';
 import {createPoseAtlasPlayer,lookupPoseTrack} from './pose-atlas.js?v=13';
 import {poseAtlases} from './pose-atlas-manifest.js?v=6';
-import {mountFace} from './face.js?v=1';
+import {mountFace} from './face.js?v=2';
 const loaders=[()=>import('./assets-0.js?v=1'),()=>import('./assets-1.js?v=1'),()=>import('./assets-2.js?v=1')];
 const cache=new Map();
 export function loadCharacter(index){
@@ -62,5 +62,5 @@ export function mountSprite(host,value,{registry=poseAtlases}={}){
   else{initMesh();void play(action);}
  };
  media?.addEventListener?.("change",reduced);
- return {ready,play,blink(){return alive&&action==='idle'&&!!face?.blink();},preload(name){return alive&&!media?.matches&&atlas?atlas.prepare(settings.hero,settings.outfit,name):Promise.resolve(false);},setDirection(next){direction=next==='left'?'left':'right';atlas?.setDirection(direction);},seek(name,ms){if(!rig||!mesh)return null;request++;face?.setActive(false);atlas?.stop();source("fallback");rig.dataset.motion=Object.hasOwn(motions,name)?name:"idle";return mesh.seek(name,ms);},destroy(){alive=false;request++;media?.removeEventListener?.("change",reduced);atlas?.destroy();atlas=null;face?.destroy();face=null;mesh?.destroy();mesh=null;host.replaceChildren();rig=null;composite=null;}};
+ return {ready,play,blink(){return alive&&action==='idle'&&!!face?.blink();},smile(){return alive&&action==='idle'&&!!face?.smile();},preload(name){return alive&&!media?.matches&&atlas?atlas.prepare(settings.hero,settings.outfit,name):Promise.resolve(false);},setDirection(next){direction=next==='left'?'left':'right';atlas?.setDirection(direction);},seek(name,ms){if(!rig||!mesh)return null;request++;face?.setActive(false);atlas?.stop();source("fallback");rig.dataset.motion=Object.hasOwn(motions,name)?name:"idle";return mesh.seek(name,ms);},destroy(){alive=false;request++;media?.removeEventListener?.("change",reduced);atlas?.destroy();atlas=null;face?.destroy();face=null;mesh?.destroy();mesh=null;host.replaceChildren();rig=null;composite=null;}};
 }

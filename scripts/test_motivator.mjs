@@ -45,3 +45,12 @@ for(const viewportWidth of [320,390,1280,2560])for(const spriteHeight of [70,140
 }
 assert.equal(walkTravelPlan({viewportWidth:320,boxWidth:20,laneX:0,spriteHeight:140,side:'left'}).walking,false);
 console.log('CHARACTER_V51_GAIT_TRAVEL_ONE_CYCLE_OK');
+
+import {smileAfterGestureMs} from '../www/mysportdairy.ru/motivator-engine.js';
+for(const hero of [0,1,2]){
+ assert.equal(smileAfterGestureMs('set','clap',hero,3000),1484);
+ assert.equal(smileAfterGestureMs('exercise','nod',hero,3000),1650);
+ assert.equal(smileAfterGestureMs('rest','nod',hero,3000),null);
+ assert.equal(smileAfterGestureMs('record','victory',hero,4800),null);
+ assert.equal(smileAfterGestureMs('set','clap',hero,1800),null);
+}

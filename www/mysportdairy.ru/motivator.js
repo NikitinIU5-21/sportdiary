@@ -1,11 +1,11 @@
-import {normalizeSettings,createMotivation,isWeightRecord,priorities,greetingEvent,reactionScene,reactionPlacement,pendingAfterEvent,visibleReactionAction,walkTravelPlan} from './motivator-engine.js?v=2.12';
+import {normalizeSettings,createMotivation,isWeightRecord,priorities,greetingEvent,reactionScene,reactionPlacement,pendingAfterEvent,visibleReactionAction,walkTravelPlan,smileAfterGestureMs} from './motivator-engine.js?v=2.13';
 import {heroes,fixedOutfits,frequencies,behaviors,idleIntervals} from './character/preferences.js?v=3';
-import {mountSprite,loadCharacter} from './character/renderer.js?v=18';
+import {mountSprite,loadCharacter} from './character/renderer.js?v=19';
 import {motions} from './character/motions.js?v=1';
 import {hasRecordedMetrics} from './set-completion.js?v=1';
 const prefix="lift-diary.motivator.beta.v1.";
 const memory=new Map(),started=new Map();
-let session=null,overlay=null,avatar=null,animation=null,exitTimer=null,idle=null,pending=null,activeReaction=null,generation=0,resizeTimer=null;
+let session=null,overlay=null,avatar=null,animation=null,exitTimer=null,smileTimer=null,idle=null,pending=null,activeReaction=null,generation=0,resizeTimer=null;
 export function loadMotivatorSettings(owner){
  if(!owner)return normalizeSettings();
  try{return normalizeSettings(JSON.parse(localStorage.getItem(prefix+owner)||"null")??memory.get(owner));}
@@ -17,7 +17,7 @@ export function saveMotivatorSettings(owner,value){
 }
 export function hydrateMotivatorSettings(owner,server){if(owner&&server&&typeof server==="object")return saveMotivatorSettings(owner,server);return loadMotivatorSettings(owner);}
 const escape=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
-function removeOverlay(){activeReaction=null;generation++;clearTimeout(exitTimer);exitTimer=null;animation?.cancel();animation=null;avatar?.destroy();avatar=null;overlay?.remove();overlay=null;}
+function removeOverlay(){activeReaction=null;generation++;clearTimeout(exitTimer);exitTimer=null;clearTimeout(smileTimer);smileTimer=null;animation?.cancel();animation=null;avatar?.destroy();avatar=null;overlay?.remove();overlay=null;}
 function stopSession(){clearInterval(idle);idle=null;clearTimeout(resizeTimer);resizeTimer=null;pending=null;removeOverlay();}
 export function clearMotivator(){stopSession();session=null;}
 function typing(){const a=document.activeElement;return !!a?.closest?.("#editor")&&(a.matches('input:not([type=checkbox]):not([type=radio]),textarea,select'));}
@@ -103,13 +103,20 @@ async function showReaction(reaction,settings,{finishHost=null}={}){
   if(!await travel(lane.side,"arrival"))return;
  }
  if(id!==generation)return;
- await model.play(visibleAction);
+ const gesturePlayed=await model.play(visibleAction);
  if(id!==generation)return;
  bubble.hidden=!reaction.phrase;node.dataset.event=reaction.event;node.dataset.phase="reaction";
- exitTimer=setTimeout(async()=>{if(id!==generation)return;node.dataset.phase="departure";bubble.hidden=true;
+ const hold=reaction.holdMs??3300;
+ const smileDelay=gesturePlayed?smileAfterGestureMs(reaction.event,visibleAction,settings.hero,hold):null;
+ if(smileDelay!==null&&!motion.matches)smileTimer=setTimeout(async()=>{
+  smileTimer=null;if(id!==generation||motion.matches||document.hidden)return;
+  // Only after a gesture whose terminal pose is the original neutral body.
+  await model.play("idle");if(id===generation&&!motion.matches)model.smile();
+ },smileDelay);
+ exitTimer=setTimeout(async()=>{if(id!==generation)return;clearTimeout(smileTimer);smileTimer=null;node.dataset.phase="departure";bubble.hidden=true;
  if(pop){if(!motion.matches&&!await animateTraveller([{opacity:1},{opacity:0}],scene.exitMs,"ease-in"))return;}
  else{const side=scene.style==="peek"?lane.side:Math.random()<.5?"left":"right";model.setDirection(side);if(!await travel(side,"departure"))return;}
- if(id===generation){removeOverlay();flushPending();}},reaction.holdMs??3300);
+ if(id===generation){removeOverlay();flushPending();}},hold);
 }
 function deferReaction(reaction){
  if(!session||reaction.event==="idle")return;
@@ -170,7 +177,7 @@ const options=(items,selected)=>Object.entries(items).map(([v,n])=>'<option valu
 export function mountMotivatorSettings(host,owner,onSave){
  if(!host||!owner)return;
  let state=loadMotivatorSettings(owner),preview=null,token=0;
- host.innerHTML='<div class="character-settings-layout"><section class="panel stack character-preview"><div class="section-head"><div><h2 data-character-name></h2><small>Предпросмотр</small></div></div><div class="character-preview-model" data-character-preview></div><div class="actions"><button type="button" class="button" data-preview="wave">Приветствие</button><button type="button" class="button" data-preview="thumb">Поддержка</button><button type="button" class="button" data-preview="walk">Походка</button><button type="button" class="button" data-preview="victory">Празднование</button><button type="button" class="button" data-preview="clap">Аплодисменты</button><button type="button" class="button" data-preview="nod">Кивок</button><button type="button" class="button" data-preview="water">Вода</button><button type="button" class="button" data-preview="watch">Часы</button><button type="button" class="button" data-face-preview>Моргание</button></div><small>Выберите движение для просмотра. При включённом в системе уменьшении движения персонаж остаётся неподвижным.</small></section><form class="panel stack" data-character-form><label class="rest-check"><input type="checkbox" name="enabled"> Включить персонажа</label><label>Имя персонажа<div class="character-name-row"><input name="name" maxlength="60" placeholder="Подходыч" autocomplete="off"><button type="button" class="button quiet" data-character-reset>Сбросить имя</button></div></label><small>До 30 символов. Имя остаётся при смене героя.</small><h3>Персонаж</h3><div class="character-picks" data-character-heroes></div><label>Размер — <span data-size-value></span><input type="range" name="size" min="50" max="150" step="10"></label><label>Частота появления<select name="frequency">'+options(frequencies,state.frequency)+'</select></label><label>Характер<select name="behavior">'+options(behaviors,state.behavior)+'</select></label><label class="rest-check"><input type="checkbox" name="speech"> Показывать реплики</label><label class="rest-check"><input type="checkbox" name="hideOnInput"> Скрывать при вводе показателей</label><small>Выбор сохраняется в аккаунте и доступен офлайн после синхронизации.</small><button type="submit" class="button primary">Сохранить настройки</button><p role="status" data-character-status></p></form></div>';
+ host.innerHTML='<div class="character-settings-layout"><section class="panel stack character-preview"><div class="section-head"><div><h2 data-character-name></h2><small>Предпросмотр</small></div></div><div class="character-preview-model" data-character-preview></div><div class="actions"><button type="button" class="button" data-preview="wave">Приветствие</button><button type="button" class="button" data-preview="thumb">Поддержка</button><button type="button" class="button" data-preview="walk">Походка</button><button type="button" class="button" data-preview="victory">Празднование</button><button type="button" class="button" data-preview="clap">Аплодисменты</button><button type="button" class="button" data-preview="nod">Кивок</button><button type="button" class="button" data-preview="water">Вода</button><button type="button" class="button" data-preview="watch">Часы</button><button type="button" class="button" data-face-preview="blink">Моргание</button><button type="button" class="button" data-face-preview="smile">Улыбка</button></div><small>Выберите движение для просмотра. При включённом в системе уменьшении движения персонаж остаётся неподвижным.</small></section><form class="panel stack" data-character-form><label class="rest-check"><input type="checkbox" name="enabled"> Включить персонажа</label><label>Имя персонажа<div class="character-name-row"><input name="name" maxlength="60" placeholder="Подходыч" autocomplete="off"><button type="button" class="button quiet" data-character-reset>Сбросить имя</button></div></label><small>До 30 символов. Имя остаётся при смене героя.</small><h3>Персонаж</h3><div class="character-picks" data-character-heroes></div><label>Размер — <span data-size-value></span><input type="range" name="size" min="50" max="150" step="10"></label><label>Частота появления<select name="frequency">'+options(frequencies,state.frequency)+'</select></label><label>Характер<select name="behavior">'+options(behaviors,state.behavior)+'</select></label><label class="rest-check"><input type="checkbox" name="speech"> Показывать реплики</label><label class="rest-check"><input type="checkbox" name="hideOnInput"> Скрывать при вводе показателей</label><small>Выбор сохраняется в аккаунте и доступен офлайн после синхронизации.</small><button type="submit" class="button primary">Сохранить настройки</button><p role="status" data-character-status></p></form></div>';
  const el=q=>host.querySelector(q),form=el("[data-character-form]"),status=el("[data-character-status]");
  const collect=()=>normalizeSettings({...state,name:form.elements.name.value,enabled:form.elements.enabled.checked,size:Number(form.elements.size.value),frequency:form.elements.frequency.value,behavior:form.elements.behavior.value,speech:form.elements.speech.checked,hideOnInput:form.elements.hideOnInput.checked});
  for(const k of ["enabled","speech","hideOnInput"])form.elements[k].checked=state[k];
@@ -198,7 +205,7 @@ export function mountMotivatorSettings(host,owner,onSave){
   if(b.dataset.hero!==undefined){state=collect();state.hero=normalizeSettings({...state,hero:Number(b.dataset.hero)}).hero;status.textContent="";refresh();}
   if(b.dataset.characterReset!==undefined){form.elements.name.value="Подходыч";state=collect();text();}
   if(b.dataset.preview)preview?.play(b.dataset.preview);
-  if(b.hasAttribute("data-face-preview")&&preview){const current=preview;void current.play("idle").then(()=>{if(preview===current)current.blink();});}
+  if(b.hasAttribute("data-face-preview")&&preview){const current=preview;void current.play("idle").then(()=>{if(preview===current){if(b.dataset.facePreview==="smile")current.smile();else current.blink();}});}
  });
  form.addEventListener("submit",async event=>{
   event.preventDefault();event.stopPropagation();state=collect();

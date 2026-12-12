@@ -1,4 +1,4 @@
-import {walkStrideMs} from './character/pose-atlas-manifest.js?v=6';
+import {walkStrideMs,poseAtlases} from './character/pose-atlas-manifest.js?v=6';
 import {defaults,normalizeSettings} from "./character/preferences.js?v=3";
 import {occurrenceDates,recurrenceWeekday} from "./recurrence.js";
 export {defaults,normalizeSettings};
@@ -125,4 +125,12 @@ export function walkTravelPlan({viewportWidth,boxWidth,laneX,spriteHeight,side='
  const outer=laneX+sign*(walking?distance:0);
  return {from:phase==='departure'?laneX:outer,to:phase==='departure'?outer:laneX,
   distance:walking?distance:0,rate,duration:walking?period/rate:240,walking,startMs:phase==='departure'?period:0,segmentMs:walking?period:null};
+}
+
+// Only approved neutral-ending reactions may use the original neutral face.
+export function smileAfterGestureMs(event,action,hero,hold){
+ if(!['set','exercise'].includes(event)||!['clap','nod'].includes(action))return null;
+ const track=poseAtlases[hero+':0']?.[action];if(!track)return null;
+ const delay=Math.ceil((track.sequence.length-1)*1000/track.fps)+150;
+ return Number.isFinite(hold)&&hold>=delay+1000?delay:null;
 }
