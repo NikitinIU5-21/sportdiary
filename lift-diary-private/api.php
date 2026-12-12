@@ -278,10 +278,11 @@ function writeRecord(PDO $db, array $user, stdClass $body, ?string $actor=null):
         }
         query($db, 'INSERT INTO records (owner,kind,id,data) VALUES (?,?,?,?)', $login, $kind, $data['id'], $json);
         coachAudit($db,$actor,$login,$kind,$data['id'],'create');
-        return 'ok';
+        return 'created';
     });
+    if($status==='created'&&$kind==='workout'&&$actor===null)onboardingObserve($db,$user,true);
     match ($status) {
-        'ok' => respond(['ok' => true]),
+        'ok','created' => respond(['ok' => true]),
         'forbidden' => fail('Доступ отозван.',403),
         'invalid' => fail('Проверь поля записи.'),
         'duplicate' => fail('Эта тренировка уже отмечена выполненной.', 409),
@@ -535,6 +536,7 @@ function handleRequest(array $config): void
         fail('Действие недоступно.',403);return;
     }
     if ($path === '/api/state' && !$post) {
+        if(!$user['temporary'])onboardingObserve($db,$user);
         $user['temporary'] ? respond(['account' => accountView($user)]) : diaryState($db, $user);
         return;
     }

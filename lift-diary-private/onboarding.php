@@ -169,9 +169,85 @@ function onboardingAggregate(iterable $documents): array {
     }
     return $out;
 }
+// Cohort is new accounts created with onboarding enabled. UTC calendar-day retention.
+function onboardingDay(int $ms): int {return intdiv($ms,86400000);}
+function onboardingActivity(array $state,int $now,bool $workout=false): array {
+    if($state['welcome']==='legacy'||$now<0)return $state;
+    $m=$state['cohort']??[];
+    if(!isset($m['firstSeenAt'])){
+        if($workout)return $state;
+        $m=['firstSeenAt'=>$now,'activeDays'=>[]];
+    }
+    $delta=onboardingDay($now)-onboardingDay($m['firstSeenAt']);
+    if(in_array($delta,[1,7,30],true))$m['activeDays']['d'.$delta]=true;
+    if($workout&&!isset($m['firstWorkoutAt'])&&$now>=$m['firstSeenAt'])$m['firstWorkoutAt']=$now;
+    $state['cohort']=$m;return $state;
+}
+// Best effort: instrumentation must never turn a valid diary request into an error.
+function onboardingObserve(PDO $db,array $user,bool $workout=false): void {
+    if(!empty($user['admin'])||!empty($user['temporary']))return;
+    try{
+        $now=nowMs();
+        // Fast path: no lock on legacy accounts or already observed days.
+        $raw=query($db,'SELECT onboarding_data FROM accounts WHERE login=?',$user['login'])->fetchColumn();
+        $state=onboardingRead($raw);
+        if(onboardingActivity($state,$now,$workout)===$state)return;
+        transaction($db,function()use($db,$user,$now,$workout){
+            $raw=query($db,'SELECT onboarding_data FROM accounts WHERE login=? FOR UPDATE',$user['login'])->fetchColumn();
+            $state=onboardingRead($raw);$next=onboardingActivity($state,$now,$workout);
+            if($next!==$state)query($db,'UPDATE accounts SET onboarding_data=? WHERE login=?',encodeJson($next),$user['login']);
+        });
+    }catch(Throwable $e){error_log('Onboarding activity observation failed');}
+}
+function onboardingMedian(array $values): ?float {
+    if(!$values)return null;
+    sort($values,SORT_NUMERIC);$n=count($values);$i=intdiv($n,2);
+    return $n%2?(float)$values[$i]:($values[$i-1]+$values[$i])/2;
+}
+function onboardingCohortMetrics(iterable $documents,int $now): array {
+    $out=['eligibleAccounts'=>0,'activated'=>0,'activationRate'=>null,'medianHoursToWorkout'=>null,
+        'activation7'=>['eligible'=>0,'activated'=>0,'rate'=>null],
+        'retention'=>['d1'=>['eligible'=>0,'active'=>0,'rate'=>null],'d7'=>['eligible'=>0,'active'=>0,'rate'=>null],'d30'=>['eligible'=>0,'active'=>0,'rate'=>null]]];
+    $hours=[];
+    foreach($documents as $raw){
+        $state=onboardingRead($raw);$m=$state['cohort']??[];
+        $first=$m['firstSeenAt']??null;
+        if(!is_int($first)||$first<0||$first>$now||$state['welcome']==='legacy')continue;
+        $out['eligibleAccounts']++;
+        $at=$m['firstWorkoutAt']??null;
+        $activated=is_int($at)&&$at>=$first&&$at<=$now;
+        if($activated){$out['activated']++;$hours[]=($at-$first)/3600000;}
+        if($now-$first>=7*86400000){
+            $out['activation7']['eligible']++;
+            if($activated&&$at-$first<=7*86400000)$out['activation7']['activated']++;
+        }
+        foreach([1,7,30] as $day){
+            // Denominator includes only accounts whose full UTC target day has ended.
+            if(onboardingDay($now)-onboardingDay($first)<=$day)continue;
+            $key='d'.$day;$out['retention'][$key]['eligible']++;
+            if(($m['activeDays'][$key]??false)===true)$out['retention'][$key]['active']++;
+        }
+    }
+    if($out['eligibleAccounts'])$out['activationRate']=$out['activated']/$out['eligibleAccounts'];
+    if($out['activation7']['eligible'])$out['activation7']['rate']=$out['activation7']['activated']/$out['activation7']['eligible'];
+    foreach($out['retention'] as &$row)if($row['eligible'])$row['rate']=$row['active']/$row['eligible'];
+    unset($row);
+    $out['medianHoursToWorkout']=onboardingMedian($hours);
+    return $out;
+}
+
 function onboardingReport(PDO $db,array $user): void {
     if(!$user['admin']){fail('Недостаточно прав.',403);return;}
     $rows=query($db,'SELECT onboarding_data FROM accounts WHERE onboarding_data IS NOT NULL AND admin=0');
-    $documents=(function()use($rows){while(($raw=$rows->fetchColumn())!==false)yield $raw;})();
-    respond(['report'=>onboardingAggregate($documents)]);
+    // Reuse a single bounded projection: discard drafts and any non-report fields.
+    $documents=[];
+    while(($raw=$rows->fetchColumn())!==false){
+        $state=onboardingRead($raw);
+        foreach($state['tours'] as &$entry)unset($entry['draft']);unset($entry);
+        $documents[]=encodeJson($state);
+    }
+    $now=nowMs();$report=onboardingAggregate($documents);
+    $report['cohort']=onboardingCohortMetrics($documents,$now);
+    $report['asOf']=$now;
+    respond(['report'=>$report]);
 }

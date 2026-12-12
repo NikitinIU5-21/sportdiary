@@ -50,3 +50,5 @@
 @media(max-width:600px){.ld-context-entry{gap:4px}.ld-context-entry .button{min-height:44px}}
 
 .ld-welcome,.ld-learning-settings{margin-bottom:12px}
+
+.ld-report-row{display:grid;gap:4px;padding:8px 0}.ld-report-row progress{width:100%;accent-color:#c53043}

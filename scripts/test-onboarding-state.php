@@ -28,5 +28,23 @@ check($done!==null&&!isset($done['tours']['main']['draft']),'clear remote draft'
 $r=onboardingAggregate([json_encode($done)]);
 check($r['tours']['main']['completed']===1&&$r['tours']['main']['steps']['record-set']['viewedAccounts']===1,'anonymous funnel');
 check(!str_contains(json_encode($r),'bench'),'no exercise details in report');
-echo "15 checks passed\n";
+
+$day=86400000;$first=100*$day+3600000;
+$c=onboardingActivity(onboardingDefaults(true),$first);
+check($c['cohort']['firstSeenAt']===$first,'cohort first seen');
+check(onboardingActivity(onboardingDefaults(),$first)===onboardingDefaults(),'legacy excluded');
+$c=onboardingActivity($c,$first+$day);
+$c=onboardingActivity($c,$first+7*$day);
+$c=onboardingActivity($c,$first+2*3600000,true);
+check(onboardingActivity($c,$first+4*3600000,true)['cohort']['firstWorkoutAt']===$first+2*3600000,'first workout immutable');
+$recent=onboardingActivity(onboardingDefaults(true),$first+31*$day);
+$cohort=onboardingCohortMetrics([json_encode($c),json_encode($recent)],$first+32*$day);
+check($cohort['eligibleAccounts']===2&&$cohort['activated']===1,'activation');
+check($cohort['medianHoursToWorkout']===2.0,'median');
+check($cohort['activation7']['eligible']===1&&$cohort['activation7']['activated']===1,'mature 7d');
+check($cohort['retention']['d1']['eligible']===1&&$cohort['retention']['d1']['active']===1,'d1 mature');
+check($cohort['retention']['d7']['active']===1&&$cohort['retention']['d30']['active']===0,'d7 d30');
+check(onboardingCohortMetrics([], $first)['activationRate']===null,'empty denominator');
+echo "24 checks passed\n";
+
 
