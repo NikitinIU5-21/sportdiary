@@ -1,4 +1,4 @@
-import {walkStrideMs} from './character/pose-atlas-manifest.js?v=4';
+import {walkStrideMs} from './character/pose-atlas-manifest.js?v=5';
 import {defaults,normalizeSettings} from "./character/preferences.js?v=3";
 import {occurrenceDates,recurrenceWeekday} from "./recurrence.js";
 export {defaults,normalizeSettings};
@@ -101,11 +101,14 @@ export function pendingAfterEvent(pending,event){
 export function visibleReactionAction(event,action){
  switch(event){
  case 'start':case 'return':return 'wave';
- case 'set':case 'ready':return 'thumb';
- case 'exercise':return action==='victory'||action==='cheer'||action==='clap'?'victory':'thumb';
+ case 'set':return action==='clap'||action==='nod'?action:'thumb';
+ case 'ready':return action==='watch'?'watch':'thumb';
+ case 'exercise':return action==='clap'||action==='nod'?action:action==='victory'||action==='cheer'?'victory':'thumb';
  case 'record':case 'week':case 'medal':case 'level':return 'victory';
  case 'finish':return action==='wave'?'wave':'victory';
- case 'rest':case 'idle':default:return 'idle';
+ case 'rest':return action==='water'||action==='sit'?'water':'watch';
+ case 'idle':return action==='watch'||action==='water'?action:'nod';
+ default:return 'idle';
  }
 }
 

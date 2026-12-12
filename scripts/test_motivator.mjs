@@ -29,8 +29,8 @@ assert.equal(pendingAfterEvent({reaction:{event:'rest'}},'ready'),null);assert.e
 console.log('CHARACTER_CONTEXT_CHOREOGRAPHY_OK');
 
 import {visibleReactionAction} from '../www/mysportdairy.ru/motivator-engine.js';
-for(const event of Object.keys(actions))for(const action of actions[event])assert(['idle','wave','thumb','victory'].includes(visibleReactionAction(event,action)));
-assert.equal(visibleReactionAction('rest','water'),'idle');assert.equal(visibleReactionAction('record','trophy'),'victory');assert.equal(visibleReactionAction('start','salute'),'wave');assert.equal(visibleReactionAction('set','clap'),'thumb');
+for(const event of Object.keys(actions))for(const action of actions[event])assert(['idle','wave','thumb','victory','clap','watch','water','nod'].includes(visibleReactionAction(event,action)));
+assert.equal(visibleReactionAction('rest','water'),'water');assert.equal(visibleReactionAction('record','trophy'),'victory');assert.equal(visibleReactionAction('start','salute'),'wave');assert.equal(visibleReactionAction('set','clap'),'clap');
 
 import {walkTravelPlan} from '../www/mysportdairy.ru/motivator-engine.js';
 for(const viewportWidth of [320,390,1280,2560])for(const spriteHeight of [70,140,210])for(const behavior of ['calm','lively','funny'])for(const side of ['left','right'])for(const phase of ['arrival','departure']){

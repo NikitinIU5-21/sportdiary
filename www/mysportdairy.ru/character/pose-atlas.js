@@ -1,6 +1,6 @@
 import {motions} from './motions.js?v=1';
 import {heroes} from './preferences.js?v=3';
-import {poseAtlases} from './pose-atlas-manifest.js?v=4';
+import {poseAtlases} from './pose-atlas-manifest.js?v=5';
 // Full-frame transparent sheets: no per-limb transforms, filters or recoloring.
 export function validatePoseTrack(hero,outfit,name,raw){
  if(!Number.isInteger(hero)||hero<0||hero>=heroes.length||!Number.isInteger(outfit)||outfit<0||outfit>6||!Object.hasOwn(motions,name)||!raw||raw.approved!==true)return null;
@@ -24,7 +24,16 @@ export function poseFrame(track,ms){
  const n=sequence[step];return {n,x:(n%track.cols)*track.width,y:Math.floor(n/track.cols)*track.height};
 }
 export function poseFinished(track,ms){return track.playback==='once'&&ms>=((track.sequence?.length??track.frames)-1)*1000/track.fps;}
-const loadSheet=src=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error("Pose image unavailable"));img.src=src;});
+const loadSheet=src=>new Promise((resolve,reject)=>{
+ const img=new Image();
+ const finish=ok=>{
+  clearTimeout(timer);img.onload=img.onerror=null;
+  if(ok)resolve(img);
+  else{img.removeAttribute('src');reject(Error('Pose image unavailable'));}
+ };
+ const timer=setTimeout(()=>finish(false),4500);
+ img.onload=()=>finish(true);img.onerror=()=>finish(false);img.src=src;
+});
 export function createPoseAtlasPlayer(canvas,{registry=poseAtlases,load=loadSheet,show=()=>{},hide=()=>{}}={}){
  let frame=0,token=0,alive=true,active=null,last=-1,started=0,direction='right',pausedAt=null,waiting=false;
  const ctx=canvas.getContext("2d",{alpha:true});const cache=new Map();

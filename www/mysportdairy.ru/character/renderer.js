@@ -1,8 +1,8 @@
 import {heroes,fixedAppearance} from './preferences.js?v=3';
 import {motions} from './motions.js?v=1';
 import {mountMesh} from './mesh-renderer.js?v=2';
-import {createPoseAtlasPlayer,lookupPoseTrack} from './pose-atlas.js?v=10';
-import {poseAtlases} from './pose-atlas-manifest.js?v=4';
+import {createPoseAtlasPlayer,lookupPoseTrack} from './pose-atlas.js?v=11';
+import {poseAtlases} from './pose-atlas-manifest.js?v=5';
 const loaders=[()=>import('./assets-0.js?v=1'),()=>import('./assets-1.js?v=1'),()=>import('./assets-2.js?v=1')];
 const cache=new Map();
 export function loadCharacter(index){
