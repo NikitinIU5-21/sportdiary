@@ -1,0 +1,2 @@
+# Onboarding acceptance candidate
+Based on main 4a65e2a5bb7cc340e367ed87c8ba4d0df91f23bf, integrates feature/onboarding 37b29834da8f417c0eb57dbecf556ed2ecbed07a. The original feature branch remains intact. Existing main assets, routes and API features are preserved. Scoped local state uses internal account ID. CI runs all onboarding Node/PHP unit tests. Migration must be applied using controlled process before release. Browser, MySQL and physical device acceptance remain mandatory. No deployment authorized by this branch.

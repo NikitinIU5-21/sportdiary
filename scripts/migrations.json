@@ -1,1 +1,8 @@
-[]
+[
+  {
+    "id": "202612130001_onboarding_data",
+    "table": "accounts",
+    "column": "onboarding_data",
+    "type": "JSON"
+  }
+]

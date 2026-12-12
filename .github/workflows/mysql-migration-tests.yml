@@ -55,3 +55,5 @@ jobs:
           docker exec -e MYSQL_PWD=fixture-root-password "$MYSQL_CONTAINER" mysql -uroot -e 'DROP DATABASE lift_fixture'
           docker exec -i -e MYSQL_PWD=fixture-root-password "$MYSQL_CONTAINER" mysql -uroot < "$dump"
           php scripts/test_mysql_migrations.php verify-restored
+      - name: Onboarding migration and API storage on restored fixture
+        run: php scripts/test-onboarding-mysql.php

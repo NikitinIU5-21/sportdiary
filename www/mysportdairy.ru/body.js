@@ -67,7 +67,7 @@ export function mountBody(host,overview=false,readonly=false,avatarContext={}){
   if(overview){host.innerHTML=`<h2>Моё тело</h2><p>${latest?"Последние замеры: "+e(latest.day):"Замеры и динамика физической формы"}</p>${due?'<p class="body-reminder">Пора обновить замеры.</p>':""}<a class="button" href="#body">Открыть раздел</a>`;return;}
   const tabs=[["overview","Обзор"],["measure","Замеры"],["progress","Прогресс"],["avatar","Мой аватар"]];
   const sectionKey=tab==="history"?"measure":tab==="profile"?"overview":tab;
-  let html=`<div class="body-tabs">${tabs.map(([k,label])=>btn(label,"tab",`data-value="${k}" aria-pressed="${sectionKey===k}"`)).join("")}</div>`;
+  let html=`<div class="body-tabs" data-tour-id="body-tabs">${tabs.map(([k,label])=>btn(label,"tab",`data-value="${k}" data-tour-id="body-${k}" aria-pressed="${sectionKey===k}"`)).join("")}</div>`;
   if(offlineBody)html+='<p class="panel">Без сети: доступны сохранённые замеры. Фотографии не кешируются.</p>';
   if(due)html+='<p class="panel body-reminder">Напоминание: пора обновить замеры.</p>';
   if(tab==="overview")html+=`<section class="panel stack"><h2>Последние замеры</h2><p>${latest?e(latest.day):"Пока нет замеров."}</p><div class="body-metrics">${Object.entries(v).map(([k,x])=>`<div><small>${e(fields[k])}</small><strong>${n(x)}</strong></div>`).join("")}</div>${readonly||offlineBody?"":btn("Добавить замеры","new")}<p>Динамика — во вкладке «Прогресс», модель — в «Мой аватар».</p></section>`;

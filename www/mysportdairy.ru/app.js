@@ -1,4 +1,4 @@
-import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings} from './motivator.js?v=5.1.48-breath';
+import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings} from './motivator.js?v=5.1.48-breath-tour1';
 import {weeklyPlanComplete,completionEvent} from './motivator-engine.js?v=2.20';
 import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
 import {mountGym,mountGymExercise} from './gym.js?v=1';
@@ -12,23 +12,29 @@ import {mountExerciseDrag,moveItem} from "./exercise-drag.js?v=20261204-planedit
 import {mountHelp,mountHelpAdmin,setHelpTopic,compressHelpImage} from "./help.js?v=20261212-generator2";
 import {mountPush} from "./push-ui.js?v=20261203-pwa";
 import {scopeKey,enqueue,pending,flush,saveSnapshot,readSnapshot,clearSnapshot,mountStatus} from "./pwa.js?v=20261203-pwa2";
-import {mountPlanner} from "./planner.js?v=20261208-loadmap1";
-import {coachBar,mountCoachSummary,mountCoachAdmin,mountCoachConsent} from "./coach.js?v=20261204-training1";
-import { mountBody } from "./body.js?v=20261208-avatar-csp5";
+import {mountPlanner} from "./planner.js?v=20261208-loadmap1-tour1";
+import {coachBar,mountCoachSummary,mountCoachAdmin,mountCoachConsent} from "./coach.js?v=20261204-training1-tour1";
+import { mountBody } from "./body.js?v=20261208-avatar-csp5-tour1";
 import { mountWorkoutNames } from "./workout-names.js?v=20261203-names";
-import { defaults as restDefaults, mountRest, autoRest } from "./rest-timer.js?v=20261212-motivator2";
+import { defaults as restDefaults, mountRest, autoRest } from "./rest-timer.js?v=20261213-shared1";
 import { calculateAchievements, categories, levels, metals, defaultThresholds } from './achievements.js?v=20261203-settings';
 import { request, legacyRecords, importLegacy, setAthlete, getAthlete } from "./account.js?v=20261204-video7";
 import { occurrenceDates, recurrenceMaxDays, recurrenceWeekday } from "./recurrence.js";
 import { sortedWorkouts, plannedDates, lastSets, fillMissingSets, workoutStats, exerciseProgress } from "./model.js?v=20261206-smart2";
 import { exerciseVideo, exerciseVideoSearch } from "./exercise-videos.js?v=20261204-video7";
 
+import { mountOnboardingEntry, reconcileOnboarding, pauseOnboarding, isOnboardingActive } from "./onboarding-flow.js?v=12";
+import { mountContextEntry, pauseContextTour, isContextActive } from "./onboarding-context.js?v=8";
+import { setOnboardingAccount, onboardingSettings, onboardingClient, mountLearningSettings, mountWelcome } from "./onboarding-settings.js?v=4";
+
+import {setTableHead,setMetricInput} from "./workout-set-ui.js?v=1";
+import {filterPicker,pickerRow,pickerSearch} from "./workout-picker-ui.js?v=1";
 const root = document.querySelector("#app");
 const dialog = document.querySelector("#dialog");
 const notification = document.querySelector("#notification");
 let catalog=[], sharedTemplates=[], account, adminAccounts=[], pendingImport=[], importOffered=false, generatorModule;
 const exercises = new Map();
-const adminNav={"gym-admin":["Оборудование залов","gymAdmin"],"anatomy-extra-admin":["Шуточный режим","extraAccess"],"photo-admin":["Фотодневник","camera"],"help-admin":["Редактор справки","bookEdit"],"coach-admin":["Тренеры","coach"],"achievement-settings":["Настройки достижений","awardSettings"],users:["Пользователи","users"],common:["Общий каталог","library"],"shared-templates":["Общие шаблоны","shared"]};
+const adminNav={"onboarding-report":["Аналитика обучения","chart"],"gym-admin":["Оборудование залов","gymAdmin"],"anatomy-extra-admin":["Шуточный режим","extraAccess"],"photo-admin":["Фотодневник","camera"],"help-admin":["Редактор справки","bookEdit"],"coach-admin":["Тренеры","coach"],"achievement-settings":["Настройки достижений","awardSettings"],users:["Пользователи","users"],common:["Общий каталог","library"],"shared-templates":["Общие шаблоны","shared"]};
 let restSettings={...restDefaults}, coachInfo={role:false,athletes:[],coaches:[]}, actorAccount;
 const nav = {
  overview:["Обзор","home"], plan:["Мой план","calendar"], templates:["Шаблоны","layers"], generator:["Генератор","dumbbell"],
@@ -75,20 +81,20 @@ const paths={
 };
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const icon=name=>paths[name]?`<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`:"";
-const button=(action,label,{value="",day="",variant="",symbol="",aria=""}={})=>
- `<button type="button" class="button ${variant}" data-action="${action}" data-value="${esc(value)}" data-day="${esc(day)}"${aria?` aria-label="${esc(aria)}"`:""}>${icon(symbol)}${label}</button>`;
-const navButton=(page,text)=>`<a class="button" href="#${page}">${text}</a>`;
+const button=(action,label,{value="",day="",variant="",symbol="",aria="",tour=""}={})=>
+ `<button type="button" class="button ${variant}" data-action="${action}" data-value="${esc(value)}" data-day="${esc(day)}"${tour?` data-tour-id="${esc(tour)}"`:""}${aria?` aria-label="${esc(aria)}"`:""}>${icon(symbol)}${label}</button>`;
+const navButton=(page,text,tour="")=>`<a class="button" href="#${page}"${tour?` data-tour-id="${esc(tour)}"`:""}>${text}</a>`;
 const heading=(text,actions="")=>`<header class="page-head"><h1>${text}</h1>${actions?`<div class="actions">${actions}</div>`:""}</header>`;
 const panel=html=>`<section class="panel">${html}</section>`;
 const empty=(title,text,action="")=>`<div class="empty"><h2>${title}</h2><p>${text}</p>${action}</div>`;
 const input=(label,name,value="",type="text",attrs="")=>`<label>${label}<input name="${name}" type="${type}" value="${esc(value)}" ${attrs}></label>`;
-const select=(label,name,options,selected="")=>`<label>${label}<select name="${name}">${options.map(([id,text])=>`<option value="${esc(id)}" ${id===selected?"selected":""}>${esc(text)}</option>`).join("")}</select></label>`;
+const select=(label,name,options,selected="",tour="")=>`<label>${label}<select name="${name}"${tour?` data-tour-id="${esc(tour)}"`:""}>${options.map(([id,text])=>`<option value="${esc(id)}" ${id===selected?"selected":""}>${esc(text)}</option>`).join("")}</select></label>`;
 const tz="Europe/Moscow";
 const today=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:tz}).format(new Date());
 const plus=(date,days)=>new Date(Date.parse(date)+days*86400000).toISOString().slice(0,10);
 const fmt=(date,opts={day:"numeric",month:"short"})=>new Intl.DateTimeFormat("ru",{...opts,timeZone:"UTC"}).format(new Date(date));
 const num=value=>new Intl.NumberFormat("ru",{maximumFractionDigits:2}).format(value);
-const newButton=(kind,text,day="")=>button("new",text,{value:kind,day,symbol:"plus",variant:"primary"});
+const newButton=(kind,text,day="",tour="")=>button("new",text,{value:kind,day,symbol:"plus",variant:"primary",tour});
 const planOpenButton=(id,day)=>button("open-plan","Открыть",{value:id,day,symbol:"calendar"});
 const startButton=(id,day="")=>button("start","Начать",{value:id,day,symbol:"play",variant:"primary"});
 const collection=kind=>({workout:"workouts",plan:"plans",template:"templates"})[kind];
@@ -186,7 +192,7 @@ function awardTrack(a,c){
 }
 function achievementsPage(){
  const a=achievementState();
- return `<div class="stack">${heading("Достижения")}<section class="award-hero">${awardImage("level-"+a.level.number,"Текущий уровень: "+a.level.name)}<div><small>УРОВЕНЬ ${a.level.number}</small><h2>${a.level.name}</h2>${a.next?`<p>До уровня «${a.next.name}»: ${a.values.count} / ${a.next.target}</p>${awardProgress(a.values.count,a.next.target)}<small>Осталось тренировок: ${a.next.target-a.values.count}</small>`:"<p>Максимальный уровень</p>"}</div>${a.next?awardImage("level-"+a.next.number,"Следующий уровень: "+a.next.name):""}</section>${statList([["Текущая серия",a.hasPlan?a.streak+" нед.":"Нет плана"],["Лучшая серия",a.longest+" нед."],["Всего тренировок",a.values.count]])}<section class="panel stack"><h2>Ближайшие награды</h2>${categories.map(c=>awardTrack(a,c)).join("")}</section><section class="panel stack"><div class="section-head"><h2>Коллекция наград</h2><span>${a.medals.filter(m=>m.earned).length}/12</span></div>${categories.map(c=>`<h3>${c.name}</h3><div class="award-grid">${a.medals.filter(m=>m.id===c.id).map(medalTile).join("")}</div>`).join("")}</section></div>`;
+ return `<div class="stack">${heading("Достижения")}<section class="award-hero" data-tour-id="award-level">${awardImage("level-"+a.level.number,"Текущий уровень: "+a.level.name)}<div><small>УРОВЕНЬ ${a.level.number}</small><h2>${a.level.name}</h2>${a.next?`<p>До уровня «${a.next.name}»: ${a.values.count} / ${a.next.target}</p>${awardProgress(a.values.count,a.next.target)}<small>Осталось тренировок: ${a.next.target-a.values.count}</small>`:"<p>Максимальный уровень</p>"}</div>${a.next?awardImage("level-"+a.next.number,"Следующий уровень: "+a.next.name):""}</section>${statList([["Текущая серия",a.hasPlan?a.streak+" нед.":"Нет плана"],["Лучшая серия",a.longest+" нед."],["Всего тренировок",a.values.count]])}<section class="panel stack" data-tour-id="award-next"><h2>Ближайшие награды</h2>${categories.map(c=>awardTrack(a,c)).join("")}</section><section class="panel stack" data-tour-id="award-collection"><div class="section-head"><h2>Коллекция наград</h2><span>${a.medals.filter(m=>m.earned).length}/12</span></div>${categories.map(c=>`<h3>${c.name}</h3><div class="award-grid">${a.medals.filter(m=>m.id===c.id).map(medalTile).join("")}</div>`).join("")}</section></div>`;
 }
 function showNewAchievements(before,after){
  const earned=after.medals.filter(m=>m.earned&&!before.medals.find(old=>old.key===m.key)?.earned);
@@ -212,7 +218,7 @@ function overview() {
    ${workouts.length?`<div><h3>${esc(workouts[0].name)}</h3><small>${fmt(workouts[0].date)}</small></div><div class="actions">${button("detail","Результат",{value:workouts[0].id})}${navButton("history","Вся история")}</div>`:
     empty("Первый результат","Заверши тренировку, чтобы увидеть её здесь.")}</section></div></div>`;
 }
-function planCards(){return heading("Мой план",newButton("plan","Запланировать"))+'<div id="planner" class="stack"></div>';}
+function planCards(){return heading("Мой план",newButton("plan","Запланировать","","plan-create"))+'<div id="planner" class="stack"></div>';}
 function templateCards(rows,mode) {
  return `<div class="cards">${rows.map(template=>{
   const value=template.id;
@@ -226,8 +232,8 @@ function templateCards(rows,mode) {
  }).join("")}</div>`;
 }
 function templates() {
- return heading("Шаблоны",newButton("template","Создать шаблон"))+`<div class="stack"><section class="panel stack"><h2>Генератор тренировок 2.0</h2><p class="muted">Пошаговый подбор тренировки или программы.</p><div class="actions">${navButton("generator","Открыть генератор")}</div></section>${draftCards("template")}
-  <section class="stack"><h2>Мои шаблоны</h2>${diary.templates.length?templateCards(diary.templates,"personal"):
+ return heading("Шаблоны",newButton("template","Создать шаблон","","template-new"))+`<div class="stack"><section class="panel stack"><h2>Генератор тренировок 2.0</h2><p class="muted">Пошаговый подбор тренировки или программы.</p><div class="actions">${navButton("generator","Открыть генератор","template-generator")}</div></section>${draftCards("template")}
+  <section class="stack" data-tour-id="template-list"><h2>Мои шаблоны</h2>${diary.templates.length?templateCards(diary.templates,"personal"):
    panel(empty("Создай первый шаблон","Сохрани набор упражнений. Вес и повторы можно оставить пустыми."))}</section>
   ${sharedTemplates.length?`<section class="stack"><h2>Общие шаблоны</h2>${templateCards(sharedTemplates,"shared")}</section>`:""}</div>`;
 }
@@ -243,8 +249,8 @@ function history() {
   if(!months.has(month))months.set(month,[]);
   months.get(month).push(workout);
  }
- return heading("История",newButton("workout","Записать тренировку"))+(currentScope()&&pending(currentScope()).length?panel("<h2>Ожидают синхронизации</h2>"+pending(currentScope()).map(([_,x])=>"<p>"+esc(x.record.name)+" · "+esc(x.record.date)+"</p>").join("")):"")+
-  (workouts.length?`<div class="stack">${[...months].map(([month,rows])=>`<section class="stack"><h2>${fmt(month+"-01",{month:"long",year:"numeric"})}</h2>
+ return heading("История",newButton("workout","Записать тренировку","","history-new"))+(currentScope()&&pending(currentScope()).length?panel("<h2>Ожидают синхронизации</h2>"+pending(currentScope()).map(([_,x])=>"<p>"+esc(x.record.name)+" · "+esc(x.record.date)+"</p>").join("")):"")+
+  `<div data-tour-id="history-record">`+(workouts.length?`<div class="stack">${[...months].map(([month,rows])=>`<section class="stack"><h2>${fmt(month+"-01",{month:"long",year:"numeric"})}</h2>
   <div class="cards">${rows.map(workout=>{
    const info=workoutStats(workout);
    return `<article class="record"><div class="record-head"><small>${fmt(workout.date,{weekday:"short",day:"numeric",month:"short"})}</small>
@@ -252,21 +258,21 @@ function history() {
     ${statList([["Подходы",info.sets],["Объём",num(info.volume)+" кг"]])}
     <p class="muted">${workout.items.map(item=>esc(getExercise(item.id)?.name)).join(" · ")}</p>
     <div class="actions">${button("detail","Подробнее",{value:workout.id})}</div></article>`;
-  }).join("")}</div></section>`).join("")}</div>`:panel(empty("Здесь будет история","Запиши первую тренировку, чтобы видеть подходы и результаты.")));
+  }).join("")}</div></section>`).join("")}</div>`:panel(empty("Здесь будет история","Запиши первую тренировку, чтобы видеть подходы и результаты.")))+`</div>`;
 }
 const catalogFilters={search:"",group:"",scope:"",equipment:"",subgroup:"",muscle:""};
 const selectedExercises=new Set();
 function catalogPage(common=false) {
  const groups=[...new Set(catalog.filter(x=>!x.removed&&(!common||!x.personal)).map(item=>item.group))];
- return heading(common?"Общий каталог":"Упражнения",button("exercise-form","Добавить упражнение",{value:common?"common":"personal",variant:"primary",symbol:"plus"}))+
-  panel(`<div class="stack"><div class="filters">
-   ${input("Поиск по названию","catalog-search",catalogFilters.search,"search",'placeholder="Например, жим"')}
+ return heading(common?"Общий каталог":"Упражнения",button("exercise-form","Добавить упражнение",{value:common?"common":"personal",variant:"primary",symbol:"plus",tour:"catalog-custom"}))+
+  panel(`<div class="stack"><div class="filters" data-tour-id="catalog-filters">
+   ${input("Поиск по названию","catalog-search",catalogFilters.search,"search",'placeholder="Например, жим" data-tour-id="catalog-search"')}
    ${select("Группа мышц","catalog-group",[["","Все группы"],...groups.map(group=>[group,group])],catalogFilters.group)}
    ${classificationFilter(catalogFilters)}
    ${select("Оборудование","catalog-equipment",[["","Любое"],...["Штанга","Гантели","Гиря","Блок","Тренажёр","Собственный вес","Другое"].map(x=>[x,x])],catalogFilters.equipment)}
    ${common?"":select("Каталог","catalog-scope",[["","Все"],["common","Общий каталог"],["personal","Мои упражнения"]],catalogFilters.scope)}</div>
    <div id="catalog-bulk">${catalogSelection(common)}</div>
-   <div id="catalog-list" class="list">${catalogRows(common)}</div></div>`);
+   <div id="catalog-list" class="list" data-tour-id="catalog-results">${catalogRows(common)}</div></div>`);
 }
 function visibleCatalog(common) {
  const {search,group,scope,equipment:gear}=catalogFilters;
@@ -338,15 +344,15 @@ function progressOptions(query="") {
 }
 function progressPanel() {
  const options=progressOptions();
- if(!options.length)return heading("Прогресс")+panel(empty("График пока пуст","Запиши тренировку, чтобы отслеживать результаты по упражнениям.",newButton("workout","Начать тренировку")));
+ if(!options.length)return heading("Прогресс")+panel('<div data-tour-id="progress-exercise progress-metric progress-chart">'+empty("График пока пуст","Запиши тренировку, чтобы отслеживать результаты по упражнениям.",newButton("workout","Начать тренировку"))+'</div>');
  const filtered=progressOptions(progressSearch);
  if(!filtered.some(([id])=>id===progressExercise))progressExercise=filtered[0]?.[0]??"";
  const shown=filtered.length?filtered:[["","Ничего не найдено"]];
  return heading("Прогресс")+panel('<div class="stack"><div class="filters">'+
   input("Поиск упражнения","progress-search",progressSearch,"search",'placeholder="Название или синоним"')+
-  select("Упражнение","progress-exercise",shown,progressExercise)+
-  select("Показатель","progress-metric",Object.entries(metrics),progressMetric)+
-  '</div><div class="stack" id="progress-results">'+chart()+'</div></div>');
+  select("Упражнение","progress-exercise",shown,progressExercise,"progress-exercise")+
+  select("Показатель","progress-metric",Object.entries(metrics),progressMetric,"progress-metric")+
+  '</div><div class="stack" id="progress-results" data-tour-id="progress-chart">'+chart()+'</div></div>');
 }
 function chart() {
  const points=exerciseProgress(diary,progressExercise,progressMetric);
@@ -466,7 +472,7 @@ function refreshSchedule(form,modeChanged) {
 }
 const exerciseExpanded=new WeakMap();
 const trackingOf=item=>Object.hasOwn(trackingFields,item.tracking)?item.tracking:"strength";
-const trackingNames={kg:"Вес, кг",reps:"Повторы",seconds:"Время, с",meters:"Дистанция, м"};
+
 let replacementIndex=-1;
 const replacementFilters={level:"recommended",search:"",group:"",equipment:"",scope:"",type:"",muscle:""};
 function replacementRows(){
@@ -500,12 +506,11 @@ function exerciseCard(item,index) {
   ${item.restSeconds!=null?input("Отдых, с","generator-rest-"+index,item.restSeconds,"number",'min="0" max="360" step="1" required'):""}
   ${previous.length?`<p class="previous">В прошлый раз: ${previous.map(setText).join(" · ")}</p>`:""}
   <div class="special-set-controls"><label>Суперсет <select name="super-${index}"><option value="">Обычное упражнение</option>${Array.from({length:25},(_,i)=>`<option value="${i+1}" ${item.superset===i+1?"selected":""}>Группа ${i+1}</option>`).join("")}</select></label><label>Отдых после круга, с<input name="super-rest-${index}" type="number" min="1" max="3600" step="1" value="${item.supersetRest??90}"></label><small>Одинаковая группа, число обычных подходов и отдых у всех её упражнений.</small></div>
-  <table class="sets${draft.kind==="workout"&&!draft.editing?" active-sets":""}"><thead><tr><th scope="col">Подход</th>${keys.map(k=>"<th scope=col>"+trackingNames[k]+"</th>").join("")}<th scope="col"><span class="sr">Действия</span></th></tr></thead>
+  <table class="sets${draft.kind==="workout"&&!draft.editing?" active-sets":""}">${setTableHead(keys)}
   <tbody>${item.sets.map((set,setIndex)=>{
    const key=index+"-"+setIndex;
-   const aria=esc(name+", подход "+(setIndex+1));
    return `<tr class="${set.drop?"drop-stage":""}"><th scope="row">${set.drop?"↳ Снижение":setIndex+1}</th>
-    ${keys.map(k=>'<td><input aria-label="'+trackingNames[k]+': '+aria+'" name="'+k+'-'+key+'" type="number" step="'+(["kg","meters"].includes(k)?"any":"1")+'" min="'+(k==="kg"?0:1)+'" inputmode="decimal" value="'+esc(set[k])+'" '+(trackingOf(item)==="carry"&&k!=="kg"?"":mandatory)+'>'+(k==="seconds"&&draft.kind==="workout"?button("static-clock",staticTimers.has(set)?"Остановить":"Старт",{value:key,variant:"quiet"})+'<small data-static-time="'+key+'"></small>':"")+'</td>').join("")}
+    ${keys.map(k=>'<td>'+setMetricInput(k,key,set[k],name,setIndex+1,{required:!(trackingOf(item)==="carry"&&k!=="kg")&&!!mandatory})+(k==="seconds"&&draft.kind==="workout"?button("static-clock",staticTimers.has(set)?"Остановить":"Старт",{value:key,variant:"quiet"})+'<small data-static-time="'+key+'"></small>':"")+'</td>').join("")}
     <td class="set-actions"><div class="set-actions-inner">${draft.kind==="workout"&&!draft.editing?setCompletionMark(key,set.completed,name,setIndex+1):""}${item.sets.length>1?`<button type="button" class="button quiet remove-set" data-action="drop-set" data-value="${key}" aria-label="Убрать подход ${setIndex+1}">×</button>`:""}</div></td></tr>`;
   }).join("")}</tbody></table>${feedback}
   <div class="actions">${button("add-set","Добавить подход",{value:index,symbol:"plus"})+(trackingOf(item)==="strength"?button("add-drop","Добавить ступень дроп-сета",{value:index}):"")}${draft.kind==="workout"&&!draft.editing&&restSettings.enabled&&restSettings.auto?button("rest-after-set","Начать отдых",{value:index,variant:"quiet",symbol:"check"}):""}</div></div></section>`;
@@ -663,17 +668,11 @@ function pickerMatches(filters=pickerFilters){
  const norm=value=>String(value??"").trim().toLocaleLowerCase("ru").replaceAll("ё","е");
  const recent=new Map();
  if(filters.sort==="recent")for(const workout of sortedWorkouts(diary))for(const item of workout.items)if(!recent.has(item.id))recent.set(item.id,recent.size);
- return pickerCandidates().filter(item=>
-  (!filters.group||item.group===filters.group)&&
-  (!filters.scope||(filters.scope==="personal"?item.personal:!item.personal))&&
-  (!filters.equipment||equipment(item)===filters.equipment)&&matchesExercise(item,filters.search)
- ).sort((a,b)=>(filters.sort==="recent"?(recent.get(a.id)??Infinity)-(recent.get(b.id)??Infinity):0)||a.name.localeCompare(b.name,"ru"));
+ return filterPicker(pickerCandidates(),filters,recent);
 }
 function pickerRows(filters=pickerFilters) {
  const matches=pickerMatches(filters);
- return matches.map(item=>`<div><div><strong>${esc(item.name)}</strong><small>${esc(item.group)} · ${item.personal?"Личное":"Общий каталог"}</small>
-  <details><summary>${techniqueLabel(item)}</summary>${exerciseTechnique(item)}</details></div>
-  ${button("add-exercise","Добавить",{value:item.id,variant:"quiet",aria:"Добавить: "+item.name})}</div>`).join("")||'<p class="muted">Упражнения не найдены. Попробуй изменить фильтры.</p>';
+ return matches.map(item=>pickerRow(item,{details:'<details><summary>'+techniqueLabel(item)+'</summary>'+exerciseTechnique(item)+'</details>',action:button("add-exercise","Добавить",{value:item.id,variant:"quiet",aria:"Добавить: "+item.name})})).join("")||'<p class="muted">Упражнения не найдены. Попробуй изменить фильтры.</p>';
 }
 function refreshPicker(){
  dialog.querySelector("#picker-rows").innerHTML=pickerRows();
@@ -689,7 +688,7 @@ function openPicker(search="",restore=false) {
  const groups=[...new Set(pickerCandidates().map(item=>item.group))].sort((a,b)=>a.localeCompare(b,"ru"));
  if(!groups.includes(pickerFilters.group))pickerFilters.group="";
  if(draft.shared)pickerFilters.scope="";
- openDialog("Выбор упражнения",`<div class="stack">${input("Поиск по названию","picker-search",pickerFilters.search,"search",'placeholder="Например, жим"')}
+ openDialog("Выбор упражнения",`<div class="stack">${pickerSearch("picker-search",pickerFilters.search)}
   <div class="picker-filters">${select("Группа мышц","picker-group",[["","Все группы"],...groups.map(g=>[g,g])],pickerFilters.group)}
   ${draft.shared?"":select("Каталог","picker-scope",[["","Все упражнения"],["common","Общий каталог"],["personal",getAthlete()?"Личные упражнения подопечного":"Мои упражнения"]],pickerFilters.scope)}
   ${select("Оборудование","picker-equipment",[["","Любое"],...["Штанга","Гантели","Гиря","Блок","Тренажёр","Собственный вес","Другое"].map(x=>[x,x])],pickerFilters.equipment)}
@@ -722,9 +721,12 @@ function notify(text) {
  toastTimer=setTimeout(()=>{notification.hidden=true;},4200);
 }
 function render(focus=false) {
+ pauseContextTour();
+ reconcileOnboarding(!account||account.temporary||getAthlete()||draft?null:(offlineOwner??account.login));
+ if(!account||account.temporary||getAthlete())setOnboardingAccount(null);
  if(!account||account.temporary){clearMotivator();mountRest(null,restSettings,null);renderAuth();return;}
  const current=page();
- const pages={character:()=>heading("Персонаж-помощник",navButton("settings","← Настройки"))+'<div id="motivator-settings" class="stack"></div>',generator:()=>heading("Генератор тренировок")+'<div id="workout-generator"></div>',gym:()=>heading("Мой зал")+'<div id="gym-page" class="stack"></div>',"gym-admin":()=>heading("Оборудование залов")+'<div id="gym-admin" class="stack"></div>',"anatomy-extra-admin":()=>heading("Шуточный режим")+'<div id="anatomy-extra-admin"></div>',anatomy:()=>heading("Анатомия")+'<div id="anatomy-page"></div>',"photo-admin":()=>heading("Фотодневник")+'<div id="photo-admin"></div>',help:()=>heading("О приложении")+'<div id="help-page" class="stack"></div>',"help-admin":()=>heading("Редактор справки")+'<div id="help-admin" class="stack"></div>',overview,coach:()=>heading("Мои подопечные")+'<div id="coach-summary" class="stack">Загрузка…</div>',"coach-admin":()=>heading("Тренеры")+'<div id="coach-admin">Загрузка…</div>',body:()=>heading("Моё тело")+(!getAthlete()?'<section class="panel stack"><div class="section-head"><div><h2>Мой персонаж</h2><small>Настрой внешний вид и имя напарника.</small></div>'+navButton("character","Настроить")+'</div></section>':"")+'<div id="body-page" class="stack">Загрузка…</div>',settings:restSettingsPage,"achievement-settings":achievementSettingsPage,achievements:achievementsPage,plan:planCards,templates,history,progress:progressPanel,catalog:catalogPage,users:accountsPage,common:()=>catalogPage(true),
+ const pages={"onboarding-report":()=>heading("Аналитика обучения")+'<div id="onboarding-report" class="stack"></div>',character:()=>heading("Персонаж-помощник",navButton("settings","← Настройки"))+'<div id="motivator-settings" class="stack"></div>',generator:()=>heading("Генератор тренировок")+'<div id="workout-generator"></div>',gym:()=>heading("Мой зал")+'<div id="gym-page" class="stack"></div>',"gym-admin":()=>heading("Оборудование залов")+'<div id="gym-admin" class="stack"></div>',"anatomy-extra-admin":()=>heading("Шуточный режим")+'<div id="anatomy-extra-admin"></div>',anatomy:()=>heading("Анатомия")+'<div id="anatomy-page"></div>',"photo-admin":()=>heading("Фотодневник")+'<div id="photo-admin"></div>',help:()=>heading("О приложении")+'<div id="help-page" class="stack"></div>',"help-admin":()=>heading("Редактор справки")+'<div id="help-admin" class="stack"></div>',overview,coach:()=>heading("Мои подопечные")+'<div id="coach-summary" class="stack">Загрузка…</div>',"coach-admin":()=>heading("Тренеры")+'<div id="coach-admin">Загрузка…</div>',body:()=>heading("Моё тело")+(!getAthlete()?'<section class="panel stack"><div class="section-head"><div><h2>Мой персонаж</h2><small>Настрой внешний вид и имя напарника.</small></div>'+navButton("character","Настроить")+'</div></section>':"")+'<div id="body-page" class="stack">Загрузка…</div>',settings:restSettingsPage,"achievement-settings":achievementSettingsPage,achievements:achievementsPage,plan:planCards,templates,history,progress:progressPanel,catalog:catalogPage,users:accountsPage,common:()=>catalogPage(true),
   "shared-templates":sharedTemplatesAdmin};
  const links=items=>Object.entries(items).map(([id,[label,symbol]])=>`<a href="#${id}"${current===id?' aria-current="page"':""}>${icon(symbol)}${label}</a>`).join("");
  root.innerHTML=`<div class="shell"><aside class="sidebar"><div class="sidebar-top">
@@ -734,6 +736,11 @@ function render(focus=false) {
    ${account.admin?`<nav class="admin-links" aria-label="Администрирование"><small>Администрирование</small>${links(adminNav)}</nav>`:""}
    <div class="sidebar-note"><span>${icon("lock")} ${esc(account.login)}</span>${button("logout","Выйти",{variant:"quiet"})}</div>${!getAthlete()&&pendingImport.length?button("show-import","Перенести записи",{variant:"quiet"}):""}</aside>
   <main id="content" tabindex="-1"><small id="connection-status" class="connection-status" role="status"></small>${coachBar(coachInfo,actorAccount??account)}${draft?editorPage():pages[current]()}${draft?'<details class="panel help-inline"><summary>Как записать тренировку?</summary><p>Добавь упражнения и подходы, заполни вес и повторения. Сохрани запись перед выходом. Таймер можно настроить в Настройках.</p></details>':current!=="help"&&current!=="help-admin"?'<a class="help-context" href="#help" data-help-topic="'+current+'">? Как пользоваться этим разделом</a>':""}</main></div>`;
+ if(!draft&&!getAthlete()&&["overview","settings"].includes(current))mountOnboardingEntry(root.querySelector("#content"),{accountId:offlineOwner??account.login,characterOwner:offlineOwner??account.login,catalog,typeOf,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isContextActive(),appRoot:root,startReal:()=>{if(account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()&&!isContextActive())openEditor('workout');}});
+ if(!draft&&!getAthlete()&&onboardingSettings().contextual)mountContextEntry(root.querySelector("#content"),{page:current,owner:offlineOwner??account.login,characterOwner:offlineOwner??account.login,own:true,coach:!!coachInfo.role,editing:false,appRoot:root,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()});
+ if(!draft&&!getAthlete()&&current==="settings")mountLearningSettings(root.querySelector("#content"),{refresh:()=>render()});
+ if(!draft&&!getAthlete()&&current==="overview")mountWelcome(root.querySelector("#content"),{canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()&&!isContextActive(),start:()=>root.querySelector("[data-onboarding-start]")?.click()});
+ if(account.admin&&!getAthlete()&&current==="onboarding-report"&&!draft){const host=root.querySelector("#onboarding-report");import("./onboarding-report.js?v=3").then(m=>{if(host?.isConnected)m.mountOnboardingReport(host,request);}).catch(()=>{if(host?.isConnected)host.textContent="Не удалось загрузить отчёт.";});}
  root.querySelector("[data-help-topic]")?.addEventListener("click",e=>setHelpTopic(e.currentTarget.dataset.helpTopic));
  mountWorkoutGenerator();
  mountHelp(root.querySelector("#help-page"),{admin:!!(actorAccount??account).admin,coach:!!coachInfo.role});
@@ -1180,6 +1187,7 @@ async function synchronize(redraw) {
    adminAccounts=result.accounts;
   }
  }
+ if(!getAthlete()&&!account.temporary){const owner=offlineOwner??account.login;const client=setOnboardingAccount({owner,request,valid:()=>!!account&&!account.temporary&&!getAthlete()&&(offlineOwner??account.login)===owner});await client.refresh();if(version!==syncVersion)return;}else setOnboardingAccount(null);
  if(redraw)render();
 }
 function maybeImport() {
@@ -1407,6 +1415,8 @@ document.addEventListener("submit",async event=>{
  }
 });
 window.addEventListener("hashchange",async()=>{
+ pauseContextTour();
+ pauseOnboarding();
  if(isAutosaved(draft)){
   rememberForm();
   saveDraft();
@@ -1434,6 +1444,6 @@ window.addEventListener("focus",async()=>{
   else if(error.status===403&&getAthlete()){setAthlete("");account=undefined;render();await synchronize(true);notify("Доступ к подопечному отозван.");}
  }
 });
-window.addEventListener("online",()=>{mountStatus(root.querySelector("#connection-status"),currentScope());syncQueue();});
+window.addEventListener("online",()=>{void onboardingClient()?.refresh();mountStatus(root.querySelector("#connection-status"),currentScope());syncQueue();});
 window.addEventListener("offline",()=>mountStatus(root.querySelector("#connection-status"),currentScope()));
 boot();

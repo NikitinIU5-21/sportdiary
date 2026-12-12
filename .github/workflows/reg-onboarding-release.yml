@@ -1,0 +1,102 @@
+name: REG.RU Onboarding release
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/reg-onboarding-release.yml']
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: 'Full SHA of installed release, verified by manifest'
+        required: true
+        type: string
+      target:
+        description: 'Exact reviewed main commit SHA'
+        required: true
+        type: string
+      apply:
+        description: 'Apply additive migration and release (unchecked = preview)'
+        type: boolean
+        default: false
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  operation:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: fixture-root-password
+          MYSQL_DATABASE: lift_fixture
+          MYSQL_USER: lift_fixture
+          MYSQL_PASSWORD: fixture-only-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require exact reviewed commit and select safe operation
+        env:
+          TARGET: ${{ inputs.target }}
+          INPUT_BASELINE: ${{ inputs.baseline }}
+          INPUT_APPLY: ${{ inputs.apply }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = 'push' ]; then
+            # This automatic path is preview-only and only the exact reviewed transition.
+            REVIEWED='1e0a653dc7add1bd4688b5ebf4fe4b40604853d0'
+            BASELINE='4a65e2a5bb7cc340e367ed87c8ba4d0df91f23bf'
+            test "$(git rev-parse HEAD^1)" = "$BASELINE"
+            git merge-base --is-ancestor "$REVIEWED" HEAD
+            git diff --exit-code "$REVIEWED" HEAD -- . ':!.github/workflows/reg-onboarding-release.yml' ':!docs/ONBOARDING-RELEASE.md' ':!www/mysportdairy.ru/sw.js' ':!www/mysportdairy.ru/index.html' ':!scripts/test-onboarding-precache.mjs'
+            test "$(git rev-parse HEAD:www/mysportdairy.ru/sw.js)" = 'b4ad579e0d3fa104d54f4c565592fe3f9cf2b1a4'
+            test "$(git rev-parse HEAD:www/mysportdairy.ru/index.html)" = 'f19ce483d17b13ae3a617c6858adb8a2a0fefd3c'
+            test "$(git rev-parse HEAD:scripts/test-onboarding-precache.mjs)" = '862daaa3f2bbc8fead06e73cc44e50d5f199c848'
+            printf 'RELEASE_BASELINE=%s\nRELEASE_APPLY=false\n' "$BASELINE" >> "$GITHUB_ENV"
+          else
+            test "$TARGET" = "$GITHUB_SHA"
+            [[ "$INPUT_BASELINE" =~ ^[0-9a-f]{40}$ ]]
+            [[ "$INPUT_APPLY" = 'true' || "$INPUT_APPLY" = 'false' ]]
+            printf 'RELEASE_BASELINE=%s\nRELEASE_APPLY=%s\n' "$INPUT_BASELINE" "$INPUT_APPLY" >> "$GITHUB_ENV"
+          fi
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql
+          coverage: none
+          tools: composer:v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/check.mjs
+      - run: node scripts/test_plan_map.mjs
+      - run: composer validate --no-check-publish
+        working-directory: lift-diary-private
+      - run: python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
+      - run: php scripts/test-onboarding-state.php
+      - name: Build expected schema using isolated synthetic MySQL
+        run: php scripts/export_fixture_schema.php > "$RUNNER_TEMP/lift-expected-schema.json"
+      - name: Preview or apply exact onboarding release
+        env:
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: onboarding_release
+          BASELINE: ${{ env.RELEASE_BASELINE }}
+          APPLY: ${{ env.RELEASE_APPLY }}
+          EXPECTED_SCHEMA_PATH: ${{ runner.temp }}/lift-expected-schema.json
+        run: python3 scripts/reg_driver.py
