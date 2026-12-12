@@ -208,3 +208,27 @@ for(const hero of [0,1,2]){
  assert.equal(elbowCandidate(data,w,h,hero,7),null);
 }
 console.log('CHARACTER_V5127_ELBOW_PILOT_PIVOT_AND_REGION_OK');
+
+import {armCandidate,armRegion,armPreviewPose} from '../www/mysportdairy.ru/character/arm-pilot.js';
+for(const hero of [0,1,2]){
+ const w=320,h=400,data=new Uint8ClampedArray(w*h*4),r=armRegion(hero);
+ for(let y=25;y<100;y++)for(let x=75;x<95;x++)data.set([185,125,75,255],(y*w+x)*4);
+ const neutral=armCandidate(data,w,h,hero,0,0),combined=armCandidate(data,w,h,hero,4,6);
+ assert.deepEqual(neutral,data);assert.notDeepEqual(combined,neutral);
+ assert.notDeepEqual(combined,armCandidate(data,w,h,hero,4,0));
+ assert.notDeepEqual(combined,armCandidate(data,w,h,hero,0,6));
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  if(x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom)continue;
+  const i=(y*w+x)*4;for(let k=0;k<4;k++)assert.equal(combined[i+k],data[i+k]);
+ }
+ assert.equal(armCandidate(data,w,h,hero,7,0),null);
+ assert.equal(armCandidate(data,w,h,hero,0,9),null);
+}
+{const a=Array.from({length:37},(_,i)=>armPreviewPose(i*50));
+ assert.deepEqual(a[0],{frame:0,elbow:0,wrist:0});assert.deepEqual(a.at(-1),{frame:3,elbow:0,wrist:0});
+ assert.deepEqual(a[4],{frame:2,elbow:0,wrist:0});assert.deepEqual(a[33],{frame:2,elbow:0,wrist:0});
+ assert(a.some(p=>p.elbow>=3)&&a.some(p=>p.elbow<=-3));assert(a.some(p=>p.wrist>=5)&&a.some(p=>p.wrist<=-5));
+ assert(a.some(p=>p.frame===2&&p.elbow*p.wrist<0),'Wrist must lag forearm');
+ assert(a.every((p,i)=>!i||Math.abs(p.elbow-a[i-1].elbow)<=3&&Math.abs(p.wrist-a[i-1].wrist)<=4));
+}
+console.log('CHARACTER_V5128_COORDINATED_ARM_SINGLE_SAMPLE_OK');

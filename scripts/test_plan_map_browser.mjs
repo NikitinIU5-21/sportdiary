@@ -292,6 +292,7 @@ try{
  const candidateHeroes=[{hero:2,pack:'fixed',output:'core'},{hero:0,pack:'classic',output:'classic'},{hero:1,pack:'comic',output:'comic'}];
  const coreNames=['walk','wave','thumb','victory'];
  const wristMovies=[];
+ const armMovies=[];
  for(const {hero,pack,output} of candidateHeroes){
   {
    const frames=await page.evaluate(async({hero,names})=>{
@@ -445,6 +446,31 @@ try{
      }
      if(elbowDistinct.size!==7)throw Error('Elbow pilot duplicate positions');
      output.elbow={png:elbowSheet.toDataURL('image/png'),metrics:elbowMetrics};
+     const {armCandidate,armRegion,armPreviewPose}=await import('/character/arm-pilot.js');
+     const ar=armRegion(hero),armCache=new Map(),armAfter=[],armMetrics=[];
+     for(let t=0;t<=1800;t+=50){
+      const p=armPreviewPose(t);
+      if(p.frame!==2){armAfter.push(output.wave[p.frame]);continue;}
+      const key=p.elbow+':'+p.wrist;
+      if(!armCache.has(key)){
+       const pixels=armCandidate(original.data,320,400,hero,p.elbow,p.wrist);
+       let changed=0,alphaCount=0,sourceAlpha=0;
+       for(let y=0;y<400;y++)for(let x=0;x<320;x++){
+        const i=(y*320+x)*4,inside=x>=ar.left&&x<ar.right&&y>=ar.top&&y<ar.bottom;
+        let diff=false;for(let k=0;k<4;k++)if(pixels[i+k]!==original.data[i+k])diff=true;
+        if(diff&&!inside)throw Error('Arm pilot changed protected pixels');
+        if(diff)changed++;alphaCount+=pixels[i+3]>64?1:0;sourceAlpha+=original.data[i+3]>64?1:0;
+       }
+       if(p.elbow===0&&p.wrist===0?changed!==0:changed<20)throw Error('Arm pilot motion missing');
+       if(Math.abs(alphaCount-sourceAlpha)>sourceAlpha*.03)throw Error('Arm silhouette drift');
+       hc.putImageData(new ImageData(pixels,320,400),0,0);
+       armCache.set(key,hand.toDataURL('image/png'));
+       armMetrics.push({elbow:p.elbow,wrist:p.wrist,changed,alphaCount,sourceAlpha});
+      }
+      armAfter.push(armCache.get(key));
+     }
+     if(armAfter.length!==37||new Set(armAfter).size<12||armAfter[0]!==before[0]||armAfter[36]!==before[36])throw Error('Arm pilot endpoints or motion variety');
+     output.armMovie={before,after:armAfter,metrics:armMetrics};
      const liveCanvas=document.createElement('canvas');document.body.append(liveCanvas);
      const live=createPoseAtlasPlayer(liveCanvas,{wavePilot:true});
      try{
@@ -617,6 +643,8 @@ try{
     for(let i=0;i<count;i++)await writeFile(qaDir+'/v5-'+output+'-'+name+'-'+i+'.png',Buffer.from(frames[name][i].split(',')[1],'base64'));
    }
    wristMovies.push({name:['Классический','Комикс','Реалистичный атлет'][hero],...frames.wristMovie});
+   armMovies.push({name:['Классический','Комикс','Реалистичный атлет'][hero],before:frames.armMovie.before,after:frames.armMovie.after});
+   await writeFile(qaDir+'/arm-pilot-'+output+'.json',JSON.stringify(frames.armMovie.metrics,null,2));
    await writeFile(qaDir+'/elbow-pilot-'+output+'.png',Buffer.from(frames.elbow.png.split(',')[1],'base64'));
    await writeFile(qaDir+'/elbow-pilot-'+output+'.json',JSON.stringify(frames.elbow.metrics,null,2));
    await writeFile(qaDir+'/wrist-pilot-'+output+'.png',Buffer.from(frames.wrist.png.split(',')[1],'base64'));
@@ -628,6 +656,7 @@ try{
  }
 
  await writeFile(qaDir+'/wrist-motion-comparison.html',wristMotionPreview(wristMovies));
+ await writeFile(qaDir+'/arm-motion-comparison.html',wristMotionPreview(armMovies).replace('локальный наклон кисти','совместное движение предплечья и кисти'));
  const weak=report.filter(x=>x.hero===2&&x.name&&x.scale<.5).map(x=>({name:x.name,scale:x.scale}));
  await writeFile(qaDir+'/art-required.json',JSON.stringify({threshold:.5,weak,approved:false,note:'Geometry-only checks cannot approve visual poses.'},null,2));
 
