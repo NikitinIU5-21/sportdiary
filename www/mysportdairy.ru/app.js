@@ -1,4 +1,4 @@
-import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings} from './motivator.js?v=5.1.43-clap-timing';
+import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings} from './motivator.js?v=5.1.44-combined';
 import {weeklyPlanComplete,completionEvent} from './motivator-engine.js?v=2.19';
 import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
 import {mountGym,mountGymExercise} from './gym.js?v=1';

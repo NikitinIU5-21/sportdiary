@@ -392,3 +392,7 @@ console.log('CHARACTER_V52_CLAP_MONOTONIC_FOREARM_MAPPING_OK');
 import {clapPilotKeys} from '../www/mysportdairy.ru/character/clap-pilot.js';
 assert.equal(clapPilotKeys.length,5);assert(clapPilotSequence.every(k=>clapPilotKeys.includes(k)));assert.equal(clapPilotSequence.at(-1),'neutral');
 console.log('CHARACTER_V52_CLAP_ATLAS_TIMELINE_OK');
+
+import {gaitAtlasPlan} from '../www/mysportdairy.ru/character/gait-atlas-pilot.js';
+{const p=gaitAtlasPlan();assert.equal(p.fps,10);assert.equal(p.cycleMs,1600);assert.equal(p.sequence.length,16);assert.equal(p.poses.length,10);assert.equal(p.sequence[0],p.sequence[8]);for(let i=0;i<16;i++){assert.deepEqual(p.poses[p.sequence[i]],gaitSwingPose(i*100));if(i%2===0){assert.equal(p.poses[p.sequence[i]].dx,0);assert.equal(p.poses[p.sequence[i]].dy,0);assert.equal(p.poses[p.sequence[i]].swing,0);}}}
+console.log('CHARACTER_V52_GAIT_ATLAS_TIMEBASE_OK');
