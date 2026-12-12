@@ -20,6 +20,7 @@ on:
         required: true
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: reg-production-operations
   cancel-in-progress: false
@@ -51,19 +52,19 @@ jobs:
           TARGET: ${{ inputs.target }}
           INPUT_BASELINE: ${{ inputs.baseline }}
           INPUT_APPLY: ${{ inputs.apply }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           if [ "$GITHUB_EVENT_NAME" = 'push' ]; then
-            # This automatic path is preview-only and only the exact reviewed transition.
-            REVIEWED='1e0a653dc7add1bd4688b5ebf4fe4b40604853d0'
+            # One-shot authorized apply; the exact candidate already passed preview on REG.RU.
+            REVIEWED='cd3ebc83bf1d3dd991cfd4d030c8465118cf75e5'
             BASELINE='4a65e2a5bb7cc340e367ed87c8ba4d0df91f23bf'
-            test "$(git rev-parse HEAD^1)" = "$BASELINE"
-            git merge-base --is-ancestor "$REVIEWED" HEAD
-            git diff --exit-code "$REVIEWED" HEAD -- . ':!.github/workflows/reg-onboarding-release.yml' ':!docs/ONBOARDING-RELEASE.md' ':!www/mysportdairy.ru/sw.js' ':!www/mysportdairy.ru/index.html' ':!scripts/test-onboarding-precache.mjs'
-            test "$(git rev-parse HEAD:www/mysportdairy.ru/sw.js)" = 'b4ad579e0d3fa104d54f4c565592fe3f9cf2b1a4'
-            test "$(git rev-parse HEAD:www/mysportdairy.ru/index.html)" = 'f19ce483d17b13ae3a617c6858adb8a2a0fefd3c'
-            test "$(git rev-parse HEAD:scripts/test-onboarding-precache.mjs)" = '862daaa3f2bbc8fead06e73cc44e50d5f199c848'
-            printf 'RELEASE_BASELINE=%s\nRELEASE_APPLY=false\n' "$BASELINE" >> "$GITHUB_ENV"
+            test "$GITHUB_RUN_ATTEMPT" = '1'
+            test "$(git rev-parse HEAD^1)" = "$REVIEWED"
+            git diff --exit-code "$REVIEWED" HEAD -- . ':!.github/workflows/reg-onboarding-release.yml' ':!docs/ONBOARDING-RELEASE.md'
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/49031728910" | jq -e --arg sha "$REVIEWED" '.head_sha == $sha and .head_branch == "main" and .event == "push" and .status == "completed" and .conclusion == "success" and .path == ".github/workflows/reg-onboarding-release.yml"' >/dev/null
+            test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+            printf 'RELEASE_BASELINE=%s\nRELEASE_APPLY=true\n' "$BASELINE" >> "$GITHUB_ENV"
           else
             test "$TARGET" = "$GITHUB_SHA"
             [[ "$INPUT_BASELINE" =~ ^[0-9a-f]{40}$ ]]
@@ -88,6 +89,12 @@ jobs:
       - run: php scripts/test-onboarding-state.php
       - name: Build expected schema using isolated synthetic MySQL
         run: php scripts/export_fixture_schema.php > "$RUNNER_TEMP/lift-expected-schema.json"
+      - name: Reconfirm main before touching production
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
       - name: Preview or apply exact onboarding release
         env:
           SSH_HOST: ${{ secrets.REG_SSH_HOST }}
@@ -99,4 +106,14 @@ jobs:
           BASELINE: ${{ env.RELEASE_BASELINE }}
           APPLY: ${{ env.RELEASE_APPLY }}
           EXPECTED_SCHEMA_PATH: ${{ runner.temp }}/lift-expected-schema.json
-        run: python3 scripts/reg_driver.py
+        run: |
+          set -euo pipefail
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/onboarding-release.log"
+          if [ "$APPLY" = 'true' ]; then
+            grep -Fxq 'ONBOARDING_MIGRATION_READY' "$RUNNER_TEMP/onboarding-release.log"
+            grep -Fxq "DEPLOYED_COMMIT=$GITHUB_SHA" "$RUNNER_TEMP/onboarding-release.log"
+          else
+            grep -Fxq 'PREVIEW_ONLY' "$RUNNER_TEMP/onboarding-release.log"
+          fi
+          grep -Fxq 'STAGE_FINISH_OK' "$RUNNER_TEMP/onboarding-release.log"
+          grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/onboarding-release.log"
