@@ -12,9 +12,7 @@ function cleanRestSettings(mixed $body): ?array {
         if (is_bool($default) && !is_bool($v)) return null;
         if ($key === 'mode' && !in_array($v,['timer','stopwatch'],true)) return null;
         if ($key === 'seconds' && (!is_int($v) || $v < 1 || $v > 3600)) return null;
-        // Legacy IDs 3–5 remain readable and accepted from older clients.
-        // They are normalized to the default athlete, never displayed as retired heroes.
-        $out[$key] = $key === 'hero' && $v > 2 ? 2 : $v;
+        $out[$key] = $v;
     }
     return $out;
 }
@@ -45,7 +43,9 @@ function cleanCharacterSettings(mixed $body): ?array {
     foreach (['hero'=>[0,5],'outfit'=>[0,6],'size'=>[50,150]] as $key=>[$lo,$hi]) {
         $v = $body->$key ?? null;
         if (!is_int($v) || $v < $lo || $v > $hi) return null;
-        $out[$key] = $v;
+        // Legacy IDs 3–5 remain readable and accepted from older clients.
+        // They are normalized to the default athlete, never displayed as retired heroes.
+        $out[$key] = $key === 'hero' && $v > 2 ? 2 : $v;
     }
     foreach (['frequency'=>['rare','normal','often','events'],'behavior'=>['calm','lively','funny']] as $key=>$values) {
         if (!in_array($body->$key ?? null,$values,true)) return null;
