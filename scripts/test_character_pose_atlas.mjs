@@ -294,7 +294,8 @@ for(const hero of [0,1,2]){
 }
 console.log('CHARACTER_V5133_FULL_ARM_HIERARCHY_OK');
 
-import {liveFullArmFrames} from '../www/mysportdairy.ru/character/full-arm-pilot.js';
+import {liveFullArmFrames,buildLiveFullArmAtlas} from '../www/mysportdairy.ru/character/full-arm-pilot.js';
+{const track={width:320,height:400,cols:4,rows:2,frames:8};assert.equal(buildLiveFullArmAtlas(null,track,0),null);assert.equal(buildLiveFullArmAtlas({width:1280,height:800},null,0),null);assert.equal(buildLiveFullArmAtlas(null,null,2),null);}
 {const p=liveFullArmFrames();assert.equal(p.keys.length,19);assert.equal(p.sequence.length,37);assert.equal(p.fps,20);assert.equal(p.keys[p.sequence[0]],'f0');assert.equal(p.keys[p.sequence[36]],'f3');assert.equal(new Set(p.sequence).size,19);assert(Math.ceil(p.keys.length/4)*4*320*400*4<=10240000);for(let i=0;i<37;i++)assert.deepEqual(p.poses[p.sequence[i]],fullArmPreviewPose(i*50));}
 console.log('CHARACTER_V5134_FULL_ARM_ATLAS_BUDGET_OK');
 
