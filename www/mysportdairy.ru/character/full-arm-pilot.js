@@ -78,9 +78,13 @@ export function waveBridgePlan(){
  sequence[enter-1]=bridge;sequence[leave+1]=bridge;
  return {...base,keys:[...base.keys,'bridge'],poses:[...base.poses,{frame:'bridge'}],sequence};
 }
-export function buildLiveFullArmAtlas(sheet,track,hero){
+export function buildLiveFullArmAtlas(sheet,track,hero,bridgeImage=null){
  if(!fullArmRegion(hero)||!sheet||!track||track.width!==320||track.height!==400||track.cols!==4||track.rows!==2||track.frames!==8||sheet.width!==1280||sheet.height!==800)return null;
- const plan=liveFullArmFrames(),cols=4,rows=Math.ceil(plan.keys.length/cols);
+ // An explicitly supplied full-frame image is required for the opt-in experiment.
+ if(bridgeImage!==null&&(bridgeImage.width!==320||bridgeImage.height!==400))return null;
+ const plan=bridgeImage===null?liveFullArmFrames():waveBridgePlan();
+ if(!plan)return null;
+ const cols=4,rows=Math.ceil(plan.keys.length/cols);
  if(rows>5)return null;
  const atlas=document.createElement('canvas');atlas.width=cols*320;atlas.height=rows*400;
  const ctx=atlas.getContext('2d',{alpha:true});if(!ctx)return null;
@@ -90,6 +94,7 @@ export function buildLiveFullArmAtlas(sheet,track,hero){
  const original=sc.getImageData(0,0,320,400);
  for(let i=0;i<plan.poses.length;i++){
   const p=plan.poses[i],x=i%cols*320,y=Math.floor(i/cols)*400;
+  if(p.frame==='bridge'){ctx.drawImage(bridgeImage,0,0,320,400,x,y,320,400);continue;}
   if(p.frame!==2){ctx.drawImage(sheet,p.frame*320,0,320,400,x,y,320,400);continue;}
   const pixels=fullArmCandidate(original.data,320,400,hero,p.shoulder,p.elbow,p.wrist);
   if(!pixels)return null;ctx.putImageData(new ImageData(pixels,320,400),x,y);
