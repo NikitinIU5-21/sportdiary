@@ -103,7 +103,7 @@ const loadSheet=src=>new Promise((resolve,reject)=>{
 export function createPoseAtlasPlayer(canvas,{registry=poseAtlases,load=loadSheet,show=()=>{},hide=()=>{},register=false,wavePilot=false}={}){
  let frame=0,token=0,alive=true,active=null,last=-1,started=0,direction='right',pausedAt=null,waiting=false,handoff=null;
  const ctx=canvas.getContext("2d",{alpha:true});const cache=new Map(),layouts=new WeakMap(),wristSheets=new WeakMap();
- function cancelHandoff(){const old=handoff;handoff=null;old?.cancel();delete canvas.dataset.handoff;}
+ function cancelHandoff(){const old=handoff;handoff=null;old?.cancel();canvas.style.removeProperty('opacity');delete canvas.dataset.handoff;}
  function stop(){cancelHandoff();token++;cancelAnimationFrame(frame);frame=0;active=null;last=-1;pausedAt=null;waiting=false;canvas.hidden=true;canvas.dataset.mirror='false';delete canvas.dataset.rate;delete canvas.dataset.frame;delete canvas.dataset.segmentEnd;delete canvas.dataset.clock;delete canvas.dataset.registered;delete canvas.dataset.wavePilot;delete canvas.dataset.waveVariant;hide();}
  function setDirection(next){direction=next==='left'?'left':'right';canvas.dataset.mirror=String(!!active&&active.track.facing!=='front'&&active.track.facing!==direction);}
  function draw(ms){if(!active||!ctx)return null;const p=poseFrame(active.track,ms);if(last!==p.n){last=p.n;canvas.dataset.frame=String(p.n);const {width,height}=active.track,l=active.layout;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(active.sheet,p.x,p.y,width,height,l.x+active.track.offsetsX[p.n]*l.scale,l.y,width*l.scale,height*l.scale);}return p.n;}
@@ -119,7 +119,7 @@ export function createPoseAtlasPlayer(canvas,{registry=poseAtlases,load=loadShee
  // A turn is a one-canvas dip, not a crossfade between two silhouettes.
  // Bound the wait even if a browser stops its animation clock in a hidden tab.
  async function fadePose(from,to,duration,phase){
-  if(document.hidden||typeof canvas.animate!=='function')return;
+  if(document.hidden||typeof canvas.animate!=='function'){canvas.style.removeProperty('opacity');return;}
   let anim,timer;
   try{
    anim=canvas.animate([{opacity:from},{opacity:to}],{duration,easing:'ease-in-out',fill:'forwards'});
@@ -127,7 +127,13 @@ export function createPoseAtlasPlayer(canvas,{registry=poseAtlases,load=loadShee
    await Promise.race([anim.finished,new Promise(resolve=>{timer=setTimeout(resolve,duration+80);})]);
   }catch{}finally{
    clearTimeout(timer);
-   if(handoff===anim){handoff=null;anim?.cancel();delete canvas.dataset.handoff;}
+   if(anim&&handoff===anim){
+    // Commit the outgoing endpoint BEFORE cancelling its filled animation.
+    // The following pose starts at the same opacity, with no full-opacity flash.
+    if(phase==='out')canvas.style.opacity=String(to);
+    else canvas.style.removeProperty('opacity');
+    handoff=null;anim?.cancel();delete canvas.dataset.handoff;
+   }else if(!anim&&phase==='in'){canvas.style.removeProperty('opacity');}
   }
  }
  // Calibrate the complete track once against its first pose. Never scale
