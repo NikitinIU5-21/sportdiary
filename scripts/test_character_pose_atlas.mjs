@@ -239,3 +239,13 @@ console.log('CHARACTER_V5129_CANONICAL_ARM_TIMELINE_OK');
 import {liveArmFrames} from '../www/mysportdairy.ru/character/arm-pilot.js';
 {const p=liveArmFrames();assert.equal(p.keys.length,19);assert.equal(p.sequence.length,37);assert.equal(p.fps,20);assert.equal(p.keys[p.sequence[0]],'f0');assert.equal(p.keys[p.sequence[36]],'f3');assert.equal(new Set(p.sequence).size,19);assert(Math.ceil(p.keys.length/4)*4*320*400*4<=10240000);}
 console.log('CHARACTER_V5130_ARM_ATLAS_BUDGET_OK');
+
+import {compareVisibleFrame,equivalentVisibleFrame} from '../www/mysportdairy.ru/character/frame-compare.js';
+{const ref=new Uint8ClampedArray([180,120,70,128,100,150,200,255,255,0,0,0]);
+ const rounding=new Uint8ClampedArray([181,119,71,128,101,149,201,255,0,255,0,0]);
+ assert(equivalentVisibleFrame(compareVisibleFrame(rounding,ref)));
+ const changed=rounding.slice();changed[4]=120;assert(!equivalentVisibleFrame(compareVisibleFrame(changed,ref)));
+ const shifted=rounding.slice();shifted[3]=0;assert(!equivalentVisibleFrame(compareVisibleFrame(shifted,ref)));
+ assert.throws(()=>compareVisibleFrame(ref,ref.subarray(0,4)));
+}
+console.log('CHARACTER_V5131_VISIBLE_FRAME_COMPARISON_OK');

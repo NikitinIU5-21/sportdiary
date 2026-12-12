@@ -447,10 +447,10 @@ try{
      if(elbowDistinct.size!==7)throw Error('Elbow pilot duplicate positions');
      output.elbow={png:elbowSheet.toDataURL('image/png'),metrics:elbowMetrics};
      const {armCandidate,armRegion,armPreviewPose}=await import('/character/arm-pilot.js');
-     const ar=armRegion(hero),armCache=new Map(),armAfter=[],armMetrics=[];
+     const ar=armRegion(hero),armCache=new Map(),armPixelCache=new Map(),armExpected=[],armAfter=[],armMetrics=[];
      for(let t=0;t<=1800;t+=50){
       const p=armPreviewPose(t);
-      if(p.frame!==2){armAfter.push(output.wave[p.frame]);continue;}
+      if(p.frame!==2){armAfter.push(output.wave[p.frame]);armExpected.push(null);continue;}
       const key=p.elbow+':'+p.wrist;
       if(!armCache.has(key)){
        const pixels=armCandidate(original.data,320,400,hero,p.elbow,p.wrist);
@@ -465,9 +465,10 @@ try{
        if(Math.abs(alphaCount-sourceAlpha)>sourceAlpha*.03)throw Error('Arm silhouette drift');
        hc.putImageData(new ImageData(pixels,320,400),0,0);
        armCache.set(key,hand.toDataURL('image/png'));
+       armPixelCache.set(key,hc.getImageData(0,0,320,400).data);
        armMetrics.push({elbow:p.elbow,wrist:p.wrist,changed,alphaCount,sourceAlpha});
       }
-      armAfter.push(armCache.get(key));
+      armAfter.push(armCache.get(key));armExpected.push(armPixelCache.get(key));
      }
      if(armAfter.length!==37||new Set(armAfter).size<12||armAfter[0]!==before[0]||armAfter[36]!==before[36])throw Error('Arm pilot endpoints or motion variety');
      output.armMovie={before,after:armAfter,metrics:armMetrics};
@@ -486,7 +487,17 @@ try{
      try{
       if(!await integratedArm.prepare(hero,0,'wave')||!await integratedArm.play(hero,0,'wave')||armCanvas.dataset.waveVariant!=='arm')throw Error('Integrated arm candidate unavailable');
       const unique=new Set();
-      for(let t=0;t<=1800;t+=50){integratedArm.seek(t);const png=armCanvas.toDataURL();unique.add(png);if(png!==armAfter[t/50])throw Error('Integrated arm differs from reviewed frame '+hero+'/'+t);}
+      const {compareVisibleFrame,equivalentVisibleFrame}=await import('/character/frame-compare.js');
+      const comparisons=[];
+      for(let t=0;t<=1800;t+=50){
+       integratedArm.seek(t);const png=armCanvas.toDataURL();unique.add(png);
+       const expected=armExpected[t/50];
+       if(!expected){if(png!==armAfter[t/50])throw Error('Original arm endpoint changed '+hero+'/'+t);continue;}
+       const actual=armCanvas.getContext('2d').getImageData(0,0,320,400).data;
+       const metrics=compareVisibleFrame(actual,expected);comparisons.push({t,...metrics});
+       if(!equivalentVisibleFrame(metrics))throw Error('Integrated arm visible pixels differ '+hero+'/'+t+' '+JSON.stringify(metrics));
+      }
+      output.armMovie.comparisons=comparisons;
       if(unique.size!==19)throw Error('Integrated arm pose count '+unique.size);
       if(!await integratedArm.play(hero,0,'thumb')||armCanvas.dataset.waveVariant!=='original')throw Error('Arm candidate leaked into other gesture');
      }finally{integratedArm.destroy();armCanvas.remove();}
@@ -656,6 +667,7 @@ try{
    wristMovies.push({name:['Классический','Комикс','Реалистичный атлет'][hero],...frames.wristMovie});
    armMovies.push({name:['Классический','Комикс','Реалистичный атлет'][hero],before:frames.armMovie.before,after:frames.armMovie.after});
    await writeFile(qaDir+'/arm-pilot-'+output+'.json',JSON.stringify(frames.armMovie.metrics,null,2));
+   await writeFile(qaDir+'/arm-frame-compare-'+output+'.json',JSON.stringify(frames.armMovie.comparisons,null,2));
    await writeFile(qaDir+'/elbow-pilot-'+output+'.png',Buffer.from(frames.elbow.png.split(',')[1],'base64'));
    await writeFile(qaDir+'/elbow-pilot-'+output+'.json',JSON.stringify(frames.elbow.metrics,null,2));
    await writeFile(qaDir+'/wrist-pilot-'+output+'.png',Buffer.from(frames.wrist.png.split(',')[1],'base64'));
