@@ -1,5 +1,8 @@
 name: REG.RU Onboarding release
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/reg-onboarding-release.yml']
   workflow_dispatch:
     inputs:
       baseline:
@@ -43,12 +46,28 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Require exact reviewed commit
+      - name: Require exact reviewed commit and select safe operation
         env:
           TARGET: ${{ inputs.target }}
+          INPUT_BASELINE: ${{ inputs.baseline }}
+          INPUT_APPLY: ${{ inputs.apply }}
         run: |
           set -euo pipefail
-          test "$TARGET" = "$GITHUB_SHA"
+          if [ "$GITHUB_EVENT_NAME" = 'push' ]; then
+            # This automatic path is preview-only and only the exact reviewed transition.
+            REVIEWED='1e0a653dc7add1bd4688b5ebf4fe4b40604853d0'
+            BASELINE='4a65e2a5bb7cc340e367ed87c8ba4d0df91f23bf'
+            test "$(git rev-parse HEAD^1)" = "$BASELINE"
+            git merge-base --is-ancestor "$REVIEWED" HEAD
+            git diff --exit-code "$REVIEWED" HEAD -- . ':!.github/workflows/reg-onboarding-release.yml' ':!docs/ONBOARDING-RELEASE.md'
+            printf 'RELEASE_BASELINE=%s\nRELEASE_APPLY=false\n' "$BASELINE" >> "$GITHUB_ENV"
+          else
+            test "$TARGET" = "$GITHUB_SHA"
+            [[ "$INPUT_BASELINE" =~ ^[0-9a-f]{40}$ ]]
+            [[ "$INPUT_APPLY" = 'true' || "$INPUT_APPLY" = 'false' ]]
+            printf 'RELEASE_BASELINE=%s\nRELEASE_APPLY=%s\n' "$INPUT_BASELINE" "$INPUT_APPLY" >> "$GITHUB_ENV"
+          fi
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
@@ -74,7 +93,7 @@ jobs:
           SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
           OPERATION: onboarding_release
-          BASELINE: ${{ inputs.baseline }}
-          APPLY: ${{ inputs.apply }}
+          BASELINE: ${{ env.RELEASE_BASELINE }}
+          APPLY: ${{ env.RELEASE_APPLY }}
           EXPECTED_SCHEMA_PATH: ${{ runner.temp }}/lift-expected-schema.json
         run: python3 scripts/reg_driver.py
