@@ -1,3 +1,4 @@
+import {walkStrideMs} from './character/pose-atlas-manifest.js?v=4';
 import {defaults,normalizeSettings} from "./character/preferences.js?v=3";
 import {occurrenceDates,recurrenceWeekday} from "./recurrence.js";
 export {defaults,normalizeSettings};
@@ -108,11 +109,11 @@ export function visibleReactionAction(event,action){
  }
 }
 
-/** A short, one-cycle walking approach, instead of sliding across the viewport.
- * Four existing frames at 5 fps give an 800 ms source period. The distance is
+/** A short, one-stride walking approach, instead of sliding across the viewport.
+ * The phase-ordered source contains two stride variations of 800 ms each. The distance is
  * an approximate normalized stride, not an anatomically measured gait. */
 export function walkTravelPlan({viewportWidth,boxWidth,laneX,spriteHeight,side='left',behavior='lively',phase='arrival'}){
- const rate=behavior==='calm'?.8:1,period=800;
+ const rate=behavior==='calm'?.8:1,period=walkStrideMs;
  const sign=side==='left'?-1:1;
  const nominal=Math.max(0,spriteHeight*.84);
  const room=Math.max(0,sign<0?laneX+boxWidth:viewportWidth-laneX);
@@ -120,5 +121,5 @@ export function walkTravelPlan({viewportWidth,boxWidth,laneX,spriteHeight,side='
  const walking=nominal>=24&&distance>=nominal*.8;
  const outer=laneX+sign*(walking?distance:0);
  return {from:phase==='departure'?laneX:outer,to:phase==='departure'?outer:laneX,
-  distance:walking?distance:0,rate,duration:walking?period/rate:240,walking};
+  distance:walking?distance:0,rate,duration:walking?period/rate:240,walking,startMs:phase==='departure'?period:0};
 }

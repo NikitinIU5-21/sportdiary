@@ -1,8 +1,8 @@
 import {heroes,fixedAppearance} from './preferences.js?v=3';
 import {motions} from './motions.js?v=1';
 import {mountMesh} from './mesh-renderer.js?v=2';
-import {createPoseAtlasPlayer,lookupPoseTrack} from './pose-atlas.js?v=9';
-import {poseAtlases} from './pose-atlas-manifest.js?v=3';
+import {createPoseAtlasPlayer,lookupPoseTrack} from './pose-atlas.js?v=10';
+import {poseAtlases} from './pose-atlas-manifest.js?v=4';
 const loaders=[()=>import('./assets-0.js?v=1'),()=>import('./assets-1.js?v=1'),()=>import('./assets-2.js?v=1')];
 const cache=new Map();
 export function loadCharacter(index){
@@ -31,7 +31,7 @@ export function mountSprite(host,value,{registry=poseAtlases}={}){
   canvas.dataset.renderer="loading";
   mesh=mountMesh(canvas,asset,asset.sprites[settings.outfit],rig,rig.querySelector(".char-prop"),{pad,top});
  };
- const play=async(next,{rate=1}={})=>{
+ const play=async(next,{rate=1,startMs=0}={})=>{
   action=Object.hasOwn(motions,next)?next:"idle";
   const current=++request;if(!alive||!rig)return false;
   const name=action;rig.dataset.motion=name;
@@ -40,7 +40,7 @@ export function mountSprite(host,value,{registry=poseAtlases}={}){
    // During a candidate/approved sheet load, retain the whole neutral sprite
    // instead of flashing a weak mesh version of the same gesture.
    mesh?.play("idle");source("loading-atlas");
-   const ok=await atlas.play(settings.hero,settings.outfit,name,{keepVisible:true,rate});
+   const ok=await atlas.play(settings.hero,settings.outfit,name,{keepVisible:true,rate,startMs});
    if(!alive||current!==request||media?.matches)return false;
    if(ok){source("atlas");return true;}
   }

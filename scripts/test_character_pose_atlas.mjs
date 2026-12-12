@@ -69,3 +69,13 @@ for(const hero of [0,1,2]){
  assert.equal(p.toString('ascii',0,4),'RIFF');assert.equal(p.toString('ascii',8,12),'WEBP');assert.equal(p.readUInt32LE(4)+8,p.length);assert.equal(p[20]&16,16);assert.equal(p.readUIntLE(24,3)+1,1280);assert.equal(p.readUIntLE(27,3)+1,800);assert(p.length<180000);
 }
 console.log('CHARACTER_V513_TWO_WRIST_WAVES_THREE_HEROES_OK');
+
+import {walkStrideMs,walkSequence} from '../www/mysportdairy.ru/character/pose-atlas-manifest.js';
+assert.equal(walkStrideMs,800);assert.deepEqual(walkSequence,[0,2,1,2,0,2,3,2]);
+for(const hero of [0,1,2]){
+ const walk=lookupPoseTrack(hero,0,'walk');
+ assert.deepEqual(Array.from({length:9},(_,i)=>poseFrame(walk,200*i).n),[0,2,1,2,0,2,3,2,0]);
+ assert.equal(walk.offsetsX.length,4);assert(!poseFinished(walk,100000));
+ for(const offsetsX of [[0],[0,0,0,100],[0,0,0,.5]])assert.equal(validatePoseTrack(hero,0,'walk',{...poseAtlases[hero+':0'].walk,offsetsX}),null);
+}
+console.log('CHARACTER_V515_WALK_CONTACT_PASS_ORDER_AND_REGISTRATION_OK');
