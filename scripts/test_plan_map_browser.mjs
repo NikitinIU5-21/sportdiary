@@ -698,8 +698,8 @@ try{
       clapSource.push(dest.getContext('2d').getImageData(0,0,320,400).data);
      }
      const clapSheet=document.createElement('canvas');clapSheet.width=320*5;clapSheet.height=400;
-     const csc=clapSheet.getContext('2d'),cc=document.createElement('canvas');cc.width=320;cc.height=400;
-     const cctx=cc.getContext('2d'),clapImages=new Map(),clapMetrics=[];
+     const csc=clapSheet.getContext('2d'),clapCanvas=document.createElement('canvas');clapCanvas.width=320;clapCanvas.height=400;
+     const cctx=clapCanvas.getContext('2d'),clapImages=new Map(),clapMetrics=[];
      const originalClap=clapSource[1];
      for(const [j,key,pixels] of [[0,'neutral',clapSource[0]],[1,'open',originalClap],[2,'approach1',clapCandidate(originalClap,320,400,hero,.5)],[3,'approach2',clapCandidate(originalClap,320,400,hero,1)],[4,'contact',clapSource[2]]]){
       if(key.startsWith('approach')){
@@ -713,7 +713,7 @@ try{
        clapMetrics.push({key,changed});
       }
       cctx.putImageData(new ImageData(pixels,320,400),0,0);
-      clapImages.set(key,cc.toDataURL('image/png'));csc.fillStyle='#eeeeee';csc.fillRect(j*320,0,320,400);csc.drawImage(cc,j*320,0);
+      clapImages.set(key,clapCanvas.toDataURL('image/png'));csc.fillStyle='#eeeeee';csc.fillRect(j*320,0,320,400);csc.drawImage(clapCanvas,j*320,0);
      }
      if(new Set(clapImages.values()).size!==5)throw Error('Clap duplicate poses');
      output.clapPilot={png:clapSheet.toDataURL('image/png'),metrics:clapMetrics,frames:clapPilotSequence.map(k=>clapImages.get(k))};
