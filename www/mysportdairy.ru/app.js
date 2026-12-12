@@ -1,4 +1,4 @@
-import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings} from './motivator.js?v=4';
+import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings} from './motivator.js?v=4.1';
 import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
 import {mountGym,mountGymExercise} from './gym.js?v=1';
 import {muscles as smartMuscles} from './muscle-classification-data.js?v=20261204-muscles1';
@@ -15,7 +15,7 @@ import {mountPlanner} from "./planner.js?v=20261208-loadmap1";
 import {coachBar,mountCoachSummary,mountCoachAdmin,mountCoachConsent} from "./coach.js?v=20261204-training1";
 import { mountBody } from "./body.js?v=20261208-avatar-csp4";
 import { mountWorkoutNames } from "./workout-names.js?v=20261203-names";
-import { defaults as restDefaults, mountRest, autoRest } from "./rest-timer.js?v=20261212-motivator1";
+import { defaults as restDefaults, mountRest, autoRest } from "./rest-timer.js?v=20261212-motivator2";
 import { calculateAchievements, categories, levels, metals, defaultThresholds } from './achievements.js?v=20261203-settings';
 import { request, legacyRecords, importLegacy, setAthlete, getAthlete } from "./account.js?v=20261204-video7";
 import { occurrenceDates, recurrenceMaxDays, recurrenceWeekday } from "./recurrence.js";

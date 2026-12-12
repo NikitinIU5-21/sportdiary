@@ -1,10 +1,10 @@
-import {normalizeSettings,createMotivation,isWeightRecord} from './motivator-engine.js?v=2';
+import {normalizeSettings,createMotivation,isWeightRecord} from './motivator-engine.js?v=2.1';
 import {heroes,outfits,frequencies,behaviors,idleIntervals} from './character/preferences.js?v=1';
 import {mountSprite,loadCharacter} from './character/renderer.js?v=1';
 import {hasRecordedMetrics} from './set-completion.js?v=1';
 const prefix="lift-diary.motivator.beta.v1.";
 const memory=new Map(),started=new Map();
-let session=null,overlay=null,avatar=null,animation=null,exitTimer=null,idle=null,pending=null,generation=0;
+let session=null,overlay=null,avatar=null,animation=null,exitTimer=null,idle=null,pending=null,activeReaction=null,generation=0;
 export function loadMotivatorSettings(owner){
  if(!owner)return normalizeSettings();
  try{return normalizeSettings(JSON.parse(localStorage.getItem(prefix+owner)||"null")??memory.get(owner));}
@@ -16,8 +16,8 @@ export function saveMotivatorSettings(owner,value){
 }
 export function hydrateMotivatorSettings(owner,server){if(owner&&server&&typeof server==="object")return saveMotivatorSettings(owner,server);return loadMotivatorSettings(owner);}
 const escape=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
-const priorities={idle:0,rest:1,set:2,ready:3,exercise:4,record:5,start:6,finish:7};
-function removeOverlay(){generation++;clearTimeout(exitTimer);exitTimer=null;animation?.cancel();animation=null;avatar?.destroy();avatar=null;overlay?.remove();overlay=null;}
+const priorities={idle:0,start:1,rest:2,set:3,ready:4,exercise:5,record:6,finish:7};
+function removeOverlay(){activeReaction=null;generation++;clearTimeout(exitTimer);exitTimer=null;animation?.cancel();animation=null;avatar?.destroy();avatar=null;overlay?.remove();overlay=null;}
 function stopSession(){clearInterval(idle);idle=null;pending=null;removeOverlay();}
 export function clearMotivator(){stopSession();session=null;}
 function typing(){const a=document.activeElement;return !!a?.closest?.("#editor")&&(a.matches('input:not([type=checkbox]):not([type=radio]),textarea,select'));}
@@ -40,17 +40,20 @@ export function safeCharacterLane(width,height,box,obstacles,side="left"){
  }
  return null;
 }
-function obstacleRects(){
- return [...document.querySelectorAll('#editor input:not(.sr),#editor select,#editor textarea,#editor button,#rest-panel,.save-bar,.notification:not([hidden]),.menu-toggle')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=="hidden").map(e=>e.getBoundingClientRect()).filter(r=>r.bottom>0&&r.top<innerHeight&&r.width>0&&r.height>0).map(r=>({left:r.left-3,right:r.right+3,top:r.top-3,bottom:r.bottom+3}));
+// The sprite is a click-through foreground layer: controls are not obstacles.
+export function foregroundLane(width,height,box,side="left"){
+ const x=Math.max(0,Math.round((width-box.w)/2));
+ const y=Math.max(0,Math.min(height-box.h-8,Math.round((height-box.h)*.55)));
+ return {x,y,side};
 }
 async function showReaction(reaction,settings,{finishHost=null}={}){
  removeOverlay();const id=generation;
  if(document.hidden||inputBlocked(settings)||(!finishHost&&document.querySelector("dialog[open]")))return;
  const {w,h}=bounds(),spriteH=Math.round(Math.min(h*.33,140*settings.size/100)),spriteW=Math.round(spriteH*.78),width=Math.min(w-16,Math.max(spriteW,reaction.phrase?132:80)),height=spriteH+(reaction.phrase?62:0);
- const lane=finishHost?{x:Math.max(8,w-width-12),y:Math.max(8,h-height-24),side:"right"}:safeCharacterLane(w,h,{w:width,h:height},obstacleRects(),session?.side||"left");
- if(!lane)return;
+ const lane=foregroundLane(w,h,{w:width,h:height},session?.side||"right");
+ activeReaction=reaction;
  if(session)session.side=lane.side==="left"?"right":"left";
- const node=document.createElement("aside");node.className="character-overlay";node.setAttribute("aria-label",settings.name);node.dataset.hideInput=String(settings.hideOnInput);
+ const node=document.createElement("aside");node.className="character-overlay";node.setAttribute("aria-label",settings.name);node.dataset.hideInput=String(settings.hideOnInput);node.dataset.event=reaction.event;
  node.innerHTML='<div class="character-traveller"><p class="character-bubble" role="status" aria-live="polite" hidden></p><div class="character-visual"></div></div>';
  (finishHost||document.body).append(node);overlay=node;
  const traveller=node.querySelector(".character-traveller"),bubble=node.querySelector(".character-bubble"),visual=node.querySelector(".character-visual");
@@ -64,15 +67,28 @@ async function showReaction(reaction,settings,{finishHost=null}={}){
  model.play("walk");
  if(!await move(from,lane.x,Math.min(2200,Math.max(650,Math.abs(from-lane.x)*5)))||id!==generation)return;
  model.play(reaction.action);bubble.hidden=!reaction.phrase;node.dataset.event=reaction.event;
- exitTimer=setTimeout(async()=>{if(id!==generation)return;bubble.hidden=true;model.play("walk");const to=lane.side==="left"?-width-12:w+12;if(await move(lane.x,to,Math.min(2000,Math.max(600,Math.abs(lane.x-to)*5)))&&id===generation)removeOverlay();},reaction.event==="finish"?4800:3300);
+ exitTimer=setTimeout(async()=>{if(id!==generation)return;bubble.hidden=true;model.play("walk");const to=lane.side==="left"?-width-12:w+12;if(await move(lane.x,to,Math.min(2000,Math.max(600,Math.abs(lane.x-to)*5)))&&id===generation){removeOverlay();flushPending();}},reaction.event==="finish"?4800:3300);
+}
+function deferReaction(reaction){
+ if(!session)return;
+ if(!pending||priorities[reaction.event]>=priorities[pending.reaction.event])pending={reaction,until:Date.now()+15000,key:session.key};
+}
+function flushPending(){
+ if(!session||!session.settings.enabled||inputBlocked(session.settings)||overlay||!pending)return;
+ const next=pending;pending=null;
+ if(next.key===session.key&&next.until>=Date.now())showReaction(next.reaction,session.settings);
 }
 export function emitMotivator(event,options={}){
  if(!session||!session.settings.enabled||document.hidden||document.querySelector("dialog[open]"))return null;
  const reaction=session.engine.next(event,session.settings,options);if(!reaction)return null;
  if(inputBlocked(session.settings)){
-  if(!pending||priorities[reaction.event]>=priorities[pending.reaction.event])pending={reaction,until:Date.now()+10000,key:session.key};
-  removeOverlay();return reaction;
+  deferReaction(reaction);removeOverlay();return reaction;
  }
+ if(activeReaction&&priorities[activeReaction.event]>priorities[reaction.event]){
+  if(reaction.event!=="idle")deferReaction(reaction);
+  return reaction;
+ }
+ if(pending&&priorities[reaction.event]>=priorities[pending.reaction.event])pending=null;
  showReaction(reaction,session.settings);return reaction;
 }
 function markStarted(owner,id){
@@ -156,7 +172,7 @@ export function mountMotivatorFinish(host,owner,{offline=false}={}){
 if(typeof document!=="undefined"){
  document.addEventListener("lift:rest",e=>emitMotivator(e.detail));
  document.addEventListener("focusin",()=>{if(session&&inputBlocked(session.settings))removeOverlay();});
- document.addEventListener("focusout",()=>setTimeout(()=>{if(!session||inputBlocked(session.settings)||!pending)return;const next=pending;pending=null;if(next.key===session.key&&next.until>=Date.now())showReaction(next.reaction,session.settings);},50));
+ document.addEventListener("focusout",()=>setTimeout(flushPending,50));
  document.addEventListener("visibilitychange",()=>{if(document.hidden){pending=null;removeOverlay();}});
  window.addEventListener("resize",()=>{if(overlay)removeOverlay();});
 }
