@@ -48,7 +48,11 @@ export function wristPreviewPose(ms){
 export function liveWristFrames(){
  const keys=[],sequence=[];
  for(let t=0;t<=wristPreviewDuration;t+=1000/wristPreviewFps){
-  const p=wristPreviewPose(t),angle=Math.max(-8,Math.min(8,Math.round(p.angle/2)*2));
+  const p=wristPreviewPose(t),u=t-200;
+  // Scale the motion before sampling rather than clipping the larger pilot.
+  // A 550 ms cycle at 50 ms intervals visits all nine two-degree positions.
+  const envelope=Math.min(smooth(u/200),smooth((1500-u)/200));
+  const angle=p.frame===2?Math.round(8*envelope*Math.sin(2*Math.PI*u/550)/2)*2:0;
   const key=p.frame===2?'w'+angle:'f'+p.frame;
   let index=keys.indexOf(key);if(index===-1){index=keys.length;keys.push(key);}sequence.push(index);
  }

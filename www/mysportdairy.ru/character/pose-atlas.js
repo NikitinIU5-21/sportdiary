@@ -1,4 +1,4 @@
-import {buildLiveWristAtlas} from './wrist-pilot.js?v=1';
+import {buildLiveWristAtlas} from './wrist-pilot.js?v=2';
 import {motions} from './motions.js?v=1';
 import {heroes} from './preferences.js?v=3';
 import {poseAtlases,registeredPoseLayout,neutralRegistration} from './pose-atlas-manifest.js?v=9';

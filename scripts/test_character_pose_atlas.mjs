@@ -185,5 +185,8 @@ assert(samples.every(p=>Math.abs(p.angle)<=12));assert(new Set(samples.filter(p=
 console.log('CHARACTER_V5124_WRIST_MOTION_TIMELINE_OK');
 
 import {liveWristFrames} from '../www/mysportdairy.ru/character/wrist-pilot.js';
-{const p=liveWristFrames();assert.equal(p.sequence.length,37);assert.equal(p.fps,20);assert(p.keys.length<=12&&p.keys.length>=10);assert.equal(p.keys[p.sequence[0]],'f0');assert.equal(p.keys[p.sequence[36]],'f3');assert(p.keys.every(k=>k[0]==='f'||Math.abs(Number(k.slice(1)))<=8));assert.equal(new Set(p.sequence).size,p.keys.length);}
+{const p=liveWristFrames();assert.equal(p.sequence.length,37);assert.equal(p.fps,20);assert.equal(p.keys.length,12);assert.deepEqual(p.keys.filter(k=>k[0]==='w').map(k=>Number(k.slice(1))).sort((a,b)=>a-b),[-8,-6,-4,-2,0,2,4,6,8]);assert.equal(p.keys[p.sequence[0]],'f0');assert.equal(p.keys[p.sequence[36]],'f3');assert(p.keys.every(k=>k[0]==='f'||Math.abs(Number(k.slice(1)))<=8));assert.equal(new Set(p.sequence).size,p.keys.length);}
 console.log('CHARACTER_V5125_LIVE_WRIST_BOUNDED_ATLAS_OK');
+
+{const p=liveWristFrames(),angles=p.sequence.map(i=>p.keys[i]).filter(k=>k[0]==='w').map(k=>Number(k.slice(1)));assert.equal(angles[0],0);assert.equal(angles.at(-1),0);assert(angles.every((a,i)=>i===0||Math.abs(a-angles[i-1])<=4),'Wrist angle step exceeds four degrees');}
+console.log('CHARACTER_V5126_ALL_NINE_ANGLES_AND_SMOOTH_STEPS_OK');
