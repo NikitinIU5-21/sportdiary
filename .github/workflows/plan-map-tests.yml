@@ -1,7 +1,7 @@
 name: Plan muscle map browser tests
 on:
   pull_request:
-    branches: [develop, main]
+    branches: [develop, main, 'feature/character-v52-quality']
     paths:
       - 'www/mysportdairy.ru/character/**'
       - 'www/mysportdairy.ru/motivator*'

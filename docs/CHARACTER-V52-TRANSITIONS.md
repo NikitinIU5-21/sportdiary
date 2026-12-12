@@ -1,0 +1,2 @@
+# 5.2 — transitions track / correction 1
+Outgoing fade previously cancelled its filled animation before the incoming animation started. Commit the outgoing opacity to inline style before cancellation; incoming fade starts at that opacity and restores normal styling at completion. Cancellation resets inline style. Browser regression observes actual animation keyframes and inline opacity at entry, checks restoration and existing interrupted turn. Single silhouette, not a crossfade or new anatomical drawing. Not integrated or published; test results pending.
