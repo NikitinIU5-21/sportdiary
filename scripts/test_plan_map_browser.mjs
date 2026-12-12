@@ -199,8 +199,8 @@ try{
  const rig5=await page.evaluate(async()=>{
   const {loadCharacter}=await import('/character/renderer.js?v=5');
   const {fixedOutfits}=await import('/character/preferences.js?v=2');
-  const {createSharedRig,decodeLayer,composeRig}=await import('/character/rig-v5.js?v=2');
-  const {createRigPreview}=await import('/character/rig-v5-preview.js?v=2');
+  const {createSharedRig,decodeLayer,composeRig}=await import('/character/rig-v5.js?v=3');
+  const {createRigPreview}=await import('/character/rig-v5-preview.js?v=3');
   const {motions}=await import('/character/motions.js?v=1');
   const out=[];
   for(let hero=0;hero<6;hero++){
@@ -210,8 +210,8 @@ try{
    try{
     const frames={};
     for(const action of ['idle','wave','thumb','watch','victory']){
-     const f=preview.seek(action,motions[action].period*.4);
-     if(!f.stats.ok||f.visible<1000||f.scale+1e-6<f.legacyScale)throw Error('V5 visible geometry '+hero+'/'+action);
+     const t0=performance.now(),f=preview.seek(action,motions[action].period*.4);f.qaCaptureMs=performance.now()-t0;
+     if(!f.stats.ok||f.visible<1000||f.scale+1e-6<f.legacyScale||f.weightedScale+1e-6<f.legacyWeighted)throw Error('V5 visible geometry '+hero+'/'+action);
      frames[action]=f;
     }
     out.push({hero,outfit,width:rig.width,height:rig.height,visibleFaces:binding.visibleFaces,sourcePixels:layer.pixels,frames});

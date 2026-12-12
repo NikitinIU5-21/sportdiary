@@ -37,38 +37,51 @@ export function composeRig(rig,layers){
 // Independent articulation groups. Keep the existing guard limits; compare
 // against the globally attenuated pose before improving any single group.
 const groups=[[0,2],[1,3],[4,6],[5,7],[11]];
-function geometryStats(indices,base,out){
- let min=Infinity,max=0,stretch=0;
- for(let i=0;i<indices.length;i+=3){
+// Reference geometry is constant across the candidate search.
+export function prepareGeometryGuard(indices,base){
+ const refs=new Float64Array(indices.length/3*4);
+ for(let i=0,k=0;i<indices.length;i+=3,k+=4){
+  const a=indices[i]*2,b=indices[i+1]*2,d=indices[i+2]*2;
+  const bx=base[b]-base[a],by=base[b+1]-base[a+1],cx=base[d]-base[a],cy=base[d+1]-base[a+1];
+  refs[k]=1/(bx*cy-by*cx);refs[k+1]=1/(bx*bx+by*by||1);refs[k+2]=1/(cx*cx+cy*cy||1);refs[k+3]=1/((bx-cx)**2+(by-cy)**2||1);
+ }
+ return {indices,refs};
+}
+export function geometryStats(guard,out,{fast=false}={}){
+ const {indices,refs}=guard;let min=Infinity,max=0,stretch2=0,checked=0;
+ for(let i=0,k=0;i<indices.length;i+=3,k+=4){
   const a=indices[i]*2,b=indices[i+1]*2,d=indices[i+2]*2;
   const ux=out[b]-out[a],uy=out[b+1]-out[a+1],vx=out[d]-out[a],vy=out[d+1]-out[a+1];
-  const bx=base[b]-base[a],by=base[b+1]-base[a+1],cx=base[d]-base[a],cy=base[d+1]-base[a+1];
-  const ratio=(ux*vy-uy*vx)/(bx*cy-by*cx);
-  min=Math.min(min,ratio);max=Math.max(max,ratio);
-  stretch=Math.max(stretch,Math.hypot(ux,uy)/(Math.hypot(bx,by)||1),Math.hypot(vx,vy)/(Math.hypot(cx,cy)||1),Math.hypot(ux-vx,uy-vy)/(Math.hypot(bx-cx,by-cy)||1));
+  const ratio=(ux*vy-uy*vx)*refs[k];min=Math.min(min,ratio);max=Math.max(max,ratio);
+  stretch2=Math.max(stretch2,(ux*ux+uy*uy)*refs[k+1],(vx*vx+vy*vy)*refs[k+2],((ux-vx)**2+(uy-vy)**2)*refs[k+3]);checked++;
+  if(fast&&(!Number.isFinite(min)||min<.30||max>2.4||stretch2>1.85**2))return {ok:false,checked};
  }
- return {min,max,stretch,ok:Number.isFinite(min)&&min>=.30&&max<=2.4&&stretch<=1.85};
+ const stretch=Math.sqrt(stretch2);
+ return {min,max,stretch,ok:Number.isFinite(min)&&min>=.30&&max<=2.4&&stretch<=1.85,checked};
+}
+export function weightedArticulation(pose,scales){
+ const weights=groups.map(g=>g.reduce((n,i)=>n+Math.abs(pose[i]),0)),total=weights.reduce((a,b)=>a+b,0);
+ return total?weights.reduce((n,w,i)=>n+w*scales[i],0)/total:1;
 }
 export function articulateRig(binding,pose){
  const mesh=binding.mesh,rigid=pose.map((v,i)=>i>=8&&i<=10?v:0);
- const base=poseVertices(mesh,rigid),legacy=boundedPose(mesh,pose);
+ const base=poseVertices(mesh,rigid),legacy=boundedPose(mesh,pose),guard=prepareGeometryGuard(mesh.indices,base);
  // Use linear displacement contributions: torso transform is common and each
  // group acts independently except the shared head transformation. We evaluate
  // the actual combined candidate rather than relying on that approximation.
  let scales=groups.map(()=>legacy.scale);
  const get=values=>poseVertices(mesh,pose.map((v,i)=>{const g=groups.findIndex(indices=>indices.includes(i));return g<0?v:v*values[g];}));
- let positions=get(scales),stats=geometryStats(mesh.indices,base,positions);
+ let positions=get(scales),stats=geometryStats(guard,positions);
  // Angular interpolation can be less safe than the old linear interpolation.
  // Fall back to the proven solution rather than weakening the geometry guard.
- if(!stats.ok){scales=groups.map(()=>0);positions=get(scales);stats=geometryStats(mesh.indices,base,positions);}
- const initial=scales.slice();
+ if(!stats.ok){scales=groups.map(()=>0);positions=get(scales);stats=geometryStats(guard,positions);}
  const active=groups.map(g=>g.some(i=>Math.abs(pose[i])>.001));
  for(let pass=0;pass<2;pass++)for(let g=0;g<groups.length;g++){
   if(!active[g])continue;
   let lo=scales[g],hi=1,best=positions,bestStats=stats;
   for(let n=0;n<6;n++){
    const k=n===0?hi:(lo+hi)/2,trial=scales.slice();trial[g]=k;
-   const candidate=get(trial),quality=geometryStats(mesh.indices,base,candidate);
+   const candidate=get(trial),quality=geometryStats(guard,candidate,{fast:true});
    if(quality.ok){lo=k;best=candidate;bestStats=quality;if(k===1)break;}else hi=k;
   }
   scales[g]=lo;positions=best;stats=bestStats;
@@ -77,8 +90,9 @@ export function articulateRig(binding,pose){
  const count=active.filter(Boolean).length;
  const gain=count?sum(scales)/count:1;
  // Do not replace the legacy result with a worse mean articulation.
- if(!stats.ok||gain+1e-6<legacy.scale)return {...legacy,legacyScale:legacy.scale,groupScales:groups.map(()=>legacy.scale),mode:'linear-fallback'};
- return {positions,scale:gain,stats,legacyScale:legacy.scale,groupScales:scales,mode:'independent'};
+ const legacyScales=groups.map(()=>legacy.scale),weighted=weightedArticulation(pose,scales),legacyWeighted=weightedArticulation(pose,legacyScales);
+ if(!stats.ok||gain+1e-6<legacy.scale||weighted+1e-6<legacyWeighted)return {...legacy,legacyScale:legacy.scale,weightedScale:legacyWeighted,legacyWeighted,groupScales:legacyScales,mode:'linear-fallback'};
+ return {positions,scale:gain,weightedScale:weighted,legacyWeighted,stats,legacyScale:legacy.scale,groupScales:scales,mode:'independent'};
 }
 export function solveRig(binding,motion,ms){
  if(!Object.hasOwn(motions,motion)||!Number.isFinite(ms))throw Error('Unknown motion');
@@ -86,7 +100,7 @@ export function solveRig(binding,motion,ms){
  const W=binding.rig.width+180,H=binding.rig.height+130;
  const fit=fitFrame(result.positions,W,H,90,65);
  for(let i=0;i<result.positions.length;i+=2){const p=fit([result.positions[i],result.positions[i+1]]);result.positions[i]=p[0];result.positions[i+1]=p[1];}
- return {positions:result.positions,scale:result.scale,stats:result.stats,legacyScale:result.legacyScale,groupScales:result.groupScales,mode:result.mode,width:W,height:H};
+ return {positions:result.positions,scale:result.scale,stats:result.stats,legacyScale:result.legacyScale,weightedScale:result.weightedScale,legacyWeighted:result.legacyWeighted,groupScales:result.groupScales,mode:result.mode,width:W,height:H};
 }
 export async function decodeLayer(rig,src,id,kind='composite'){
  const image=new Image();const ready=new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('Layer load failed'));});image.src=src;await ready;

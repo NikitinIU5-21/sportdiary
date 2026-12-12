@@ -1,5 +1,5 @@
 // Isolated 5.0 proof of concept; not used by the normal workout renderer.
-import {solveRig} from './rig-v5.js?v=2';
+import {solveRig} from './rig-v5.js?v=3';
 export function createRigPreview(canvas,binding){
  const {rig,layers}=binding,W=rig.width+180,H=rig.height+130;canvas.width=W;canvas.height=H;
  const gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true,preserveDrawingBuffer:true,powerPreference:'low-power'});
@@ -22,6 +22,6 @@ export function createRigPreview(canvas,binding){
   for(const entry of entries){gl.bindTexture(gl.TEXTURE_2D,entry.texture);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,entry.idx);gl.drawElements(gl.TRIANGLES,entry.count,gl.UNSIGNED_SHORT,0);}
   const pixels=new Uint8Array(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,pixels);let visible=0,hash=2166136261;
   for(let i=0;i<pixels.length;i+=4){if(pixels[i+3]>16)visible++;for(let k=0;k<4;k++)hash=Math.imul(hash^pixels[i+k],16777619);}
-  return {scale:frame.scale,legacyScale:frame.legacyScale,groupScales:frame.groupScales,mode:frame.mode,stats:frame.stats,visible,hash:hash>>>0,png:canvas.toDataURL('image/png')};
+  return {scale:frame.scale,legacyScale:frame.legacyScale,weightedScale:frame.weightedScale,legacyWeighted:frame.legacyWeighted,groupScales:frame.groupScales,mode:frame.mode,stats:frame.stats,visible,hash:hash>>>0,png:canvas.toDataURL('image/png')};
  },destroy(){for(const e of entries){gl.deleteBuffer(e.idx);gl.deleteTexture(e.texture);}gl.deleteBuffer(pos);gl.deleteBuffer(uv);gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();}};
 }
