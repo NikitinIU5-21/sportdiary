@@ -761,6 +761,39 @@ try{
       }
       if(samples.size!==3||player.seek(3000)!==0)throw Error('Static or unfinished reaction '+name);
      }
+     // Inspect the rest-gesture pilot on actual cleaned player drawings.
+     const {restGestureRegions,restGestureWeight,restGestureCandidate,restGestureSequences}=await import('/character/rest-gesture-pilot.js');
+     output.restGesture=[];
+     for(const name of ['watch','water']){
+      const track=lookupPoseTrack(hero,0,name,registry),sources=[];
+      if(!await player.play(hero,0,name))throw Error('Rest gesture reference unavailable');
+      for(let n=0;n<3;n++){
+       player.seek((track.sequence.indexOf(n)+.5)*1000/track.fps);
+       sources.push(dest.getContext('2d').getImageData(0,0,320,400).data);
+      }
+      const sheet=document.createElement('canvas');sheet.width=320*5;sheet.height=800;
+      const sc=sheet.getContext('2d'),cell=document.createElement('canvas');cell.width=320;cell.height=400;
+      const rc=cell.getContext('2d'),r=restGestureRegions[name][hero],metrics=[],distinct=new Set();
+      for(let n=0;n<5;n++){
+       const level=n===3?.5:n===4?1:0,source=sources[Math.min(n,2)],pixels=level?restGestureCandidate(source,320,400,hero,name,level):source;
+       let changed=0,sourceAlpha=0,alphaCount=0;
+       for(let i=0;i<pixels.length;i+=4){
+        const x=i/4%320,y=Math.floor(i/4/320);let diff=false;
+        for(let k=0;k<4;k++)if(pixels[i+k]!==source[i+k])diff=true;
+        if(diff){changed++;if(!restGestureWeight(r,x,y))throw Error('Rest gesture altered protected pixels');}
+        sourceAlpha+=source[i+3]>64?1:0;alphaCount+=pixels[i+3]>64?1:0;
+       }
+       if(level&&changed<30)throw Error('Rest gesture indistinct '+hero+'/'+name+'/'+level+'/'+changed);
+       if(Math.abs(alphaCount-sourceAlpha)>sourceAlpha*.02)throw Error('Rest gesture silhouette drift '+hero+'/'+name+'/'+level);
+       rc.putImageData(new ImageData(pixels,320,400),0,0);distinct.add(cell.toDataURL());
+       for(const [row,bg] of [[0,'#ffffff'],[1,'#171717']]){
+        sc.fillStyle=bg;sc.fillRect(n*320,row*400,320,400);sc.drawImage(cell,n*320,row*400);
+       }
+       metrics.push({n,level,changed,sourceAlpha,alphaCount});
+      }
+      if(distinct.size!==5||new Set(restGestureSequences[name]).size!==5)throw Error('Rest gesture duplicate poses');
+      output.restGesture.push({name,png:sheet.toDataURL('image/png'),metrics});
+     }
      // Inspect two locally interpolated palm positions on the actual cleaned
      // open-palm drawing; retain the distinct original contact frame.
      const {clapCandidate,clapRegions,clapWeight,clapPilotSequence}=await import('/character/clap-pilot.js');
@@ -951,6 +984,10 @@ try{
    await writeFile(qaDir+'/full-arm-frame-compare-'+output+'.json',JSON.stringify(frames.fullArmMovie.comparisons,null,2));
    await writeFile(qaDir+'/arm-pilot-'+output+'.json',JSON.stringify(frames.armMovie.metrics,null,2));
    await writeFile(qaDir+'/arm-frame-compare-'+output+'.json',JSON.stringify(frames.armMovie.comparisons,null,2));
+   for(const a of frames.restGesture){
+    await writeFile(qaDir+'/rest-gesture-'+output+'-'+a.name+'.png',Buffer.from(a.png.split(',')[1],'base64'));
+    await writeFile(qaDir+'/rest-gesture-'+output+'-'+a.name+'.json',JSON.stringify(a.metrics,null,2));
+   }
    await writeFile(qaDir+'/clap-pilot-'+output+'.png',Buffer.from(frames.clapPilot.png.split(',')[1],'base64'));
    await writeFile(qaDir+'/clap-pilot-'+output+'.json',JSON.stringify(frames.clapPilot.metrics,null,2));
    await writeFile(qaDir+'/gait-swing-'+output+'.png',Buffer.from(frames.swing.png.split(',')[1],'base64'));
