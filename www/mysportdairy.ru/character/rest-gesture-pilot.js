@@ -57,3 +57,25 @@ export function restGesturePose(name,ms){
  const n=seq[Math.min(seq.length-1,Math.floor(Math.max(0,Number.isFinite(ms)?ms:0)*restGestureFps/1000))];
  return n<3?{frame:n,level:0}:{frame:2,level:n===3?.5:1};
 }
+
+// Reuse the cleaned source and the five reviewed cells. Keep original
+// duration, identity, and registration; never mix different action sheets.
+export function buildRestGestureAtlas(sheet,track,hero,name){
+ const sequence=restGestureSequences[name];
+ if(!sequence||!restGestureRegions[name]?.[hero]||track.width!==320||track.height!==400||track.cols!==3||track.rows!==1||track.frames!==3||sheet.width!==960||sheet.height!==400)return null;
+ const atlas=document.createElement('canvas');atlas.width=960;atlas.height=800;
+ const ctx=atlas.getContext('2d',{alpha:true});if(!ctx)return null;
+ const sample=document.createElement('canvas');sample.width=320;sample.height=400;
+ const sc=sample.getContext('2d',{willReadFrequently:true});if(!sc)return null;
+ sc.drawImage(sheet,640,0,320,400,0,0,320,400);
+ const apex=sc.getImageData(0,0,320,400).data;
+ for(let n=0;n<5;n++){
+  const x=n%3*320,y=Math.floor(n/3)*400;
+  if(n<3)ctx.drawImage(sheet,n*320,0,320,400,x,y,320,400);
+  else{
+   const pixels=restGestureCandidate(apex,320,400,hero,name,n===3?.5:1);
+   if(!pixels)return null;ctx.putImageData(new ImageData(pixels,320,400),x,y);
+  }
+ }
+ return {sheet:atlas,track:{...track,cols:3,rows:2,frames:5,fps:restGestureFps,sequence:[...sequence],offsetsX:Array(5).fill(0)}};
+}
