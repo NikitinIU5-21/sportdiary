@@ -1,5 +1,5 @@
-// Three-joint animation experiment; not imported by the live renderer.
-import {shoulderRegions,shoulderSourcePoint} from './shoulder-pilot.js';
+// Three-joint animation experiment; opt-in integration candidate.
+import {shoulderRegions,shoulderSourcePoint} from './shoulder-pilot.js?v=1';
 import {armPreviewPose} from './arm-pilot.js?v=1';
 import {elbowRegions} from './elbow-pilot.js?v=1';
 import {wristRegions,wristPreviewPose,wristPreviewDuration} from './wrist-pilot.js?v=2';
@@ -47,4 +47,33 @@ export function fullArmPreviewPose(ms){
  const t=clamp(Number.isFinite(ms)?ms:0,0,wristPreviewDuration),u=t-200;
  const envelope=Math.min(smooth(u/200),smooth((1450-u)/200));
  return {...p,shoulder:Math.round(3*envelope*Math.sin(2*Math.PI*u/550+Math.PI/5))||0};
+}
+
+// Same 20-cell memory ceiling as the preceding two-joint candidate.
+export function liveFullArmFrames(){
+ const keys=[],poses=[],sequence=[];
+ for(let t=0;t<=wristPreviewDuration;t+=50){
+  const p=fullArmPreviewPose(t),key=p.frame===2?'a'+p.shoulder+':'+p.elbow+':'+p.wrist:'f'+p.frame;
+  let index=keys.indexOf(key);if(index===-1){index=keys.length;keys.push(key);poses.push(p);}
+  sequence.push(index);
+ }
+ return {keys,poses,sequence,fps:20};
+}
+export function buildLiveFullArmAtlas(sheet,track,hero){
+ if(!fullArmRegion(hero)||track.width!==320||track.height!==400||track.cols!==4||track.rows!==2||track.frames!==8||sheet.width!==1280||sheet.height!==800)return null;
+ const plan=liveFullArmFrames(),cols=4,rows=Math.ceil(plan.keys.length/cols);
+ if(rows>5)return null;
+ const atlas=document.createElement('canvas');atlas.width=cols*320;atlas.height=rows*400;
+ const ctx=atlas.getContext('2d',{alpha:true});if(!ctx)return null;
+ const sample=document.createElement('canvas');sample.width=320;sample.height=400;
+ const sc=sample.getContext('2d',{willReadFrequently:true});if(!sc)return null;
+ sc.drawImage(sheet,640,0,320,400,0,0,320,400);
+ const original=sc.getImageData(0,0,320,400);
+ for(let i=0;i<plan.poses.length;i++){
+  const p=plan.poses[i],x=i%cols*320,y=Math.floor(i/cols)*400;
+  if(p.frame!==2){ctx.drawImage(sheet,p.frame*320,0,320,400,x,y,320,400);continue;}
+  const pixels=fullArmCandidate(original.data,320,400,hero,p.shoulder,p.elbow,p.wrist);
+  if(!pixels)return null;ctx.putImageData(new ImageData(pixels,320,400),x,y);
+ }
+ return {sheet:atlas,track:{...track,cols,rows,frames:plan.keys.length,fps:plan.fps,sequence:plan.sequence,offsetsX:Array(plan.keys.length).fill(0)}};
 }
