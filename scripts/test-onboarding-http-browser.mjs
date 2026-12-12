@@ -139,8 +139,11 @@ try{
  await t.practice.getByLabel(/^Вес, кг:/).fill('20');await t.practice.getByLabel(/^Повторы:/).fill('10');await t.practice.locator('.set-completion').click();await t.step(5);
  await t.card.getByRole('button',{name:'Позже',exact:true}).click();await t.practice.waitFor({state:'detached'});
  // Navigate offline: the shell and account snapshot must restore, including the outbox.
+ const failedOfflineRequests=[];
+ o.on('requestfailed',r=>{const u=new URL(r.url());if(u.origin==='http://localhost:8765'&&!u.pathname.startsWith('/api/'))failedOfflineRequests.push(u.pathname+u.search);});
  await o.reload({waitUntil:'domcontentloaded'});
- await o.locator('[data-onboarding-start]').waitFor();
+ try{await o.locator('[data-onboarding-start]').waitFor();}
+ catch(error){console.error('PWA offline reload diagnostics',JSON.stringify({failedOfflineRequests,appText:(await o.locator('#app').textContent().catch(()=>null))?.slice(0,250),online:await o.evaluate(()=>navigator.onLine).catch(()=>null),controlled:await o.evaluate(()=>!!navigator.serviceWorker.controller).catch(()=>null)}));throw error;}
  assert.match(await o.locator('[data-onboarding-start]').innerText(),/Продолжить/);
  await o.locator('[data-onboarding-start]').click();
  t=controls(o);await t.step(5);await t.click('Добавить подход');
