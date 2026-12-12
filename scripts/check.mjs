@@ -77,3 +77,6 @@ assert.equal(smileArt.length,3);assert.equal(smileDuration,940);
 assert.deepEqual([0,119,120,819,820,939,940].map(smilePhaseAt),['half','half','smile','smile','half','half','open']);
 for(const m of smileArt){assert(cached.includes(m.src));const b=fs.readFileSync(web+m.src);assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');assert.equal(b.readUInt32LE(4)+8,b.length);assert(b.length<7000);assert(m.x+m.w<=m.width&&m.y+m.h<=m.height);}
 console.log('CHARACTER_V5111_SMILE_ART_AND_TIMING_OK');
+
+await import('./test_workout_catalog.mjs');
+for(const p of ["/workout-catalog.js?v=1","/workout-covers/chest.svg","/workout-covers/back.svg","/workout-covers/legs.svg","/workout-covers/shoulders.svg","/workout-covers/arms.svg","/workout-covers/glutes.svg","/workout-covers/core.svg","/workout-covers/full.svg","/workout-covers/cardio.svg","/workout-covers/other.svg"])assert(cached.includes(p),'Missing workout catalog offline resource '+p);

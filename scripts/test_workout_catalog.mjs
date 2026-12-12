@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {describeWorkout,catalogEntries,visibleEntries,readFavorites,saveFavorites,categories} from '../www/mysportdairy.ru/workout-catalog.js';
+const exercises={c:{group:'Грудь',name:'Жим'},b:{group:'Спина',name:'Тяга'},l:{group:'Ноги',name:'Присед'},g:{group:'Ноги',name:'Мост',muscleDetail:[{key:'gluteus_maximus',role:'primary'}]}};
+const get=id=>exercises[id],item=(id,n=3)=>({id,sets:Array.from({length:n},()=>({}))}),t=(id,name,items)=>({id,name,items});
+assert.equal(describeWorkout(t('x','Грудь',[item('c',4),item('b',2)]),get).group,'chest');
+assert.equal(describeWorkout(t('x','Мост',[item('g')]),get).group,'glutes');
+assert.equal(describeWorkout(t('x','Смешанная',[item('c'),item('b'),item('l')]),get).group,'full');
+assert.equal(describeWorkout(t('x','Нет',[item('missing')]),get).group,'other');
+const rows=catalogEntries([t('same','Моя',[item('c')])],[t('same','Общая',[item('b')])],get);
+assert.equal(new Set(rows.map(r=>r.key)).size,2);assert.equal(visibleEntries(rows,{source:'shared'}).length,1);assert.equal(visibleEntries(rows,{query:'ЖИМ'}).length,1);assert.equal(visibleEntries(rows,{group:'back'}).length,1);
+const mem=new Map(),storage={getItem:k=>mem.get(k),setItem:(k,v)=>mem.set(k,v)};assert(saveFavorites('a',storage,new Set([rows[0].key])));assert.equal(readFavorites('b',storage).size,0);assert.equal(visibleEntries(rows,{source:'favorite',favorites:readFavorites('a',storage)}).length,1);assert.equal(readFavorites('a',{getItem:()=>'{'}).size,0);assert.equal(Object.keys(categories).length,10);
+console.log('WORKOUT_CATALOG_GROUPS_SEARCH_SCOPED_FAVORITES_OK');
