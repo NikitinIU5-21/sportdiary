@@ -1,6 +1,6 @@
 /* Read-only contextual tours over real app sections. */
 import './onboarding-engine.js?v=3';
-import {onboardingSettings} from './onboarding-settings.js?v=1';
+import {onboardingSettings,onboardingClient} from './onboarding-settings.js?v=2';
 import {createTutorialGuide} from './onboarding-guide.js?v=1';
 const make=(id,selector,title,text)=>Object.freeze({id,target:id,selector,title,text,advance:'manual'});
 const tours={
@@ -40,7 +40,8 @@ export function mountContextEntry(container,opts){
  const {page,owner,appRoot}=opts;
  if(!container||!canOfferContext(page,opts)||container.querySelector('.ld-context-entry'))return;
  const store=storageFor(owner),steps=contextTours[page];
- let state=store?.load(page)||null,storageFailed=false;
+ const progress=onboardingClient()?.progress;
+ let state=normalizeContextState(progress?.read(page),page)||store?.load(page)||null,storageFailed=false;
  const section=el('section','ld-context-entry panel');
  const text=el('span','muted');
  const start=el('button','button quiet');start.type='button';
@@ -51,8 +52,8 @@ export function mountContextEntry(container,opts){
   start.textContent=paused?'Продолжить':first?'Показать возможности':'Пройти заново';
   dismiss.hidden=!first;
  }
- function save(status,stepId){state={status,stepId};if(!store?.save(page,state))storageFailed=true;}
- dismiss.addEventListener('click',()=>{save('skipped',steps[0].id);refresh();});
+ function save(status,stepId,event){state={status,stepId};if(!store?.save(page,state))storageFailed=true;progress?.record(page,state,event);if(status!=='in_progress'||event==='paused')void progress?.flush();}
+ dismiss.addEventListener('click',()=>{save('skipped',steps[0].id,'skipped');refresh();});
  start.addEventListener('click',()=>{
   if(current||!opts.canStart())return;
   let engine,guide,closed=false;
@@ -66,10 +67,11 @@ export function mountContextEntry(container,opts){
     const figure=el('div','ld-tour-guide');figure.setAttribute('aria-hidden','true');card.prepend(figure);
     guide=createTutorialGuide(figure,{owner:opts.characterOwner??owner,allowCharacter:onboardingSettings().mascot});
    },onEvent:event=>{
-    if(event.type==='step_view'){save('in_progress',event.step.id);guide?.showStep('choose-exercise');}
-    else if(event.type==='paused'){save('in_progress',event.step.id);close();}
-    else if(event.type==='skipped'){save('skipped',event.step.id);close();}
-    else if(event.type==='complete'){save('completed',event.step.id);close();}
+    if(event.type==='start'||event.type==='resume'||event.type==='step_complete'){progress?.record(page,{status:'in_progress',stepId:event.step.id},event.type,event.completedStepId??event.step.id);}
+    if(event.type==='step_view'){save('in_progress',event.step.id,'step_view');guide?.showStep('choose-exercise');}
+    else if(event.type==='paused'){save('in_progress',event.step.id,'paused');close();}
+    else if(event.type==='skipped'){save('skipped',event.step.id,'skipped');close();}
+    else if(event.type==='complete'){save('completed',event.step.id,'complete');close();}
    }});
    current={pause:()=>engine.pause()};
    appRoot.inert=true;

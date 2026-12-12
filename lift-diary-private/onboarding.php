@@ -29,6 +29,50 @@ function onboardingRead(mixed $raw): array {
     foreach (onboardingDefaults()['settings'] as $k=>$v) if (!is_bool($state['settings'][$k]??null)) return onboardingDefaults();
     return $state;
 }
+// Tutorial draft is never passed to record validation or diary storage.
+function onboardingDraft(mixed $raw, string $step): ?array {
+    if (!$raw instanceof stdClass || ($raw->version??null)!==1 || ($raw->mode??null)!=='tutorial') return null;
+    $stage=$raw->stage??null;$steps=onboardingSteps()['main'];
+    if (!is_int($stage)||$stage<0||$stage>7||$steps[$stage]!==$step) return null;
+    $out=['version'=>1,'mode'=>'tutorial','stage'=>$stage,'workout'=>null,'rest'=>null];
+    if ($stage>=1) {
+        $w=$raw->workout??null;
+        if (!$w instanceof stdClass||($w->id??null)!=='tutorial-workout'||!is_array($w->items??null)||count($w->items)!==($stage>=3?1:0)) return null;
+        $out['workout']=['id'=>'tutorial-workout','name'=>'Учебная тренировка','items'=>[],'finished'=>$stage>=7];
+        if ($stage>=3) {
+            $i=$w->items[0];
+            if (!$i instanceof stdClass||($i->tracking??null)!=='strength'||!is_string($i->id??null)||trim($i->id)===''||strlen($i->id)>640||!is_string($i->name??null)||trim($i->name)===''||strlen($i->name)>800||!is_array($i->sets??null)||count($i->sets)!==($stage>=5?2:($stage>=4?1:0))) return null;
+            $sets=[];
+            foreach($i->sets as $s){
+                if(!$s instanceof stdClass) return null;
+                $kg=$s->kg??null;$reps=$s->reps??null;
+                if((!is_int($kg)&&!is_float($kg))||!is_finite((float)$kg)||$kg<0||$kg>1000||!is_int($reps)||$reps<1||$reps>1000)return null;
+                $sets[]=['kg'=>$kg,'reps'=>$reps,'completed'=>true];
+            }
+            $out['workout']['items'][]=['id'=>$i->id,'name'=>$i->name,'tracking'=>'strength','sets'=>$sets];
+        }
+    }
+    if($stage>=6){
+        $r=$raw->rest??null;$at=$r instanceof stdClass?($r->startedAt??null):null;
+        if((!is_int($at)&&!is_float($at))||!is_finite((float)$at)||$at<0||$at>9007199254740991||($r->durationSeconds??null)!==90)return null;
+        $out['rest']=['startedAt'=>$at,'durationSeconds'=>90];
+    }
+    return $out;
+}
+function onboardingEventNames(): array {return ['start','resume','step_view','step_complete','paused','skipped','complete'];}
+function onboardingEventCounts(mixed $events,array $steps): ?array {
+    if (!$events instanceof stdClass) return null;
+    $out=[];
+    foreach(get_object_vars($events) as $step=>$counts){
+        if(!in_array($step,$steps,true)||!$counts instanceof stdClass)return null;
+        foreach(get_object_vars($counts) as $event=>$count){
+            if(!in_array($event,onboardingEventNames(),true)||!is_int($count)||$count<1||$count>1000)return null;
+            $out[$step][$event]=$count;
+        }
+    }
+    return $out;
+}
+
 function onboardingApply(array $state, stdClass $body): ?array {
     if (($body->version??null)!==1||!is_int($body->revision??null)||$body->revision!==$state['revision']) return null;
     $kind=$body->kind??null;
@@ -49,7 +93,26 @@ function onboardingApply(array $state, stdClass $body): ?array {
         if (!is_string($tour)||!isset($steps[$tour])||!in_array($step,$steps[$tour],true)||
             !in_array($status,['in_progress','completed','skipped'],true)) return null;
         if ($status==='completed'&&$step!==end($steps[$tour])) return null;
-        $state['tours'][$tour]=['status'=>$status,'stepId'=>$step];
+        $entry=['status'=>$status,'stepId'=>$step];
+        if($tour==='main'&&$status==='in_progress'){
+            $draft=onboardingDraft($body->draft??null,$step);
+            if($draft===null)return null;
+            $entry['draft']=$draft;
+        }
+        // Operation ID and aggregate event counts are optional for older clients.
+        if(isset($body->op)){
+            if(!is_string($body->op)||!preg_match('/^[a-z0-9-]{16,80}$/D',$body->op))return null;
+            $events=onboardingEventCounts($body->events??null,$steps[$tour]);
+            if($events===null)return null;
+            $previous=$state['tours'][$tour]['op']??null;
+            if($previous===$body->op)return $state;
+            $entry['op']=$body->op;
+            foreach($events as $eventStep=>$counts)foreach($counts as $event=>$count){
+                $old=(int)($state['analytics'][$tour][$eventStep][$event]??0);
+                $state['analytics'][$tour][$eventStep][$event]=min(1000000000,$old+$count);
+            }
+        }
+        $state['tours'][$tour]=$entry;
     } else return null;
     $state['revision']++;
     return $state;
@@ -64,6 +127,7 @@ function onboardingEndpoint(PDO $db,array $user,bool $post,stdClass $body): void
     $result=transaction($db,function()use($db,$user,$body){
         $raw=query($db,'SELECT onboarding_data FROM accounts WHERE login=? FOR UPDATE',$user['login'])->fetchColumn();
         $state=onboardingRead($raw);
+        if(($body->kind??null)==='tour'&&is_string($body->tour??null)&&is_string($body->op??null)&&($state['tours'][$body->tour]['op']??null)===$body->op)return ['onboarding'=>$state];
         if (!is_int($body->revision??null)||$body->revision!==$state['revision']) return ['conflict'=>$state];
         $next=onboardingApply($state,$body);
         if ($next===null) return ['invalid'=>true];

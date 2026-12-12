@@ -1,5 +1,5 @@
 import './onboarding-engine.js?v=3';
-import {onboardingSettings} from './onboarding-settings.js?v=1';
+import {onboardingSettings,onboardingClient} from './onboarding-settings.js?v=2';
 import {createTutorialGuide} from './onboarding-guide.js?v=1';
 import './onboarding-practice.js?v=1';
 const engineAPI=globalThis.LiftOnboarding, practiceAPI=globalThis.LiftOnboardingPractice;
@@ -19,7 +19,11 @@ const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className
 const button=(text,action,cls='button primary')=>{const b=el('button',cls,text);b.type='button';b.addEventListener('click',action);return b;};
 const label=(name,input)=>{const l=el('label','',name);l.append(input);return l;};
 function getStore(accountId){try{return practiceAPI.createDraftStore(window.localStorage,accountId);}catch{return null;}}
-function initial(store){const loaded=store?.load();return loaded?.ok&&loaded.snapshot?loaded.snapshot:undefined;}
+function initial(store){
+ const remote=onboardingClient()?.progress.read('main');
+ if(remote){if(remote.status!=='in_progress')return undefined;try{return practiceAPI.createSession({snapshot:remote.draft}).serialize();}catch{return undefined;}}
+ const loaded=store?.load();return loaded?.ok&&loaded.snapshot?loaded.snapshot:undefined;
+}
 export function selectPracticeExercises(catalog,typeOf){
  const result=[],seen=new Set();
  for(const e of catalog||[]){
@@ -32,7 +36,7 @@ export function reconcileOnboarding(accountId){if(active&&active.accountId!==acc
 export function pauseOnboarding(){active?.pause();}
 function launch(opts){
  if(active||!opts.canStart())return false;
- const store=getStore(opts.accountId);
+ const store=getStore(opts.accountId),progress=onboardingClient()?.progress;
  let saved=initial(store);
  if(saved?.stage===mainSteps.length)saved=undefined;
  const session=practiceAPI.createSession(saved?{snapshot:saved}:{});
@@ -44,6 +48,14 @@ function launch(opts){
  let engine,guide,timer=null,closed=false,storageWarning=false;
  const priorInert=root.inert;
  function save(){if(!store||!store.save(session.serialize()))storageWarning=true;}
+ function track(event){
+  const view=session.view(),status=event.type==='skipped'?'skipped':event.type==='complete'?'completed':'in_progress';
+  const stepId=status==='in_progress'?(view.nextStep??'summary'):event.step.id;
+  // Last step completion is followed immediately by complete; keep the draft valid.
+  if(status==='in_progress'&&view.completed)return;
+  progress?.record('main',{status,stepId,draft:session.serialize()},event.type,event.completedStepId??event.step.id);
+  if(['paused','skipped','complete'].includes(event.type))void progress?.flush();
+ }
  function close(){
   if(closed)return;closed=true;clearInterval(timer);guide?.destroy();engine?.destroy();host.remove();root.inert=priorInert;
   if(active?.close===close)active=null;
@@ -109,6 +121,7 @@ function launch(opts){
    const figure=el('div','ld-tour-guide');figure.setAttribute('aria-hidden','true');card.prepend(figure);
    guide=createTutorialGuide(figure,{owner:opts.characterOwner??opts.accountId,allowCharacter:onboardingSettings().mascot});
   },onEvent:event=>{
+   track(event);
    if(event.type==='step_view'){render(event.step.id);guide?.showStep(event.step.id);}
    else if(event.type==='skipped'){store?.clear();close();}
    else if(event.type==='paused'){save();close();}
@@ -128,7 +141,9 @@ export function mountOnboardingEntry(container,opts){
  const store=getStore(opts.accountId);
  function refresh(){
   const snap=initial(store);
-  start.textContent=snap?.stage===mainSteps.length?'Пройти обучение заново':snap?'Продолжить обучение':'Начать знакомство';
+  const remote=onboardingClient()?.progress.read('main');
+  start.textContent=remote?.status==='completed'||snap?.stage===mainSteps.length?'Пройти обучение заново':snap?'Продолжить обучение':'Начать знакомство';
+  if(onboardingClient()?.progress.conflicted('main'))error.textContent='Использовано состояние с другого устройства.';
  }
  const start=button('Начать знакомство',()=>{error.textContent='';launch({...opts,refresh,onError:message=>{error.textContent=message;},onComplete:()=>{error.textContent='Отлично! Знакомство завершено. Теперь можно начать настоящую тренировку.';}});});
  refresh();
