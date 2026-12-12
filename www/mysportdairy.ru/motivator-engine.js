@@ -21,10 +21,16 @@ export function createMotivation({random=Math.random,now=Date.now}={}){
   const calm={start:["wave","salute"],return:["wave","thumb"],set:["nod","thumb","clap"],exercise:["clap","thumb","nod"],rest:["water","breathe","watch","sit"],ready:["watch","nod","point"],record:["flex","thumb","medal"],idle:["breathe","stretch","ponder","water","watch","sit","nod"],finish:["clap","wave","thumb"],week:["clap","thumb","victory"],medal:["medal","clap","thumb"],level:["trophy","clap","victory"]};
   const lively={...actions,idle:["stretch","peek","water","nod","surprise","breathe","watch"]};
   const pool=(settings.behavior==="calm"?calm:settings.behavior==="lively"?lively:actions)[event];
-  const alternatives=pool.filter(a=>!recentActions.includes(a));
-  const fallback=pool.filter(a=>a!==recentActions.at(-1));
-  const action=choose(alternatives.length?alternatives:fallback.length?fallback:pool);
-  recentActions=[...recentActions,action].slice(-5);last=time;
+  // Many legacy actions map to the same full-body atlas. Rotate the actual
+  // visible gestures first, not the internal action names or their frequency.
+  const groups=new Map();
+  for(const a of pool){const visible=visibleReactionAction(event,a);if(!groups.has(visible))groups.set(visible,[]);groups.get(visible).push(a);}
+  const variants=[...groups.keys()];
+  const lastSeen=v=>recentActions.lastIndexOf(v);
+  const oldest=Math.min(...variants.map(lastSeen));
+  const visible=choose(variants.filter(v=>lastSeen(v)===oldest));
+  const action=choose(groups.get(visible));
+  recentActions=[...recentActions,visible].slice(-5);last=time;
   const available=phrases[event].filter(p=>!recent.includes(p));
   const playful={set:["В дневнике плюс один. Красота!","Ещё один в копилку!"],record:["Ого! Вот это новый вес!"],idle:["Я тут, не отвлекаю."],rest:["Мышцам тоже нужна пауза."],finish:["На сегодня миссия выполнена!"]};
   const jokes=settings.behavior==="funny"?(playful[event]??[]).filter(p=>!recent.includes(p)):[];

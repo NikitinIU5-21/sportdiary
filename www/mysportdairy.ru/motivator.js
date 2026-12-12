@@ -1,4 +1,4 @@
-import {normalizeSettings,createMotivation,isWeightRecord,priorities,greetingEvent,reactionScene,reactionPlacement,pendingAfterEvent,visibleReactionAction,walkTravelPlan,neutralAfterGestureMs,smileAfterGestureMs} from './motivator-engine.js?v=2.17';
+import {normalizeSettings,createMotivation,isWeightRecord,priorities,greetingEvent,reactionScene,reactionPlacement,pendingAfterEvent,visibleReactionAction,walkTravelPlan,neutralAfterGestureMs,smileAfterGestureMs} from './motivator-engine.js?v=2.18';
 import {heroes,fixedOutfits,frequencies,behaviors,idleIntervals} from './character/preferences.js?v=3';
 import {mountSprite,loadCharacter} from './character/renderer.js?v=25';
 import {motions} from './character/motions.js?v=1';

@@ -78,3 +78,22 @@ for(const hero of [0,1,2]){
  assert.equal(smileAfterGestureMs('start','wave',hero,3000),1950);
 }
 console.log('CHARACTER_V5118_NEUTRAL_TAIL_AND_CONTEXTUAL_SMILE_OK');
+
+// Distinct names such as fist and highfive must not count as distinct art.
+for(const behavior of ['calm','lively','funny'])for(const random of [()=>0,()=>.999]){
+ let now=0;const engine=createMotivation({random,now:()=>now});
+ const settings={...defaults,behavior,frequency:'often'};
+ for(const event of ['set','exercise','rest','ready','idle','finish']){
+  const sequence=[];
+  for(let i=0;i<12;i++){now+=60000;const r=engine.next(event,settings);sequence.push(visibleReactionAction(event,r.action));}
+  const unique=new Set(sequence);
+  assert(unique.size>=2,'Expected visible variety '+behavior+'/'+event);
+  for(let i=1;i<sequence.length;i++)assert.notEqual(sequence[i],sequence[i-1],'Repeated visible art '+behavior+'/'+event);
+  for(let i=unique.size;i<sequence.length;i++)assert.equal(new Set(sequence.slice(i-unique.size+1,i+1)).size,unique.size);
+ }
+ for(const event of ['start','return','record','week','medal','level']){
+  now+=60000;const r=engine.next(event,settings);
+  assert.equal(visibleReactionAction(event,r.action),['start','return'].includes(event)?'wave':'victory');
+ }
+}
+console.log('CHARACTER_V5119_VISIBLE_GESTURE_ROTATION_OK');
