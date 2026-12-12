@@ -42,7 +42,9 @@ export function gaitSwingCandidate(data,width,height,hero,pose){
   const sx=clamp(r.px+dx*c-dy*s,r.left,Math.floor(Math.min(swingRightEdge(r,sy),swingRightEdge(r,Math.ceil(sy))))-1);
   const x0=Math.floor(sx),y0=Math.floor(sy),x1=Math.min(x0+1,Math.floor(swingRightEdge(r,Math.ceil(sy)))-1),y1=Math.min(r.bottom-1,y0+1),fx=sx-x0,fy=sy-y0;
   let a=0,red=0,green=0,blue=0;
-  for(const [xx,yy,w] of [[x0,y0,(1-fx)*(1-fy)],[x1,y0,fx*(1-fy)],[x0,y1,(1-fx)*fy],[x1,y1,fx*fy]]){
+  // Match the exact reference accumulation order without transient arrays.
+  for(let k=0;k<4;k++){
+   const xx=k&1?x1:x0,yy=k&2?y1:y0,w=(k&1?fx:1-fx)*(k&2?fy:1-fy);
    const i=(yy*width+xx)*4,c=body[i+3]*w;
    a+=c;red+=body[i]*c;green+=body[i+1]*c;blue+=body[i+2]*c;
   }
