@@ -71,11 +71,11 @@ for(const hero of [0,1,2]){
 console.log('CHARACTER_V513_TWO_WRIST_WAVES_THREE_HEROES_OK');
 
 import {walkStrideMs,walkSequence} from '../www/mysportdairy.ru/character/pose-atlas-manifest.js';
-assert.equal(walkStrideMs,800);assert.deepEqual(walkSequence,[0,2,1,2,0,2,3,2]);
+assert.equal(walkStrideMs,800);assert.deepEqual(walkSequence,[0,4,1,2,0,4,3,2]);
 for(const hero of [0,1,2]){
  const walk=lookupPoseTrack(hero,0,'walk');
- assert.deepEqual(Array.from({length:9},(_,i)=>poseFrame(walk,200*i).n),[0,2,1,2,0,2,3,2,0]);
- assert.equal(walk.offsetsX.length,4);assert(!poseFinished(walk,100000));
- for(const offsetsX of [[0],[0,0,0,100],[0,0,0,.5]])assert.equal(validatePoseTrack(hero,0,'walk',{...poseAtlases[hero+':0'].walk,offsetsX}),null);
+ assert.deepEqual(Array.from({length:9},(_,i)=>poseFrame(walk,200*i).n),[0,4,1,2,0,4,3,2,0]);
+ assert.equal(walk.offsetsX.length,5);assert(!poseFinished(walk,100000));
+ for(const offsetsX of [[0],[0,0,0,0,100],[0,0,0,0,.5]])assert.equal(validatePoseTrack(hero,0,'walk',{...poseAtlases[hero+':0'].walk,offsetsX}),null);
 }
 console.log('CHARACTER_V515_WALK_CONTACT_PASS_ORDER_AND_REGISTRATION_OK');

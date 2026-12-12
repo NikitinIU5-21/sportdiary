@@ -1,4 +1,4 @@
-import {walkStrideMs} from './character/pose-atlas-manifest.js?v=5';
+import {walkStrideMs} from './character/pose-atlas-manifest.js?v=6';
 import {defaults,normalizeSettings} from "./character/preferences.js?v=3";
 import {occurrenceDates,recurrenceWeekday} from "./recurrence.js";
 export {defaults,normalizeSettings};

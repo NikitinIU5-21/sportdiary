@@ -1,6 +1,6 @@
 import {motions} from './motions.js?v=1';
 import {heroes} from './preferences.js?v=3';
-import {poseAtlases} from './pose-atlas-manifest.js?v=5';
+import {poseAtlases} from './pose-atlas-manifest.js?v=6';
 // Full-frame transparent sheets: no per-limb transforms, filters or recoloring.
 export function validatePoseTrack(hero,outfit,name,raw){
  if(!Number.isInteger(hero)||hero<0||hero>=heroes.length||!Number.isInteger(outfit)||outfit<0||outfit>6||!Object.hasOwn(motions,name)||!raw||raw.approved!==true)return null;
