@@ -1,6 +1,6 @@
 import {normalizeSettings,createMotivation,isWeightRecord,priorities,greetingEvent,reactionScene,reactionPlacement,pendingAfterEvent,visibleReactionAction,walkTravelPlan,neutralAfterGestureMs,smileAfterGestureMs} from './motivator-engine.js?v=2.19';
 import {heroes,fixedOutfits,frequencies,behaviors,idleIntervals} from './character/preferences.js?v=3';
-import {mountSprite,loadCharacter} from './character/renderer.js?v=39';
+import {mountSprite,loadCharacter} from './character/renderer.js?v=40';
 import {motions} from './character/motions.js?v=1';
 import {hasRecordedMetrics} from './set-completion.js?v=1';
 const prefix="lift-diary.motivator.beta.v1.";
@@ -124,7 +124,8 @@ async function showReaction(reaction,settings,{finishHost=null}={}){
  if(neutralDelay!==null&&!motion.matches)settleTimer=setTimeout(async()=>{
   settleTimer=null;
   if(id!==generation||motion.matches||document.hidden||node.dataset.phase!=='reaction')return;
-  // Switch back to the original neutral sprite before applying any facial patch.
+  // A delayed rAF must display the terminal pose before the facial patch.
+  if(!await model.waitForTerminal()||id!==generation||motion.matches||document.hidden||node.dataset.phase!=='reaction')return;
   await model.play("idle");
   if(id!==generation||motion.matches||document.hidden||node.dataset.phase!=='reaction')return;
   node.dataset.settled='true';
