@@ -23,3 +23,16 @@ for(const [w,h] of [[320,400],[390,844],[1280,720]]){const f=foregroundLane(w,h,
 assert.equal(safeCharacterLane(320,400,{w:100,h:160},[{left:0,right:320,top:0,bottom:400}]),null);
 const e=createMotivation({random:()=>0,now:()=>0});assert.equal(e.next('idle',{...defaults,frequency:'events'}),null);assert.equal(e.next('record',{...defaults,speech:false}).phrase,'');
 console.log('CHARACTER_V4_ALL_42_TRANSPARENT_SPRITES_AND_PREFERENCES_OK');
+
+import {motions,samplePose} from '../www/mysportdairy.ru/character/motions.js';
+import {createMesh,poseVertices} from '../www/mysportdairy.ru/character/mesh-renderer.js';
+assert.equal(Object.keys(motions).length,43);
+assert.equal(new Set(Object.values(motions).map(m=>JSON.stringify(m.frames))).size,43);
+for(let i=0;i<6;i++){
+ const asset=await loadCharacter(i),mesh=createMesh(asset.rig);
+ assert.equal(mesh.indices.length,28*52*6);
+ const neutral=poseVertices(mesh,samplePose('idle',0));
+ for(let k=0;k<mesh.verts.length;k++){assert(Math.abs(neutral[k*2]-mesh.verts[k].x)<.001);assert(Math.abs(neutral[k*2+1]-mesh.verts[k].y)<.001);}
+ for(const [name,m] of Object.entries(motions))for(let t=0;t<m.period;t+=m.period/4){const p=poseVertices(mesh,samplePose(name,t));assert(p.every(Number.isFinite),name);}
+}
+console.log('CHARACTER_V42_CONTINUOUS_MESH_43_MOTION_TRACKS_OK');
