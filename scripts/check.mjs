@@ -44,7 +44,7 @@ console.log('PASS: '+catalog.length+' exercises; '+cached.length+' offline entri
 await import('./test_gym.mjs');
 
 await import('./test_motivator.mjs');
-for(const p of ['/motivator.js?v=5.1.26','/motivator-engine.js?v=2.18','/motivator-mascot.js?v=1','/motivator.css?v=5.0.5'])assert(cached.includes(p),'Missing motivator offline resource '+p);
+for(const p of ['/motivator.js?v=5.1.30','/motivator-engine.js?v=2.18','/motivator-mascot.js?v=1','/motivator.css?v=5.0.5'])assert(cached.includes(p),'Missing motivator offline resource '+p);
 
 await import('./test_generator_wizard.mjs');
 for(const p of ['/generator-wizard.js?v=1','/generator-wizard.css?v=1','/workout-generator.js?v=20261212-wizard2','/workout-generator-engine.js?v=20261212-wizard2'])assert(cached.includes(p),'Missing generator offline resource '+p);
@@ -53,7 +53,7 @@ await import('./test_set_completion.mjs');
 assert(cached.includes('/set-completion.js?v=1'));
 
 await import('./test_character_v4.mjs');
-for(const p of ["/character/wrist-pilot.js?v=2","/character/pose-atlas.js?v=23","/character/pose-atlas-manifest.js?v=9","/character/motions.js?v=1","/character/mesh-renderer.js?v=2","/character/preferences.js?v=3","/character/renderer.js?v=30","/character/assets-0.js?v=1","/character/assets-1.js?v=1","/character/assets-2.js?v=1"])assert(cached.includes(p),'Missing character offline resource '+p);
+for(const p of ["/character/arm-pilot.js?v=1","/character/elbow-pilot.js?v=1","/character/wrist-pilot.js?v=2","/character/pose-atlas.js?v=24","/character/pose-atlas-manifest.js?v=9","/character/motions.js?v=1","/character/mesh-renderer.js?v=2","/character/preferences.js?v=3","/character/renderer.js?v=31","/character/assets-0.js?v=1","/character/assets-1.js?v=1","/character/assets-2.js?v=1"])assert(cached.includes(p),'Missing character offline resource '+p);
 
 await import('./test_avatar_material_ownership.mjs');
 

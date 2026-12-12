@@ -235,3 +235,7 @@ console.log('CHARACTER_V5128_COORDINATED_ARM_SINGLE_SAMPLE_OK');
 
 {const a=Array.from({length:37},(_,i)=>armPreviewPose(i*50));assert(a.every(p=>!Object.is(p.elbow,-0)&&!Object.is(p.wrist,-0)));assert.equal(new Set(a.map(p=>JSON.stringify(p))).size,19);}
 console.log('CHARACTER_V5129_CANONICAL_ARM_TIMELINE_OK');
+
+import {liveArmFrames} from '../www/mysportdairy.ru/character/arm-pilot.js';
+{const p=liveArmFrames();assert.equal(p.keys.length,19);assert.equal(p.sequence.length,37);assert.equal(p.fps,20);assert.equal(p.keys[p.sequence[0]],'f0');assert.equal(p.keys[p.sequence[36]],'f3');assert.equal(new Set(p.sequence).size,19);assert(Math.ceil(p.keys.length/4)*4*320*400*4<=10240000);}
+console.log('CHARACTER_V5130_ARM_ATLAS_BUDGET_OK');
