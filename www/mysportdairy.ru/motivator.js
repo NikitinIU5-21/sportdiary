@@ -1,7 +1,7 @@
-import {normalizeSettings,createMotivation,isWeightRecord,priorities,greetingEvent,reactionScene,reactionPlacement,pendingAfterEvent} from './motivator-engine.js?v=2.6';
+import {normalizeSettings,createMotivation,isWeightRecord,priorities,greetingEvent,reactionScene,reactionPlacement,pendingAfterEvent,visibleReactionAction} from './motivator-engine.js?v=2.7';
 import {heroes,fixedOutfits,frequencies,behaviors,idleIntervals} from './character/preferences.js?v=3';
-import {mountSprite,loadCharacter} from './character/renderer.js?v=10';
-import {motions,motionGroups} from './character/motions.js?v=1';
+import {mountSprite,loadCharacter} from './character/renderer.js?v=11';
+import {motions} from './character/motions.js?v=1';
 import {hasRecordedMetrics} from './set-completion.js?v=1';
 const prefix="lift-diary.motivator.beta.v1.";
 const memory=new Map(),started=new Map();
@@ -50,7 +50,7 @@ async function showReaction(reaction,settings,{finishHost=null}={}){
  removeOverlay();const id=generation;
  if(document.hidden||inputBlocked(settings)||(!finishHost&&document.querySelector("dialog[open]")))return;
  const {w,h}=bounds(),spriteH=Math.round(Math.min(h*.33,140*settings.size/100)),spriteW=Math.round(spriteH*.78),width=Math.min(w-16,Math.max(spriteW,reaction.phrase?132:80)),height=spriteH+(reaction.phrase?62:0);
- const scene=reactionScene(reaction.event,settings.behavior,reaction.action);
+ const scene=reactionScene(reaction.event,settings.behavior,reaction.action),visibleAction=visibleReactionAction(reaction.event,reaction.action);
  const target=scene.anchor==="timer"?document.querySelector("#editor .rest-panel"):scene.anchor==="editor"?document.querySelector("#editor"):null;
  const lane=reactionPlacement(w,h,{w:width,h:height},scene,session?.side||"right",target?.getBoundingClientRect());
  activeReaction=reaction;
@@ -70,17 +70,17 @@ async function showReaction(reaction,settings,{finishHost=null}={}){
  model.setDirection(lane.side==='left'?'right':'left');
  // Prepare the next gesture while entering. Start a pop reaction only once,
  // after the entrance, so an achievement cannot restart mid-gesture.
- void model.preload(reaction.action);
- model.play(pop?"idle":scene.arrival);
+ void model.preload(visibleAction);
+ model.play(pop?"idle":"walk");
  if(pop){
   traveller.style.transform="translateX("+lane.x+"px)";
   if(!reduced){const anim=traveller.animate([{opacity:0,translate:"0 10px",scale:".92"},{opacity:1,translate:"0 0",scale:"1"}],{duration:scene.enterMs,easing:"ease-out"});animation=anim;try{await anim.finished;}catch{return;}}
  }else if(!await move(scene.style==="peek"?(lane.side==="left"?-width:w):from,lane.x,scene.enterMs))return;
  if(id!==generation)return;
- void model.play(reaction.action);bubble.hidden=!reaction.phrase;node.dataset.event=reaction.event;node.dataset.phase="reaction";
+ void model.play(visibleAction);bubble.hidden=!reaction.phrase;node.dataset.event=reaction.event;node.dataset.phase="reaction";
  exitTimer=setTimeout(async()=>{if(id!==generation)return;node.dataset.phase="departure";bubble.hidden=true;
  if(pop){if(!reduced){const anim=traveller.animate([{opacity:1},{opacity:0}],{duration:scene.exitMs,easing:"ease-in"});animation=anim;try{await anim.finished;}catch{return;}}}
- else{const to=scene.style==="peek"?from:Math.random()<.5?-width-12:w+12;model.setDirection(to<lane.x?'left':'right');model.play(settings.behavior==="calm"?"walk":scene.arrival);if(!await move(lane.x,to,scene.exitMs))return;}
+ else{const to=scene.style==="peek"?from:Math.random()<.5?-width-12:w+12;model.setDirection(to<lane.x?'left':'right');model.play("walk");if(!await move(lane.x,to,scene.exitMs))return;}
  if(id===generation){removeOverlay();flushPending();}},reaction.holdMs??3300);
 }
 function deferReaction(reaction){
@@ -142,9 +142,8 @@ const options=(items,selected)=>Object.entries(items).map(([v,n])=>'<option valu
 export function mountMotivatorSettings(host,owner,onSave){
  if(!host||!owner)return;
  let state=loadMotivatorSettings(owner),preview=null,token=0;
- host.innerHTML='<div class="character-settings-layout"><section class="panel stack character-preview"><div class="section-head"><div><h2 data-character-name></h2><small>Предпросмотр</small></div></div><div class="character-preview-model" data-character-preview></div><div class="actions"><button type="button" class="button" data-preview="wave">Приветствие</button><button type="button" class="button" data-preview="thumb">Поддержка</button><button type="button" class="button" data-preview="water">Отдых</button><button type="button" class="button" data-preview="trophy">Достижение</button></div><details class="character-motion-library"><summary>Все анимации</summary><div data-motion-library></div></details><small>Реакции на тренировку, отдых и достижения. Упражнения — дополнительные анимации только для предпросмотра.</small></section><form class="panel stack" data-character-form><label class="rest-check"><input type="checkbox" name="enabled"> Включить персонажа</label><label>Имя персонажа<div class="character-name-row"><input name="name" maxlength="60" placeholder="Подходыч" autocomplete="off"><button type="button" class="button quiet" data-character-reset>Сбросить имя</button></div></label><small>До 30 символов. Имя остаётся при смене героя.</small><h3>Персонаж</h3><div class="character-picks" data-character-heroes></div><label>Размер — <span data-size-value></span><input type="range" name="size" min="50" max="150" step="10"></label><label>Частота появления<select name="frequency">'+options(frequencies,state.frequency)+'</select></label><label>Характер<select name="behavior">'+options(behaviors,state.behavior)+'</select></label><label class="rest-check"><input type="checkbox" name="speech"> Показывать реплики</label><label class="rest-check"><input type="checkbox" name="hideOnInput"> Скрывать при вводе показателей</label><small>Выбор сохраняется в аккаунте и доступен офлайн после синхронизации.</small><button type="submit" class="button primary">Сохранить настройки</button><p role="status" data-character-status></p></form></div>';
+ host.innerHTML='<div class="character-settings-layout"><section class="panel stack character-preview"><div class="section-head"><div><h2 data-character-name></h2><small>Предпросмотр</small></div></div><div class="character-preview-model" data-character-preview></div><div class="actions"><button type="button" class="button" data-preview="wave">Приветствие</button><button type="button" class="button" data-preview="thumb">Поддержка</button><button type="button" class="button" data-preview="walk">Походка</button><button type="button" class="button" data-preview="victory">Празднование</button></div><small>Пробные полноразмерные движения. Остальные жесты, включая отдых со снарядами и мимику, ещё дорабатываются. Реакции на события и текстовые реплики сохранены.</small></section><form class="panel stack" data-character-form><label class="rest-check"><input type="checkbox" name="enabled"> Включить персонажа</label><label>Имя персонажа<div class="character-name-row"><input name="name" maxlength="60" placeholder="Подходыч" autocomplete="off"><button type="button" class="button quiet" data-character-reset>Сбросить имя</button></div></label><small>До 30 символов. Имя остаётся при смене героя.</small><h3>Персонаж</h3><div class="character-picks" data-character-heroes></div><label>Размер — <span data-size-value></span><input type="range" name="size" min="50" max="150" step="10"></label><label>Частота появления<select name="frequency">'+options(frequencies,state.frequency)+'</select></label><label>Характер<select name="behavior">'+options(behaviors,state.behavior)+'</select></label><label class="rest-check"><input type="checkbox" name="speech"> Показывать реплики</label><label class="rest-check"><input type="checkbox" name="hideOnInput"> Скрывать при вводе показателей</label><small>Выбор сохраняется в аккаунте и доступен офлайн после синхронизации.</small><button type="submit" class="button primary">Сохранить настройки</button><p role="status" data-character-status></p></form></div>';
  const el=q=>host.querySelector(q),form=el("[data-character-form]"),status=el("[data-character-status]");
- el("[data-motion-library]").innerHTML=motionGroups.map(group=>'<h3>'+escape(group)+'</h3><div class="character-motion-buttons">'+Object.entries(motions).filter(([,m])=>m.group===group).map(([id,m])=>'<button type="button" class="button" data-preview="'+id+'">'+escape(m.label)+'</button>').join("")+'</div>').join("");
  const collect=()=>normalizeSettings({...state,name:form.elements.name.value,enabled:form.elements.enabled.checked,size:Number(form.elements.size.value),frequency:form.elements.frequency.value,behavior:form.elements.behavior.value,speech:form.elements.speech.checked,hideOnInput:form.elements.hideOnInput.checked});
  for(const k of ["enabled","speech","hideOnInput"])form.elements[k].checked=state[k];
  for(const k of ["name","size","frequency","behavior"])form.elements[k].value=state[k];

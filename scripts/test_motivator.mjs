@@ -27,3 +27,7 @@ assert.equal(reactionScene('record').style,'pop');assert.equal(reactionScene('re
 for(const [w,h] of [[320,400],[390,844],[1280,720]])for(const event of Object.keys(actions)){const box={w:132,h:200};const p=reactionPlacement(w,h,box,reactionScene(event,'funny','peek'),'right',{left:-100,right:500,top:60,bottom:300});assert(p.x>=0&&p.x+box.w<=w&&p.y>=0&&p.y+box.h<=h,event);}
 assert.equal(pendingAfterEvent({reaction:{event:'rest'}},'ready'),null);assert.equal(pendingAfterEvent({reaction:{event:'set'}},'ready').reaction.event,'set');
 console.log('CHARACTER_CONTEXT_CHOREOGRAPHY_OK');
+
+import {visibleReactionAction} from '../www/mysportdairy.ru/motivator-engine.js';
+for(const event of Object.keys(actions))for(const action of actions[event])assert(['idle','wave','thumb','victory'].includes(visibleReactionAction(event,action)));
+assert.equal(visibleReactionAction('rest','water'),'idle');assert.equal(visibleReactionAction('record','trophy'),'victory');assert.equal(visibleReactionAction('start','salute'),'wave');assert.equal(visibleReactionAction('set','clap'),'thumb');

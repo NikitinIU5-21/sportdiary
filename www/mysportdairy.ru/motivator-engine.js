@@ -93,3 +93,17 @@ export function pendingAfterEvent(pending,event){
  // An expired rest-start should never follow a ready signal.
  return event==="ready"&&pending?.reaction?.event==="rest"?null:pending;
 }
+
+/** Pilot display policy: only show distinct, currently available full-body
+ * gestures. Retain the full event/reaction engine and speech. Do not depict
+ * drinking, applause or props with unrelated warped poses. */
+export function visibleReactionAction(event,action){
+ switch(event){
+ case 'start':case 'return':return 'wave';
+ case 'set':case 'ready':return 'thumb';
+ case 'exercise':return action==='victory'||action==='cheer'||action==='clap'?'victory':'thumb';
+ case 'record':case 'week':case 'medal':case 'level':return 'victory';
+ case 'finish':return action==='wave'?'wave':'victory';
+ case 'rest':case 'idle':default:return 'idle';
+ }
+}
