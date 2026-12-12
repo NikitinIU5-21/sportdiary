@@ -19,7 +19,8 @@ import { occurrenceDates, recurrenceMaxDays, recurrenceWeekday } from "./recurre
 import { sortedWorkouts, plannedDates, lastSets, fillMissingSets, workoutStats, exerciseProgress } from "./model.js?v=20261206-smart2";
 import { exerciseVideo, exerciseVideoSearch } from "./exercise-videos.js?v=20261204-video7";
 
-import { mountOnboardingEntry, reconcileOnboarding, pauseOnboarding } from "./onboarding-flow.js?v=2";
+import { mountOnboardingEntry, reconcileOnboarding, pauseOnboarding, isOnboardingActive } from "./onboarding-flow.js?v=3";
+import { mountContextEntry, pauseContextTour, isContextActive } from "./onboarding-context.js?v=1";
 
 const root = document.querySelector("#app");
 const dialog = document.querySelector("#dialog");
@@ -706,6 +707,7 @@ function notify(text) {
  toastTimer=setTimeout(()=>{notification.hidden=true;},4200);
 }
 function render(focus=false) {
+ pauseContextTour();
  reconcileOnboarding(!account||account.temporary||getAthlete()||draft?null:account.login);
  if(!account||account.temporary){mountRest(null,restSettings,null);renderAuth();return;}
  const current=page();
@@ -719,7 +721,8 @@ function render(focus=false) {
    ${account.admin?`<nav class="admin-links" aria-label="Администрирование"><small>Администрирование</small>${links(adminNav)}</nav>`:""}
    <div class="sidebar-note"><span>${icon("lock")} ${esc(account.login)}</span>${button("logout","Выйти",{variant:"quiet"})}</div>${!getAthlete()&&pendingImport.length?button("show-import","Перенести записи",{variant:"quiet"}):""}</aside>
   <main id="content" tabindex="-1"><small id="connection-status" class="connection-status" role="status"></small>${coachBar(coachInfo,actorAccount??account)}${draft?editorPage():pages[current]()}${draft?'<details class="panel help-inline"><summary>Как записать тренировку?</summary><p>Добавь упражнения и подходы, заполни вес и повторения. Сохрани запись перед выходом. Таймер можно настроить в Настройках.</p></details>':current!=="help"&&current!=="help-admin"?'<a class="help-context" href="#help" data-help-topic="'+current+'">? Как пользоваться этим разделом</a>':""}</main></div>`;
- if(!draft&&!getAthlete()&&["overview","settings"].includes(current))mountOnboardingEntry(root.querySelector("#content"),{accountId:account.login,characterOwner:offlineOwner??account.login,catalog,typeOf,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open,appRoot:root});
+ if(!draft&&!getAthlete()&&["overview","settings"].includes(current))mountOnboardingEntry(root.querySelector("#content"),{accountId:account.login,characterOwner:offlineOwner??account.login,catalog,typeOf,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isContextActive(),appRoot:root});
+ if(!draft&&!getAthlete())mountContextEntry(root.querySelector("#content"),{page:current,owner:account.login,characterOwner:offlineOwner??account.login,own:true,coach:!!coachInfo.role,editing:false,appRoot:root,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()});
  root.querySelector("[data-help-topic]")?.addEventListener("click",e=>setHelpTopic(e.currentTarget.dataset.helpTopic));
  mountWorkoutGenerator();
  mountHelp(root.querySelector("#help-page"),{admin:!!(actorAccount??account).admin,coach:!!coachInfo.role});
@@ -1377,6 +1380,7 @@ document.addEventListener("submit",async event=>{
  }
 });
 window.addEventListener("hashchange",async()=>{
+ pauseContextTour();
  pauseOnboarding();
  if(isAutosaved(draft)){
   rememberForm();

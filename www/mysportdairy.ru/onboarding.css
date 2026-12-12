@@ -42,3 +42,9 @@
 .ld-tour-guide .char-atlas[data-mirror=true]{transform:scaleX(-1)}
 @media(max-height:500px){.ld-tour-guide{width:48px;height:48px}}
 @media(prefers-reduced-motion:reduce){.ld-tour-guide *{animation:none!important;transition:none!important}.ld-tour-guide .char-neutral{visibility:visible!important}.ld-tour-guide .char-mesh,.ld-tour-guide .char-atlas,.ld-tour-guide .char-prop{display:none!important}}
+
+.ld-context-entry{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.ld-context-entry .muted{flex:1;min-width:140px}
+.ld-tour-readonly{pointer-events:auto}
+.ld-tour-readonly .ld-tour-outline{pointer-events:none}
+@media(max-width:600px){.ld-context-entry{gap:4px}.ld-context-entry .button{min-height:44px}}

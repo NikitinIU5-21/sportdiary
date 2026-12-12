@@ -1,4 +1,4 @@
-import './onboarding-engine.js?v=2';
+import './onboarding-engine.js?v=3';
 import {createTutorialGuide} from './onboarding-guide.js?v=1';
 import './onboarding-practice.js?v=1';
 const engineAPI=globalThis.LiftOnboarding, practiceAPI=globalThis.LiftOnboardingPractice;
@@ -13,6 +13,7 @@ export const mainSteps=Object.freeze([
  ['summary','Твои результаты','В настоящем дневнике результаты появятся в истории и прогрессе. Заверши знакомство.']
 ].map(([id,title,text])=>Object.freeze({id,target:'practice-'+id,title,text,advance:'action'})));
 let active=null;
+export const isOnboardingActive=()=>!!active;
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const button=(text,action,cls='button primary')=>{const b=el('button',cls,text);b.type='button';b.addEventListener('click',action);return b;};
 const label=(name,input)=>{const l=el('label','',name);l.append(input);return l;};

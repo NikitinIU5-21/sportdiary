@@ -71,9 +71,10 @@
     }
     function findTarget(id){
       if(!id)return null;
-      const nodes=doc.querySelectorAll('[data-tour-id]');
+      const resolved=typeof options.resolveTarget==='function'?options.resolveTarget(id):null;
+      const nodes=resolved?[resolved]:doc.querySelectorAll('[data-tour-id]');
       for(const node of nodes){
-        if(node.getAttribute('data-tour-id')!==id||!node.isConnected)continue;
+        if((!resolved&&node.getAttribute('data-tour-id')!==id)||!node.isConnected)continue;
         const style=win.getComputedStyle(node),r=node.getBoundingClientRect();
         if(style.visibility!=='hidden'&&style.display!=='none'&&r.width>0&&r.height>0)return node;
       }
@@ -135,7 +136,7 @@
       if(e.key!=='Tab')return;
       const target=findTarget(state.snapshot().step.target);
       const selector='button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
-      const allowed=[...(target?[target,...target.querySelectorAll(selector)]:[]),...card.querySelectorAll(selector)].filter(n=>n.matches(selector)&&!n.hidden&&n.getClientRects().length);
+      const allowed=[...(!options.readOnly&&target?[target,...target.querySelectorAll(selector)]:[]),...card.querySelectorAll(selector)].filter(n=>n.matches(selector)&&!n.hidden&&n.getClientRects().length);
       if(!allowed.length){e.preventDefault();title.focus();return;}
       const i=allowed.indexOf(doc.activeElement);
       const nextIndex=i<0?(e.shiftKey?allowed.length-1:0):(i+(e.shiftKey?-1:1)+allowed.length)%allowed.length;
@@ -167,6 +168,7 @@
       next=btn('Далее',()=>transition('next',state.snapshot().step.id));next.classList.add('ld-tour-primary');
       pause=btn('Позже',()=>exit('paused'));skip=btn('Пропустить',()=>exit('skipped'));
       actions.append(back,next,pause,skip);card.append(progress,title,description,notice,actions);
+      if(options.readOnly)layer.classList.add('ld-tour-readonly');
       layer.append(...panels,outline,card);doc.body.append(layer);
       if(typeof options.decorateCard==='function')options.decorateCard(card);
       win.addEventListener('resize',schedule);win.addEventListener('scroll',schedule,true);
