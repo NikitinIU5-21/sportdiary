@@ -9,3 +9,8 @@ console.log('CHARACTER_POSE_ATLAS_VALIDATION_OK');
 
 import {readFileSync} from 'node:fs';
 const pilot=readFileSync(new URL('./character-wave-pilot.webp',import.meta.url));assert.equal(pilot.toString('ascii',0,4),'RIFF');assert.equal(pilot.toString('ascii',8,12),'WEBP');assert.equal(pilot.readUInt32LE(4)+8,pilot.length);assert.equal(pilot[20]&16,16,'Pilot must have alpha');assert(pilot.length<200000);
+
+for(const name of ['wave','flex']){
+ const p=readFileSync(new URL('./character-athlete-'+name+'-v2.webp',import.meta.url));
+ assert.equal(p.toString('ascii',0,4),'RIFF');assert.equal(p.toString('ascii',8,12),'WEBP');assert.equal(p.readUInt32LE(4)+8,p.length);assert.equal(p[20]&16,16);assert.equal(p.readUIntLE(24,3)+1,768);assert.equal(p.readUIntLE(27,3)+1,800);assert(p.length<150000);
+}
