@@ -100,7 +100,9 @@ export function createPoseAtlasPlayer(canvas,{registry=poseAtlases,load=loadShee
  const matchesSheet=(sheet,track)=>sheet.width===track.width*track.cols&&sheet.height===track.height*track.rows;
  async function prepare(hero,outfit,name){
   const track=lookupPoseTrack(hero,outfit,name,registry);if(!track||!ctx||!alive)return false;
-  try{return matchesSheet(await sheetFor(track),track)&&alive;}catch{return false;}
+  // Precompute registration while the previous action is still visible.
+  // A malformed or empty sheet is not a successful preload.
+  try{const sheet=await sheetFor(track);return alive&&matchesSheet(sheet,track)&&!!layoutFor(sheet,track,hero,name);}catch{return false;}
  }
  async function play(hero,outfit,name,{keepVisible=false,rate=1,startMs=0,segmentMs=null,externalClock=false}={}){
   cancelHandoff();
