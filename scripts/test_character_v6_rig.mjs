@@ -1,0 +1,4 @@
+import assert from 'node:assert/strict';
+import {poseAt,boneEndpoints,durations,clips,joint,svgRig} from '../www/mysportdairy.ru/character/v6-layered-rig.js';
+for(const name of Object.keys(durations))for(let t=0;t<=durations[name];t+=10){const p=poseAt(name,t);assert(Object.values(p).every(Number.isFinite));for(const xy of Object.values(boneEndpoints(p)))assert(xy.every(Number.isFinite));}
+assert.deepEqual(poseAt('wave',0),poseAt('wave',1800));assert.deepEqual(poseAt('walk',0),poseAt('walk',1600));assert.notDeepEqual(poseAt('walk',0),poseAt('walk',400));const start=boneEndpoints(poseAt('wave',0)),end=boneEndpoints(poseAt('wave',612));assert(Math.hypot(end.rightHand[0]-start.rightHand[0],end.rightHand[1]-start.rightHand[1])>70);assert.deepEqual(start.leftHand,end.leftHand);assert.equal(Object.keys(clips).length,12);for(const k of Object.keys(joint))assert(svgRig('test').includes('data-joint="'+k+'"'));console.log('V6_LAYERED_RIG_KINEMATICS_OK');
