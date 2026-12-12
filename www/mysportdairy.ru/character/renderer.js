@@ -21,11 +21,11 @@ export function mountSprite(host,value){
  const ready=loadCharacter(settings.hero).then(asset=>{
   if(!alive||!host.isConnected)return false;
   host.innerHTML='<div class="char-composite"><canvas class="char-mesh" hidden aria-hidden="true"></canvas>'+spriteMarkup(asset,settings,id)+'</div>';
-  rig=host.querySelector(".char-rig");const canvas=host.querySelector("canvas");
+  rig=host.querySelector(".char-rig");const canvas=host.querySelector("canvas");canvas.dataset.renderer=media?.matches?"reduced":"loading";
   if(!media?.matches)mesh=mountMesh(canvas,asset,asset.sprites[settings.outfit],rig,rig.querySelector(".char-prop"),{pad,top});
   play(action);return true;
  }).catch(()=>{if(alive&&host.isConnected)host.textContent="";return false;});
  const reduced=()=>{if(media.matches){mesh?.destroy();mesh=null;host.querySelector("canvas")?.setAttribute("hidden","");rig?.classList.remove("char-mesh-active");rig?.querySelector(".char-prop")?.replaceChildren();}};
  media?.addEventListener?.("change",reduced);
- return {ready,play,destroy(){alive=false;media?.removeEventListener?.("change",reduced);mesh?.destroy();mesh=null;host.replaceChildren();rig=null;}};
+ return {ready,play,seek(name,ms){if(!rig||!mesh)return null;rig.dataset.motion=motions[name]?name:"idle";return mesh.seek(name,ms);},destroy(){alive=false;media?.removeEventListener?.("change",reduced);mesh?.destroy();mesh=null;host.replaceChildren();rig=null;}};
 }

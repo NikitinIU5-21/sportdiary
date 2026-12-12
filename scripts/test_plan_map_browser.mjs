@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {chromium,webkit,devices} from 'playwright';
+import {mkdir,writeFile} from 'node:fs/promises';
 const profile=process.env.MAP_PROFILE||'desktop';
 const browser=await (profile==='ios'?webkit:chromium).launch({headless:true});
 const context=await browser.newContext(profile==='ios'?{...devices['iPhone 13']}:profile==='android'?{...devices['Pixel 7']}:{viewport:{width:1280,height:900}});
@@ -151,6 +152,40 @@ try{
  assert.equal(await settingsPage.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true,'Character settings overflow');
  await page.evaluate(async()=>{const {loadMotivatorSettings}=await import('/motivator.js?v=4.2');if(loadMotivatorSettings('fixture').name!=='Жимыч'||loadMotivatorSettings('other-fixture').name!=='Другой')throw Error('Settings scope');document.getElementById('character-test').remove();delete window.savedCharacter;});
  console.log('CHARACTER_V4_SPRITE_SETTINGS_NAME_AND_OVERLAY_OK',profile);
+ // Inspect the actual textured mesh, not just the presence of the SVG fallback.
+ const qaDir='character-qa-'+profile;await mkdir(qaDir,{recursive:true});
+ await page.evaluate(async()=>{
+  const {mountSprite}=await import('/character/renderer.js?v=2');
+  const {motions}=await import('/character/motions.js?v=1');
+  const host=document.createElement('div');host.id='character-visual-qa';host.className='character-preview-model';
+  document.querySelector('#app').append(host);
+  window.characterQA={mountSprite,motions,host,sprite:null};
+ });
+ const qa=page.locator('#character-visual-qa');
+ const report=[];
+ const heroesToCheck=profile==='desktop'?[0,1,2,3,4,5]:[2];
+ for(const hero of heroesToCheck){
+  await page.evaluate(async hero=>{const q=window.characterQA;q.sprite?.destroy();q.sprite=q.mountSprite(q.host,{hero,outfit:hero===2?1:0});await q.sprite.ready;},hero);
+  await page.waitForFunction(()=>['mesh','fallback','reduced'].includes(document.querySelector('#character-visual-qa canvas')?.dataset.renderer),{},{timeout:20000});
+  const mode=await qa.locator('canvas').getAttribute('data-renderer');
+  report.push({hero,mode});
+  if(mode!=='mesh'){await qa.screenshot({path:qaDir+'/hero-'+hero+'-fallback.png'});continue;}
+  const neutral=await page.evaluate(()=>window.characterQA.sprite.seek('idle',0));
+  assert(neutral&&neutral.visible>1000,'Actual sprite framebuffer is empty');
+  await qa.screenshot({path:qaDir+'/hero-'+hero+'-neutral.png'});
+  const names=hero===2&&profile==='desktop'?await page.evaluate(()=>Object.keys(window.characterQA.motions).filter(n=>n!=='idle')):['wave','squat','water','dance'];
+  for(const name of names){
+   const frame=await page.evaluate(name=>{const q=window.characterQA,m=q.motions[name];return q.sprite.seek(name,m.period*.4);},name);
+   assert(frame&&frame.visible>neutral.visible*.2,'Sprite disappeared: '+hero+'/'+name);
+   assert.notEqual(frame.hash,neutral.hash,'No actual texture deformation: '+hero+'/'+name);
+   report.push({hero,name,...frame});
+   await qa.screenshot({path:qaDir+'/hero-'+hero+'-'+name+'.png'});
+  }
+ }
+ await writeFile(qaDir+'/report.json',JSON.stringify(report,null,2));
+ console.log('CHARACTER_MESH_VISUAL_QA',profile,JSON.stringify(report.filter(x=>x.mode)));
+ await page.evaluate(()=>{window.characterQA.sprite?.destroy();window.characterQA.host.remove();delete window.characterQA;});
+
  await page.evaluate(async()=>{
   const {mountRest}=await import('/rest-timer.js?v=20261212-motivator2');
   const {mountMotivator,saveMotivatorSettings}=await import('/motivator.js?v=4.2');
@@ -285,7 +320,7 @@ try{
  const offlineGenerator=await page.evaluate(async()=>Promise.all(['/generator-wizard.js?v=1','/generator-wizard.css?v=1','/workout-generator.js?v=20261212-wizard2','/workout-generator-engine.js?v=20261212-wizard2'].map(async p=>(await fetch(p)).ok)));
  assert.deepEqual(offlineGenerator,[true,true,true,true]);
  const offlineSet=await page.evaluate(async()=>(await fetch('/set-completion.js?v=1')).ok);assert.equal(offlineSet,true);
- const offlineCharacters=await page.evaluate(async()=>Promise.all(["/character/preferences.js?v=1","/character/renderer.js?v=2","/character/assets-0.js?v=1","/character/assets-1.js?v=1","/character/assets-2.js?v=1","/character/assets-3.js?v=1","/character/assets-4.js?v=1","/character/assets-5.js?v=1"].map(async p=>(await fetch(p)).ok)));assert(offlineCharacters.every(Boolean));
+ const offlineCharacters=await page.evaluate(async()=>Promise.all(["/character/motions.js?v=1","/character/mesh-renderer.js?v=1","/character/preferences.js?v=1","/character/renderer.js?v=2","/character/assets-0.js?v=1","/character/assets-1.js?v=1","/character/assets-2.js?v=1","/character/assets-3.js?v=1","/character/assets-4.js?v=1","/character/assets-5.js?v=1"].map(async p=>(await fetch(p)).ok)));assert(offlineCharacters.every(Boolean));
  const offlineGym=await page.evaluate(async()=>Promise.all(['/gym.js?v=1','/gym.css?v=1'].map(async p=>(await fetch(p)).ok)));
  assert.deepEqual(offlineGym,[true,true]);
  const offlineMotivator=await page.evaluate(async()=>Promise.all(['/motivator.js?v=4.2','/motivator-engine.js?v=2.2','/motivator-mascot.js?v=1','/motivator.css?v=4.2','/rest-timer.js?v=20261212-motivator2'].map(async p=>(await fetch(p)).ok)));

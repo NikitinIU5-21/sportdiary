@@ -65,10 +65,10 @@ export function mountMesh(canvas,asset,src,rig,propLayer,{pad=90,top=65}={}){
  let gl,program,texture,pos,tex,idx,frame=0,alive=true,loaded=false,motion="idle",start=0,last=0,oldProp="";
  const mesh=createMesh(asset.rig),r=mesh.r,W=r.w+2*pad,H=r.h+2*top;
  const stop=()=>{cancelAnimationFrame(frame);frame=0;};
- const fallback=()=>{stop();loaded=false;canvas.hidden=true;rig.classList.remove("char-mesh-active");propLayer.replaceChildren();};
+ const fallback=()=>{stop();loaded=false;canvas.hidden=true;canvas.dataset.renderer="fallback";rig.classList.remove("char-mesh-active");propLayer.replaceChildren();};
  try{
   gl=canvas.getContext("webgl",{alpha:true,antialias:true,premultipliedAlpha:false,preserveDrawingBuffer:false,powerPreference:"low-power"});
-  if(!gl)return null;
+  if(!gl){fallback();return null;}
   const shader=(type,source)=>{const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){gl.deleteShader(s);throw Error("2D shader");}return s;};
   const vs=shader(gl.VERTEX_SHADER,"attribute vec2 p;attribute vec2 uv;varying vec2 v;uniform vec2 size;void main(){v=uv;gl_Position=vec4((p/size*2.0-1.0)*vec2(1.0,-1.0),0.,1.);}");
   const fs=shader(gl.FRAGMENT_SHADER,"precision mediump float;varying vec2 v;uniform sampler2D image;void main(){gl_FragColor=texture2D(image,v);}");
@@ -95,7 +95,7 @@ export function mountMesh(canvas,asset,src,rig,propLayer,{pad=90,top=65}={}){
  function loop(t){frame=0;if(!alive||!loaded||motion==="idle"||document.hidden)return;if(t-last>=32){last=t;draw(t);}frame=requestAnimationFrame(loop);}
  function play(name){motion=motions[name]?name:"idle";start=performance.now();last=0;stop();if(!loaded)return;draw(start);if(motion!=="idle"&&!document.hidden)frame=requestAnimationFrame(loop);}
  function visibility(){if(document.hidden)stop();else play(motion);}
- image.onload=()=>{if(!alive)return;try{gl.bindTexture(gl.TEXTURE_2D,texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);loaded=true;canvas.hidden=false;rig.classList.add("char-mesh-active");play(motion);}catch{fallback();}};
+ image.onload=()=>{if(!alive)return;try{gl.bindTexture(gl.TEXTURE_2D,texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);loaded=true;canvas.hidden=false;canvas.dataset.renderer="mesh";rig.classList.add("char-mesh-active");play(motion);}catch{fallback();}};
  image.onerror=fallback;image.src=src;canvas.addEventListener("webglcontextlost",fallback);document.addEventListener("visibilitychange",visibility);
- return {play,destroy(){alive=false;stop();document.removeEventListener("visibilitychange",visibility);image.onload=image.onerror=null;canvas.removeEventListener("webglcontextlost",fallback);for(const b of [pos,tex,idx])gl.deleteBuffer(b);gl.deleteTexture(texture);gl.deleteProgram(program);gl.getExtension("WEBGL_lose_context")?.loseContext();}};
+ return {play,seek(name,ms){if(!alive||!loaded)return null;stop();motion=motions[name]?name:"idle";start=0;draw(ms);const pixels=new Uint8Array(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,pixels);let visible=0,hash=2166136261;for(let i=0;i<pixels.length;i+=4){if(pixels[i+3]>16)visible++;for(let k=0;k<4;k++)hash=Math.imul(hash^pixels[i+k],16777619);}return {visible,hash:hash>>>0,width:W,height:H};},destroy(){alive=false;stop();document.removeEventListener("visibilitychange",visibility);image.onload=image.onerror=null;canvas.removeEventListener("webglcontextlost",fallback);for(const b of [pos,tex,idx])gl.deleteBuffer(b);gl.deleteTexture(texture);gl.deleteProgram(program);gl.getExtension("WEBGL_lose_context")?.loseContext();}};
 }
