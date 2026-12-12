@@ -275,87 +275,50 @@ try{
   for(let i=0;i<fullFrameTracks[name].frames;i++)await writeFile(qaDir+'/athlete-'+name+'-'+i+'.png',Buffer.from(pilotFrames[name][i].split(',')[1],'base64'));
  }
  console.log('CHARACTER_ACTUAL_PILOT_ATLAS_OK',profile,'14 tracks / 60 frames');
- // 5.0 fixed white-shirt reference hero: four whole-frame candidates.
- // Test-only routes and registry. The production manifest stays unchanged.
+ // Shared fixed-appearance candidate acceptance harness, independent of production.
+ const candidateHeroes=[{hero:2,pack:'fixed',output:'core'},{hero:0,pack:'classic',output:'classic'},{hero:1,pack:'comic',output:'comic'}];
  const coreNames=['walk','wave','thumb','victory'];
- for(const name of coreNames){
-  const pilot=await readFile(new URL('./character-fixed-'+name+'.webp',import.meta.url));
-  await page.route('**/character/poses/h2-o0-'+name+'.webp',route=>route.fulfill({contentType:'image/webp',body:pilot}));
- }
- const coreFrames=await page.evaluate(async(names)=>{
-  const {createPoseAtlasPlayer,lookupPoseTrack}=await import('/character/pose-atlas.js?v=3');
-  const dest=document.createElement('canvas');document.body.append(dest);
-  const registry={'2:0':Object.fromEntries(names.map(name=>[name,{approved:true,src:'/character/poses/h2-o0-'+name+'.webp',width:320,height:400,cols:2,rows:2,frames:4,fps:name==='walk'?5:4,playback:name==='walk'?'loop':'once',facing:name==='walk'?'right':'front',sequence:name==='walk'?[0,1,2,3]:[0,1,2,2,2,3]}]))};
-  const player=createPoseAtlasPlayer(dest,{registry});
+ for(const {hero,pack,output} of candidateHeroes){
+  const routeFor=name=>'**/character/poses/h'+hero+'-o0-'+name+'.webp';
+  for(const name of coreNames){
+   const pilot=await readFile(new URL('./character-'+pack+'-'+name+'.webp',import.meta.url));
+   await page.route(routeFor(name),route=>route.fulfill({contentType:'image/webp',body:pilot}));
+  }
   try{
-   const output={};
-   for(const name of names){
-    if(lookupPoseTrack(2,0,name))throw Error('Unapproved art in live manifest');
-    if(!await player.play(2,0,name))throw Error('Candidate load '+name);
-    player.setDirection('left');if(dest.dataset.mirror!==String(name==='walk'))throw Error('Direction/mirroring '+name);player.setDirection('right');if(dest.dataset.mirror!=='false')throw Error('Right-facing sprite '+name);
-    const times=name==='walk'?[0,200,400,600]:[0,250,500,1250];
-    output[name]=[];
-    for(let i=0;i<times.length;i++){
-     if(player.seek(times[i])!==i)throw Error('Core frame order '+name);
-     const data=dest.getContext('2d').getImageData(0,0,320,400).data;let count=0,x0=320,x1=-1,y0=400,y1=-1;
-     for(let y=0;y<400;y++)for(let x=0;x<320;x++)if(data[(y*320+x)*4+3]>16){count++;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
-     if(count<10000||x0<3||x1>316||y0<3||y1>397)throw Error('Core silhouette '+name+'/'+i);
-     output[name].push(dest.toDataURL('image/png'));
-    }
-    if(player.seek(4000)!==(name==='walk'?0:3))throw Error('Wrong loop/hold '+name);
+   const frames=await page.evaluate(async({hero,names})=>{
+    const {createPoseAtlasPlayer,lookupPoseTrack}=await import('/character/pose-atlas.js?v=3');
+    const dest=document.createElement('canvas');document.body.append(dest);
+    const registry={[hero+':0']:Object.fromEntries(names.map(name=>[name,{approved:true,src:'/character/poses/h'+hero+'-o0-'+name+'.webp',width:320,height:400,cols:2,rows:2,frames:4,fps:name==='walk'?5:4,playback:name==='walk'?'loop':'once',facing:name==='walk'?'right':'front',sequence:name==='walk'?[0,1,2,3]:[0,1,2,2,2,3]}]))};
+    const player=createPoseAtlasPlayer(dest,{registry});
+    try{
+     const output={};
+     for(const name of names){
+      if(lookupPoseTrack(hero,0,name))throw Error('Unapproved art in live manifest');
+      if(!await player.play(hero,0,name))throw Error('Candidate load '+hero+'/'+name);
+      player.setDirection('left');if(dest.dataset.mirror!==String(name==='walk'))throw Error('Direction/mirroring '+name);player.setDirection('right');if(dest.dataset.mirror!=='false')throw Error('Right-facing sprite '+name);
+      const times=name==='walk'?[0,200,400,600]:[0,250,500,1250];
+      output[name]=[];
+      for(let i=0;i<times.length;i++){
+       if(player.seek(times[i])!==i)throw Error('Core frame order '+name);
+       const data=dest.getContext('2d').getImageData(0,0,320,400).data;let count=0,x0=320,x1=-1,y0=400,y1=-1;
+       for(let y=0;y<400;y++)for(let x=0;x<320;x++)if(data[(y*320+x)*4+3]>16){count++;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+       if(count<10000||x0<3||x1>316||y0<3||y1>397)throw Error('Core silhouette '+hero+'/'+name+'/'+i);
+       output[name].push(dest.toDataURL('image/png'));
+      }
+      if(player.seek(4000)!==(name==='walk'?0:3))throw Error('Wrong loop/hold '+name);
+     }
+     if(await player.play((hero+1)%6,0,'wave')||!dest.hidden)throw Error('Candidate leaked to another hero');
+     if(await player.play(hero,1,'wave')||!dest.hidden)throw Error('Candidate leaked to another outfit');
+     return output;
+    }finally{player.destroy();dest.remove();}
+   },{hero,names:coreNames});
+   for(const name of coreNames){
+    assert.equal(new Set(frames[name]).size,4);
+    for(let i=0;i<4;i++)await writeFile(qaDir+'/v5-'+output+'-'+name+'-'+i+'.png',Buffer.from(frames[name][i].split(',')[1],'base64'));
    }
-   if(await player.play(0,0,'wave')||!dest.hidden)throw Error('Candidate leaked to another hero');
-   return output;
-  }finally{player.destroy();dest.remove();}
- },coreNames);
- for(const name of coreNames){
-  await page.unroute('**/character/poses/h2-o0-'+name+'.webp');
-  assert.equal(new Set(coreFrames[name]).size,4);
-  for(let i=0;i<4;i++)await writeFile(qaDir+'/v5-core-'+name+'-'+i+'.png',Buffer.from(coreFrames[name][i].split(',')[1],'base64'));
+   console.log('CHARACTER_V5_CORE_CANDIDATES_OK',profile,hero,pack);
+  }finally{for(const name of coreNames)await page.unroute(routeFor(name));}
  }
- console.log('CHARACTER_V5_FOUR_FIXED_CORE_CANDIDATES_OK',profile);
-
-
- // 5.0 classic headband hero: four whole-frame candidates.
- // Test-only routes and registry. The production manifest stays unchanged.
- const classicNames=['walk','wave','thumb','victory'];
- for(const name of classicNames){
-  const pilot=await readFile(new URL('./character-classic-'+name+'.webp',import.meta.url));
-  await page.route('**/character/poses/h0-o0-'+name+'.webp',route=>route.fulfill({contentType:'image/webp',body:pilot}));
- }
- const classicFrames=await page.evaluate(async(names)=>{
-  const {createPoseAtlasPlayer,lookupPoseTrack}=await import('/character/pose-atlas.js?v=3');
-  const dest=document.createElement('canvas');document.body.append(dest);
-  const registry={'0:0':Object.fromEntries(names.map(name=>[name,{approved:true,src:'/character/poses/h0-o0-'+name+'.webp',width:320,height:400,cols:2,rows:2,frames:4,fps:name==='walk'?5:4,playback:name==='walk'?'loop':'once',facing:name==='walk'?'right':'front',sequence:name==='walk'?[0,1,2,3]:[0,1,2,2,2,3]}]))};
-  const player=createPoseAtlasPlayer(dest,{registry});
-  try{
-   const output={};
-   for(const name of names){
-    if(lookupPoseTrack(0,0,name))throw Error('Unapproved art in live manifest');
-    if(!await player.play(0,0,name))throw Error('Candidate load '+name);
-    player.setDirection('left');if(dest.dataset.mirror!==String(name==='walk'))throw Error('Direction/mirroring '+name);player.setDirection('right');if(dest.dataset.mirror!=='false')throw Error('Right-facing sprite '+name);
-    const times=name==='walk'?[0,200,400,600]:[0,250,500,1250];
-    output[name]=[];
-    for(let i=0;i<times.length;i++){
-     if(player.seek(times[i])!==i)throw Error('Core frame order '+name);
-     const data=dest.getContext('2d').getImageData(0,0,320,400).data;let count=0,x0=320,x1=-1,y0=400,y1=-1;
-     for(let y=0;y<400;y++)for(let x=0;x<320;x++)if(data[(y*320+x)*4+3]>16){count++;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
-     if(count<10000||x0<3||x1>316||y0<3||y1>397)throw Error('Core silhouette '+name+'/'+i);
-     output[name].push(dest.toDataURL('image/png'));
-    }
-    if(player.seek(4000)!==(name==='walk'?0:3))throw Error('Wrong loop/hold '+name);
-   }
-   if(await player.play(2,0,'wave')||!dest.hidden)throw Error('Candidate leaked to another hero');
-   return output;
-  }finally{player.destroy();dest.remove();}
- },classicNames);
- for(const name of classicNames){
-  await page.unroute('**/character/poses/h0-o0-'+name+'.webp');
-  assert.equal(new Set(classicFrames[name]).size,4);
-  for(let i=0;i<4;i++)await writeFile(qaDir+'/v5-classic-'+name+'-'+i+'.png',Buffer.from(classicFrames[name][i].split(',')[1],'base64'));
- }
- console.log('CHARACTER_V5_CLASSIC_CORE_CANDIDATES_OK',profile);
-
 
  const weak=report.filter(x=>x.hero===2&&x.name&&x.scale<.5).map(x=>({name:x.name,scale:x.scale}));
  await writeFile(qaDir+'/art-required.json',JSON.stringify({threshold:.5,weak,approved:false,note:'Geometry-only checks cannot approve visual poses.'},null,2));
