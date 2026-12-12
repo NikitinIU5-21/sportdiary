@@ -475,7 +475,9 @@ try{
      const live=createPoseAtlasPlayer(liveCanvas,{wavePilot:true});
      try{
       if(!await live.prepare(hero,0,'wave')||!await live.play(hero,0,'wave')||liveCanvas.dataset.wavePilot!=='true')throw Error('Live wrist candidate unavailable');
-      const unique=new Set();for(let t=0;t<=1800;t+=50){live.seek(t);const png=liveCanvas.toDataURL();unique.add(png);if((t===0||t===1800)&&png!==before[t/50])throw Error('Live wrist endpoints changed');}
+      const unique=new Set(),liveFrames=[];for(let t=0;t<=1800;t+=50){live.seek(t);const png=liveCanvas.toDataURL();unique.add(png);liveFrames.push(png);if((t===0||t===1800)&&png!==before[t/50])throw Error('Live wrist endpoints changed');}
+      if(liveFrames.every((png,i)=>png===armAfter[i]))throw Error('Arm candidate identical to live wrist animation');
+      output.armMovie.before=liveFrames;
       if(unique.size!==12)throw Error('Live wrist expected 12 distinct images, got '+unique.size);
       if(!await live.play(hero,0,'thumb')||liveCanvas.dataset.wavePilot!=='false')throw Error('Wrist pilot leaked into other gesture');
      }finally{live.destroy();liveCanvas.remove();}
@@ -656,7 +658,7 @@ try{
  }
 
  await writeFile(qaDir+'/wrist-motion-comparison.html',wristMotionPreview(wristMovies));
- await writeFile(qaDir+'/arm-motion-comparison.html',wristMotionPreview(armMovies).replace('локальный наклон кисти','совместное движение предплечья и кисти'));
+ await writeFile(qaDir+'/arm-motion-comparison.html',wristMotionPreview(armMovies).replace('Слева текущие кадры, справа локальный наклон кисти.','Слева рабочая анимация кисти 5.1.26, справа совместное движение предплечья и кисти.'));
  const weak=report.filter(x=>x.hero===2&&x.name&&x.scale<.5).map(x=>({name:x.name,scale:x.scale}));
  await writeFile(qaDir+'/art-required.json',JSON.stringify({threshold:.5,weak,approved:false,note:'Geometry-only checks cannot approve visual poses.'},null,2));
 

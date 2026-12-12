@@ -232,3 +232,6 @@ for(const hero of [0,1,2]){
  assert(a.every((p,i)=>!i||Math.abs(p.elbow-a[i-1].elbow)<=3&&Math.abs(p.wrist-a[i-1].wrist)<=4));
 }
 console.log('CHARACTER_V5128_COORDINATED_ARM_SINGLE_SAMPLE_OK');
+
+{const a=Array.from({length:37},(_,i)=>armPreviewPose(i*50));assert(a.every(p=>!Object.is(p.elbow,-0)&&!Object.is(p.wrist,-0)));assert.equal(new Set(a.map(p=>JSON.stringify(p))).size,19);}
+console.log('CHARACTER_V5129_CANONICAL_ARM_TIMELINE_OK');

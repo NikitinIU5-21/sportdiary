@@ -44,5 +44,5 @@ export function armPreviewPose(ms){
  const p=wristPreviewPose(t);if(p.frame!==2)return {frame:p.frame,elbow:0,wrist:0};
  const u=t-200,envelope=Math.min(smooth(u/200),smooth((1450-u)/200));
  const phase=2*Math.PI*u/550;
- return {frame:2,elbow:Math.round(4*envelope*Math.sin(phase)),wrist:Math.round(6*envelope*Math.sin(phase-Math.PI/5))};
+ return {frame:2,elbow:Math.round(4*envelope*Math.sin(phase))||0,wrist:Math.round(6*envelope*Math.sin(phase-Math.PI/5))||0};
 }
