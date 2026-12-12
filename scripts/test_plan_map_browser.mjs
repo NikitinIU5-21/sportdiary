@@ -201,23 +201,24 @@ try{
  assert.deepEqual(atlasCheck,{ok:true,index:1,pixel:[0,255,0,255],mismatch:false,hidden:true});
  console.log('CHARACTER_FULL_FRAME_ATLAS_PLAYER_OK',profile);
  // The generated athlete pack remains isolated from production until visual acceptance.
- const trackNames=['wave','flex'];
+ const trackNames=['wave','flex','water','clap','trophy'];
+ const fullFrameTracks=Object.fromEntries(trackNames.map(name=>[name,['wave','flex'].includes(name)?{cols:3,rows:2,frames:6,fps:5}:{cols:2,rows:2,frames:4,fps:4}]));
  for(const name of trackNames){
   const pilot=await readFile(new URL('./character-athlete-'+name+'-v2.webp',import.meta.url));
   await page.route('**/character/poses/h2-o1-'+name+'.webp',route=>route.fulfill({contentType:'image/webp',body:pilot}));
  }
- const pilotFrames=await page.evaluate(async()=>{
+ const pilotFrames=await page.evaluate(async(fullFrameTracks)=>{
   const {createPoseAtlasPlayer}=await import('/character/pose-atlas.js?v=1');
   const dest=document.createElement('canvas');dest.hidden=true;document.body.append(dest);
-  const registry={'2:1':Object.fromEntries(['wave','flex'].map(name=>[name,{approved:true,src:'/character/poses/h2-o1-'+name+'.webp',width:256,height:400,cols:3,rows:2,frames:6,fps:5}]))};
+  const registry={'2:1':Object.fromEntries(Object.entries(fullFrameTracks).map(([name,meta])=>[name,{approved:true,src:'/character/poses/h2-o1-'+name+'.webp',width:256,height:400,...meta}]))};
   const player=createPoseAtlasPlayer(dest,{registry});
   try{
    const frames={};
-   for(const name of ['wave','flex']){
+   for(const [name,meta] of Object.entries(fullFrameTracks)){
     if(!await player.play(2,1,name))throw Error('Pilot atlas failed to load '+name);
     frames[name]=[];
-    for(let i=0;i<6;i++){
-     if(player.seek(i*200)!==i)throw Error('Pilot frame sequence '+name);
+    for(let i=0;i<meta.frames;i++){
+     if(player.seek(Math.ceil(i*1000/meta.fps))!==i)throw Error('Pilot frame sequence '+name);
      const data=dest.getContext('2d').getImageData(0,0,256,400).data;
      let count=0,x0=256,x1=-1,y0=400,y1=-1;
      for(let y=0;y<400;y++)for(let x=0;x<256;x++)if(data[(y*256+x)*4+3]>16){count++;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
@@ -228,13 +229,13 @@ try{
    if(await player.play(2,0,'flex')||!dest.hidden)throw Error('Wrong outfit must not use pilot');
    return frames;
   }finally{player.destroy();dest.remove();}
- });
+ },fullFrameTracks);
  for(const name of trackNames){
   await page.unroute('**/character/poses/h2-o1-'+name+'.webp');
-  assert.equal(new Set(pilotFrames[name]).size,6,'Six distinct full frames: '+name);
-  for(let i=0;i<6;i++)await writeFile(qaDir+'/athlete-'+name+'-'+i+'.png',Buffer.from(pilotFrames[name][i].split(',')[1],'base64'));
+  assert.equal(new Set(pilotFrames[name]).size,fullFrameTracks[name].frames,'Distinct full frames: '+name);
+  for(let i=0;i<fullFrameTracks[name].frames;i++)await writeFile(qaDir+'/athlete-'+name+'-'+i+'.png',Buffer.from(pilotFrames[name][i].split(',')[1],'base64'));
  }
- console.log('CHARACTER_ACTUAL_PILOT_ATLAS_OK',profile,'2 tracks / 12 frames');
+ console.log('CHARACTER_ACTUAL_PILOT_ATLAS_OK',profile,'5 tracks / 24 frames');
 
  const weak=report.filter(x=>x.hero===2&&x.name&&x.scale<.5).map(x=>({name:x.name,scale:x.scale}));
  await writeFile(qaDir+'/art-required.json',JSON.stringify({threshold:.5,weak,approved:false,note:'Geometry-only checks cannot approve visual poses.'},null,2));
