@@ -377,6 +377,33 @@ try{
      if(await player.play((hero+1)%3,0,'wave')||!dest.hidden)throw Error('Candidate leaked to another hero');
      if(await player.play(hero,1,'wave')||!dest.hidden)throw Error('Candidate leaked to another outfit');
      const {cleanIsolatedMatte}=await import('/character/pose-atlas.js?v=21');
+     // Pilot only: seven new locally interpolated raised-wrist positions,
+     // with unchanged pixels everywhere outside the per-hero wrist region.
+     const {wristCandidate,wristAngles,wristRegions}=await import('/character/wrist-pilot.js');
+     if(!await player.play(hero,0,'wave')||player.seek(400)!==2)throw Error('Missing wrist reference');
+     const wristCtx=dest.getContext('2d'),original=wristCtx.getImageData(0,0,320,400),region=wristRegions[hero];
+     const hand=document.createElement('canvas');hand.width=320;hand.height=400;
+     const hc=hand.getContext('2d'),comparison=document.createElement('canvas');comparison.width=320*7;comparison.height=400*2;
+     const cc=comparison.getContext('2d'),distinct=new Set(),metrics=[];
+     for(let j=0;j<wristAngles.length;j++){
+      const data=wristCandidate(original.data,320,400,hero,wristAngles[j]);
+      let changed=0,alphaCount=0,sourceAlpha=0;
+      for(let y=0;y<400;y++)for(let x=0;x<320;x++){
+       const i=(y*320+x)*4,inside=x>=region.left&&x<region.right&&y>=region.top&&y<region.bottom;
+       let diff=false;for(let k=0;k<4;k++)if(data[i+k]!==original.data[i+k])diff=true;
+       if(diff&&!inside)throw Error('Wrist pilot changed body or face');
+       if(diff)changed++;if(inside){alphaCount+=data[i+3]>64?1:0;sourceAlpha+=original.data[i+3]>64?1:0;}
+      }
+      if(wristAngles[j]===0?changed!==0:changed<20)throw Error('Wrist intermediate did not move');
+      if(Math.abs(alphaCount-sourceAlpha)>sourceAlpha*.15)throw Error('Wrist silhouette area drift');
+      hc.putImageData(new ImageData(data,320,400),0,0);distinct.add(hand.toDataURL());
+      for(const [row,bg] of [[0,'#ffffff'],[1,'#171717']]){
+       cc.fillStyle=bg;cc.fillRect(j*320,row*400,320,400);cc.drawImage(hand,j*320,row*400);
+      }
+      metrics.push({angle:wristAngles[j],changed,alphaCount,sourceAlpha});
+     }
+     if(distinct.size!==7)throw Error('Wrist pilot duplicate positions');
+     output.wrist={png:comparison.toDataURL('image/png'),metrics};
      output.matte=[];
      if(hero===0){
       const {cleanDetachedPatch,classicWavePatch}=await import('/character/pose-atlas.js?v=21');
@@ -540,6 +567,8 @@ try{
     assert.equal(new Set(frames[name]).size,count);
     for(let i=0;i<count;i++)await writeFile(qaDir+'/v5-'+output+'-'+name+'-'+i+'.png',Buffer.from(frames[name][i].split(',')[1],'base64'));
    }
+   await writeFile(qaDir+'/wrist-pilot-'+output+'.png',Buffer.from(frames.wrist.png.split(',')[1],'base64'));
+   await writeFile(qaDir+'/wrist-pilot-'+output+'.json',JSON.stringify(frames.wrist.metrics,null,2));
    for(const a of frames.matte)await writeFile(qaDir+'/matte-'+output+'-'+a.name+'.png',Buffer.from(a.png.split(',')[1],'base64'));
    await writeFile(qaDir+'/matte-'+output+'.json',JSON.stringify(frames.matte.map(({name,counts})=>({name,counts})),null,2));
    console.log('CHARACTER_V5_CORE_CANDIDATES_OK',profile,hero,pack);

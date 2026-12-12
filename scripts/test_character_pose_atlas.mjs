@@ -161,3 +161,16 @@ import {cleanDetachedPatch} from '../www/mysportdairy.ru/character/pose-atlas.js
  assert.equal(cleanDetachedPatch(pixels,w,h,{left:-1,top:0,right:10,bottom:10}),0);
 }
 console.log('CHARACTER_V5122_DETACHED_PATCH_GUARD_OK');
+
+import {wristCandidate,wristAngles,wristRegions} from '../www/mysportdairy.ru/character/wrist-pilot.js';
+for(const hero of [0,1,2]){
+ const w=320,h=400,data=new Uint8ClampedArray(w*h*4),r=wristRegions[hero];
+ const px=(x,y)=>(y*w+x)*4;
+ for(let y=25;y<r.pivot;y++)for(let x=80;x<99;x++)data.set([200,120,80,255],px(x,y));
+ data.set([30,40,50,255],px(150,50));
+ const variants=wristAngles.map(a=>wristCandidate(data,w,h,hero,a));
+ assert.deepEqual(variants[3],data);assert.notDeepEqual(variants[0],variants[6]);
+ for(const v of variants)assert.deepEqual(v.subarray(px(150,50),px(150,50)+4),data.subarray(px(150,50),px(150,50)+4));
+ assert.equal(wristCandidate(data,w,h,hero,13),null);
+}
+console.log('CHARACTER_WRIST_PILOT_LOCAL_INTERMEDIATES_OK');
