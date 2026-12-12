@@ -79,4 +79,7 @@ for(const m of smileArt){assert(cached.includes(m.src));const b=fs.readFileSync(
 console.log('CHARACTER_V5111_SMILE_ART_AND_TIMING_OK');
 
 await import('./test_workout_catalog.mjs');
-for(const p of ["/workout-catalog.js?v=1","/workout-covers/chest.svg","/workout-covers/back.svg","/workout-covers/legs.svg","/workout-covers/shoulders.svg","/workout-covers/arms.svg","/workout-covers/glutes.svg","/workout-covers/core.svg","/workout-covers/full.svg","/workout-covers/cardio.svg","/workout-covers/other.svg"])assert(cached.includes(p),'Missing workout catalog offline resource '+p);
+for(const p of ["/workout-catalog.js?v=2","/workout-covers/chest.svg","/workout-covers/back.svg","/workout-covers/legs.svg","/workout-covers/shoulders.svg","/workout-covers/arms.svg","/workout-covers/glutes.svg","/workout-covers/core.svg","/workout-covers/full.svg","/workout-covers/cardio.svg","/workout-covers/other.svg"])assert(cached.includes(p),'Missing workout catalog offline resource '+p);
+
+assert(cached.includes('/workout-covers/atlas.webp'));
+{const b=fs.readFileSync(web+'/workout-covers/atlas.webp');assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');assert(b.length<30000);}

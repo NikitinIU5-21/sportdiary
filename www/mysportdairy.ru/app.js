@@ -1,4 +1,4 @@
-import {mountWorkoutCatalog} from './workout-catalog.js?v=1';
+import {mountWorkoutCatalog} from './workout-catalog.js?v=2';
 import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings} from './motivator.js?v=5.1.48-breath';
 import {weeklyPlanComplete,completionEvent} from './motivator-engine.js?v=2.20';
 import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
