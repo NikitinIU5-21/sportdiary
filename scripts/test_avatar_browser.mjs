@@ -39,6 +39,12 @@ try{
   const metric=await frame.locator('#fitNote').evaluate(el=>({unresolved:Number(el.dataset.unresolved),corrected:Number(el.dataset.corrected),unmatched:Number(el.dataset.unmatched)}));
   assert.ok(Object.values(metric).every(x=>Number.isSafeInteger(x)&&x>=0));
   console.log('GEOMETRIC_FIT_REPORT',profile,JSON.stringify(metric));
+  const beforeTint=await frame.locator('#fitNote').evaluate(el=>({text:el.textContent,...el.dataset}));
+  await frame.locator('#tint').fill('#00dd55');
+  assert.deepEqual(await frame.locator('#fitNote').evaluate(el=>({text:el.textContent,...el.dataset})),beforeTint,'Tint must not invalidate fitted geometry');
+  await frame.locator('#resetTint').click();
+  assert.deepEqual(await frame.locator('#fitNote').evaluate(el=>({text:el.textContent,...el.dataset})),beforeTint,'Reset tint must preserve fitted geometry');
+  console.log('GARMENT_COLOR_WITHOUT_REFIT_OK',profile);
   if(mobile){
     const info=await frame.locator('body').evaluate(el=>({width:el.scrollWidth,viewport:el.ownerDocument.documentElement.clientWidth,touch:matchMedia('(pointer:coarse)').matches}));
     assert.ok(info.width<=info.viewport+2,'Horizontal overflow');
