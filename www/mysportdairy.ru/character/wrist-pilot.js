@@ -1,4 +1,4 @@
-// Experimental intermediate wrist poses. Not imported by the live renderer.
+// Experimental intermediate wrist poses. Candidate for the development renderer only.
 // Use the original raised-hand frame, not a second face/body or a crossfade.
 export const wristRegions=Object.freeze([
  {left:52,right:130,top:4,bottom:120,pivot:100},
@@ -41,4 +41,33 @@ export function wristPreviewPose(ms){
  if(t>=1700)return {frame:t>=1800?3:1,angle:0};
  const u=t-200,envelope=Math.min(smooth(u/200),smooth((1500-u)/200));
  return {frame:2,angle:Math.max(-12,Math.min(12,Math.round(12*envelope*Math.sin(2*Math.PI*u/500))))};
+}
+
+// The live pilot is deliberately less extreme than the visual stress test.
+// Nine angles at most; reuse identical positions rather than allocating 37 cells.
+export function liveWristFrames(){
+ const keys=[],sequence=[];
+ for(let t=0;t<=wristPreviewDuration;t+=1000/wristPreviewFps){
+  const p=wristPreviewPose(t),angle=Math.max(-8,Math.min(8,Math.round(p.angle/2)*2));
+  const key=p.frame===2?'w'+angle:'f'+p.frame;
+  let index=keys.indexOf(key);if(index===-1){index=keys.length;keys.push(key);}sequence.push(index);
+ }
+ return {keys,sequence,fps:wristPreviewFps};
+}
+export function buildLiveWristAtlas(sheet,track,hero){
+ if(!wristRegions[hero]||track.width!==320||track.height!==400||track.cols!==4||track.rows!==2||track.frames!==8||sheet.width!==1280||sheet.height!==800)return null;
+ const plan=liveWristFrames(),cols=4,rows=Math.ceil(plan.keys.length/cols);
+ const atlas=document.createElement('canvas');atlas.width=cols*320;atlas.height=rows*400;
+ const ctx=atlas.getContext('2d',{alpha:true});if(!ctx)return null;
+ const sample=document.createElement('canvas');sample.width=320;sample.height=400;
+ const sc=sample.getContext('2d',{willReadFrequently:true});if(!sc)return null;
+ sc.drawImage(sheet,640,0,320,400,0,0,320,400);
+ const original=sc.getImageData(0,0,320,400);
+ for(let i=0;i<plan.keys.length;i++){
+  const key=plan.keys[i],x=i%cols*320,y=Math.floor(i/cols)*400;
+  if(key[0]==='f'){ctx.drawImage(sheet,Number(key.slice(1))*320,0,320,400,x,y,320,400);continue;}
+  const pixels=wristCandidate(original.data,320,400,hero,Number(key.slice(1)));
+  if(!pixels)return null;ctx.putImageData(new ImageData(pixels,320,400),x,y);
+ }
+ return {sheet:atlas,track:{...track,cols,rows,frames:plan.keys.length,fps:plan.fps,sequence:plan.sequence,offsetsX:Array(plan.keys.length).fill(0)}};
 }

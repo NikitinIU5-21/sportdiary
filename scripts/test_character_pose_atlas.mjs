@@ -183,3 +183,7 @@ const samples=Array.from({length:37},(_,i)=>wristPreviewPose(i*50));
 assert(samples.some(p=>p.angle>=10));assert(samples.some(p=>p.angle<=-10));
 assert(samples.every(p=>Math.abs(p.angle)<=12));assert(new Set(samples.filter(p=>p.frame===2).map(p=>p.angle)).size>=10);
 console.log('CHARACTER_V5124_WRIST_MOTION_TIMELINE_OK');
+
+import {liveWristFrames} from '../www/mysportdairy.ru/character/wrist-pilot.js';
+{const p=liveWristFrames();assert.equal(p.sequence.length,37);assert.equal(p.fps,20);assert(p.keys.length<=12&&p.keys.length>=10);assert.equal(p.keys[p.sequence[0]],'f0');assert.equal(p.keys[p.sequence[36]],'f3');assert(p.keys.every(k=>k[0]==='f'||Math.abs(Number(k.slice(1)))<=8));assert.equal(new Set(p.sequence).size,p.keys.length);}
+console.log('CHARACTER_V5125_LIVE_WRIST_BOUNDED_ATLAS_OK');

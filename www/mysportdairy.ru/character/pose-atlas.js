@@ -1,3 +1,4 @@
+import {buildLiveWristAtlas} from './wrist-pilot.js?v=1';
 import {motions} from './motions.js?v=1';
 import {heroes} from './preferences.js?v=3';
 import {poseAtlases,registeredPoseLayout,neutralRegistration} from './pose-atlas-manifest.js?v=9';
@@ -97,11 +98,11 @@ const loadSheet=src=>new Promise((resolve,reject)=>{
  const timer=setTimeout(()=>finish(false),4500);
  img.onload=()=>finish(true);img.onerror=()=>finish(false);img.src=src;
 });
-export function createPoseAtlasPlayer(canvas,{registry=poseAtlases,load=loadSheet,show=()=>{},hide=()=>{},register=false}={}){
+export function createPoseAtlasPlayer(canvas,{registry=poseAtlases,load=loadSheet,show=()=>{},hide=()=>{},register=false,wavePilot=false}={}){
  let frame=0,token=0,alive=true,active=null,last=-1,started=0,direction='right',pausedAt=null,waiting=false,handoff=null;
- const ctx=canvas.getContext("2d",{alpha:true});const cache=new Map(),layouts=new WeakMap();
+ const ctx=canvas.getContext("2d",{alpha:true});const cache=new Map(),layouts=new WeakMap(),wristSheets=new WeakMap();
  function cancelHandoff(){const old=handoff;handoff=null;old?.cancel();delete canvas.dataset.handoff;}
- function stop(){cancelHandoff();token++;cancelAnimationFrame(frame);frame=0;active=null;last=-1;pausedAt=null;waiting=false;canvas.hidden=true;canvas.dataset.mirror='false';delete canvas.dataset.rate;delete canvas.dataset.frame;delete canvas.dataset.segmentEnd;delete canvas.dataset.clock;delete canvas.dataset.registered;hide();}
+ function stop(){cancelHandoff();token++;cancelAnimationFrame(frame);frame=0;active=null;last=-1;pausedAt=null;waiting=false;canvas.hidden=true;canvas.dataset.mirror='false';delete canvas.dataset.rate;delete canvas.dataset.frame;delete canvas.dataset.segmentEnd;delete canvas.dataset.clock;delete canvas.dataset.registered;delete canvas.dataset.wavePilot;hide();}
  function setDirection(next){direction=next==='left'?'left':'right';canvas.dataset.mirror=String(!!active&&active.track.facing!=='front'&&active.track.facing!==direction);}
  function draw(ms){if(!active||!ctx)return null;const p=poseFrame(active.track,ms);if(last!==p.n){last=p.n;canvas.dataset.frame=String(p.n);const {width,height}=active.track,l=active.layout;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(active.sheet,p.x,p.y,width,height,l.x+active.track.offsetsX[p.n]*l.scale,l.y,width*l.scale,height*l.scale);}return p.n;}
  function loop(t){frame=0;if(!alive||!active||active.external||document.hidden)return;const sample=posePlaybackSample(active.track,(t-started)*active.rate,active.endAt);draw(sample.ms);if(!sample.finished)frame=requestAnimationFrame(loop);}
@@ -148,15 +149,20 @@ export function createPoseAtlasPlayer(canvas,{registry=poseAtlases,load=loadShee
   if(layout)layouts.set(sheet,layout);return layout;
  }
  const matchesSheet=(sheet,track)=>sheet.width===track.width*track.cols&&sheet.height===track.height*track.rows;
+ function candidateFor(sheet,track,hero,name){
+  if(!wavePilot||registry!==poseAtlases||name!=='wave')return {sheet,track,pilot:false};
+  if(!wristSheets.has(sheet)){let candidate=null;try{candidate=buildLiveWristAtlas(sheet,track,hero);}catch{}wristSheets.set(sheet,candidate);}
+  const candidate=wristSheets.get(sheet);return candidate?{...candidate,pilot:true}:{sheet,track,pilot:false};
+ }
  async function prepare(hero,outfit,name){
   const track=lookupPoseTrack(hero,outfit,name,registry);if(!track||!ctx||!alive)return false;
   // Precompute registration while the previous action is still visible.
   // A malformed or empty sheet is not a successful preload.
-  try{const sheet=await sheetFor(track);return alive&&matchesSheet(sheet,track)&&!!layoutFor(sheet,track,hero,name);}catch{return false;}
+  try{const sheet=await sheetFor(track);if(!alive||!matchesSheet(sheet,track))return false;const candidate=candidateFor(sheet,track,hero,name);return !!layoutFor(candidate.sheet,candidate.track,hero,name);}catch{return false;}
  }
  async function play(hero,outfit,name,{keepVisible=false,rate=1,startMs=0,segmentMs=null,externalClock=false}={}){
   cancelHandoff();
-  const track=lookupPoseTrack(hero,outfit,name,registry);
+  let track=lookupPoseTrack(hero,outfit,name,registry);
   if(!track||!ctx||!alive){stop();return false;}
   // Keep the last complete pose visible only within the same identity.
   const retain=keepVisible&&active&&active.hero===hero&&active.outfit===outfit&&!canvas.hidden;
@@ -166,15 +172,16 @@ export function createPoseAtlasPlayer(canvas,{registry=poseAtlases,load=loadShee
   }else stop();
   const current=token;
   try{
-   const sheet=await sheetFor(track);if(!alive||current!==token)return false;
+   let sheet=await sheetFor(track);if(!alive||current!==token)return false;
    if(!matchesSheet(sheet,track)){stop();return false;}
+   const candidate=candidateFor(sheet,track,hero,name);sheet=candidate.sheet;track=candidate.track;
    const layout=layoutFor(sheet,track,hero,name);if(!layout){stop();return false;}
    if(turn){await fadePose(1,.4,70,'out');if(!alive||current!==token)return false;}
    const cycle=track.sequence.length*1000/track.fps;
    const offset=track.playback==='loop'&&Number.isFinite(startMs)?Math.max(0,Math.min(startMs,cycle-1)):0;
    const endAt=track.playback==='loop'&&Number.isFinite(segmentMs)&&segmentMs>0?offset+Math.min(segmentMs,cycle):null;
    canvas.width=layout.width;canvas.height=layout.height;active={track,sheet,hero,outfit,layout,endAt,offset,external:externalClock===true&&endAt!==null,rate:Number.isFinite(rate)?Math.max(.7,Math.min(1.3,rate)):1};
-   canvas.dataset.registered=String(register);canvas.dataset.clock=active.external?'travel':'internal';canvas.dataset.rate=String(active.rate);if(endAt!==null)canvas.dataset.segmentEnd=String(endAt);else delete canvas.dataset.segmentEnd;
+   canvas.dataset.registered=String(register);canvas.dataset.wavePilot=String(candidate.pilot);canvas.dataset.clock=active.external?'travel':'internal';canvas.dataset.rate=String(active.rate);if(endAt!==null)canvas.dataset.segmentEnd=String(endAt);else delete canvas.dataset.segmentEnd;
    waiting=false;const now=performance.now();started=now-offset/active.rate;pausedAt=document.hidden?now:null;last=-1;setDirection(direction);draw(offset);canvas.hidden=false;show();
    if(turn)void fadePose(.4,1,100,'in');
    if(!document.hidden&&!active.external)frame=requestAnimationFrame(loop);return true;
