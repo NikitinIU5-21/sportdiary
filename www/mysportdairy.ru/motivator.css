@@ -1,5 +1,5 @@
 /* Approved transparent 2D sprite rig. No reserved strip, no persistent panel. */
-.character-overlay{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:3;isolation:isolate}
+.character-overlay{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:100;isolation:isolate}
 .character-traveller{position:absolute;left:0;display:grid;align-content:end;justify-items:center;gap:2px;pointer-events:none}
 .character-bubble{position:relative;margin:0 0 3px;padding:7px 9px;background:#f6f3f5;color:#18181c;border-radius:12px;font-size:12px;font-weight:650;line-height:1.25;text-align:center;overflow-wrap:anywhere;max-width:100%;max-height:58px;overflow:hidden;box-shadow:0 2px 6px #0005}
 .character-visual{min-width:0;pointer-events:none}
@@ -36,3 +36,6 @@
 @media(max-width:360px){.character-picks{grid-template-columns:repeat(2,minmax(0,1fr))}.character-name-row{flex-wrap:wrap}.character-name-row input{flex-basis:100%}}
 body:has(#editor input:not([type=checkbox]):not([type=radio]):focus) .character-overlay[data-hide-input=true],body:has(#editor textarea:focus) .character-overlay[data-hide-input=true],body:has(#editor select:focus) .character-overlay[data-hide-input=true]{visibility:hidden}
 @media(prefers-reduced-motion:reduce){.character-overlay *,.character-figure *{animation:none!important;transition:none!important}.char-rig .char-neutral{display:block!important}.char-rig .char-animated{display:none!important}}
+
+/* All descendants must remain click-through, including SVG parts and speech. */
+.character-overlay *{pointer-events:none!important}

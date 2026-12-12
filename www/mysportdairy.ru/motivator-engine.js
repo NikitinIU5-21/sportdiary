@@ -10,8 +10,9 @@ export function createMotivation({random=Math.random,now=Date.now}={}){
  return {next(event,settings=defaults,{silent=false}={}){
   if(!Object.hasOwn(actions,event)||!settings.enabled)return null;
   if(event==="idle"&&settings.frequency==="events")return null;
-  const urgent=["start","finish","record","ready"].includes(event),time=now();
-  if(!urgent&&time-last<(cooldowns[settings.frequency]??cooldowns.normal))return null;
+  const time=now();
+  // Frequency governs spontaneous appearances, not explicit workout actions.
+  if(event==="idle"&&time-last<(cooldowns[settings.frequency]??cooldowns.normal))return null;
   const calm={start:["wave"],set:["nod","thumb"],exercise:["clap","thumb"],rest:["water","breathe"],ready:["watch","nod"],record:["flex","thumb"],idle:["breathe","stretch"],finish:["clap","wave"]};
   const pool=settings.behavior==="calm"?calm[event]:actions[event];
   const alternatives=pool.filter(a=>a!==lastAction);

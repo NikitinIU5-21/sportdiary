@@ -27,7 +27,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-rest]");if
  if(a==="compact"){compact=!compact;draw();return;}
  if(a==="timer"||a==="stopwatch"){state=clock(a,state.duration/1000);}
  else if(a==="preset"||a==="custom"){const n=a==="preset"?Number(b.dataset.seconds):Number(host.querySelector("[data-rest-duration]").value);if(!Number.isInteger(n)||n<1||n>3600){host.querySelector("[data-rest-duration]")?.reportValidity();return;}state=clock("timer",n);}
- else if(a==="start"){if(state.started!==null){state.elapsed=elapsed(state);state.started=null;}else{if(state.done){state.elapsed=0;state.done=false;}state.started=Date.now();motivation("rest");}}
+ else if(a==="start"){if(state.started!==null){state.elapsed=elapsed(state);state.started=null;}else{if(state.done){state.elapsed=0;state.done=false;}state.started=Date.now();draw();motivation("rest");return;}}
  else if(a==="reset"){state=clock(state.mode,state.duration/1000);}
  else if(a==="adjust"){adjustTimer(state,Number(b.dataset.seconds));}
  draw();
