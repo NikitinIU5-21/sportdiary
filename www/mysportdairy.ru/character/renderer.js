@@ -1,4 +1,4 @@
-import {heroes,outfits,normalizeSettings} from './preferences.js?v=1';
+import {heroes,fixedAppearance} from './preferences.js?v=2';
 import {motions} from './motions.js?v=1';
 import {mountMesh} from './mesh-renderer.js?v=2';
 import {createPoseAtlasPlayer,lookupPoseTrack} from './pose-atlas.js?v=1';
@@ -12,11 +12,11 @@ export function loadCharacter(index){
 let counter=0;
 const pad=90,top=65;
 export function spriteMarkup(asset,settings,id){
- const s=normalizeSettings(settings),r=asset.rig,src=asset.sprites[s.outfit];
- return '<svg class="character-figure" viewBox="0 0 '+(r.w+2*pad)+' '+(r.h+2*top)+'" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+heroes[s.hero]+', '+outfits[s.outfit]+'"><g class="char-rig" data-motion="idle"><image class="char-neutral" href="'+src+'" x="'+pad+'" y="'+top+'" width="'+r.w+'" height="'+r.h+'" preserveAspectRatio="none"/><g class="char-prop"/></g></svg>';
+ const s=fixedAppearance(settings),r=asset.rig,src=asset.sprites[s.outfit];
+ return '<svg class="character-figure" viewBox="0 0 '+(r.w+2*pad)+' '+(r.h+2*top)+'" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+heroes[s.hero]+'"><g class="char-rig" data-motion="idle"><image class="char-neutral" href="'+src+'" x="'+pad+'" y="'+top+'" width="'+r.w+'" height="'+r.h+'" preserveAspectRatio="none"/><g class="char-prop"/></g></svg>';
 }
 export function mountSprite(host,value){
- const settings=normalizeSettings(value),id="character-"+(++counter);
+ const settings=fixedAppearance(value),id="character-"+(++counter);
  let alive=true,action="idle",rig,mesh,atlas,media=typeof matchMedia==="function"?matchMedia("(prefers-reduced-motion: reduce)"):null;
  const play=next=>{
   action=motions[next]?next:"idle";if(!rig)return;

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {normalizeSettings,defaults,heroes,outfits,idleIntervals} from '../www/mysportdairy.ru/character/preferences.js';
+import {normalizeSettings,defaults,heroes,outfits,idleIntervals,fixedAppearance,fixedOutfits} from '../www/mysportdairy.ru/character/preferences.js';
 import {loadCharacter,spriteMarkup} from '../www/mysportdairy.ru/character/renderer.js';
 import {createMotivation} from '../www/mysportdairy.ru/motivator-engine.js';
 import {safeCharacterLane,foregroundLane} from '../www/mysportdairy.ru/motivator.js';
@@ -14,7 +14,7 @@ for(let hero=0;hero<6;hero++){
   const bytes=Buffer.from(asset.sprites[outfit].split(',')[1],'base64');
   assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');
   assert.equal(bytes.readUInt32LE(4)+8,bytes.length);assert.equal(bytes[20]&16,16,'WebP transparency');
-  const markup=spriteMarkup(asset,{hero,outfit},'test');assert(markup.includes(asset.sprites[outfit]));assert(!markup.includes(' style='));
+  const markup=spriteMarkup(asset,{hero,outfit},'test');assert(markup.includes(asset.sprites[fixedOutfits[hero]]));assert.equal(fixedAppearance({hero,outfit}).outfit,fixedOutfits[hero]);assert.equal(normalizeSettings({hero,outfit}).outfit,outfit,'Keep legacy saved outfit');assert(!markup.includes(' style='));
  }
 }
 const lane=safeCharacterLane(390,800,{w:100,h:160},[{left:0,right:390,top:650,bottom:800}]);
