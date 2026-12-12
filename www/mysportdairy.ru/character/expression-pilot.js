@@ -24,7 +24,8 @@ export function surpriseCandidate(data,width,height,hero,level){
  if(!r||r.width!==width||r.height!==height||data.length!==width*height*4||!Number.isFinite(level)||level<0||level>1)return null;
  const out=new Uint8ClampedArray(data);if(level===0)return out;
  // Sample the original only once. The eye and brow masks do not replace
- // features; the mouth adjustment is a subtle alert expression, not a drawn O.
+ // features; near-opaque neutral mesh pixels (alpha 250–255) are valid.
+ // Preserve every original alpha value. The mouth adjustment is a subtle alert expression, not a drawn O.
  for(let y=Math.min(...r.features.map(f=>f.t));y<=Math.max(...r.features.map(f=>f.b));y++){
   for(let x=Math.min(...r.features.map(f=>f.l));x<=Math.max(...r.features.map(f=>f.r));x++){
    let dx=0,dy=0;
@@ -34,10 +35,10 @@ export function surpriseCandidate(data,width,height,hero,level){
     dy+=(f.raise-(y-f.cy)*f.stretch)*w;
    }
    if(Math.abs(dx)+Math.abs(dy)<.001)continue;
-   const i=(y*width+x)*4;if(data[i+3]!==255)continue;
+   const i=(y*width+x)*4;if(data[i+3]<250)continue;
    const sx=x+dx,sy=y+dy,x0=Math.floor(sx),y0=Math.floor(sy),fx=sx-x0,fy=sy-y0;
    const ids=[(y0*width+x0)*4,(y0*width+x0+1)*4,((y0+1)*width+x0)*4,((y0+1)*width+x0+1)*4];
-   if(ids.some(j=>data[j+3]!==255))continue;
+   if(ids.some(j=>data[j+3]<250))continue;
    const weights=[(1-fx)*(1-fy),fx*(1-fy),(1-fx)*fy,fx*fy];
    for(let c=0;c<3;c++)out[i+c]=ids.reduce((sum,j,k)=>sum+data[j+c]*weights[k],0);
   }
