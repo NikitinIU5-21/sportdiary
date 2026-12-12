@@ -1,35 +1,38 @@
-/* Separate reserved viewport strip: the mascot cannot cover the form or sticky rest timer. */
-#app.motivator-active{height:calc(100dvh - 106px - env(safe-area-inset-bottom,0px));overflow:auto;overscroll-behavior-y:contain}
-#app.motivator-active.motivator-medium{height:calc(100dvh - 144px - env(safe-area-inset-bottom,0px))}
-#app.motivator-active.motivator-collapsed{height:calc(100dvh - 48px - env(safe-area-inset-bottom,0px))}
-.motivator-dock{position:fixed;bottom:env(safe-area-inset-bottom,0px);left:0;right:0;height:106px;display:flex;justify-content:flex-end;align-items:flex-end;padding:4px 10px;box-sizing:border-box;background:#151518;border-top:1px solid #55404a;z-index:4;color:#fff}
-.motivator-dock[data-side=left]{justify-content:flex-start}.motivator-dock[data-size=medium]{height:144px}.motivator-dock.mot-collapsed{height:48px}
-.mot-panel{display:flex;align-items:center;gap:8px;max-width:min(100%,390px);height:100%;min-width:0}.mot-visual{height:100%;width:86px;flex-shrink:0}.motivator-dock[data-size=medium] .mot-visual{width:118px}
-.motivator-figure{display:block;width:100%;height:100%;overflow:visible}.mot-copy{min-width:0;max-width:185px}.mot-copy small{color:#ffb7bf;font-size:11px}.mot-copy p{font-size:13px;line-height:1.25;margin:3px 0;overflow-wrap:anywhere;max-height:4.9em;overflow:auto}
-.mot-toggle{align-self:flex-end;background:#303038;color:#fff;border:1px solid #777;border-radius:8px;padding:5px 8px;min-height:44px;font:inherit;font-size:12px;cursor:pointer;flex-shrink:0}
-.mot-collapsed .mot-visual,.mot-collapsed .mot-copy{display:none}.motivator-visible .notification{bottom:calc(148px + env(safe-area-inset-bottom,0px))}
-.mot-finish{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid #a34a55;border-radius:12px;margin-bottom:12px}.mot-finish .mot-visual{height:100px;width:86px}
-.mot-head,.mot-body,.mot-arm,.mot-legs,.mot-eye{transform-box:fill-box;transform-origin:center}.mot-left{transform-origin:75% 15%}.mot-right{transform-origin:25% 15%}.mot-head{transform-origin:50% 90%}.mot-body{transform-origin:50% 95%}.mot-bottle,.mot-watch,.mot-sparks{opacity:0}
-[data-motion=breathe] .mot-body{animation:mot-breathe 2.4s ease-in-out 2}
-[data-motion=wave] .mot-right{animation:mot-wave .75s ease-in-out 3}
-[data-motion=warmup] .mot-left,[data-motion=warmup] .mot-right{animation:mot-warm .9s ease-in-out 3 alternate}
-[data-motion=thumb] .mot-right{animation:mot-fist 1s ease-in-out 2}
-[data-motion=nod] .mot-head{animation:mot-nod .55s ease-in-out 3}
-[data-motion=clap] .mot-left{animation:mot-clap-left .6s ease-in-out 4}[data-motion=clap] .mot-right{animation:mot-clap-right .6s ease-in-out 4}
-[data-motion=fist] .mot-right{animation:mot-pump .65s ease-in-out 3}
-[data-motion=flex] .mot-left,[data-motion=victory] .mot-left{animation:mot-flex-left 2.4s ease-in-out 1}
-[data-motion=flex] .mot-right,[data-motion=victory] .mot-right{animation:mot-flex-right 2.4s ease-in-out 1}
-[data-motion=water] .mot-right{animation:mot-drink 2.5s ease-in-out 1}[data-motion=water] .mot-bottle{animation:mot-prop 2.5s ease-in-out 1}
-[data-motion=stretch] .mot-body{animation:mot-stretch 2.5s ease-in-out 1}
-[data-motion=watch] .mot-left{animation:mot-look 2.2s ease-in-out 1}[data-motion=watch] .mot-head{animation:mot-nod 1.1s 2}[data-motion=watch] .mot-watch{animation:mot-prop 2.2s 1}
-[data-motion=point] .mot-right{animation:mot-point 1.8s ease-in-out 1}
-[data-motion=jump] .mot-body{animation:mot-jump .72s ease-in-out 3}
-[data-motion=victory] .mot-body{animation:mot-jump .8s ease-in-out 2}[data-motion=victory] .mot-sparks,[data-motion=flex] .mot-sparks{animation:mot-prop 2.4s 1}
-@keyframes mot-breathe{50%{transform:scale(1.025,1.04)}}@keyframes mot-wave{30%,80%{transform:rotate(-145deg)}55%{transform:rotate(-112deg)}}@keyframes mot-warm{to{transform:rotate(28deg)}}@keyframes mot-fist{35%,70%{transform:rotate(-95deg)}}@keyframes mot-nod{50%{transform:rotate(10deg) translateY(3px)}}@keyframes mot-clap-left{50%{transform:rotate(-48deg) translateX(14px)}}@keyframes mot-clap-right{50%{transform:rotate(48deg) translateX(-14px)}}@keyframes mot-pump{50%{transform:rotate(-145deg) translateY(-4px)}}@keyframes mot-flex-left{25%,75%{transform:rotate(-142deg)}}@keyframes mot-flex-right{25%,75%{transform:rotate(142deg)}}@keyframes mot-drink{25%,75%{transform:rotate(128deg)}}@keyframes mot-prop{25%,75%{opacity:1}}@keyframes mot-stretch{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}@keyframes mot-look{25%,75%{transform:rotate(-60deg)}}@keyframes mot-point{25%,75%{transform:rotate(85deg)}}@keyframes mot-jump{45%{transform:translateY(-13px)}}
-@media(max-width:360px){.mot-panel{gap:5px}.mot-visual{width:70px}.motivator-dock[data-size=medium] .mot-visual{width:85px}.mot-toggle{font-size:11px;padding:4px}.mot-copy p{font-size:12px}}
-/* Keyboard entry gets the entire visible area. */
-body:has(#editor input:not([type=checkbox]):not([type=radio]):focus) .motivator-dock,body:has(#editor textarea:focus) .motivator-dock{visibility:hidden}
-body:has(#editor input:not([type=checkbox]):not([type=radio]):focus) #app.motivator-active,body:has(#editor textarea:focus) #app.motivator-active{height:100dvh;overflow:auto}
-@media(prefers-reduced-motion:reduce){.motivator-figure *{animation:none!important}}
-
-#app.motivator-active .sidebar{height:100% ;max-height:calc(100dvh - 106px - env(safe-area-inset-bottom,0px))}#app.motivator-medium .sidebar{max-height:calc(100dvh - 144px - env(safe-area-inset-bottom,0px))}#app.motivator-collapsed .sidebar{max-height:calc(100dvh - 48px - env(safe-area-inset-bottom,0px))}@media(max-width:900px){#app.motivator-active .sidebar{height:auto;max-height:none}}
+/* Approved transparent 2D sprite rig. No reserved strip, no persistent panel. */
+.character-overlay{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:3;isolation:isolate}
+.character-traveller{position:absolute;left:0;display:grid;align-content:end;justify-items:center;gap:2px;pointer-events:none}
+.character-bubble{position:relative;margin:0 0 3px;padding:7px 9px;background:#f6f3f5;color:#18181c;border-radius:12px;font-size:12px;font-weight:650;line-height:1.25;text-align:center;overflow-wrap:anywhere;max-width:100%;max-height:58px;overflow:hidden;box-shadow:0 2px 6px #0005}
+.character-visual{min-width:0;pointer-events:none}
+.character-figure{display:block;width:100%;height:100%;overflow:visible}
+.char-rig,.char-limb{transform-box:view-box;transform-origin:0 0}
+.char-neutral{display:none}.char-animated{display:block}
+.char-rig[data-motion=idle] .char-neutral,.char-rig[data-motion=breathe] .char-neutral,.char-rig[data-motion=nod] .char-neutral{display:block}
+.char-rig[data-motion=idle] .char-animated,.char-rig[data-motion=breathe] .char-animated,.char-rig[data-motion=nod] .char-animated{display:none}
+.char-rig[data-motion=walk]{animation:char-step .35s ease-in-out infinite alternate}
+.char-rig[data-motion=walk] .arm.left,.char-rig[data-motion=walk] .leg.right{animation:char-swing .48s ease-in-out infinite alternate}
+.char-rig[data-motion=walk] .arm.right,.char-rig[data-motion=walk] .leg.left{animation:char-swingback .48s ease-in-out infinite alternate}
+.char-rig[data-motion=wave] .arm.right{animation:char-wave .65s ease-in-out infinite alternate}
+.char-rig[data-motion=thumb] .arm.right,.char-rig[data-motion=fist] .arm.right{transform:rotate(-63deg)}
+.char-rig[data-motion=flex] .arm.left,.char-rig[data-motion=stretch] .arm.left,.char-rig[data-motion=warmup] .arm.left,.char-rig[data-motion=jump] .arm.left,.char-rig[data-motion=victory] .arm.left{transform:rotate(105deg)}
+.char-rig[data-motion=flex] .arm.right,.char-rig[data-motion=stretch] .arm.right,.char-rig[data-motion=warmup] .arm.right,.char-rig[data-motion=jump] .arm.right,.char-rig[data-motion=victory] .arm.right{transform:rotate(-105deg)}
+.char-rig[data-motion=clap] .arm.left{animation:char-clap-l .48s ease-in-out infinite alternate}.char-rig[data-motion=clap] .arm.right{animation:char-clap-r .48s ease-in-out infinite alternate}
+.char-rig[data-motion=water] .arm.right{transform:rotate(-86deg)}.char-rig[data-motion=watch] .arm.left,.char-rig[data-motion=point] .arm.left{transform:rotate(-29deg)}
+.char-bottle{display:none}.char-rig[data-motion=water] .char-bottle{display:block}
+.char-rig[data-motion=jump],.char-rig[data-motion=victory]{animation:char-jump .72s ease-in-out infinite}
+.char-rig[data-motion=nod]{animation:char-nod .55s ease-in-out infinite alternate}.char-rig[data-motion=breathe]{animation:char-breathe 1.4s ease-in-out infinite alternate}
+@keyframes char-step{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+@keyframes char-swing{from{transform:rotate(-11deg)}to{transform:rotate(11deg)}}@keyframes char-swingback{from{transform:rotate(11deg)}to{transform:rotate(-11deg)}}
+@keyframes char-wave{from{transform:rotate(-105deg)}to{transform:rotate(-75deg)}}
+@keyframes char-clap-l{from{transform:rotate(-12deg)}to{transform:rotate(30deg)}}@keyframes char-clap-r{from{transform:rotate(12deg)}to{transform:rotate(-30deg)}}
+@keyframes char-jump{50%{transform:translateY(-22px)}}@keyframes char-nod{from{transform:translateY(0)}to{transform:translateY(4px)}}@keyframes char-breathe{from{opacity:1}to{opacity:.96}}
+.character-settings-layout{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:1rem;align-items:start;min-width:0}
+.character-preview{position:sticky;top:10px}.character-preview-model{height:320px;min-width:0;background:radial-gradient(ellipse at 50% 45%,#35313a,#1b1b20 68%);border-radius:12px;display:grid;place-items:center;overflow:hidden}
+.character-preview-model .character-figure{max-width:260px}
+.character-name-row{display:flex;align-items:center;gap:.45rem;min-width:0}.character-name-row input{min-width:0;flex:1}
+.character-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;min-width:0}.character-pick{background:#24242a;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:.4rem;min-width:0;display:grid;justify-items:center;gap:.3rem;cursor:pointer;text-align:center;font:inherit;font-size:.8rem;white-space:normal;overflow-wrap:anywhere}
+.character-pick img{display:block;width:100%;height:108px;object-fit:contain;min-width:0}.character-pick[aria-pressed=true]{border:2px solid #f0445c;background:#45252e}.character-pick:focus-visible{outline:2px solid #fff}
+.character-settings-layout input[type=range]{width:100%;padding:0;accent-color:#ed3b52}
+@media(max-width:850px){.character-settings-layout{grid-template-columns:1fr}.character-preview{position:static}.character-preview-model{height:250px}.character-pick img{height:100px}}
+@media(max-width:360px){.character-picks{grid-template-columns:repeat(2,minmax(0,1fr))}.character-name-row{flex-wrap:wrap}.character-name-row input{flex-basis:100%}}
+body:has(#editor input:not([type=checkbox]):not([type=radio]):focus) .character-overlay[data-hide-input=true],body:has(#editor textarea:focus) .character-overlay[data-hide-input=true],body:has(#editor select:focus) .character-overlay[data-hide-input=true]{visibility:hidden}
+@media(prefers-reduced-motion:reduce){.character-overlay *,.character-figure *{animation:none!important;transition:none!important}.char-rig .char-neutral{display:block!important}.char-rig .char-animated{display:none!important}}

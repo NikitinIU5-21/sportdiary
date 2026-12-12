@@ -461,3 +461,19 @@ textarea { min-width: 0; width: 100%; font: inherit; color: var(--text); backgro
   .day-entry > strong, .day-entry > .pill, .day-entry > .button, .day-entry > .button:nth-child(3), .day-entry > .button:nth-child(4), .day-entry > .button:only-of-type { grid-column: 1; grid-row: auto; }
   .day-entry > .button { width: 100%; }
 }
+
+/* Optional mark inside the existing actions column. No text or extra row. */
+.active-sets th:last-child{width:3.3rem}
+.active-sets .set-actions{padding-inline:.15rem;vertical-align:middle}
+.set-actions-inner{display:grid;justify-items:center;gap:0;min-width:0}
+.set-completion{position:relative;display:grid;place-items:center;width:44px;height:44px;min-width:44px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.set-completion-icon{display:grid;place-items:center;width:22px;height:22px;border:2px solid #a6a4ae;border-radius:5px;background:#19191d;color:#ddffe9;box-sizing:border-box}
+.set-completion input:checked+.set-completion-icon{background:#236641;border-color:#76cf96}
+.set-completion input:checked+.set-completion-icon::before{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.set-completion input:focus-visible+.set-completion-icon{outline:2px solid #fff;outline-offset:3px}
+.active-sets .remove-set{min-width:44px;min-height:44px;width:44px}
+@media(max-width:480px){.active-sets th:first-child{width:2.8rem}.active-sets td,.active-sets th{padding-inline:.15rem}.active-sets input:not([type=checkbox]){padding-inline:.3rem}.active-sets thead th{font-size:.76rem;overflow-wrap:anywhere}}
+
+/* Narrow tables: retain one actions column, avoid wrapping the mark or touching delete. */
+.active-sets{max-width:100%;min-width:0}.active-sets th,.active-sets td{min-width:0;overflow-wrap:anywhere}.active-sets th:last-child{width:3.1rem}.active-sets .set-actions{padding-inline:0}.active-sets .set-actions-inner{width:100%;min-width:0}.active-sets .set-completion,.active-sets .remove-set{max-width:100%}
+@media(max-width:480px){.active-sets th:first-child{width:2.25rem}.active-sets th:last-child{width:3rem}.active-sets input:not([type=checkbox]){min-width:0;width:100%;padding-inline:.2rem}.active-sets thead th{word-break:normal;overflow-wrap:anywhere}}

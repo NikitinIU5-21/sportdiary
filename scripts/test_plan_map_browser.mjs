@@ -94,44 +94,59 @@ try{
  await page.unroute('**/api/gym');
  console.log('GYM_CATALOG_BROWSER_OK',profile);
  await page.evaluate(async()=>{
-  const {mountMotivator,emitMotivator,saveMotivatorSettings}=await import('/motivator.js?v=1');
+  const {mountMotivator,emitMotivator,saveMotivatorSettings}=await import('/motivator.js?v=4');
   document.querySelector('#planner').hidden=true;window.scrollTo(0,0);
   const app=document.createElement('div');app.id='app';app.innerHTML='<form id="editor"><input type="number" aria-label="Test weight"><button type="button">Test save</button></form>';document.body.append(app);
-  saveMotivatorSettings('fixture',{enabled:true,side:'left',size:'medium',frequency:'often'});
+  saveMotivatorSettings('fixture',{enabled:true,hero:2,outfit:0,size:100,frequency:'often',behavior:'lively',speech:true,hideOnInput:true});
   mountMotivator({owner:'fixture',workout:'test',items:[],history:[]});window.motTest=emitMotivator;
  });
- const mot=page.locator('.motivator-dock');
- assert.equal(await mot.getAttribute('data-side'),'left');
- assert.equal(await mot.getAttribute('data-size'),'medium');
- assert.equal(await mot.locator('svg').count(),1);
- assert.equal(await page.evaluate(()=>document.querySelector('#app').getBoundingClientRect().bottom<=document.querySelector('.motivator-dock').getBoundingClientRect().top+1),true,'Motivator overlaps editor');
- await mot.getByRole('button',{name:'Свернуть'}).click();
- assert.equal(await mot.getByRole('button',{name:'Показать мотиватор'}).getAttribute('aria-expanded'),'false');
- await mot.getByRole('button',{name:'Показать мотиватор'}).click();
+ const mot=page.locator('.character-overlay');
+ await mot.locator('svg').waitFor();
+ assert.equal(await mot.getAttribute('aria-label'),'Подходыч');
+ assert.equal(await mot.locator('button').count(),0);
+ assert.equal(await mot.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+ assert.equal(await page.locator('#app').evaluate(el=>el.classList.contains('motivator-active')),false);
  await page.evaluate(()=>window.motTest('record'));
- assert.equal(await page.evaluate(async()=>{const {phrases,actions}=await import('/motivator-engine.js?v=1');const n=document.querySelector('.motivator-dock');return phrases.record.includes(n.querySelector('[role=status]').textContent)&&actions.record.includes(n.querySelector('svg').dataset.motion);}),true);
+ await mot.locator('[data-motion="flex"],[data-motion="jump"],[data-motion="fist"]').waitFor({state:'attached',timeout:15000});
  await page.getByLabel('Test weight').focus();
- assert.equal(await mot.evaluate(el=>getComputedStyle(el).visibility),'hidden');
+ assert.equal(await mot.count(),0);
  await page.getByLabel('Test weight').blur();
  const eventCheck=await page.evaluate(async()=>{
-  const {mountMotivator,motivatorSet,loadMotivatorSettings,saveMotivatorSettings,clearMotivator}=await import('/motivator.js?v=1');
-  saveMotivatorSettings('other-fixture',{enabled:false,side:'right'});
+  const {mountMotivator,motivatorSet,loadMotivatorSettings,saveMotivatorSettings,clearMotivator}=await import('/motivator.js?v=4');
+  saveMotivatorSettings('other-fixture',{enabled:false,name:'Другой'});
   if(!loadMotivatorSettings('fixture').enabled||loadMotivatorSettings('other-fixture').enabled)return false;
   clearMotivator();
-  const set={kg:51,reps:5,completed:false},item={id:'bench',sets:[set]};
+  const set={kg:null,reps:5,completed:false},item={id:'bench',sets:[set]};
   mountMotivator({owner:'fixture',workout:'record-test',items:[item],history:[{id:'previous',items:[{id:'bench',sets:[{kg:50,reps:5}]}]}]});
-  set.completed=true;
-  motivatorSet(item,set,['kg','reps'],'record-test');
-  const panel=document.querySelector('.motivator-dock'),status=panel.querySelector('[role=status]'),phrase=status.textContent;
-  const {phrases}=await import('/motivator-engine.js?v=1');
-  if(!phrases.record.includes(phrase))return false;
-  status.textContent='duplicate check';
-  motivatorSet(item,set,['kg','reps'],'record-test');
+  set.kg=51;motivatorSet(item,set,['kg','reps'],'record-test');
+  const panel=document.querySelector('.character-overlay'),status=panel?.querySelector('[role=status]'),phrase=status?.textContent;
+  const {phrases}=await import('/motivator-engine.js?v=2');if(!phrases.record.includes(phrase))return false;
+  status.textContent='duplicate check';motivatorSet(item,set,['kg','reps'],'record-test');
   if(status.textContent!=='duplicate check')return false;
   mountMotivator({owner:'other-fixture',workout:'test',items:[],history:[]});
-  return !document.querySelector('.motivator-dock');
+  return !document.querySelector('.character-overlay');
  });
- assert.equal(eventCheck,true,'Completed set, repeat suppression or account settings failed');
+ assert.equal(eventCheck,true,'Metric-based reaction, repeat suppression or account settings failed');
+ await page.evaluate(async()=>{
+  const {mountMotivatorSettings,saveMotivatorSettings}=await import('/motivator.js?v=4');
+  const host=document.createElement('section');host.id='character-test';document.querySelector('#app').append(host);
+  mountMotivatorSettings(host,'fixture',async settings=>{window.savedCharacter=settings;return settings;});
+ });
+ const settingsPage=page.locator('#character-test');
+ await settingsPage.locator('[data-hero]').first().waitFor();
+ assert.equal(await settingsPage.locator('[data-hero]').count(),6);
+ assert.equal(await settingsPage.locator('[data-outfit]').count(),7);
+ await settingsPage.locator('[name=name]').fill('Жимыч');
+ await settingsPage.locator('[data-hero="5"]').click();
+ await settingsPage.locator('[data-outfit="6"]').click();
+ await settingsPage.locator('[data-character-preview] svg').waitFor();
+ await settingsPage.locator('[type=submit]').click();
+ await settingsPage.getByText('Настройки сохранены в аккаунте.').waitFor();
+ const saved=await page.evaluate(()=>window.savedCharacter);
+ assert.equal(saved.name,'Жимыч');assert.equal(saved.hero,5);assert.equal(saved.outfit,6);
+ assert.equal(await settingsPage.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true,'Character settings overflow');
+ await page.evaluate(async()=>{const {loadMotivatorSettings}=await import('/motivator.js?v=4');if(loadMotivatorSettings('fixture').name!=='Жимыч'||loadMotivatorSettings('other-fixture').name!=='Другой')throw Error('Settings scope');document.getElementById('character-test').remove();delete window.savedCharacter;});
+ console.log('CHARACTER_V4_SPRITE_SETTINGS_NAME_AND_OVERLAY_OK',profile);
  await page.evaluate(async()=>{
   const {mountRest}=await import('/rest-timer.js?v=20261212-motivator1');
   const panel=document.createElement('section');panel.id='motivator-rest-test';document.querySelector('#app').append(panel);
@@ -146,7 +161,7 @@ try{
   const {mountRest}=await import('/rest-timer.js?v=20261212-motivator1');mountRest(null,{},null);
   document.removeEventListener('lift:rest',window.motRestListener);delete window.motRestListener;delete window.motRestEvents;
  });
- await page.evaluate(async()=>{const {clearMotivator}=await import('/motivator.js?v=1');clearMotivator();document.querySelector('#app').remove();document.querySelector('#planner').hidden=false;delete window.motTest;});
+ await page.evaluate(async()=>{const {clearMotivator}=await import('/motivator.js?v=4');clearMotivator();document.querySelector('#app').remove();document.querySelector('#planner').hidden=false;delete window.motTest;});
  assert.equal(await mot.count(),0);
  console.log('MOTIVATOR_MOBILE_LAYOUT_AND_EVENTS_OK',profile);
  await page.evaluate(async()=>{
@@ -192,6 +207,36 @@ try{
  assert.equal(await wizard.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true,'Wizard horizontal overflow');
  await page.evaluate(()=>{document.querySelector('#app').remove();document.querySelector('#planner').hidden=false;delete window.genFixture;delete window.genSaved;});
  console.log('GENERATOR_WIZARD_BROWSER_OK',profile);
+ await page.evaluate(async()=>{
+  const {setCompletionMark,hasRecordedMetrics}=await import('/set-completion.js?v=1');
+  const app=document.createElement('div');app.id='app';
+  app.innerHTML='<section class="panel"><form id="set-test"><table class="sets active-sets"><thead><tr><th>Подход</th><th>Вес, кг</th><th>Повторы</th><th><span class="sr">Действия</span></th></tr></thead><tbody>'+[0,1,2].map(j=>'<tr><th scope="row">'+(j+1)+'</th><td><input type="number" value="80" name="kg-0-'+j+'"></td><td><input type="number" value="10" name="reps-0-'+j+'"></td><td class="set-actions"><div class="set-actions-inner">'+setCompletionMark('0-'+j,false,'Жим лёжа',j+1)+'<button type="button" class="button quiet remove-set">×</button></div></td></tr>').join('')+'</tbody></table></form></section>';
+  document.querySelector('#planner').hidden=true;document.body.append(app);
+  window.hasRecordedMetricsTest=hasRecordedMetrics;
+ });
+ const sets=page.locator('#set-test'),labels=sets.locator('.set-completion');
+ assert.equal(await labels.count(),3);
+ for(const width of profile==='desktop'?[1280,320]:[null]){
+  if(width)await page.setViewportSize({width,height:900});
+  assert.equal(await sets.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true,'Set editor overflow');
+  const bb=await labels.first().boundingBox();assert(bb.height>=44&&bb.width>=44,'Touch target must be 44px');
+  const icon=await labels.first().locator('.set-completion-icon').boundingBox();assert(icon.width>=20&&icon.width<=24,'Compact visible mark');
+  const remove=await sets.locator('.remove-set').first().boundingBox();assert(bb.y+bb.height<=remove.y+1,'Delete and completion targets overlap');
+ }
+ if(profile==='desktop')await page.setViewportSize({width:1280,height:900});
+ assert.equal((await labels.first().innerText()).trim(),'');
+ const initial=await page.evaluate(()=>getComputedStyle(document.querySelector('.set-completion-icon')).backgroundColor);
+ await labels.first().locator('.set-completion-icon').click();
+ assert.equal(await labels.first().locator('input').isChecked(),true);
+ assert.notEqual(await page.evaluate(()=>getComputedStyle(document.querySelector('.set-completion-icon')).backgroundColor),initial);
+ assert.equal(await page.evaluate(()=>new FormData(document.querySelector('#set-test')).has('done-0-0')),true);
+ await labels.first().locator('.set-completion-icon').click();
+ assert.equal(await labels.first().locator('input').isChecked(),false);
+ assert.equal(await page.evaluate(()=>new FormData(document.querySelector('#set-test')).has('done-0-0')),false);
+ assert.equal(await page.evaluate(()=>window.hasRecordedMetricsTest({kg:80,reps:10,completed:false},['kg','reps'])),true);
+ assert.equal(await page.evaluate(()=>window.hasRecordedMetricsTest({kg:null,reps:10,completed:true},['kg','reps'])),false);
+ await page.evaluate(()=>{document.querySelector('#app').remove();document.querySelector('#planner').hidden=false;delete window.hasRecordedMetricsTest;});
+ console.log('SET_COMPLETION_TOUCH_STATUS_OK',profile);
  // Exact shell resources must already be in the actual service worker cache.
  await page.evaluate(async()=>{await navigator.serviceWorker.register('/sw.js');await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error('PWA activation timeout')),90000))]);});
  // WebKit's waitForFunction can use string evaluation when polling and trip the real CSP.
@@ -208,7 +253,7 @@ try{
   });
  });
  assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller!==null),true,'PWA must control the page');
- const missing=await page.evaluate(async()=>{const out=[];for(const p of ['/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261210-mobilecalendar1','/gym.css?v=1','/gym.js?v=1','/motivator.js?v=1','/motivator-engine.js?v=1','/motivator-mascot.js?v=1','/motivator.css?v=1','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
+ const missing=await page.evaluate(async()=>{const out=[];for(const p of ['/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261212-character4','/gym.css?v=1','/gym.js?v=1','/motivator.js?v=4','/motivator-engine.js?v=2','/motivator-mascot.js?v=1','/motivator.css?v=4','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
  assert.deepEqual(missing,[]);
  console.log('PLAN_MAP_ONLINE_AND_CACHE_OK',profile);
  // Disconnect the real origin, rather than using WebKit's emulated offline
@@ -227,9 +272,11 @@ try{
  assert.deepEqual(offlineModules,[true,true,true]);
  const offlineGenerator=await page.evaluate(async()=>Promise.all(['/generator-wizard.js?v=1','/generator-wizard.css?v=1','/workout-generator.js?v=20261212-wizard2','/workout-generator-engine.js?v=20261212-wizard2'].map(async p=>(await fetch(p)).ok)));
  assert.deepEqual(offlineGenerator,[true,true,true,true]);
+ const offlineSet=await page.evaluate(async()=>(await fetch('/set-completion.js?v=1')).ok);assert.equal(offlineSet,true);
+ const offlineCharacters=await page.evaluate(async()=>Promise.all(["/character/preferences.js?v=1","/character/renderer.js?v=1","/character/assets-0.js?v=1","/character/assets-1.js?v=1","/character/assets-2.js?v=1","/character/assets-3.js?v=1","/character/assets-4.js?v=1","/character/assets-5.js?v=1"].map(async p=>(await fetch(p)).ok)));assert(offlineCharacters.every(Boolean));
  const offlineGym=await page.evaluate(async()=>Promise.all(['/gym.js?v=1','/gym.css?v=1'].map(async p=>(await fetch(p)).ok)));
  assert.deepEqual(offlineGym,[true,true]);
- const offlineMotivator=await page.evaluate(async()=>Promise.all(['/motivator.js?v=1','/motivator-engine.js?v=1','/motivator-mascot.js?v=1','/motivator.css?v=1','/rest-timer.js?v=20261212-motivator1'].map(async p=>(await fetch(p)).ok)));
+ const offlineMotivator=await page.evaluate(async()=>Promise.all(['/motivator.js?v=4','/motivator-engine.js?v=2','/motivator-mascot.js?v=1','/motivator.css?v=4','/rest-timer.js?v=20261212-motivator1'].map(async p=>(await fetch(p)).ok)));
  assert.deepEqual(offlineMotivator,[true,true,true,true,true]);
  console.log('PLAN_MAP_OFFLINE_NETWORK_DISCONNECTED_OK',profile);
  await host.getByRole('button',{name:'Спереди',exact:true}).click();
