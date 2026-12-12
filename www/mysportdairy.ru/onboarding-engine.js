@@ -168,6 +168,7 @@
       pause=btn('Позже',()=>exit('paused'));skip=btn('Пропустить',()=>exit('skipped'));
       actions.append(back,next,pause,skip);card.append(progress,title,description,notice,actions);
       layer.append(...panels,outline,card);doc.body.append(layer);
+      if(typeof options.decorateCard==='function')options.decorateCard(card);
       win.addEventListener('resize',schedule);win.addEventListener('scroll',schedule,true);
       if(win.visualViewport){win.visualViewport.addEventListener('resize',schedule);win.visualViewport.addEventListener('scroll',schedule);}
       doc.addEventListener('keydown',keydown,true);

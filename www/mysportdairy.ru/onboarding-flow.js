@@ -1,4 +1,5 @@
-import './onboarding-engine.js?v=1';
+import './onboarding-engine.js?v=2';
+import {createTutorialGuide} from './onboarding-guide.js?v=1';
 import './onboarding-practice.js?v=1';
 const engineAPI=globalThis.LiftOnboarding, practiceAPI=globalThis.LiftOnboardingPractice;
 export const mainSteps=Object.freeze([
@@ -38,11 +39,11 @@ function launch(opts){
  const previous=document.activeElement,root=opts.appRoot;
  const host=el('div','ld-practice');host.setAttribute('role','region');host.setAttribute('aria-label','Учебный режим');
  const inner=el('div','ld-practice-inner');host.append(inner);
- let engine,timer=null,closed=false,storageWarning=false;
+ let engine,guide,timer=null,closed=false,storageWarning=false;
  const priorInert=root.inert;
  function save(){if(!store||!store.save(session.serialize()))storageWarning=true;}
  function close(){
-  if(closed)return;closed=true;clearInterval(timer);engine?.destroy();host.remove();root.inert=priorInert;
+  if(closed)return;closed=true;clearInterval(timer);guide?.destroy();engine?.destroy();host.remove();root.inert=priorInert;
   if(active?.close===close)active=null;
   if(previous?.isConnected)previous.focus({preventScroll:true});
   opts.refresh?.();
@@ -102,11 +103,14 @@ function launch(opts){
   host.scrollTop=0;
  }
  try{
-  engine=engineAPI.createEngine({onEvent:event=>{
-   if(event.type==='step_view')render(event.step.id);
+  engine=engineAPI.createEngine({decorateCard:card=>{
+   const figure=el('div','ld-tour-guide');figure.setAttribute('aria-hidden','true');card.prepend(figure);
+   guide=createTutorialGuide(figure,{owner:opts.characterOwner??opts.accountId});
+  },onEvent:event=>{
+   if(event.type==='step_view'){render(event.step.id);guide?.showStep(event.step.id);}
    else if(event.type==='skipped'){store?.clear();close();}
    else if(event.type==='paused'){save();close();}
-   else if(event.type==='complete'){save();close();}
+   else if(event.type==='complete'){save();close();opts.onComplete?.();}
   }});
   active={accountId:opts.accountId,close,pause:()=>engine.pause()};
   root.inert=true;document.body.append(host);
@@ -124,7 +128,7 @@ export function mountOnboardingEntry(container,opts){
   const snap=initial(store);
   start.textContent=snap?.stage===mainSteps.length?'Пройти обучение заново':snap?'Продолжить обучение':'Начать знакомство';
  }
- const start=button('Начать знакомство',()=>launch({...opts,refresh,onError:message=>{error.textContent=message;}}));
+ const start=button('Начать знакомство',()=>{error.textContent='';launch({...opts,refresh,onError:message=>{error.textContent=message;},onComplete:()=>{error.textContent='Отлично! Знакомство завершено. Теперь можно начать настоящую тренировку.';}});});
  refresh();
  section.append(el('h2','','Интерактивное обучение'),el('p','muted','8 шагов · учебная тренировка без изменения статистики.'),start,error);
  container.prepend(section);
