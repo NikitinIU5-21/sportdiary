@@ -27,3 +27,54 @@ assert.equal(reactionScene('record').style,'pop');assert.equal(reactionScene('re
 for(const [w,h] of [[320,400],[390,844],[1280,720]])for(const event of Object.keys(actions)){const box={w:132,h:200};const p=reactionPlacement(w,h,box,reactionScene(event,'funny','peek'),'right',{left:-100,right:500,top:60,bottom:300});assert(p.x>=0&&p.x+box.w<=w&&p.y>=0&&p.y+box.h<=h,event);}
 assert.equal(pendingAfterEvent({reaction:{event:'rest'}},'ready'),null);assert.equal(pendingAfterEvent({reaction:{event:'set'}},'ready').reaction.event,'set');
 console.log('CHARACTER_CONTEXT_CHOREOGRAPHY_OK');
+
+import {visibleReactionAction} from '../www/mysportdairy.ru/motivator-engine.js';
+for(const event of Object.keys(actions))for(const action of actions[event])assert(['idle','wave','thumb','victory','clap','watch','water','nod'].includes(visibleReactionAction(event,action)));
+assert.equal(visibleReactionAction('rest','water'),'water');assert.equal(visibleReactionAction('record','trophy'),'victory');assert.equal(visibleReactionAction('start','salute'),'wave');assert.equal(visibleReactionAction('set','clap'),'clap');
+
+import {walkTravelPlan} from '../www/mysportdairy.ru/motivator-engine.js';
+import {walkPhaseDistances,walkGroundContacts,registeredWalkScale} from '../www/mysportdairy.ru/character/pose-atlas-manifest.js';
+for(const hero of [0,1,2])for(const viewportWidth of [320,390,1280,2560])for(const spriteHeight of [70,140,210])for(const behavior of ['calm','lively','funny'])for(const side of ['left','right'])for(const phase of ['arrival','departure']){
+ const boxWidth=Math.min(viewportWidth-16,Math.max(132,Math.round(spriteHeight*.78))),laneX=(viewportWidth-boxWidth)/2;
+ const p=walkTravelPlan({viewportWidth,boxWidth,laneX,spriteHeight,hero,behavior,side,phase});
+ const segments=walkPhaseDistances(hero,phase),scale=registeredWalkScale(hero,Math.round(spriteHeight*.78),spriteHeight);
+ assert(p.walking);assert(segments.every(v=>v>0));assert(Math.abs(p.distance-segments.reduce((a,b)=>a+b,0)*scale)<1e-6);
+ assert.equal(p.progress.length,5);assert.equal(p.progress[0],0);assert.equal(p.progress[4],1);
+ // The movement of the container cancels local displacement of the planted shoe
+ // at each measured phase boundary (also when mirrored).
+ const [a,b,s,d,q]=walkGroundContacts[hero],other=phase==='departure'?d:b;
+ const anchors=[[a[1],q[0]],[q[0],other[0]],[other[1],s[0]],[s[0],a[0]]];
+ for(let i=0;i<4;i++){const travel=(p.progress[i+1]-p.progress[i])*p.distance;assert(Math.abs(travel+(anchors[i][1]-anchors[i][0])*scale)<1e-6);}
+
+ assert.equal(p.duration*p.rate,800,'Movement and frame cycle must have the same duration');assert.equal(p.startMs,phase==='departure'?800:0);assert.equal(p.segmentMs,800);
+ assert(Math.abs(Math.abs(p.to-p.from)-p.distance)<1e-6);
+ assert(p.from>=-boxWidth&&p.from<=viewportWidth&&p.to>=-boxWidth&&p.to<=viewportWidth);
+ assert.equal(phase==='arrival'?p.to:p.from,laneX);
+ assert.equal(Math.sign(p.to-p.from),side==='left'?(phase==='arrival'?1:-1):(phase==='arrival'?-1:1));
+}
+assert.equal(walkTravelPlan({viewportWidth:320,boxWidth:20,laneX:0,spriteHeight:140,side:'left'}).walking,false);
+console.log('CHARACTER_V51_GAIT_TRAVEL_ONE_CYCLE_OK');
+
+import {smileAfterGestureMs,neutralAfterGestureMs} from '../www/mysportdairy.ru/motivator-engine.js';
+for(const hero of [0,1,2]){
+ assert.equal(smileAfterGestureMs('set','clap',hero,3000),1484);
+ assert.equal(smileAfterGestureMs('exercise','nod',hero,3000),1650);
+ assert.equal(smileAfterGestureMs('rest','nod',hero,3000),null);
+ assert.equal(smileAfterGestureMs('record','victory',hero,4800),1750);
+ assert.equal(smileAfterGestureMs('set','clap',hero,1800),null);
+}
+
+for(const hero of [0,1,2]){
+ assert.equal(neutralAfterGestureMs('water',hero,3000),2150);
+ assert.equal(neutralAfterGestureMs('watch',hero,3000),1750);
+ assert.equal(neutralAfterGestureMs('walk',hero,3000),null);
+ assert.equal(neutralAfterGestureMs('unknown',hero,3000),null);
+ assert.equal(neutralAfterGestureMs('water',hero,2200),null);
+ assert.equal(neutralAfterGestureMs('thumb',hero,2600),1900);
+ assert.equal(smileAfterGestureMs('set','thumb',hero,2600),null);
+ assert.equal(smileAfterGestureMs('set','thumb',hero,3000),1900);
+ assert.equal(smileAfterGestureMs('rest','water',hero,3000),null);
+ assert.equal(smileAfterGestureMs('ready','thumb',hero,3000),null);
+ assert.equal(smileAfterGestureMs('start','wave',hero,3000),1950);
+}
+console.log('CHARACTER_V5118_NEUTRAL_TAIL_AND_CONTEXTUAL_SMILE_OK');

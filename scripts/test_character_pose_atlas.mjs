@@ -58,3 +58,92 @@ for(const name of ['walk','wave','thumb','victory']){
 console.log('CHARACTER_V5_COMIC_CORE_CANDIDATE_FORMAT_OK');
 
 for(const hero of [3,4,5])assert.equal(validatePoseTrack(hero,0,'wave',{...raw,src:'/character/poses/h'+hero+'-o0-wave.webp'}),null);
+
+import {poseAtlases} from '../www/mysportdairy.ru/character/pose-atlas-manifest.js';
+for(const hero of [0,1,2]){
+ const wave=lookupPoseTrack(hero,0,'wave');assert.equal(wave.frames,8);assert.equal(wave.fps,10);
+ assert.deepEqual([0,100,200,300,400,500,600,700,800,900,1000,1100,1200,1300,1400,1500,1600,1700,1800].map(t=>poseFrame(wave,t).n),[0,1,4,5,2,6,7,6,2,5,4,5,2,6,7,6,2,1,3]);
+ assert.equal(poseFinished(wave,1700),false);assert.equal(poseFinished(wave,1800),true);
+ assert.equal(poseFrame(wave,10000).n,3);
+ const p=readFileSync(new URL('../www/mysportdairy.ru'+poseAtlases[hero+':0'].wave.src,import.meta.url));
+ assert.equal(p.toString('ascii',0,4),'RIFF');assert.equal(p.toString('ascii',8,12),'WEBP');assert.equal(p.readUInt32LE(4)+8,p.length);assert.equal(p[20]&16,16);assert.equal(p.readUIntLE(24,3)+1,1280);assert.equal(p.readUIntLE(27,3)+1,800);assert(p.length<180000);
+}
+console.log('CHARACTER_V513_TWO_WRIST_WAVES_THREE_HEROES_OK');
+
+import {walkStrideMs,walkSequence} from '../www/mysportdairy.ru/character/pose-atlas-manifest.js';
+assert.equal(walkStrideMs,800);assert.deepEqual(walkSequence,[0,4,1,2,0,4,3,2]);
+for(const hero of [0,1,2]){
+ const walk=lookupPoseTrack(hero,0,'walk');
+ assert.deepEqual(Array.from({length:9},(_,i)=>poseFrame(walk,200*i).n),[0,4,1,2,0,4,3,2,0]);
+ assert.equal(walk.offsetsX.length,5);assert(!poseFinished(walk,100000));
+ for(const offsetsX of [[0],[0,0,0,0,100],[0,0,0,0,.5]])assert.equal(validatePoseTrack(hero,0,'walk',{...poseAtlases[hero+':0'].walk,offsetsX}),null);
+}
+console.log('CHARACTER_V515_WALK_CONTACT_PASS_ORDER_AND_REGISTRATION_OK');
+
+import {posePlaybackSample} from '../www/mysportdairy.ru/character/pose-atlas.js';
+for(const hero of [0,1,2]){
+ const walk=lookupPoseTrack(hero,0,'walk');
+ for(const [end,expected] of [[800,2],[1600,2]]){
+  const before=posePlaybackSample(walk,end-20,end),after=posePlaybackSample(walk,end+300,end);
+  assert(!before.finished);assert(after.finished);assert.equal(poseFrame(walk,after.ms).n,expected);
+  assert.equal(poseFrame(walk,before.ms).n,expected);assert(after.ms<end);
+ }
+ assert.equal(poseFrame(walk,posePlaybackSample(walk,1600).ms).n,0,'Preview still loops');
+ const wave=lookupPoseTrack(hero,0,'wave');assert(posePlaybackSample(wave,1800).finished);
+}
+console.log('CHARACTER_V519_BOUNDED_WALK_STOPS_BEFORE_LOOP_WRAP_OK');
+
+import {travelSourceTime} from '../www/mysportdairy.ru/character/pose-atlas.js';
+for(const hero of [0,1,2]){
+ const walk=lookupPoseTrack(hero,0,'walk');
+ for(const rate of [.8,1,1.3])for(const offset of [0,800]){
+  for(let i=0;i<4;i++){
+   const t=travelSourceTime(offset,rate,(i*200+1)/rate);
+   assert.equal(poseFrame(walk,posePlaybackSample(walk,t,offset+800).ms).n,walk.sequence[offset/200+i]);
+  }
+  assert.equal(poseFrame(walk,posePlaybackSample(walk,travelSourceTime(offset,rate,9999),offset+800).ms).n,2);
+  assert.equal(travelSourceTime(offset,rate,NaN),offset);
+  assert.equal(travelSourceTime(offset,rate,-15),offset);
+ }
+}
+console.log('CHARACTER_V5113_SHARED_TRAVEL_CLOCK_OK');
+
+import {neutralRegistration,registeredPoseLayout,registeredWalkScale} from '../www/mysportdairy.ru/character/pose-atlas-manifest.js';
+for(const [hero,target] of neutralRegistration.entries()){
+ const l=registeredPoseLayout(hero,target.walkTop,target.walkBottom);
+ assert.equal(l.width,target.width);assert.equal(l.height,target.height);
+ assert(Math.abs(l.y+target.walkTop*l.scale-target.top)<1e-8);
+ assert(Math.abs(l.y+target.walkBottom*l.scale-target.bottom)<1e-8);
+ assert(Math.abs(l.x+160*l.scale-target.width/2)<1e-8);
+ for(const [w,h] of [[109,140],[195,250],[80,210]]){
+  assert(Math.abs(registeredWalkScale(hero,w,h)-Math.min(w/l.width,h/l.height)*l.scale)<1e-8);
+ }
+ assert.equal(registeredPoseLayout(hero,300,350),null);
+}
+console.log('CHARACTER_V5114_NEUTRAL_AND_ATLAS_REGISTRATION_OK');
+
+// Approval is a single sustained gesture; victory is two fist pumps.
+for(const hero of [0,1,2]){
+ const thumb=lookupPoseTrack(hero,0,'thumb'),victory=lookupPoseTrack(hero,0,'victory');
+ assert.equal(thumb.fps,8);assert.equal(victory.fps,10);
+ assert.deepEqual([0,250,500,1000,1499,1500,1749,1750,9000].map(t=>poseFrame(thumb,t).n),[0,1,2,2,2,1,1,3,3]);
+ assert.deepEqual([0,200,400,700,900,1300,1400,1599,1600,9000].map(t=>poseFrame(victory,t).n),[0,1,2,1,2,2,1,1,3,3]);
+ assert(!poseFinished(thumb,1749));assert(poseFinished(thumb,1750));
+ assert(!poseFinished(victory,1599));assert(poseFinished(victory,1600));
+ for(const t of [thumb,victory])assert.equal(t.sequence.at(-2),1,'Return through bent elbows');
+}
+console.log('CHARACTER_V5116_DISTINCT_APPROVAL_AND_DOUBLE_FIST_PUMP_OK');
+
+import {cleanIsolatedMatte} from '../www/mysportdairy.ru/character/pose-atlas.js';
+{
+ const w=20,h=20,data=new Uint8ClampedArray(w*h*4);
+ const pixel=(x,y)=>data.subarray((y*w+x)*4,(y*w+x+1)*4);
+ pixel(10,10).set([233,50,40,255]);pixel(14,14).set([255,40,0,30]);
+ pixel(1,1).set([255,0,0,48]);pixel(2,2).set([255,0,0,49]);
+ pixel(19,19).set([0,255,255,12]);pixel(0,19).set([0,255,255,65]);
+ assert.equal(cleanIsolatedMatte(data,w,h),2);
+ assert.deepEqual([...pixel(1,1)],[0,0,0,0]);assert.deepEqual([...pixel(19,19)],[0,0,0,0]);
+ assert.deepEqual([...pixel(14,14)],[255,40,0,30]);assert.deepEqual([...pixel(10,10)],[233,50,40,255]);
+ assert.equal(pixel(2,2)[3],49);assert.equal(pixel(0,19)[3],65);assert.equal(cleanIsolatedMatte(data,w,h),0);
+}
+console.log('CHARACTER_V5117_ISOLATED_MATTE_PRESERVES_VISIBLE_ART_OK');

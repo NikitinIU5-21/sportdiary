@@ -1,3 +1,4 @@
+import {walkStrideMs,poseAtlases,walkPhaseDistances,registeredWalkScale} from './character/pose-atlas-manifest.js?v=9';
 import {defaults,normalizeSettings} from "./character/preferences.js?v=3";
 import {occurrenceDates,recurrenceWeekday} from "./recurrence.js";
 export {defaults,normalizeSettings};
@@ -92,4 +93,55 @@ export function reactionPlacement(w,h,box,scene,side="left",target=null){
 export function pendingAfterEvent(pending,event){
  // An expired rest-start should never follow a ready signal.
  return event==="ready"&&pending?.reaction?.event==="rest"?null:pending;
+}
+
+/** Pilot display policy: only show distinct, currently available full-body
+ * gestures. Retain the full event/reaction engine and speech. Do not depict
+ * drinking, applause or props with unrelated warped poses. */
+export function visibleReactionAction(event,action){
+ switch(event){
+ case 'start':case 'return':return 'wave';
+ case 'set':return action==='clap'||action==='nod'?action:'thumb';
+ case 'ready':return action==='watch'?'watch':'thumb';
+ case 'exercise':return action==='clap'||action==='nod'?action:action==='victory'||action==='cheer'?'victory':'thumb';
+ case 'record':case 'week':case 'medal':case 'level':return 'victory';
+ case 'finish':return action==='wave'?'wave':'victory';
+ case 'rest':return action==='water'||action==='sit'?'water':'watch';
+ case 'idle':return action==='watch'||action==='water'?action:'nod';
+ default:return 'idle';
+ }
+}
+
+/** Approximate planting of the support foot at source-frame boundaries.
+ * Discrete poses remain at 5 fps; CSS interpolates the container position
+ * between measured contacts, not the character's anatomy.
+ */
+export function walkTravelPlan({viewportWidth,boxWidth,laneX,spriteHeight,spriteWidth=Math.round(spriteHeight*.78),hero=2,side='left',behavior='lively',phase='arrival'}){
+ const rate=behavior==='calm'?.8:1,period=walkStrideMs,sign=side==='left'?-1:1;
+ // object-fit:contain on the atlas canvas matches its actual visible scale.
+ const scale=registeredWalkScale(hero,spriteWidth,spriteHeight);
+ const intervals=walkPhaseDistances(hero,phase),sum=intervals.reduce((a,b)=>a+b,0);
+ const nominal=scale*sum,room=Math.max(0,sign<0?laneX+boxWidth:viewportWidth-laneX);
+ // A shortened stride would break the support calibration: fade in place
+ // instead if the measured path cannot fit.
+ const walking=nominal>=24&&room>=nominal;
+ const distance=walking?nominal:0,outer=laneX+sign*distance;
+ let cumulative=0;const progress=walking?[0,...intervals.map(v=>(cumulative+=v)/sum)]:[0,.25,.5,.75,1];
+ return {from:phase==='departure'?laneX:outer,to:phase==='departure'?outer:laneX,
+  distance,rate,duration:walking?period/rate:240,walking,startMs:phase==='departure'?period:0,
+  segmentMs:walking?period:null,progress};
+}
+
+// A completed one-shot gesture can hand off to the original neutral sprite.
+// Leave a visible terminal pose and a minimum neutral tail before departure.
+export function neutralAfterGestureMs(action,hero,hold){
+ const track=poseAtlases[hero+':0']?.[action];
+ if(!track||track.playback!=='once'||!Number.isFinite(hold))return null;
+ const delay=Math.ceil((track.sequence.length-1)*1000/track.fps)+150;
+ return hold>=delay+350?delay:null;
+}
+export function smileAfterGestureMs(event,action,hero,hold){
+ if(!['start','return','set','exercise','record','finish','week','medal','level'].includes(event)||!['wave','thumb','clap','nod','victory'].includes(action))return null;
+ const delay=neutralAfterGestureMs(action,hero,hold);
+ return delay!==null&&hold>=delay+1000?delay:null;
 }
