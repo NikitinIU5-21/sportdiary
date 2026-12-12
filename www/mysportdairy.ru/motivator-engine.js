@@ -1,4 +1,4 @@
-import {defaults,normalizeSettings} from "./character/preferences.js?v=2";
+import {defaults,normalizeSettings} from "./character/preferences.js?v=3";
 import {occurrenceDates,recurrenceWeekday} from "./recurrence.js";
 export {defaults,normalizeSettings};
 export const actions=Object.freeze({"start":["wave","salute","fist"],"return":["wave","highfive","cheer","thumb"],"set":["thumb","nod","clap","fist","cheer","highfive"],"exercise":["clap","flex","thumb","cheer","highfive","victory"],"rest":["water","towel","sit","breathe","stretch"],"ready":["watch","point","nod","thumb","cheer"],"record":["flex","jump","fist","joy","trophy","medal","saluteWin","dance"],"idle":["breathe","stretch","water","watch","nod","peek","ponder","surprise","sleep","yawn","sneak","stumble"],"finish":["victory","clap","joy","wave","highfive","saluteWin"],"week":["victory","clap","joy","trophy","dance"],"medal":["medal","trophy","victory","clap"],"level":["trophy","victory","joy","saluteWin","dance"]});

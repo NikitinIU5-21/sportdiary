@@ -15,11 +15,16 @@ characterCheck(characterSettings($db,$one['login'])===null,'New account has sett
 $timer=(object)array_replace(defaultRestSettings(),['seconds'=>45]);
 characterCapture(fn()=>saveRestSettings($db,$one,$timer));
 $saved=characterCapture(fn()=>saveCharacterSettings($db,$one,$pref))['characterSettings'];
-characterCheck($saved['name']==='Жимыч'&&$saved['hero']===5&&$saved['outfit']===6,'Character save failed');
+characterCheck($saved['name']==='Жимыч'&&$saved['hero']===2&&$saved['outfit']===6,'Character save failed');
 characterCheck(restSettings($db,$one['login'])['seconds']===45,'Character changed timer');
 $timer->seconds=120;characterCapture(fn()=>saveRestSettings($db,$one,$timer));
 characterCheck(characterSettings($db,$one['login'])===$saved,'Timer save erased character');
 characterCheck(characterSettings($db,$two['login'])===null,'Cross-account leak');
+// Simulate a pre-release account row with a retired hero, without changing its other fields.
+$legacy=array_replace($saved,['hero'=>4]);
+query($db,'UPDATE rest_settings SET settings=JSON_MERGE_PATCH(settings,?) WHERE owner=?',encodeJson(['character'=>$legacy]),$one['login']);
+characterCheck(characterSettings($db,$one['login'])===$saved,'Retired stored hero did not normalize');
+foreach([0,1,2] as $hero){$active=clone $pref;$active->hero=$hero;$result=characterCapture(fn()=>saveCharacterSettings($db,$one,$active))['characterSettings'];characterCheck($result['hero']===$hero,'Active hero changed');}
 $bad=clone $pref;$bad->hero=6;characterCapture(fn()=>saveCharacterSettings($db,$one,$bad),400);
 characterCheck(characterSettings($db,$one['login'])===$saved,'Invalid settings changed account');
 $bad=clone $pref;$bad->name=str_repeat('я',31);characterCapture(fn()=>saveCharacterSettings($db,$one,$bad),400);

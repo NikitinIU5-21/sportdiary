@@ -15,7 +15,7 @@ assert.throws(()=>composeRig(r,[garment]));assert.throws(()=>bindLayer(r,{id:'wr
 console.log('CHARACTER_V5_SHARED_RIG_AND_EXPLICIT_LAYER_CONTRACT_OK');
 
 // Articulation groups must retain the geometry guard for all six hero rigs.
-for(let hero=0;hero<6;hero++){
+for(let hero=0;hero<3;hero++){
  const a=await loadCharacter(hero),r=createSharedRig(a.rig),rgba=new Uint8Array(r.width*r.height*4);rgba.fill(255);
  const binding=composeRig(r,[bindLayer(r,{id:'fixture',kind:'composite',width:r.width,height:r.height,rgba})]);
  for(const name of ['wave','thumb','watch','victory','walk']){const f=solveRig(binding,name,430);assert(f.stats.ok);assert(f.scale+1e-6>=f.legacyScale);assert(f.groupScales.length===5&&f.groupScales.every(x=>Number.isFinite(x)&&x>=0&&x<=1));}

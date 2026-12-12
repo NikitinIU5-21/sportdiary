@@ -56,3 +56,5 @@ for(const name of ['walk','wave','thumb','victory']){
  assert.equal(p.toString('ascii',0,4),'RIFF');assert.equal(p.toString('ascii',8,12),'WEBP');assert.equal(p.readUInt32LE(4)+8,p.length);assert.equal(p[20]&16,16);assert.equal(p.readUIntLE(24,3)+1,640);assert.equal(p.readUIntLE(27,3)+1,800);assert(p.length<100000);
 }
 console.log('CHARACTER_V5_COMIC_CORE_CANDIDATE_FORMAT_OK');
+
+for(const hero of [3,4,5])assert.equal(validatePoseTrack(hero,0,'wave',{...raw,src:'/character/poses/h'+hero+'-o0-wave.webp'}),null);

@@ -1,4 +1,4 @@
-export const heroes=["Классический","Комикс","Реалистичный атлет","Минималистичный","РобоБро","Бадди"];
+export const heroes=Object.freeze(["Классический","Комикс","Реалистичный атлет"]);
 export const outfits=["Летний","Тренировочный","Повседневный","Спортивный","Туристический","Пляжный","Зимний"];
 export const frequencies={rare:"Редко · 4 мин",normal:"Обычно · 90 с",often:"Часто · 45 с",events:"Только по событиям"};
 export const behaviors={calm:"Спокойный",lively:"Бодрый",funny:"Шутливый"};
@@ -13,5 +13,5 @@ export function normalizeSettings(v={}){
 
 // 5.0 release scope: one fixed existing look per hero. Legacy outfit is
 // retained in saved settings for compatibility, but never selects render art.
-export const fixedOutfits=Object.freeze([0,0,0,0,0,0]);
+export const fixedOutfits=Object.freeze([0,0,0]);
 export function fixedAppearance(value={}){const s=normalizeSettings(value);return {...s,outfit:fixedOutfits[s.hero]};}

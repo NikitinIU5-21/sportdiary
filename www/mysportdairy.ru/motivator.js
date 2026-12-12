@@ -1,6 +1,6 @@
-import {normalizeSettings,createMotivation,isWeightRecord,priorities,greetingEvent,reactionScene,reactionPlacement,pendingAfterEvent} from './motivator-engine.js?v=2.5';
-import {heroes,fixedOutfits,frequencies,behaviors,idleIntervals} from './character/preferences.js?v=2';
-import {mountSprite,loadCharacter} from './character/renderer.js?v=8';
+import {normalizeSettings,createMotivation,isWeightRecord,priorities,greetingEvent,reactionScene,reactionPlacement,pendingAfterEvent} from './motivator-engine.js?v=2.6';
+import {heroes,fixedOutfits,frequencies,behaviors,idleIntervals} from './character/preferences.js?v=3';
+import {mountSprite,loadCharacter} from './character/renderer.js?v=9';
 import {motions,motionGroups} from './character/motions.js?v=1';
 import {hasRecordedMetrics} from './set-completion.js?v=1';
 const prefix="lift-diary.motivator.beta.v1.";
@@ -164,7 +164,7 @@ export function mountMotivatorSettings(host,owner,onSave){
  form.addEventListener("input",()=>{state=collect();text();});
  host.addEventListener("click",event=>{
   const b=event.target.closest("button");if(!b)return;
-  if(b.dataset.hero!==undefined){state=collect();state.hero=Number(b.dataset.hero);status.textContent="";refresh();}
+  if(b.dataset.hero!==undefined){state=collect();state.hero=normalizeSettings({...state,hero:Number(b.dataset.hero)}).hero;status.textContent="";refresh();}
   if(b.dataset.characterReset!==undefined){form.elements.name.value="Подходыч";state=collect();text();}
   if(b.dataset.preview)preview?.play(b.dataset.preview);
  });

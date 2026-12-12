@@ -1,8 +1,9 @@
 import {motions} from './motions.js?v=1';
+import {heroes} from './preferences.js?v=3';
 import {poseAtlases} from './pose-atlas-manifest.js?v=1';
 // Full-frame transparent sheets: no per-limb transforms, filters or recoloring.
 export function validatePoseTrack(hero,outfit,name,raw){
- if(!Number.isInteger(hero)||hero<0||hero>5||!Number.isInteger(outfit)||outfit<0||outfit>6||!Object.hasOwn(motions,name)||!raw||raw.approved!==true)return null;
+ if(!Number.isInteger(hero)||hero<0||hero>=heroes.length||!Number.isInteger(outfit)||outfit<0||outfit>6||!Object.hasOwn(motions,name)||!raw||raw.approved!==true)return null;
  if(raw.src!=='/character/poses/h'+hero+'-o'+outfit+'-'+name+'.webp')return null;
  const {width,height,cols,rows,frames,fps}=raw;
  if(![width,height,cols,rows,frames,fps].every(Number.isInteger)||width<64||width>640||height<64||height>900||cols<1||rows<1||width*cols>4096||height*rows>4096||frames<3||frames>48||frames>cols*rows||fps<2||fps>24)return null;

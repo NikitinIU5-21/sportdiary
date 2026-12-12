@@ -44,7 +44,7 @@ console.log('PASS: '+catalog.length+' exercises; '+cached.length+' offline entri
 await import('./test_gym.mjs');
 
 await import('./test_motivator.mjs');
-for(const p of ['/motivator.js?v=5.0.8','/motivator-engine.js?v=2.5','/motivator-mascot.js?v=1','/motivator.css?v=5.0.5'])assert(cached.includes(p),'Missing motivator offline resource '+p);
+for(const p of ['/motivator.js?v=5.0.9','/motivator-engine.js?v=2.6','/motivator-mascot.js?v=1','/motivator.css?v=5.0.5'])assert(cached.includes(p),'Missing motivator offline resource '+p);
 
 await import('./test_generator_wizard.mjs');
 for(const p of ['/generator-wizard.js?v=1','/generator-wizard.css?v=1','/workout-generator.js?v=20261212-wizard2','/workout-generator-engine.js?v=20261212-wizard2'])assert(cached.includes(p),'Missing generator offline resource '+p);
@@ -53,7 +53,7 @@ await import('./test_set_completion.mjs');
 assert(cached.includes('/set-completion.js?v=1'));
 
 await import('./test_character_v4.mjs');
-for(const p of ["/character/pose-atlas.js?v=4","/character/pose-atlas-manifest.js?v=1","/character/motions.js?v=1","/character/mesh-renderer.js?v=2","/character/preferences.js?v=2","/character/renderer.js?v=8","/character/assets-0.js?v=1","/character/assets-1.js?v=1","/character/assets-2.js?v=1","/character/assets-3.js?v=1","/character/assets-4.js?v=1","/character/assets-5.js?v=1"])assert(cached.includes(p),'Missing character offline resource '+p);
+for(const p of ["/character/pose-atlas.js?v=5","/character/pose-atlas-manifest.js?v=1","/character/motions.js?v=1","/character/mesh-renderer.js?v=2","/character/preferences.js?v=3","/character/renderer.js?v=9","/character/assets-0.js?v=1","/character/assets-1.js?v=1","/character/assets-2.js?v=1"])assert(cached.includes(p),'Missing character offline resource '+p);
 
 await import('./test_avatar_material_ownership.mjs');
 
@@ -63,3 +63,5 @@ import {validatePoseTrack} from '../www/mysportdairy.ru/character/pose-atlas.js'
 for(const [key,tracks] of Object.entries(poseAtlases)){const [hero,outfit]=key.split(':').map(Number);for(const [name,track] of Object.entries(tracks)){const accepted=validatePoseTrack(hero,outfit,name,track);assert(accepted,'Invalid approved pose track '+key+'/'+name);assert(cached.includes(accepted.src),'Pose sheet missing from offline cache: '+accepted.src);}}
 
 await import('./test_character_rig_v5.mjs');
+
+for(const i of [3,4,5])assert(!cached.includes('/character/assets-'+i+'.js?v=1'),'Retired hero still precached');

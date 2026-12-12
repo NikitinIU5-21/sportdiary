@@ -12,7 +12,9 @@ function cleanRestSettings(mixed $body): ?array {
         if (is_bool($default) && !is_bool($v)) return null;
         if ($key === 'mode' && !in_array($v,['timer','stopwatch'],true)) return null;
         if ($key === 'seconds' && (!is_int($v) || $v < 1 || $v > 3600)) return null;
-        $out[$key] = $v;
+        // Legacy IDs 3–5 remain readable and accepted from older clients.
+        // They are normalized to the default athlete, never displayed as retired heroes.
+        $out[$key] = $key === 'hero' && $v > 2 ? 2 : $v;
     }
     return $out;
 }
