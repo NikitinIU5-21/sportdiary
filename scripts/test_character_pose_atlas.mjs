@@ -341,6 +341,35 @@ for(const hero of [0,1,2])for(const frame of [2,4]){
 }
 console.log('CHARACTER_V5137_SWING_FOOT_PROTECTED_REGION_OK');
 
+import {expressionRegions,expressionMask,surpriseCandidate,surpriseLevel} from '../www/mysportdairy.ru/character/expression-pilot.js';
+for(const hero of [0,1,2]){
+ const r=expressionRegions[hero],w=r.width,h=r.height,data=new Uint8ClampedArray(w*h*4);
+ for(let y=75;y<200;y++)for(let x=170;x<290;x++)data.set([(x*17+y*7)%256,(x*3+y*11)%256,90,253],(y*w+x)*4);
+ const p=surpriseCandidate(data,w,h,hero,1);
+ assert.deepEqual(surpriseCandidate(data,w,h,hero,0),data);
+ assert.notDeepEqual(p,data);assert.equal(surpriseCandidate(data,w,h,hero,1.1),null);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=(y*w+x)*4;assert.equal(p[i+3],data[i+3]);
+  if(!r.features.some(f=>expressionMask(f,x,y)>0))for(let c=0;c<3;c++)assert.equal(p[i+c],data[i+c]);
+ }
+}
+assert.deepEqual([0,180,500,720,1100,2000].map(surpriseLevel),[0,1,1,1,0,0]);
+assert(surpriseLevel(90)>0&&surpriseLevel(90)<1);
+assert(surpriseLevel(900)>0&&surpriseLevel(900)<1);
+console.log('CHARACTER_V52_EXPRESSION_MASK_AND_TIMELINE_OK');
+
+{const r=expressionRegions[0],data=new Uint8ClampedArray(r.width*r.height*4);for(let y=100;y<180;y++)for(let x=200;x<265;x++)data.set([(x*17+y*7)%256,90,120,249],(y*r.width+x)*4);assert.deepEqual(surpriseCandidate(data,r.width,r.height,0,1),data);}
+console.log('CHARACTER_V52_EXPRESSION_NEAR_OPAQUE_REFERENCE_OK');
+
+assert(expressionRegions[2].features[0].raise<expressionRegions[0].features[0].raise);
+assert(expressionRegions[2].features[1].stretch<expressionRegions[1].features[1].stretch);
+assert(expressionRegions[2].features[2].stretch<expressionRegions[1].features[2].stretch);
+console.log('CHARACTER_V52_EXPRESSION_STYLE_LIMITS_OK');
+
+import {advanceSmile,smilePhases} from '../www/mysportdairy.ru/character/face.js';
+{let state=advanceSmile(0,0,1800);assert.deepEqual(state,{index:1,since:1800,phase:'smile'});state=advanceSmile(state.index,state.since,2000);assert.equal(state.phase,'smile');state=advanceSmile(state.index,state.since,2600);assert.deepEqual(state,{index:2,since:2600,phase:'half'});state=advanceSmile(state.index,state.since,2720);assert.equal(state.phase,'open');assert.equal(smilePhases.reduce((sum,p)=>sum+p[1],0),940);}
+console.log('CHARACTER_V52_SMILE_PHASES_SURVIVE_DELAYED_PAINT_OK');
+
 import {clapRegions,clapWeight,clapSourceX,clapCandidate,clapPilotSequence,clapPilotPose} from '../www/mysportdairy.ru/character/clap-pilot.js';
 for(const hero of [0,1,2]){
  const w=320,h=400,data=new Uint8ClampedArray(w*h*4);
@@ -359,3 +388,7 @@ console.log('CHARACTER_V52_CLAP_APPROACH_AND_CONTACT_OK');
 
 for(const r of clapRegions){for(let y=r.top;y<=r.bottom;y++)for(const level of [.5,1]){let last=-1;for(let x=r.left;x<=r.right;x++){const sx=clapSourceX(r,x,y,level);assert(sx>=last&&sx>=r.left&&sx<=r.right);last=sx;}}const y=135;assert(Math.abs(clapSourceX(r,r.palmL+r.shiftL,y,1)-r.palmL)<2);assert(Math.abs(clapSourceX(r,r.palmR-r.shiftR,y,1)-r.palmR)<2);}
 console.log('CHARACTER_V52_CLAP_MONOTONIC_FOREARM_MAPPING_OK');
+
+import {clapPilotKeys} from '../www/mysportdairy.ru/character/clap-pilot.js';
+assert.equal(clapPilotKeys.length,5);assert(clapPilotSequence.every(k=>clapPilotKeys.includes(k)));assert.equal(clapPilotSequence.at(-1),'neutral');
+console.log('CHARACTER_V52_CLAP_ATLAS_TIMELINE_OK');

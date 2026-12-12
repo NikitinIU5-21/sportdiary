@@ -12,7 +12,13 @@ export const smileArt=Object.freeze([
  {width:450,height:656,x:210,y:132,w:51,h:27},
  {width:419,height:660,x:194,y:114,w:43,h:25}
 ].map((m,hero)=>Object.freeze({...m,src:'/character/faces/h'+hero+'-smile.webp'})));
+export const smilePhases=Object.freeze([Object.freeze(['half',120]),Object.freeze(['smile',700]),Object.freeze(['half',120])]);
 export const smileDuration=940;
+export function advanceSmile(index,since,now){
+ if(index>=smilePhases.length)return {index,since,phase:'open'};
+ const next=now-since>=smilePhases[index][1]?index+1:index;
+ return {index:next,since:next===index?since:now,phase:smilePhases[next]?.[0]??'open'};
+}
 export function smilePhaseAt(ms){
  const t=Math.max(0,Number.isFinite(ms)?ms:0);
  return t<120?'half':t<820?'smile':t<smileDuration?'half':'open';
@@ -39,7 +45,7 @@ export function mountFace(rig,hero,width,height,{random=Math.random}={}){
  image.setAttribute('width',String(m.w*2));image.setAttribute('height',String(m.h));image.setAttribute('preserveAspectRatio','none');
  layer.append(image);rig.append(layer);
  let alive=true,active=false,loaded=false,timer=null,frame=0,start=0,blinkIndex=0;
- let smileLoaded=false,smileFrame=0,smileStart=0;
+ let smileLoaded=false,smileFrame=0,smileStart=0,smileIndex=0;
  const sm=smileArt[hero],smLayer=document.createElementNS(ns,'svg'),smImage=document.createElementNS(ns,'image');
  for(const k of ['x','y','width','height'])smLayer.setAttribute(k,String(k==='width'?sm.w:k==='height'?sm.h:sm[k]));
  smLayer.setAttribute('overflow','hidden');smLayer.setAttribute('aria-hidden','true');smLayer.setAttribute('pointer-events','none');smLayer.setAttribute('class','char-expression');smLayer.dataset.faceHero=String(hero);smLayer.dataset.expressionReady='false';
@@ -62,8 +68,8 @@ export function mountFace(rig,hero,width,height,{random=Math.random}={}){
   smLayer.setAttribute('viewBox',(phase==='smile'?sm.w:0)+' 0 '+sm.w+' '+sm.h);
  }
  function clearSmile(){cancelAnimationFrame(smileFrame);smileFrame=0;showSmile('open');}
- function smileTick(t){smileFrame=0;if(!smileAllowed()){clearSmile();return;}const phase=smilePhaseAt(t-smileStart);showSmile(phase);if(phase!=='open')smileFrame=requestAnimationFrame(smileTick);}
- function smile(){if(!smileAllowed())return false;clearSmile();smileStart=performance.now();showSmile('half');smileFrame=requestAnimationFrame(smileTick);return true;}
+ function smileTick(t){smileFrame=0;if(!smileAllowed()){clearSmile();return;}const next=advanceSmile(smileIndex,smileStart,t);smileIndex=next.index;smileStart=next.since;showSmile(next.phase);if(next.phase!=='open')smileFrame=requestAnimationFrame(smileTick);}
+ function smile(){if(!smileAllowed())return false;clearSmile();smileIndex=0;smileStart=performance.now();showSmile('half');smileFrame=requestAnimationFrame(smileTick);return true;}
  function changed(){if(allowed())schedule(true);else clear();if(!smileAllowed())clearSmile();}
  const smileLoader=new Image();
  smileLoader.onload=()=>{if(!alive)return;smileLoaded=smileLoader.naturalWidth===sm.w*2&&smileLoader.naturalHeight===sm.h;smLayer.dataset.expressionReady=String(smileLoaded);if(smileLoaded)smImage.setAttribute('href',sm.src);};
