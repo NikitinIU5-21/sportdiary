@@ -220,5 +220,25 @@ export function createPoseAtlasPlayer(canvas,{registry=poseAtlases,load=loadShee
   if(!alive||waiting||!active?.external||document.hidden||canvas.hidden)return null;
   return draw(posePlaybackSample(active.track,travelSourceTime(active.offset,active.rate,elapsed),active.endAt).ms);
  }
- return {play,prepare,stop,setDirection,syncTravel,seek(ms){cancelHandoff();cancelAnimationFrame(frame);frame=0;return draw(active?posePlaybackSample(active.track,ms,active.endAt).ms:ms);},destroy(){alive=false;stop();cache.clear();document.removeEventListener("visibilitychange",visibility);}};
+ // A wall-clock settle timer may fire before rAF after a long main-thread
+ // stall. Paint the actual terminal frame and allow a rendering opportunity
+ // before changing to the neutral sprite. Never settle a replaced action.
+ function waitForTerminal(){
+  const target=active,current=token;
+  const valid=()=>alive&&active===target&&token===current&&!waiting&&!canvas.hidden&&!document.hidden;
+  if(!target||target.external||target.track.playback!=='once'||pausedAt!==null||!valid())return Promise.resolve(false);
+  const end=(target.track.sequence.length-1)*1000/target.track.fps;
+  if((performance.now()-started)*target.rate<end)return Promise.resolve(false);
+  cancelAnimationFrame(frame);frame=0;draw(end);
+  return new Promise(resolve=>{
+   let raf=0,timer=0,done=false;
+   const finish=ok=>{if(done)return;done=true;cancelAnimationFrame(raf);clearTimeout(timer);resolve(ok);};
+   timer=setTimeout(()=>finish(false),300);
+   raf=requestAnimationFrame(()=>{
+    if(!valid()){finish(false);return;}
+    raf=requestAnimationFrame(()=>finish(valid()));
+   });
+  });
+ }
+ return {play,prepare,stop,setDirection,syncTravel,waitForTerminal,seek(ms){cancelHandoff();cancelAnimationFrame(frame);frame=0;return draw(active?posePlaybackSample(active.track,ms,active.endAt).ms:ms);},destroy(){alive=false;stop();cache.clear();document.removeEventListener("visibilitychange",visibility);}};
 }
