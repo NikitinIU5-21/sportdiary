@@ -58,3 +58,14 @@ for(const name of ['walk','wave','thumb','victory']){
 console.log('CHARACTER_V5_COMIC_CORE_CANDIDATE_FORMAT_OK');
 
 for(const hero of [3,4,5])assert.equal(validatePoseTrack(hero,0,'wave',{...raw,src:'/character/poses/h'+hero+'-o0-wave.webp'}),null);
+
+import {poseAtlases} from '../www/mysportdairy.ru/character/pose-atlas-manifest.js';
+for(const hero of [0,1,2]){
+ const wave=lookupPoseTrack(hero,0,'wave');assert.equal(wave.frames,8);assert.equal(wave.fps,10);
+ assert.deepEqual([0,100,200,300,400,500,600,700,800,900,1000,1100,1200,1300,1400,1500,1600,1700,1800].map(t=>poseFrame(wave,t).n),[0,1,4,5,2,6,7,6,2,5,4,5,2,6,7,6,2,1,3]);
+ assert.equal(poseFinished(wave,1700),false);assert.equal(poseFinished(wave,1800),true);
+ assert.equal(poseFrame(wave,10000).n,3);
+ const p=readFileSync(new URL('../www/mysportdairy.ru'+poseAtlases[hero+':0'].wave.src,import.meta.url));
+ assert.equal(p.toString('ascii',0,4),'RIFF');assert.equal(p.toString('ascii',8,12),'WEBP');assert.equal(p.readUInt32LE(4)+8,p.length);assert.equal(p[20]&16,16);assert.equal(p.readUIntLE(24,3)+1,1280);assert.equal(p.readUIntLE(27,3)+1,800);assert(p.length<180000);
+}
+console.log('CHARACTER_V513_TWO_WRIST_WAVES_THREE_HEROES_OK');
