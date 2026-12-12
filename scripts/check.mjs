@@ -61,3 +61,5 @@ await import('./test_character_pose_atlas.mjs');
 import {poseAtlases} from '../www/mysportdairy.ru/character/pose-atlas-manifest.js';
 import {validatePoseTrack} from '../www/mysportdairy.ru/character/pose-atlas.js';
 for(const [key,tracks] of Object.entries(poseAtlases)){const [hero,outfit]=key.split(':').map(Number);for(const [name,track] of Object.entries(tracks)){const accepted=validatePoseTrack(hero,outfit,name,track);assert(accepted,'Invalid approved pose track '+key+'/'+name);assert(cached.includes(accepted.src),'Pose sheet missing from offline cache: '+accepted.src);}}
+
+await import('./test_character_rig_v5.mjs');

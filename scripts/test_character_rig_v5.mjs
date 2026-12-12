@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {loadCharacter} from '../www/mysportdairy.ru/character/renderer.js';
+import {createSharedRig,bindLayer,composeRig,solveRig,channelNames} from '../www/mysportdairy.ru/character/rig-v5.js';
+const asset=await loadCharacter(2),r=createSharedRig(asset.rig);
+assert.equal(channelNames.length,12);
+for(const source of asset.sprites){const p=Buffer.from(source.split(',')[1],'base64');assert.equal(p.readUIntLE(24,3)+1,r.width);assert.equal(p.readUIntLE(27,3)+1,r.height);}
+function texture(x0,y0,x1,y1,color){const rgba=new Uint8Array(r.width*r.height*4);for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)rgba.set(color,(y*r.width+x)*4);return rgba;}
+const skin=bindLayer(r,{id:'skin',kind:'skin',width:r.width,height:r.height,rgba:texture(80,30,160,480,[221,160,120,255])});
+const garment=bindLayer(r,{id:'shirt',kind:'garment',width:r.width,height:r.height,rgba:texture(75,120,165,270,[30,60,180,255])});
+const outfit=composeRig(r,[garment,skin]);assert.equal(outfit.mode,'modular');assert.equal(outfit.layers[0],skin);assert.equal(outfit.layers[1],garment);assert(outfit.visibleFaces<r.mesh.indices.length/3);
+const saved=skin.rgba.slice();const alternate=bindLayer(r,{id:'shirt2',kind:'garment',width:r.width,height:r.height,rgba:texture(75,120,165,270,[180,30,60,255])});const next=composeRig(r,[skin,alternate]);
+for(const name of ['wave','thumb','nod','clap','victory','watch','walk']){const a=solveRig(outfit,name,500),b=solveRig(next,name,500);assert.deepEqual(a.positions,b.positions);assert(a.stats.ok);assert(a.positions.every(Number.isFinite));}
+assert.deepEqual(skin.rgba,saved,'Garment substitution cannot modify the skin texture');
+assert.throws(()=>composeRig(r,[garment]));assert.throws(()=>bindLayer(r,{id:'wrong',kind:'skin',width:1,height:1,rgba:new Uint8Array(4)}));
+console.log('CHARACTER_V5_SHARED_RIG_AND_EXPLICIT_LAYER_CONTRACT_OK');

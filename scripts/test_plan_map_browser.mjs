@@ -191,6 +191,34 @@ try{
  }
  await writeFile(qaDir+'/report.json',JSON.stringify(report,null,2));
  console.log('CHARACTER_MESH_VISUAL_QA',profile,JSON.stringify(report.filter(x=>x.mode)));
+ // 5.0 isolated experiment: one actual rig, all seven existing outfits.
+ const rig5=await page.evaluate(async()=>{
+  const {loadCharacter}=await import('/character/renderer.js?v=4');
+  const {createSharedRig,decodeLayer,composeRig}=await import('/character/rig-v5.js?v=1');
+  const {createRigPreview}=await import('/character/rig-v5-preview.js?v=1');
+  const {motions}=await import('/character/motions.js?v=1');
+  const asset=await loadCharacter(2),rig=createSharedRig(asset.rig),out=[];
+  for(let outfit=0;outfit<asset.sprites.length;outfit++){
+   const layer=await decodeLayer(rig,asset.sprites[outfit],'h2-o'+outfit),binding=composeRig(rig,[layer]);
+   const canvas=document.createElement('canvas'),preview=createRigPreview(canvas,binding);
+   try{
+    const frames={};
+    for(const action of ['idle','wave','thumb','watch','victory']){
+     const f=preview.seek(action,motions[action].period*.4);
+     if(!f.stats.ok||f.visible<1000)throw Error('V5 visible geometry '+outfit+'/'+action);
+     frames[action]=f;
+    }
+    out.push({outfit,width:rig.width,height:rig.height,visibleFaces:binding.visibleFaces,sourcePixels:layer.pixels,frames});
+   }finally{preview.destroy();}
+  }
+  return out;
+ });
+ assert.equal(rig5.length,7);
+ const rig5Report=[];
+ for(const item of rig5){const {frames,...meta}=item;const metrics={};for(const [action,f] of Object.entries(frames)){const {png,...m}=f;metrics[action]=m;await writeFile(qaDir+'/v5-outfit-'+item.outfit+'-'+action+'.png',Buffer.from(png.split(',')[1],'base64'));}rig5Report.push({...meta,frames:metrics});}
+ await writeFile(qaDir+'/v5-shared-rig-report.json',JSON.stringify({approved:false,note:'Composite original artwork, not independent garment layers; visual acceptance pending',outfits:rig5Report},null,2));
+ console.log('CHARACTER_V5_ALL_SEVEN_ORIGINAL_OUTFITS_OK',profile);
+
  // Exercise a complete-frame sheet with synthetic colors only, never production art.
  const atlasCheck=await page.evaluate(async()=>{
   const {createPoseAtlasPlayer}=await import('/character/pose-atlas.js?v=1');
