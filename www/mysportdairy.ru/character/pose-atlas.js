@@ -54,8 +54,27 @@ export function cleanIsolatedMatte(data,width,height){
  for(const i of remove){data[i-3]=data[i-2]=data[i-1]=data[i]=0;}
  return remove.length;
 }
+// The classic hero's fourth raised-hand cell has a small detached patch
+// above the hand. Only clear a measured box if its entire boundary is clear.
+// Never erase a connected hand, head, or other body part; refuse large areas.
+export function cleanDetachedPatch(data,width,height,{left,top,right,bottom}){
+ if(![left,top,right,bottom].every(Number.isInteger)||left<1||top<1||right>=width-1||bottom>=height-1||right<=left||bottom<=top)return 0;
+ let count=0,strong=0;
+ for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
+  const a=data[(y*width+x)*4+3];
+  if((x===left||x===right||y===top||y===bottom)&&a>16)return 0;
+  if(a){count++;if(a>64)strong++;}
+ }
+ if(!strong||strong>400||count>650)return 0;
+ for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
+  const i=(y*width+x)*4;data[i]=data[i+1]=data[i+2]=data[i+3]=0;
+ }
+ return count;
+}
+export const classicWavePatch=Object.freeze({left:115,top:5,right:134,bottom:43});
 function cleanGestureSheet(sheet,track){
- if(!/-(clap|watch|water)\.webp$/.test(track.src)||sheet.width!==track.width*track.cols||sheet.height!==track.height*track.rows)return sheet;
+ const classicWave=track.src==='/character/poses/h0-o0-wave.webp'&&track.width===320&&track.height===400;
+ if((!classicWave&&!/-(clap|watch|water)\.webp$/.test(track.src))||sheet.width!==track.width*track.cols||sheet.height!==track.height*track.rows)return sheet;
  const copy=document.createElement('canvas');copy.width=sheet.width;copy.height=sheet.height;
  const ctx=copy.getContext('2d',{willReadFrequently:true});if(!ctx)return sheet;
  ctx.drawImage(sheet,0,0);
@@ -63,7 +82,7 @@ function cleanGestureSheet(sheet,track){
  for(let n=0;n<track.frames;n++){
   const x=(n%track.cols)*track.width,y=Math.floor(n/track.cols)*track.height;
   const pixels=ctx.getImageData(x,y,track.width,track.height);
-  const count=cleanIsolatedMatte(pixels.data,track.width,track.height);
+  const count=classicWave?(n===4?cleanDetachedPatch(pixels.data,track.width,track.height,classicWavePatch):0):cleanIsolatedMatte(pixels.data,track.width,track.height);
   if(count){ctx.putImageData(pixels,x,y);changed+=count;}
  }
  return changed?copy:sheet;

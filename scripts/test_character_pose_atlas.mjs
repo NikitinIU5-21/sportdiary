@@ -148,3 +148,16 @@ import {cleanIsolatedMatte} from '../www/mysportdairy.ru/character/pose-atlas.js
  assert.equal(pixel(2,2)[3],49);assert.equal(pixel(0,19)[3],65);assert.equal(cleanIsolatedMatte(data,w,h),0);
 }
 console.log('CHARACTER_V5117_ISOLATED_MATTE_PRESERVES_VISIBLE_ART_OK');
+
+import {cleanDetachedPatch} from '../www/mysportdairy.ru/character/pose-atlas.js';
+{
+ const w=30,h=30,pixels=new Uint8ClampedArray(w*h*4),box={left:5,top:5,right:15,bottom:15};
+ const p=(x,y)=>pixels.subarray((y*w+x)*4,(y*w+x+1)*4);
+ p(9,9).set([240,230,220,255]);p(10,9).set([20,20,20,45]);p(18,9).set([90,80,70,255]);
+ assert.equal(cleanDetachedPatch(pixels,w,h,box),2);
+ assert.deepEqual([...p(9,9)],[0,0,0,0]);assert.deepEqual([...p(18,9)],[90,80,70,255]);
+ p(9,9).set([220,200,180,255]);p(15,9).set([220,200,180,120]);
+ assert.equal(cleanDetachedPatch(pixels,w,h,box),0);assert.equal(p(9,9)[3],255);
+ assert.equal(cleanDetachedPatch(pixels,w,h,{left:-1,top:0,right:10,bottom:10}),0);
+}
+console.log('CHARACTER_V5122_DETACHED_PATCH_GUARD_OK');
