@@ -24,12 +24,13 @@ export function poseFrame(track,ms){
  const n=sequence[step];return {n,x:(n%track.cols)*track.width,y:Math.floor(n/track.cols)*track.height};
 }
 export function poseFinished(track,ms){return track.playback==='once'&&ms>=((track.sequence?.length??track.frames)-1)*1000/track.fps;}
-// A bounded traversal may use a portion of a looping atlas. Never wrap into
-// the next contact pose at its endpoint. Times are in source-atlas milliseconds.
+// The last measured travel interval ends at the next contact pose, not at
+// the preceding passing pose. Sample that exact boundary once and hold it;
+// never advance further into a new cycle. Times are source milliseconds.
 export function posePlaybackSample(track,ms,endAt=null){
  const time=Math.max(0,Number.isFinite(ms)?ms:0);
  if(Number.isFinite(endAt)&&endAt>0){
-  return {ms:Math.min(time,Math.max(0,endAt-.01)),finished:time>=endAt};
+  return {ms:Math.min(time,endAt),finished:time>=endAt};
  }
  return {ms:time,finished:poseFinished(track,time)};
 }
@@ -166,5 +167,5 @@ export function createPoseAtlasPlayer(canvas,{registry=poseAtlases,load=loadShee
   if(!alive||waiting||!active?.external||document.hidden||canvas.hidden)return null;
   return draw(posePlaybackSample(active.track,travelSourceTime(active.offset,active.rate,elapsed),active.endAt).ms);
  }
- return {play,prepare,stop,setDirection,syncTravel,seek(ms){cancelHandoff();cancelAnimationFrame(frame);frame=0;return draw(ms);},destroy(){alive=false;stop();cache.clear();document.removeEventListener("visibilitychange",visibility);}};
+ return {play,prepare,stop,setDirection,syncTravel,seek(ms){cancelHandoff();cancelAnimationFrame(frame);frame=0;return draw(active?posePlaybackSample(active.track,ms,active.endAt).ms:ms);},destroy(){alive=false;stop();cache.clear();document.removeEventListener("visibilitychange",visibility);}};
 }

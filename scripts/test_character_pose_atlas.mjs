@@ -83,15 +83,16 @@ console.log('CHARACTER_V515_WALK_CONTACT_PASS_ORDER_AND_REGISTRATION_OK');
 import {posePlaybackSample} from '../www/mysportdairy.ru/character/pose-atlas.js';
 for(const hero of [0,1,2]){
  const walk=lookupPoseTrack(hero,0,'walk');
- for(const [end,expected] of [[800,2],[1600,2]]){
+ for(const end of [800,1600]){
   const before=posePlaybackSample(walk,end-20,end),after=posePlaybackSample(walk,end+300,end);
-  assert(!before.finished);assert(after.finished);assert.equal(poseFrame(walk,after.ms).n,expected);
-  assert.equal(poseFrame(walk,before.ms).n,expected);assert(after.ms<end);
+  assert(!before.finished);assert(after.finished);assert.equal(poseFrame(walk,after.ms).n,0);
+  assert.equal(poseFrame(walk,before.ms).n,2);assert.equal(after.ms,end);
+  assert.deepEqual(posePlaybackSample(walk,end,end),after);
  }
  assert.equal(poseFrame(walk,posePlaybackSample(walk,1600).ms).n,0,'Preview still loops');
  const wave=lookupPoseTrack(hero,0,'wave');assert(posePlaybackSample(wave,1800).finished);
 }
-console.log('CHARACTER_V519_BOUNDED_WALK_STOPS_BEFORE_LOOP_WRAP_OK');
+console.log('CHARACTER_V5120_BOUNDED_WALK_LANDS_ON_CONTACT_OK');
 
 import {travelSourceTime} from '../www/mysportdairy.ru/character/pose-atlas.js';
 for(const hero of [0,1,2]){
@@ -101,7 +102,7 @@ for(const hero of [0,1,2]){
    const t=travelSourceTime(offset,rate,(i*200+1)/rate);
    assert.equal(poseFrame(walk,posePlaybackSample(walk,t,offset+800).ms).n,walk.sequence[offset/200+i]);
   }
-  assert.equal(poseFrame(walk,posePlaybackSample(walk,travelSourceTime(offset,rate,9999),offset+800).ms).n,2);
+  assert.equal(poseFrame(walk,posePlaybackSample(walk,travelSourceTime(offset,rate,9999),offset+800).ms).n,0);
   assert.equal(travelSourceTime(offset,rate,NaN),offset);
   assert.equal(travelSourceTime(offset,rate,-15),offset);
  }
