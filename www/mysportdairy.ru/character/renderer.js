@@ -53,7 +53,7 @@ export function mountSprite(host,value,{registry=poseAtlases}={}){
   composite=host.querySelector(".char-composite");rig=host.querySelector(".char-rig");canvas=host.querySelector(".char-mesh");canvas.dataset.renderer=media?.matches?"reduced":"loading";
   initMesh();
   face=mountFace(rig,settings.hero,asset.rig.w+2*pad,asset.rig.h+2*top);
-  atlas=createPoseAtlasPlayer(host.querySelector(".char-atlas"),{registry,register:true,wavePilot:'full-arm',show(){mesh?.play("idle");rig?.classList.add("char-atlas-active");canvas.classList.add("char-atlas-covered");},hide(){rig?.classList.remove("char-atlas-active");canvas.classList.remove("char-atlas-covered");}});
+  atlas=createPoseAtlasPlayer(host.querySelector(".char-atlas"),{registry,register:true,wavePilot:'full-arm',clapPilot:true,show(){mesh?.play("idle");rig?.classList.add("char-atlas-active");canvas.classList.add("char-atlas-covered");},hide(){rig?.classList.remove("char-atlas-active");canvas.classList.remove("char-atlas-covered");}});
   atlas.setDirection(direction);void play(action);return true;
  }).catch(()=>{if(alive&&host.isConnected)host.textContent="";return false;});
  const reduced=()=>{
