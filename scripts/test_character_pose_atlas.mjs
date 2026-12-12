@@ -419,6 +419,46 @@ for(const [name,seq] of Object.entries(restGestureSequences)){
 }
 console.log('CHARACTER_V52_REST_GESTURE_PROTECTED_REGIONS_OK');
 
+// Reference implementation retained only in tests to enforce pixel identity.
+import {gaitBodyCandidate as optimizedBody,gaitBodyRegions as originalBodyRegions} from '../www/mysportdairy.ru/character/gait-pilot.js';
+{
+ const gaitBodyRegions=originalBodyRegions;
+ const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+ function legacyBodyCandidate(data,width,height,hero,dx,dy){
+ const r=gaitBodyRegions[hero];
+ if(!r||width!==320||height!==400||data.length!==width*height*4||!Number.isFinite(dx)||!Number.isFinite(dy)||Math.abs(dx)>3||Math.abs(dy)>4)return null;
+ const out=new Uint8ClampedArray(data);if(dx===0&&dy===0)return out;
+ // Rigid upper-body shift, gradually tapering through thigh and shin.
+ // All pixels y>=anchor, including the complete sole band, stay identical.
+ for(let y=0;y<r.anchor;y++){
+  const weight=smooth((r.anchor-1-y)/(r.anchor-1-r.pelvis));
+  if(!weight)continue;
+  for(let x=0;x<width;x++){
+   const sx=x-dx*weight,sy=y-dy*weight;
+   const x0=Math.floor(sx),y0=Math.floor(sy),fx=sx-x0,fy=sy-y0;
+   let a=0,red=0,green=0,blue=0;
+   for(const [xx,yy,w] of [[x0,y0,(1-fx)*(1-fy)],[x0+1,y0,fx*(1-fy)],[x0,y0+1,(1-fx)*fy],[x0+1,y0+1,fx*fy]]){
+    if(xx<0||xx>=width||yy<0||yy>=height)continue;
+    const i=(yy*width+xx)*4,c=data[i+3]*w;
+    a+=c;red+=data[i]*c;green+=data[i+1]*c;blue+=data[i+2]*c;
+   }
+   const i=(y*width+x)*4;out[i+3]=a;out[i]=a?red/a:0;out[i+1]=a?green/a:0;out[i+2]=a?blue/a:0;
+  }
+ }
+ return out;
+}
+
+ const w=320,h=400,data=new Uint8ClampedArray(w*h*4);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=(y*w+x)*4;
+  data.set([(x*17+y*7)%256,(x*3+y*11)%256,(x*5+y*19)%256,(x*13+y*23)%256],i);
+ }
+ for(const hero of [0,1,2])for(const [dx,dy] of [[0,0],[2,3],[-2,-3],[1.5,-2.5],[-3,4]]){
+  assert.deepEqual(optimizedBody(data,w,h,hero,dx,dy),legacyBodyCandidate(data,w,h,hero,dx,dy));
+ }
+}
+console.log('CHARACTER_V52_GAIT_SCALAR_SAMPLER_RGBA_EXACT_OK');
+
 import {breathingRegions,breathingWeight,breathingCandidate,breathingSequence,breathingFps,breathingLevel} from '../www/mysportdairy.ru/character/breathing-pilot.js';
 for(const hero of [0,1,2]){
  const w=320,h=400,r=breathingRegions[hero],data=new Uint8ClampedArray(w*h*4);

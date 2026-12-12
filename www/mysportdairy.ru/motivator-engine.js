@@ -1,3 +1,4 @@
+import {breathingSequence,breathingFps} from './character/breathing-pilot.js';
 import {clapPilotFps,clapPilotSequence} from './character/clap-pilot.js';
 import {walkStrideMs,poseAtlases,walkPhaseDistances,registeredWalkScale} from './character/pose-atlas-manifest.js?v=9';
 import {defaults,normalizeSettings} from "./character/preferences.js?v=3";
@@ -37,7 +38,7 @@ export function createMotivation({random=Math.random,now=Date.now}={}){
   const jokes=settings.behavior==="funny"?(playful[event]??[]).filter(p=>!recent.includes(p)):[];
   const phrase=silent||settings.speech===false||event==="idle"&&random()<0.65?"":choose(available.length?[...available,...jokes]:phrases[event]);
   if(phrase)recent=[...recent,phrase].slice(-8);
-  return {action,phrase,event,mood:reactionMood[event],holdMs:settings.behavior==="calm"?2600:event==="level"||event==="medal"||event==="week"?4800:event==="finish"?4200:event==="record"?4000:event==="idle"?2200:3000};
+  return {action,phrase,event,mood:reactionMood[event],holdMs:visibleReactionAction(event,action)==='breathe'?3000:settings.behavior==="calm"?2600:event==="level"||event==="medal"||event==="week"?4800:event==="finish"?4200:event==="record"?4000:event==="idle"?2200:3000};
  }};
 }
 export function isWeightRecord(history,id,set,draftId){
@@ -113,8 +114,8 @@ export function visibleReactionAction(event,action){
  case 'exercise':return action==='clap'||action==='nod'?action:action==='victory'||action==='cheer'?'victory':'thumb';
  case 'record':case 'week':case 'medal':case 'level':return 'victory';
  case 'finish':return action==='wave'?'wave':'victory';
- case 'rest':return action==='water'||action==='sit'?'water':'watch';
- case 'idle':return action==='watch'||action==='water'?action:'nod';
+ case 'rest':return action==='breathe'?'breathe':action==='water'||action==='sit'?'water':'watch';
+ case 'idle':return ['watch','water','breathe'].includes(action)?action:'nod';
  default:return 'idle';
  }
 }
@@ -142,10 +143,10 @@ export function walkTravelPlan({viewportWidth,boxWidth,laneX,spriteHeight,sprite
 // A completed one-shot gesture can hand off to the original neutral sprite.
 // Leave a visible terminal pose and a minimum neutral tail before departure.
 export function neutralAfterGestureMs(action,hero,hold){
- const track=poseAtlases[hero+':0']?.[action];
+ const track=poseAtlases[hero+':0']?.[action==='breathe'?'nod':action];
  if(!track||track.playback!=='once'||!Number.isFinite(hold))return null;
  const originalMs=(track.sequence.length-1)*1000/track.fps;
- const duration=action==='clap'?Math.max(originalMs,(clapPilotSequence.length-1)*1000/clapPilotFps):originalMs;
+ const duration=action==='breathe'?Math.max(originalMs,(breathingSequence.length-1)*1000/breathingFps):action==='clap'?Math.max(originalMs,(clapPilotSequence.length-1)*1000/clapPilotFps):originalMs;
  const delay=Math.ceil(duration)+150;
  return hold>=delay+350?delay:null;
 }

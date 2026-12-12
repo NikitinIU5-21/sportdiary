@@ -36,3 +36,18 @@ export function breathingLevel(ms){
  const i=Math.min(breathingSequence.length-1,Math.floor(Math.max(0,Number.isFinite(ms)?ms:0)*breathingFps/1000));
  return breathingSequence[i]/8;
 }
+
+export function buildBreathingAtlas(sheet,track,hero){
+ if(!breathingRegions[hero]||track.width!==320||track.height!==400||track.cols!==3||track.rows!==1||track.frames!==3||sheet.width!==960||sheet.height!==400)return null;
+ const atlas=document.createElement('canvas');atlas.width=960;atlas.height=1200;
+ const ctx=atlas.getContext('2d',{alpha:true});if(!ctx)return null;
+ const sample=document.createElement('canvas');sample.width=320;sample.height=400;
+ const sc=sample.getContext('2d',{willReadFrequently:true});if(!sc)return null;
+ sc.drawImage(sheet,0,0,320,400,0,0,320,400);
+ const neutral=sc.getImageData(0,0,320,400).data;
+ for(let n=0;n<9;n++){
+  const pixels=breathingCandidate(neutral,320,400,hero,n/8);
+  if(!pixels)return null;ctx.putImageData(new ImageData(pixels,320,400),n%3*320,Math.floor(n/3)*400);
+ }
+ return {sheet:atlas,track:{...track,cols:3,rows:3,frames:9,fps:breathingFps,sequence:[...breathingSequence],offsetsX:Array(9).fill(0)}};
+}

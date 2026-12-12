@@ -1,7 +1,7 @@
 import {heroes,fixedAppearance} from './preferences.js?v=3';
 import {motions} from './motions.js?v=1';
 import {mountMesh} from './mesh-renderer.js?v=2';
-import {createPoseAtlasPlayer,lookupPoseTrack} from './pose-atlas.js?v=31';
+import {createPoseAtlasPlayer,lookupPoseTrack} from './pose-atlas.js?v=32';
 import {poseAtlases} from './pose-atlas-manifest.js?v=9';
 import {mountFace} from './face.js?v=4';
 const loaders=[()=>import('./assets-0.js?v=1'),()=>import('./assets-1.js?v=1'),()=>import('./assets-2.js?v=1')];
@@ -53,7 +53,7 @@ export function mountSprite(host,value,{registry=poseAtlases}={}){
   composite=host.querySelector(".char-composite");rig=host.querySelector(".char-rig");canvas=host.querySelector(".char-mesh");canvas.dataset.renderer=media?.matches?"reduced":"loading";
   initMesh();
   face=mountFace(rig,settings.hero,asset.rig.w+2*pad,asset.rig.h+2*top);
-  atlas=createPoseAtlasPlayer(host.querySelector(".char-atlas"),{registry,register:true,wavePilot:'full-arm',clapPilot:true,gaitPilot:true,restPilot:true,show(){mesh?.play("idle");rig?.classList.add("char-atlas-active");canvas.classList.add("char-atlas-covered");},hide(){rig?.classList.remove("char-atlas-active");canvas.classList.remove("char-atlas-covered");}});
+  atlas=createPoseAtlasPlayer(host.querySelector(".char-atlas"),{registry,register:true,wavePilot:'full-arm',clapPilot:true,gaitPilot:true,restPilot:true,breathPilot:true,show(){mesh?.play("idle");rig?.classList.add("char-atlas-active");canvas.classList.add("char-atlas-covered");},hide(){rig?.classList.remove("char-atlas-active");canvas.classList.remove("char-atlas-covered");}});
   atlas.setDirection(direction);void play(action);return true;
  }).catch(()=>{if(alive&&host.isConnected)host.textContent="";return false;});
  const reduced=()=>{
