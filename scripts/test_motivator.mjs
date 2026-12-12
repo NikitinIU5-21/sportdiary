@@ -55,11 +55,26 @@ for(const hero of [0,1,2])for(const viewportWidth of [320,390,1280,2560])for(con
 assert.equal(walkTravelPlan({viewportWidth:320,boxWidth:20,laneX:0,spriteHeight:140,side:'left'}).walking,false);
 console.log('CHARACTER_V51_GAIT_TRAVEL_ONE_CYCLE_OK');
 
-import {smileAfterGestureMs} from '../www/mysportdairy.ru/motivator-engine.js';
+import {smileAfterGestureMs,neutralAfterGestureMs} from '../www/mysportdairy.ru/motivator-engine.js';
 for(const hero of [0,1,2]){
  assert.equal(smileAfterGestureMs('set','clap',hero,3000),1484);
  assert.equal(smileAfterGestureMs('exercise','nod',hero,3000),1650);
  assert.equal(smileAfterGestureMs('rest','nod',hero,3000),null);
- assert.equal(smileAfterGestureMs('record','victory',hero,4800),null);
+ assert.equal(smileAfterGestureMs('record','victory',hero,4800),1750);
  assert.equal(smileAfterGestureMs('set','clap',hero,1800),null);
 }
+
+for(const hero of [0,1,2]){
+ assert.equal(neutralAfterGestureMs('water',hero,3000),2150);
+ assert.equal(neutralAfterGestureMs('watch',hero,3000),1750);
+ assert.equal(neutralAfterGestureMs('walk',hero,3000),null);
+ assert.equal(neutralAfterGestureMs('unknown',hero,3000),null);
+ assert.equal(neutralAfterGestureMs('water',hero,2200),null);
+ assert.equal(neutralAfterGestureMs('thumb',hero,2600),1900);
+ assert.equal(smileAfterGestureMs('set','thumb',hero,2600),null);
+ assert.equal(smileAfterGestureMs('set','thumb',hero,3000),1900);
+ assert.equal(smileAfterGestureMs('rest','water',hero,3000),null);
+ assert.equal(smileAfterGestureMs('ready','thumb',hero,3000),null);
+ assert.equal(smileAfterGestureMs('start','wave',hero,3000),1950);
+}
+console.log('CHARACTER_V5118_NEUTRAL_TAIL_AND_CONTEXTUAL_SMILE_OK');

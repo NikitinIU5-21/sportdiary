@@ -1,11 +1,11 @@
-import {normalizeSettings,createMotivation,isWeightRecord,priorities,greetingEvent,reactionScene,reactionPlacement,pendingAfterEvent,visibleReactionAction,walkTravelPlan,smileAfterGestureMs} from './motivator-engine.js?v=2.16';
+import {normalizeSettings,createMotivation,isWeightRecord,priorities,greetingEvent,reactionScene,reactionPlacement,pendingAfterEvent,visibleReactionAction,walkTravelPlan,neutralAfterGestureMs,smileAfterGestureMs} from './motivator-engine.js?v=2.17';
 import {heroes,fixedOutfits,frequencies,behaviors,idleIntervals} from './character/preferences.js?v=3';
 import {mountSprite,loadCharacter} from './character/renderer.js?v=25';
 import {motions} from './character/motions.js?v=1';
 import {hasRecordedMetrics} from './set-completion.js?v=1';
 const prefix="lift-diary.motivator.beta.v1.";
 const memory=new Map(),started=new Map();
-let session=null,overlay=null,avatar=null,animation=null,exitTimer=null,smileTimer=null,idle=null,pending=null,activeReaction=null,generation=0,resizeTimer=null;
+let session=null,overlay=null,avatar=null,animation=null,exitTimer=null,settleTimer=null,idle=null,pending=null,activeReaction=null,generation=0,resizeTimer=null;
 export function loadMotivatorSettings(owner){
  if(!owner)return normalizeSettings();
  try{return normalizeSettings(JSON.parse(localStorage.getItem(prefix+owner)||"null")??memory.get(owner));}
@@ -17,7 +17,7 @@ export function saveMotivatorSettings(owner,value){
 }
 export function hydrateMotivatorSettings(owner,server){if(owner&&server&&typeof server==="object")return saveMotivatorSettings(owner,server);return loadMotivatorSettings(owner);}
 const escape=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
-function removeOverlay(){activeReaction=null;generation++;clearTimeout(exitTimer);exitTimer=null;clearTimeout(smileTimer);smileTimer=null;animation?.cancel();animation=null;avatar?.destroy();avatar=null;overlay?.remove();overlay=null;}
+function removeOverlay(){activeReaction=null;generation++;clearTimeout(exitTimer);exitTimer=null;clearTimeout(settleTimer);settleTimer=null;animation?.cancel();animation=null;avatar?.destroy();avatar=null;overlay?.remove();overlay=null;}
 function stopSession(){clearInterval(idle);idle=null;clearTimeout(resizeTimer);resizeTimer=null;pending=null;removeOverlay();}
 export function clearMotivator(){stopSession();session=null;}
 function typing(){const a=document.activeElement;return !!a?.closest?.("#editor")&&(a.matches('input:not([type=checkbox]):not([type=radio]),textarea,select'));}
@@ -119,13 +119,18 @@ async function showReaction(reaction,settings,{finishHost=null}={}){
  if(id!==generation)return;
  bubble.hidden=!reaction.phrase;node.dataset.event=reaction.event;node.dataset.phase="reaction";
  const hold=reaction.holdMs??3300;
+ const neutralDelay=gesturePlayed?neutralAfterGestureMs(visibleAction,settings.hero,hold):null;
  const smileDelay=gesturePlayed?smileAfterGestureMs(reaction.event,visibleAction,settings.hero,hold):null;
- if(smileDelay!==null&&!motion.matches)smileTimer=setTimeout(async()=>{
-  smileTimer=null;if(id!==generation||motion.matches||document.hidden)return;
-  // Only after a gesture whose terminal pose is the original neutral body.
-  await model.play("idle");if(id===generation&&!motion.matches)model.smile();
- },smileDelay);
- exitTimer=setTimeout(async()=>{if(id!==generation)return;clearTimeout(smileTimer);smileTimer=null;node.dataset.phase="departure";bubble.hidden=true;
+ if(neutralDelay!==null&&!motion.matches)settleTimer=setTimeout(async()=>{
+  settleTimer=null;
+  if(id!==generation||motion.matches||document.hidden||node.dataset.phase!=='reaction')return;
+  // Switch back to the original neutral sprite before applying any facial patch.
+  await model.play("idle");
+  if(id!==generation||motion.matches||document.hidden||node.dataset.phase!=='reaction')return;
+  node.dataset.settled='true';
+  if(smileDelay!==null)model.smile();
+ },neutralDelay);
+ exitTimer=setTimeout(async()=>{if(id!==generation)return;clearTimeout(settleTimer);settleTimer=null;node.dataset.phase="departure";bubble.hidden=true;
  if(pop){if(!motion.matches&&!await animateTraveller([{opacity:1},{opacity:0}],scene.exitMs,"ease-in"))return;}
  else{const side=scene.style==="peek"?lane.side:Math.random()<.5?"left":"right";model.setDirection(side);if(!await travel(side,"departure"))return;}
  if(id===generation){removeOverlay();flushPending();}},hold);

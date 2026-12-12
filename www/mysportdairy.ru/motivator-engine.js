@@ -132,10 +132,16 @@ export function walkTravelPlan({viewportWidth,boxWidth,laneX,spriteHeight,sprite
   segmentMs:walking?period:null,progress};
 }
 
-// Only approved neutral-ending reactions may use the original neutral face.
-export function smileAfterGestureMs(event,action,hero,hold){
- if(!['set','exercise'].includes(event)||!['clap','nod'].includes(action))return null;
- const track=poseAtlases[hero+':0']?.[action];if(!track)return null;
+// A completed one-shot gesture can hand off to the original neutral sprite.
+// Leave a visible terminal pose and a minimum neutral tail before departure.
+export function neutralAfterGestureMs(action,hero,hold){
+ const track=poseAtlases[hero+':0']?.[action];
+ if(!track||track.playback!=='once'||!Number.isFinite(hold))return null;
  const delay=Math.ceil((track.sequence.length-1)*1000/track.fps)+150;
- return Number.isFinite(hold)&&hold>=delay+1000?delay:null;
+ return hold>=delay+350?delay:null;
+}
+export function smileAfterGestureMs(event,action,hero,hold){
+ if(!['start','return','set','exercise','record','finish','week','medal','level'].includes(event)||!['wave','thumb','clap','nod','victory'].includes(action))return null;
+ const delay=neutralAfterGestureMs(action,hero,hold);
+ return delay!==null&&hold>=delay+1000?delay:null;
 }
