@@ -9,7 +9,7 @@ permissions:
   checks: read
 jobs:
   operation:
-    if: github.event.head_commit.message == 'Retry Character 5.2 verified deploy' && github.run_attempt == 1
+    if: github.event.head_commit.message == 'Deploy Character 5.2 guarded retry' && github.run_attempt == 1
     concurrency:
       group: reg-production-operations
       cancel-in-progress: false
@@ -29,11 +29,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^1)" = "0a9677d3592cacb8b5db434372f9efd4ea903e8e"
-          test "$(git rev-parse HEAD~2)" = "$REVIEWED_MERGE"
-          test "$(git rev-parse HEAD~3)" = "$BASELINE"
-          test "$(git show -s --format=%s HEAD)" = "Retry Character 5.2 verified deploy"
-          test "$(git diff --name-only HEAD^1 HEAD | sort)" = "$(printf '%s\\n' '.github/workflows/reg-character-5118-once.yml' '.github/workflows/reg-character-52-once.yml' '.github/workflows/reg-exercise-media-once.yml' '.github/workflows/reg-generator-v2-once.yml' '.github/workflows/reg-gym-links.yml' '.github/workflows/reg-motivator-once.yml' '.github/workflows/reg-plan-map-once.yml' '.github/workflows/reg-set-completion-once.yml' | sort)"
+          test "$(git rev-parse HEAD^1)" = "778b1720263871da21b6ed29744bf80aca79ca95"
+          test "$(git rev-parse HEAD~3)" = "$REVIEWED_MERGE"
+          test "$(git rev-parse HEAD~4)" = "$BASELINE"
+          test "$(git show -s --format=%s HEAD)" = "Deploy Character 5.2 guarded retry"
+          test "$(git diff --name-only HEAD^1 HEAD)" = ".github/workflows/reg-character-52-once.yml"
           git diff --exit-code "$REVIEWED_MERGE" HEAD -- www/mysportdairy.ru lift-diary-private scripts
           git diff --exit-code "$PR_HEAD" HEAD -- www/mysportdairy.ru/character www/mysportdairy.ru/motivator.js www/mysportdairy.ru/motivator-engine.js www/mysportdairy.ru/app.js www/mysportdairy.ru/index.html www/mysportdairy.ru/sw.js scripts
           git diff --exit-code "$BASELINE" HEAD -- lift-diary-private
