@@ -1,10 +1,11 @@
-import {normalizeSettings,createMotivation,isWeightRecord} from './motivator-engine.js?v=2.1';
-import {heroes,outfits,frequencies,behaviors,idleIntervals} from './character/preferences.js?v=1';
-import {mountSprite,loadCharacter} from './character/renderer.js?v=1';
+import {normalizeSettings,createMotivation,isWeightRecord,priorities,greetingEvent,reactionScene,reactionPlacement,pendingAfterEvent} from './motivator-engine.js?v=2.6';
+import {heroes,fixedOutfits,frequencies,behaviors,idleIntervals} from './character/preferences.js?v=3';
+import {mountSprite,loadCharacter} from './character/renderer.js?v=9';
+import {motions,motionGroups} from './character/motions.js?v=1';
 import {hasRecordedMetrics} from './set-completion.js?v=1';
 const prefix="lift-diary.motivator.beta.v1.";
 const memory=new Map(),started=new Map();
-let session=null,overlay=null,avatar=null,animation=null,exitTimer=null,idle=null,pending=null,activeReaction=null,generation=0;
+let session=null,overlay=null,avatar=null,animation=null,exitTimer=null,idle=null,pending=null,activeReaction=null,generation=0,resizeTimer=null;
 export function loadMotivatorSettings(owner){
  if(!owner)return normalizeSettings();
  try{return normalizeSettings(JSON.parse(localStorage.getItem(prefix+owner)||"null")??memory.get(owner));}
@@ -16,9 +17,8 @@ export function saveMotivatorSettings(owner,value){
 }
 export function hydrateMotivatorSettings(owner,server){if(owner&&server&&typeof server==="object")return saveMotivatorSettings(owner,server);return loadMotivatorSettings(owner);}
 const escape=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
-const priorities={idle:0,start:1,rest:2,set:3,ready:4,exercise:5,record:6,finish:7};
 function removeOverlay(){activeReaction=null;generation++;clearTimeout(exitTimer);exitTimer=null;animation?.cancel();animation=null;avatar?.destroy();avatar=null;overlay?.remove();overlay=null;}
-function stopSession(){clearInterval(idle);idle=null;pending=null;removeOverlay();}
+function stopSession(){clearInterval(idle);idle=null;clearTimeout(resizeTimer);resizeTimer=null;pending=null;removeOverlay();}
 export function clearMotivator(){stopSession();session=null;}
 function typing(){const a=document.activeElement;return !!a?.closest?.("#editor")&&(a.matches('input:not([type=checkbox]):not([type=radio]),textarea,select'));}
 function inputBlocked(settings){return settings.hideOnInput&&typing();}
@@ -50,27 +50,37 @@ async function showReaction(reaction,settings,{finishHost=null}={}){
  removeOverlay();const id=generation;
  if(document.hidden||inputBlocked(settings)||(!finishHost&&document.querySelector("dialog[open]")))return;
  const {w,h}=bounds(),spriteH=Math.round(Math.min(h*.33,140*settings.size/100)),spriteW=Math.round(spriteH*.78),width=Math.min(w-16,Math.max(spriteW,reaction.phrase?132:80)),height=spriteH+(reaction.phrase?62:0);
- const lane=foregroundLane(w,h,{w:width,h:height},session?.side||"right");
+ const scene=reactionScene(reaction.event,settings.behavior,reaction.action);
+ const target=scene.anchor==="timer"?document.querySelector("#editor .rest-panel"):scene.anchor==="editor"?document.querySelector("#editor"):null;
+ const lane=reactionPlacement(w,h,{w:width,h:height},scene,session?.side||"right",target?.getBoundingClientRect());
  activeReaction=reaction;
  if(session)session.side=lane.side==="left"?"right":"left";
- const node=document.createElement("aside");node.className="character-overlay";node.setAttribute("aria-label",settings.name);node.dataset.hideInput=String(settings.hideOnInput);node.dataset.event=reaction.event;
- node.innerHTML='<div class="character-traveller"><p class="character-bubble" role="status" aria-live="polite" hidden></p><div class="character-visual"></div></div>';
+ const node=document.createElement("aside");node.className="character-overlay";node.setAttribute("aria-label",settings.name);node.dataset.hideInput=String(settings.hideOnInput);node.dataset.event=reaction.event;node.dataset.mood=reaction.mood||"calm";node.dataset.phase="arrival";node.dataset.scene=scene.style;node.dataset.accent=scene.accent;
+ node.innerHTML='<div class="character-traveller"><p class="character-bubble" role="status" aria-live="polite" hidden></p><div class="character-visual"></div><span class="character-accent" aria-hidden="true"></span></div>';
  (finishHost||document.body).append(node);overlay=node;
  const traveller=node.querySelector(".character-traveller"),bubble=node.querySelector(".character-bubble"),visual=node.querySelector(".character-visual");
  traveller.style.width=width+"px";traveller.style.height=height+"px";traveller.style.top=lane.y+"px";visual.style.height=spriteH+"px";visual.style.width=spriteW+"px";
  bubble.textContent=reaction.phrase||"";
  avatar=mountSprite(visual,settings);const model=avatar;
- if(!await model.ready||id!==generation){if(id===generation)removeOverlay();return;}
- if(document.hidden||inputBlocked(settings)){removeOverlay();return;}
+ if(!await model.ready||id!==generation){if(id===generation){removeOverlay();flushPending();}return;}
+ if(document.hidden||inputBlocked(settings)){if(!document.hidden)deferReaction(reaction);removeOverlay();return;}
  const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches,from=lane.side==="left"?-width-12:w+12;
  const move=async(a,b,duration)=>{animation?.cancel();traveller.style.transform="translateX("+b+"px)";if(reduced)return true;const anim=traveller.animate([{transform:"translateX("+a+"px)"},{transform:"translateX("+b+"px)"}],{duration,easing:"linear",fill:"none"});animation=anim;try{await anim.finished;return id===generation;}catch{return false;}};
- model.play("walk");
- if(!await move(from,lane.x,Math.min(2200,Math.max(650,Math.abs(from-lane.x)*5)))||id!==generation)return;
- model.play(reaction.action);bubble.hidden=!reaction.phrase;node.dataset.event=reaction.event;
- exitTimer=setTimeout(async()=>{if(id!==generation)return;bubble.hidden=true;model.play("walk");const to=lane.side==="left"?-width-12:w+12;if(await move(lane.x,to,Math.min(2000,Math.max(600,Math.abs(lane.x-to)*5)))&&id===generation){removeOverlay();flushPending();}},reaction.event==="finish"?4800:3300);
+ const pop=scene.style==="pop";
+ model.setDirection(lane.side==='left'?'right':'left');model.play(pop?reaction.action:scene.arrival);
+ if(pop){
+  traveller.style.transform="translateX("+lane.x+"px)";
+  if(!reduced){const anim=traveller.animate([{opacity:0,translate:"0 10px",scale:".92"},{opacity:1,translate:"0 0",scale:"1"}],{duration:scene.enterMs,easing:"ease-out"});animation=anim;try{await anim.finished;}catch{return;}}
+ }else if(!await move(scene.style==="peek"?(lane.side==="left"?-width:w):from,lane.x,scene.enterMs))return;
+ if(id!==generation)return;
+ model.play(reaction.action);bubble.hidden=!reaction.phrase;node.dataset.event=reaction.event;node.dataset.phase="reaction";
+ exitTimer=setTimeout(async()=>{if(id!==generation)return;node.dataset.phase="departure";bubble.hidden=true;
+ if(pop){if(!reduced){const anim=traveller.animate([{opacity:1},{opacity:0}],{duration:scene.exitMs,easing:"ease-in"});animation=anim;try{await anim.finished;}catch{return;}}}
+ else{const to=scene.style==="peek"?from:Math.random()<.5?-width-12:w+12;model.setDirection(to<lane.x?'left':'right');model.play(settings.behavior==="calm"?"walk":scene.arrival);if(!await move(lane.x,to,scene.exitMs))return;}
+ if(id===generation){removeOverlay();flushPending();}},reaction.holdMs??3300);
 }
 function deferReaction(reaction){
- if(!session)return;
+ if(!session||reaction.event==="idle")return;
  if(!pending||priorities[reaction.event]>=priorities[pending.reaction.event])pending={reaction,until:Date.now()+15000,key:session.key};
 }
 function flushPending(){
@@ -80,11 +90,12 @@ function flushPending(){
 }
 export function emitMotivator(event,options={}){
  if(!session||!session.settings.enabled||document.hidden||document.querySelector("dialog[open]"))return null;
+ pending=pendingAfterEvent(pending,event);
  const reaction=session.engine.next(event,session.settings,options);if(!reaction)return null;
  if(inputBlocked(session.settings)){
   deferReaction(reaction);removeOverlay();return reaction;
  }
- if(activeReaction&&priorities[activeReaction.event]>priorities[reaction.event]){
+ if(activeReaction&&priorities[activeReaction.event]>=priorities[reaction.event]){
   if(reaction.event!=="idle")deferReaction(reaction);
   return reaction;
  }
@@ -101,7 +112,7 @@ function scheduleIdle(){
  clearInterval(idle);idle=null;const ms=session&&idleIntervals[session.settings.frequency];
  if(ms&&session.settings.enabled)idle=setInterval(()=>{if(!overlay&&!pending)emitMotivator("idle",{silent:Math.random()<.65});},ms);
 }
-export function mountMotivator({owner,workout,items=[],history=[],fieldsFor=()=>["kg","reps"]}={}){
+export function mountMotivator({owner,workout,items=[],history=[],today=new Date().toISOString().slice(0,10),fieldsFor=()=>["kg","reps"]}={}){
  if(!owner||!workout){clearMotivator();return;}
  const settings=loadMotivatorSettings(owner),key=JSON.stringify([owner,workout]),fresh=session?.key!==key;
  const changed=fresh||JSON.stringify(session?.settings)!==JSON.stringify(settings);
@@ -112,7 +123,7 @@ export function mountMotivator({owner,workout,items=[],history=[],fieldsFor=()=>
  session.settings=settings;session.history=history;
  if(!settings.enabled){stopSession();return;}
  if(changed)scheduleIdle();
- if(fresh&&markStarted(owner,workout))emitMotivator("start");
+ if(fresh&&markStarted(owner,workout))emitMotivator(greetingEvent(history,today,workout));
 }
 export function motivatorSet(item,set,fields,workoutId){
  if(!session||!item||!set||session.seen.has(set)||!hasRecordedMetrics(set,fields))return;
@@ -127,8 +138,9 @@ const options=(items,selected)=>Object.entries(items).map(([v,n])=>'<option valu
 export function mountMotivatorSettings(host,owner,onSave){
  if(!host||!owner)return;
  let state=loadMotivatorSettings(owner),preview=null,token=0;
- host.innerHTML='<div class="character-settings-layout"><section class="panel stack character-preview"><div class="section-head"><div><h2 data-character-name></h2><small>Предпросмотр</small></div></div><div class="character-preview-model" data-character-preview></div><div class="actions"><button type="button" class="button" data-preview="walk">Прогулка</button><button type="button" class="button" data-preview="wave">Приветствие</button><button type="button" class="button" data-preview="flex">Рекорд</button><button type="button" class="button" data-preview="water">Отдых</button></div><small>Детализированные 2D-спрайты, не 3D-модель.</small></section><form class="panel stack" data-character-form><label class="rest-check"><input type="checkbox" name="enabled"> Включить персонажа</label><label>Имя персонажа<div class="character-name-row"><input name="name" maxlength="60" placeholder="Подходыч" autocomplete="off"><button type="button" class="button quiet" data-character-reset>Сбросить имя</button></div></label><small>До 30 символов. Имя остаётся при смене героя и одежды.</small><h3>Персонаж</h3><div class="character-picks" data-character-heroes></div><h3>Образ</h3><div class="character-picks" data-character-outfits></div><label>Размер — <span data-size-value></span><input type="range" name="size" min="50" max="150" step="10"></label><label>Частота появления<select name="frequency">'+options(frequencies,state.frequency)+'</select></label><label>Характер<select name="behavior">'+options(behaviors,state.behavior)+'</select></label><label class="rest-check"><input type="checkbox" name="speech"> Показывать реплики</label><label class="rest-check"><input type="checkbox" name="hideOnInput"> Скрывать при вводе показателей</label><small>Выбор сохраняется в аккаунте и доступен офлайн после синхронизации.</small><button type="submit" class="button primary">Сохранить настройки</button><p role="status" data-character-status></p></form></div>';
+ host.innerHTML='<div class="character-settings-layout"><section class="panel stack character-preview"><div class="section-head"><div><h2 data-character-name></h2><small>Предпросмотр</small></div></div><div class="character-preview-model" data-character-preview></div><div class="actions"><button type="button" class="button" data-preview="wave">Приветствие</button><button type="button" class="button" data-preview="thumb">Поддержка</button><button type="button" class="button" data-preview="water">Отдых</button><button type="button" class="button" data-preview="trophy">Достижение</button></div><details class="character-motion-library"><summary>Все анимации</summary><div data-motion-library></div></details><small>Реакции на тренировку, отдых и достижения. Упражнения — дополнительные анимации только для предпросмотра.</small></section><form class="panel stack" data-character-form><label class="rest-check"><input type="checkbox" name="enabled"> Включить персонажа</label><label>Имя персонажа<div class="character-name-row"><input name="name" maxlength="60" placeholder="Подходыч" autocomplete="off"><button type="button" class="button quiet" data-character-reset>Сбросить имя</button></div></label><small>До 30 символов. Имя остаётся при смене героя.</small><h3>Персонаж</h3><div class="character-picks" data-character-heroes></div><label>Размер — <span data-size-value></span><input type="range" name="size" min="50" max="150" step="10"></label><label>Частота появления<select name="frequency">'+options(frequencies,state.frequency)+'</select></label><label>Характер<select name="behavior">'+options(behaviors,state.behavior)+'</select></label><label class="rest-check"><input type="checkbox" name="speech"> Показывать реплики</label><label class="rest-check"><input type="checkbox" name="hideOnInput"> Скрывать при вводе показателей</label><small>Выбор сохраняется в аккаунте и доступен офлайн после синхронизации.</small><button type="submit" class="button primary">Сохранить настройки</button><p role="status" data-character-status></p></form></div>';
  const el=q=>host.querySelector(q),form=el("[data-character-form]"),status=el("[data-character-status]");
+ el("[data-motion-library]").innerHTML=motionGroups.map(group=>'<h3>'+escape(group)+'</h3><div class="character-motion-buttons">'+Object.entries(motions).filter(([,m])=>m.group===group).map(([id,m])=>'<button type="button" class="button" data-preview="'+id+'">'+escape(m.label)+'</button>').join("")+'</div>').join("");
  const collect=()=>normalizeSettings({...state,name:form.elements.name.value,enabled:form.elements.enabled.checked,size:Number(form.elements.size.value),frequency:form.elements.frequency.value,behavior:form.elements.behavior.value,speech:form.elements.speech.checked,hideOnInput:form.elements.hideOnInput.checked});
  for(const k of ["enabled","speech","hideOnInput"])form.elements[k].checked=state[k];
  for(const k of ["name","size","frequency","behavior"])form.elements[k].value=state[k];
@@ -140,16 +152,19 @@ export function mountMotivatorSettings(host,owner,onSave){
   }));
  }
  async function refresh(){
-  const stamp=++token;text();preview?.destroy();preview=mountSprite(el("[data-character-preview]"),state);
-  const values=await Promise.all(heroes.map((_,i)=>loadCharacter(i).catch(()=>null)));
-  if(stamp!==token||!host.isConnected)return;
-  cards(el("[data-character-heroes]"),heroes,"hero",state.hero,values.map(x=>x?.sprites[0]));
-  cards(el("[data-character-outfits]"),outfits,"outfit",state.outfit,values[state.hero]?.sprites??[]);
+  const stamp=++token;text();
+  // Selection controls remain independent of preview initialization.
+  cards(el("[data-character-heroes]"),heroes,"hero",state.hero,[]);
+  preview?.destroy();preview=mountSprite(el("[data-character-preview]"),state);
+  const attach=(attr,i,src)=>{if(stamp!==token||!host.isConnected||!src)return;const img=el("[data-"+attr+"='"+i+"'] img");if(img)img.src=src;};
+  for(let i=0;i<heroes.length;i++)loadCharacter(i).then(asset=>{
+   attach("hero",i,asset.sprites[fixedOutfits[i]]);
+  }).catch(()=>{});
  }
  form.addEventListener("input",()=>{state=collect();text();});
  host.addEventListener("click",event=>{
   const b=event.target.closest("button");if(!b)return;
-  if(b.dataset.hero!==undefined||b.dataset.outfit!==undefined){state=collect();if(b.dataset.hero!==undefined)state.hero=Number(b.dataset.hero);else state.outfit=Number(b.dataset.outfit);status.textContent="";refresh();}
+  if(b.dataset.hero!==undefined){state=collect();state.hero=normalizeSettings({...state,hero:Number(b.dataset.hero)}).hero;status.textContent="";refresh();}
   if(b.dataset.characterReset!==undefined){form.elements.name.value="Подходыч";state=collect();text();}
   if(b.dataset.preview)preview?.play(b.dataset.preview);
  });
@@ -161,18 +176,28 @@ export function mountMotivatorSettings(host,owner,onSave){
   catch(e){if(host.isConnected)status.textContent=e.message||"Не удалось сохранить настройки.";}
   finally{btn.disabled=false;}
  });
+ const cleanup=new MutationObserver(()=>{if(!host.isConnected){token++;preview?.destroy();preview=null;cleanup.disconnect();}});
+ cleanup.observe(document.body,{childList:true,subtree:true});
  refresh();
 }
-export function mountMotivatorFinish(host,owner,{offline=false}={}){
+export function mountMotivatorFinish(host,owner,{offline=false,event="finish"}={}){
  if(!host||!owner)return;const s=loadMotivatorSettings(owner);if(!s.enabled)return;
- const r=createMotivation().next("finish",s);if(!r)return;
+ const allowed=["finish","week","medal","level"];const r=createMotivation().next(offline||!allowed.includes(event)?"finish":event,s);if(!r)return;
  if(offline)r.phrase=s.speech?"Тренировка записана офлайн.":"";
  showReaction(r,s,{finishHost:host});
 }
 if(typeof document!=="undefined"){
  document.addEventListener("lift:rest",e=>emitMotivator(e.detail));
- document.addEventListener("focusin",()=>{if(session&&inputBlocked(session.settings))removeOverlay();});
+ document.addEventListener("focusin",()=>{if(session&&inputBlocked(session.settings)){if(activeReaction&&overlay?.dataset.phase==="arrival")deferReaction(activeReaction);removeOverlay();}});
  document.addEventListener("focusout",()=>setTimeout(flushPending,50));
  document.addEventListener("visibilitychange",()=>{if(document.hidden){pending=null;removeOverlay();}});
- window.addEventListener("resize",()=>{if(overlay)removeOverlay();});
+ window.addEventListener("resize",()=>{
+  // iOS may resize the visual viewport as its browser chrome changes. Do not
+  // silently discard a workout reaction that has not reached its visible phase.
+  if(!overlay&&!pending)return;
+  if(session&&activeReaction&&overlay?.dataset.phase==="arrival")deferReaction(activeReaction);
+  if(overlay)removeOverlay();
+  clearTimeout(resizeTimer);
+  if(session&&pending)resizeTimer=setTimeout(()=>{resizeTimer=null;flushPending();},180);
+ });
 }

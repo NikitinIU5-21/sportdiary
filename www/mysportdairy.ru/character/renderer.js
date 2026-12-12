@@ -1,5 +1,9 @@
-import {heroes,outfits,normalizeSettings} from './preferences.js?v=1';
-const loaders=[()=>import('./assets-0.js?v=1'),()=>import('./assets-1.js?v=1'),()=>import('./assets-2.js?v=1'),()=>import('./assets-3.js?v=1'),()=>import('./assets-4.js?v=1'),()=>import('./assets-5.js?v=1')];
+import {heroes,fixedAppearance} from './preferences.js?v=3';
+import {motions} from './motions.js?v=1';
+import {mountMesh} from './mesh-renderer.js?v=2';
+import {createPoseAtlasPlayer,lookupPoseTrack} from './pose-atlas.js?v=5';
+import {poseAtlases} from './pose-atlas-manifest.js?v=1';
+const loaders=[()=>import('./assets-0.js?v=1'),()=>import('./assets-1.js?v=1'),()=>import('./assets-2.js?v=1')];
 const cache=new Map();
 export function loadCharacter(index){
  if(!Number.isInteger(index)||!loaders[index])return Promise.reject(new Error("Неизвестный персонаж"));
@@ -7,25 +11,54 @@ export function loadCharacter(index){
  return cache.get(index);
 }
 let counter=0;
-const points=p=>p.map(x=>x.join(",")).join(" ");
+const pad=90,top=65;
 export function spriteMarkup(asset,settings,id){
- const s=normalizeSettings(settings),r=asset.rig,src=asset.sprites[s.outfit],pad=65,top=13;
- const clip=r.limbs.map((p,i)=>'<clipPath id="'+id+'-l'+i+'"><polygon points="'+points(p)+'"/></clipPath>').join("");
- const cut=r.limbs.map(p=>'<polygon points="'+points(p)+'" fill="black"/>').join("");
- const limbs=r.limbs.map((p,i)=>{
-  const [x,y]=r.pivots[i],cls=["arm left","arm right","leg left","leg right"][i];
-  return '<g transform="translate('+(x+pad)+' '+(y+top)+')"><g class="char-limb '+cls+'"><g transform="translate('+(-x)+' '+(-y)+')"><use href="#'+id+'-bitmap" clip-path="url(#'+id+'-l'+i+')"/></g></g></g>';
- }).join("");
- const bottle='<g class="char-bottle" transform="translate('+(r.w+15)+' '+Math.round(r.h*.32)+') rotate(-15)"><rect x="-8" y="-12" width="17" height="39" rx="6" fill="#437b9a" stroke="#a9d8e6"/><path d="M-6 -4H7M-6 10H7" stroke="#b6e0ed"/><rect x="-5" y="-17" width="11" height="6" rx="2" fill="#d5e0e6"/></g>';
- return '<svg class="character-figure" viewBox="0 0 '+(r.w+130)+' '+(r.h+26)+'" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+heroes[s.hero]+', '+outfits[s.outfit]+'"><defs><image id="'+id+'-bitmap" href="'+src+'" width="'+r.w+'" height="'+r.h+'"/>'+clip+'<mask id="'+id+'-core" maskUnits="userSpaceOnUse" x="0" y="0" width="'+r.w+'" height="'+r.h+'"><rect width="'+r.w+'" height="'+r.h+'" fill="white"/>'+cut+'</mask></defs><g class="char-rig" data-motion="idle"><g class="char-neutral" transform="translate('+pad+' '+top+')"><use href="#'+id+'-bitmap"/></g><g class="char-animated">'+limbs+'<g transform="translate('+pad+' '+top+')"><use href="#'+id+'-bitmap" mask="url(#'+id+'-core)"/></g>'+bottle+'</g></g></svg>';
+ const s=fixedAppearance(settings),r=asset.rig,src=asset.sprites[s.outfit];
+ return '<svg class="character-figure" viewBox="0 0 '+(r.w+2*pad)+' '+(r.h+2*top)+'" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+heroes[s.hero]+'"><g class="char-rig" data-motion="idle"><image class="char-neutral" href="'+src+'" x="'+pad+'" y="'+top+'" width="'+r.w+'" height="'+r.h+'" preserveAspectRatio="none"/><g class="char-prop"/></g></svg>';
 }
-export function mountSprite(host,value){
- const settings=normalizeSettings(value),id="character-"+(++counter);
- let alive=true,action="idle",rig;
- const play=next=>{action=next;if(rig)rig.dataset.motion=next;};
- const ready=loadCharacter(settings.hero).then(asset=>{
-  if(!alive||!host.isConnected)return false;
-  host.innerHTML=spriteMarkup(asset,settings,id);rig=host.querySelector(".char-rig");play(action);return true;
+// Optional registry is a dependency for isolated tests. Normal callers use only
+// the approved manifest; no URL parameter, storage flag or candidate directory.
+export function mountSprite(host,value,{registry=poseAtlases}={}){
+ const settings=fixedAppearance(value),id="character-"+(++counter);
+ let alive=true,action="idle",direction='right',rig,mesh,atlas,asset,canvas,composite,request=0;
+ const media=typeof matchMedia==="function"?matchMedia("(prefers-reduced-motion: reduce)"):null;
+ const source=value=>{if(composite)composite.dataset.artSource=value;};
+ const initMesh=()=>{
+  if(!alive||!rig||!asset||media?.matches||mesh)return;
+  // A deliberately lost WebGL context cannot be reused after reduced-motion
+  // toggles; a fresh canvas is needed.
+  if(canvas.dataset.renderer==="reduced"){const fresh=document.createElement("canvas");fresh.className="char-mesh";fresh.hidden=true;fresh.setAttribute("aria-hidden","true");canvas.replaceWith(fresh);canvas=fresh;}
+  canvas.dataset.renderer="loading";
+  mesh=mountMesh(canvas,asset,asset.sprites[settings.outfit],rig,rig.querySelector(".char-prop"),{pad,top});
+ };
+ const play=async next=>{
+  action=Object.hasOwn(motions,next)?next:"idle";
+  const current=++request;if(!alive||!rig)return false;
+  const name=action;rig.dataset.motion=name;atlas?.stop();
+  if(media?.matches){mesh?.play("idle");source("reduced");return false;}
+  if(lookupPoseTrack(settings.hero,settings.outfit,name,registry)&&atlas){
+   // During a candidate/approved sheet load, retain the whole neutral sprite
+   // instead of flashing a weak mesh version of the same gesture.
+   mesh?.play("idle");source("loading-atlas");
+   const ok=await atlas.play(settings.hero,settings.outfit,name);
+   if(!alive||current!==request||media?.matches)return false;
+   if(ok){source("atlas");return true;}
+  }
+  mesh?.play(name);source("fallback");return false;
+ };
+ const ready=loadCharacter(settings.hero).then(data=>{
+  if(!alive||!host.isConnected)return false;asset=data;
+  host.innerHTML='<div class="char-composite"><canvas class="char-mesh" hidden aria-hidden="true"></canvas><canvas class="char-atlas" hidden aria-hidden="true"></canvas>'+spriteMarkup(asset,settings,id)+'</div>';
+  composite=host.querySelector(".char-composite");rig=host.querySelector(".char-rig");canvas=host.querySelector(".char-mesh");canvas.dataset.renderer=media?.matches?"reduced":"loading";
+  initMesh();
+  atlas=createPoseAtlasPlayer(host.querySelector(".char-atlas"),{registry,show(){mesh?.play("idle");rig?.classList.add("char-atlas-active");canvas.classList.add("char-atlas-covered");},hide(){rig?.classList.remove("char-atlas-active");canvas.classList.remove("char-atlas-covered");}});
+  atlas.setDirection(direction);void play(action);return true;
  }).catch(()=>{if(alive&&host.isConnected)host.textContent="";return false;});
- return {ready,play,destroy(){alive=false;host.replaceChildren();rig=null;}};
+ const reduced=()=>{
+  if(!rig)return;
+  if(media.matches){request++;atlas?.stop();mesh?.destroy();mesh=null;canvas.hidden=true;canvas.dataset.renderer="reduced";rig.classList.remove("char-mesh-active");rig.querySelector(".char-prop")?.replaceChildren();source("reduced");}
+  else{initMesh();void play(action);}
+ };
+ media?.addEventListener?.("change",reduced);
+ return {ready,play,setDirection(next){direction=next==='left'?'left':'right';atlas?.setDirection(direction);},seek(name,ms){if(!rig||!mesh)return null;request++;atlas?.stop();source("fallback");rig.dataset.motion=Object.hasOwn(motions,name)?name:"idle";return mesh.seek(name,ms);},destroy(){alive=false;request++;media?.removeEventListener?.("change",reduced);atlas?.destroy();atlas=null;mesh?.destroy();mesh=null;host.replaceChildren();rig=null;composite=null;}};
 }

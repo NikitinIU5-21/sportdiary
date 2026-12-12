@@ -4,30 +4,23 @@
 .character-bubble{position:relative;margin:0 0 3px;padding:7px 9px;background:#f6f3f5;color:#18181c;border-radius:12px;font-size:12px;font-weight:650;line-height:1.25;text-align:center;overflow-wrap:anywhere;max-width:100%;max-height:58px;overflow:hidden;box-shadow:0 2px 6px #0005}
 .character-visual{min-width:0;pointer-events:none}
 .character-figure{display:block;width:100%;height:100%;overflow:visible}
-.char-rig,.char-limb{transform-box:view-box;transform-origin:0 0}
-.char-neutral{display:none}.char-animated{display:block}
-.char-rig[data-motion=idle] .char-neutral,.char-rig[data-motion=breathe] .char-neutral,.char-rig[data-motion=nod] .char-neutral{display:block}
-.char-rig[data-motion=idle] .char-animated,.char-rig[data-motion=breathe] .char-animated,.char-rig[data-motion=nod] .char-animated{display:none}
-.char-rig[data-motion=walk]{animation:char-step .35s ease-in-out infinite alternate}
-.char-rig[data-motion=walk] .arm.left,.char-rig[data-motion=walk] .leg.right{animation:char-swing .48s ease-in-out infinite alternate}
-.char-rig[data-motion=walk] .arm.right,.char-rig[data-motion=walk] .leg.left{animation:char-swingback .48s ease-in-out infinite alternate}
-.char-rig[data-motion=wave] .arm.right{animation:char-wave .65s ease-in-out infinite alternate}
-.char-rig[data-motion=thumb] .arm.right,.char-rig[data-motion=fist] .arm.right{transform:rotate(-63deg)}
-.char-rig[data-motion=flex] .arm.left,.char-rig[data-motion=stretch] .arm.left,.char-rig[data-motion=warmup] .arm.left,.char-rig[data-motion=jump] .arm.left,.char-rig[data-motion=victory] .arm.left{transform:rotate(105deg)}
-.char-rig[data-motion=flex] .arm.right,.char-rig[data-motion=stretch] .arm.right,.char-rig[data-motion=warmup] .arm.right,.char-rig[data-motion=jump] .arm.right,.char-rig[data-motion=victory] .arm.right{transform:rotate(-105deg)}
-.char-rig[data-motion=clap] .arm.left{animation:char-clap-l .48s ease-in-out infinite alternate}.char-rig[data-motion=clap] .arm.right{animation:char-clap-r .48s ease-in-out infinite alternate}
-.char-rig[data-motion=water] .arm.right{transform:rotate(-86deg)}.char-rig[data-motion=watch] .arm.left,.char-rig[data-motion=point] .arm.left{transform:rotate(-29deg)}
-.char-bottle{display:none}.char-rig[data-motion=water] .char-bottle{display:block}
-.char-rig[data-motion=jump],.char-rig[data-motion=victory]{animation:char-jump .72s ease-in-out infinite}
-.char-rig[data-motion=nod]{animation:char-nod .55s ease-in-out infinite alternate}.char-rig[data-motion=breathe]{animation:char-breathe 1.4s ease-in-out infinite alternate}
-@keyframes char-step{from{transform:translateY(0)}to{transform:translateY(-3px)}}
-@keyframes char-swing{from{transform:rotate(-11deg)}to{transform:rotate(11deg)}}@keyframes char-swingback{from{transform:rotate(11deg)}to{transform:rotate(-11deg)}}
-@keyframes char-wave{from{transform:rotate(-105deg)}to{transform:rotate(-75deg)}}
-@keyframes char-clap-l{from{transform:rotate(-12deg)}to{transform:rotate(30deg)}}@keyframes char-clap-r{from{transform:rotate(12deg)}to{transform:rotate(-30deg)}}
-@keyframes char-jump{50%{transform:translateY(-22px)}}@keyframes char-nod{from{transform:translateY(0)}to{transform:translateY(4px)}}@keyframes char-breathe{from{opacity:1}to{opacity:.96}}
+.char-composite{position:relative;width:100%;height:100%;min-width:0;display:grid;place-items:center}
+.char-composite .character-figure{position:relative;grid-area:1/1;width:100%;height:100%;max-width:none;z-index:1}
+.char-mesh{grid-area:1/1;width:100%;height:100%;object-fit:contain;display:block;min-width:0;min-height:0}
+.char-mesh[hidden],.char-atlas[hidden]{display:none}
+.char-atlas{grid-area:1/1;width:100%;height:100%;object-fit:contain;display:block;min-width:0;min-height:0;z-index:2}
+.char-atlas-active .char-neutral,.char-atlas-active .char-prop,.char-atlas-covered{visibility:hidden!important}
+.char-mesh-active .char-neutral{visibility:hidden}
+.char-prop{pointer-events:none}
+.char-rig:not(.char-mesh-active):not([data-motion=idle]) .char-neutral{transform-box:fill-box;transform-origin:center 85%;animation:char-fallback 1.4s ease-in-out infinite alternate}
+@keyframes char-fallback{to{transform:translateY(-3px) rotate(2deg)}}
+.character-motion-library summary{cursor:pointer;font-weight:650;padding:.6rem 0}
+.character-motion-library h3{margin:.75rem 0 .4rem}
+.character-motion-buttons{display:flex;flex-wrap:wrap;gap:.35rem}
+.character-motion-buttons .button{white-space:normal;min-height:44px;text-align:left}
 .character-settings-layout{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:1rem;align-items:start;min-width:0}
 .character-preview{position:sticky;top:10px}.character-preview-model{height:320px;min-width:0;background:radial-gradient(ellipse at 50% 45%,#35313a,#1b1b20 68%);border-radius:12px;display:grid;place-items:center;overflow:hidden}
-.character-preview-model .character-figure{max-width:260px}
+.character-preview-model .char-composite{max-width:260px}
 .character-name-row{display:flex;align-items:center;gap:.45rem;min-width:0}.character-name-row input{min-width:0;flex:1}
 .character-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;min-width:0}.character-pick{background:#24242a;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:.4rem;min-width:0;display:grid;justify-items:center;gap:.3rem;cursor:pointer;text-align:center;font:inherit;font-size:.8rem;white-space:normal;overflow-wrap:anywhere}
 .character-pick img{display:block;width:100%;height:108px;object-fit:contain;min-width:0}.character-pick[aria-pressed=true]{border:2px solid #f0445c;background:#45252e}.character-pick:focus-visible{outline:2px solid #fff}
@@ -35,7 +28,19 @@
 @media(max-width:850px){.character-settings-layout{grid-template-columns:1fr}.character-preview{position:static}.character-preview-model{height:250px}.character-pick img{height:100px}}
 @media(max-width:360px){.character-picks{grid-template-columns:repeat(2,minmax(0,1fr))}.character-name-row{flex-wrap:wrap}.character-name-row input{flex-basis:100%}}
 body:has(#editor input:not([type=checkbox]):not([type=radio]):focus) .character-overlay[data-hide-input=true],body:has(#editor textarea:focus) .character-overlay[data-hide-input=true],body:has(#editor select:focus) .character-overlay[data-hide-input=true]{visibility:hidden}
-@media(prefers-reduced-motion:reduce){.character-overlay *,.character-figure *{animation:none!important;transition:none!important}.char-rig .char-neutral{display:block!important}.char-rig .char-animated{display:none!important}}
+@media(prefers-reduced-motion:reduce){.character-overlay *,.character-figure *{animation:none!important;transition:none!important}.char-rig .char-neutral{visibility:visible!important}.char-mesh,.char-atlas,.char-prop{display:none!important}}
 
 /* All descendants must remain click-through, including SVG parts and speech. */
 .character-overlay *{pointer-events:none!important}
+
+/* Small mood cues, not simulated facial expressions. Never intercept touches. */
+.character-accent{position:absolute;top:50%;right:5%;width:14px;height:14px;opacity:0;pointer-events:none}
+.character-overlay[data-phase=reaction][data-accent=celebrate] .character-accent{border:2px solid #e8b54f;border-radius:3px;animation:char-spark .8s ease-out 2}
+.character-overlay[data-phase=reaction][data-accent=approve] .character-accent{width:9px;height:16px;border:solid #62c79b;border-width:0 3px 3px 0;animation:char-check .65s ease-out 1}
+.character-overlay[data-phase=reaction][data-accent=ready] .character-accent{border:2px solid #d5c9b9;border-radius:50%;animation:char-spark .7s ease-out 1}
+@keyframes char-spark{0%{opacity:0;transform:scale(.4) rotate(45deg)}30%{opacity:1}100%{opacity:0;transform:translateY(-16px) scale(1.3) rotate(45deg)}}
+@keyframes char-check{0%{opacity:0;transform:rotate(45deg) scale(.5)}35%{opacity:1;transform:rotate(45deg) scale(1)}100%{opacity:0;transform:rotate(45deg)}}
+@media(prefers-reduced-motion:reduce){.character-accent{display:none!important}}
+
+/* Only direction-authored full-frame atlases are mirrored; no color filters. */
+.char-atlas[data-mirror=true]{transform:scaleX(-1)}

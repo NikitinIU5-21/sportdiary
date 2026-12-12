@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import {validatePoseTrack,lookupPoseTrack,poseFrame,poseFinished} from '../www/mysportdairy.ru/character/pose-atlas.js';
+const raw={approved:true,src:'/character/poses/h2-o1-wave.webp',width:240,height:480,cols:4,rows:2,frames:8,fps:8};
+const track=validatePoseTrack(2,1,'wave',raw);assert(track);assert.deepEqual(poseFrame(track,625),{n:5,x:240,y:480});assert.equal(poseFrame(track,1000).n,0);
+for(const bad of [{...raw,approved:false},{...raw,src:'https://example.test/pose.webp'},{...raw,src:'/character/poses/h2-o0-wave.webp'},{...raw,frames:9},{...raw,cols:30},{...raw,fps:0}])assert.equal(validatePoseTrack(2,1,'wave',bad),null);
+assert.equal(lookupPoseTrack(2,1,'wave',{}),null,'No track without explicit registration');
+assert.equal(lookupPoseTrack(2,0,'wave',{'2:1':{wave:raw}}),null);
+console.log('CHARACTER_POSE_ATLAS_VALIDATION_OK');
+
+import {readFileSync} from 'node:fs';
+const pilot=readFileSync(new URL('./character-wave-pilot.webp',import.meta.url));assert.equal(pilot.toString('ascii',0,4),'RIFF');assert.equal(pilot.toString('ascii',8,12),'WEBP');assert.equal(pilot.readUInt32LE(4)+8,pilot.length);assert.equal(pilot[20]&16,16,'Pilot must have alpha');assert(pilot.length<200000);
+
+for(const name of ['wave','flex']){
+ const p=readFileSync(new URL('./character-athlete-'+name+'-v2.webp',import.meta.url));
+ assert.equal(p.toString('ascii',0,4),'RIFF');assert.equal(p.toString('ascii',8,12),'WEBP');assert.equal(p.readUInt32LE(4)+8,p.length);assert.equal(p[20]&16,16);assert.equal(p.readUIntLE(24,3)+1,768);assert.equal(p.readUIntLE(27,3)+1,800);assert(p.length<150000);
+}
+
+for(const name of ['water','clap','trophy']){
+ const p=readFileSync(new URL('./character-athlete-'+name+'-v2.webp',import.meta.url));
+ assert.equal(p.toString('ascii',0,4),'RIFF');assert.equal(p.toString('ascii',8,12),'WEBP');assert.equal(p.readUInt32LE(4)+8,p.length);assert.equal(p[20]&16,16);assert.equal(p.readUIntLE(24,3)+1,512);assert.equal(p.readUIntLE(27,3)+1,800);assert(p.length<100000);
+}
+
+for(const name of ['squat','pushup','warmup','jump','stretch']){
+ const p=readFileSync(new URL('./character-athlete-'+name+'-v2.webp',import.meta.url));
+ assert.equal(p.toString('ascii',0,4),'RIFF');assert.equal(p.toString('ascii',8,12),'WEBP');assert.equal(p.readUInt32LE(4)+8,p.length);assert.equal(p[20]&16,16);assert.equal(p.readUIntLE(24,3)+1,['pushup','warmup'].includes(name)?800:512);assert.equal(p.readUIntLE(27,3)+1,800);assert(p.length<100000);
+}
+
+for(const name of ['thumb','victory','surprise','ponder']){
+ const p=readFileSync(new URL('./character-athlete-'+name+'-v2.webp',import.meta.url));
+ assert.equal(p.toString('ascii',0,4),'RIFF');assert.equal(p.toString('ascii',8,12),'WEBP');assert.equal(p.readUInt32LE(4)+8,p.length);assert.equal(p[20]&16,16);assert.equal(p.readUIntLE(24,3)+1,640);assert.equal(p.readUIntLE(27,3)+1,800);assert(p.length<100000);
+}
+
+const coreMeta={approved:true,src:'/character/poses/h2-o0-wave.webp',width:320,height:400,cols:2,rows:2,frames:4,fps:4,playback:'once',sequence:[0,1,2,2,2,3]};
+const gesture=validatePoseTrack(2,0,'wave',coreMeta);assert(gesture);
+assert.deepEqual([0,250,500,750,1000,1250,5000].map(t=>poseFrame(gesture,t).n),[0,1,2,2,2,3,3]);
+assert.equal(poseFinished(gesture,1000),false);assert.equal(poseFinished(gesture,1250),true);
+assert.equal(validatePoseTrack(2,0,'wave',{...coreMeta,sequence:[0,1,2,4]}),null);
+assert.equal(validatePoseTrack(2,0,'wave',{...coreMeta,sequence:[0,1,2]}),null);
+assert.equal(validatePoseTrack(2,0,'wave',{...coreMeta,playback:'bad'}),null);
+assert.equal(validatePoseTrack(2,0,'wave',{...coreMeta,facing:'bad'}),null);
+assert.equal(validatePoseTrack(2,0,'wave',{...coreMeta,facing:'right'}).facing,'right');
+for(const name of ['walk','wave','thumb','victory']){
+ const p=readFileSync(new URL('./character-fixed-'+name+'.webp',import.meta.url));
+ assert.equal(p.toString('ascii',0,4),'RIFF');assert.equal(p.toString('ascii',8,12),'WEBP');assert.equal(p.readUInt32LE(4)+8,p.length);assert.equal(p[20]&16,16);assert.equal(p.readUIntLE(24,3)+1,640);assert.equal(p.readUIntLE(27,3)+1,800);assert(p.length<100000);
+}
+console.log('CHARACTER_V5_CORE_CANDIDATE_FORMAT_AND_ONCE_PLAYBACK_OK');
+
+for(const name of ['walk','wave','thumb','victory']){
+ const p=readFileSync(new URL('./character-classic-'+name+'.webp',import.meta.url));
+ assert.equal(p.toString('ascii',0,4),'RIFF');assert.equal(p.toString('ascii',8,12),'WEBP');assert.equal(p.readUInt32LE(4)+8,p.length);assert.equal(p[20]&16,16);assert.equal(p.readUIntLE(24,3)+1,640);assert.equal(p.readUIntLE(27,3)+1,800);assert(p.length<100000);
+}
+console.log('CHARACTER_V5_CLASSIC_CORE_CANDIDATE_FORMAT_OK');
+
+for(const name of ['walk','wave','thumb','victory']){
+ const p=readFileSync(new URL('./character-comic-'+name+'.webp',import.meta.url));
+ assert.equal(p.toString('ascii',0,4),'RIFF');assert.equal(p.toString('ascii',8,12),'WEBP');assert.equal(p.readUInt32LE(4)+8,p.length);assert.equal(p[20]&16,16);assert.equal(p.readUIntLE(24,3)+1,640);assert.equal(p.readUIntLE(27,3)+1,800);assert(p.length<100000);
+}
+console.log('CHARACTER_V5_COMIC_CORE_CANDIDATE_FORMAT_OK');
+
+for(const hero of [3,4,5])assert.equal(validatePoseTrack(hero,0,'wave',{...raw,src:'/character/poses/h'+hero+'-o0-wave.webp'}),null);

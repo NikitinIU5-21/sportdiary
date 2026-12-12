@@ -3,6 +3,8 @@ on:
   pull_request:
     branches: [develop, main]
     paths:
+      - 'www/mysportdairy.ru/character/**'
+      - 'www/mysportdairy.ru/motivator*'
       - 'www/mysportdairy.ru/plan-map*.js'
       - 'www/mysportdairy.ru/planner.js'
       - 'www/mysportdairy.ru/style.css'
@@ -53,3 +55,11 @@ jobs:
           path: plan-map-preview-${{ matrix.profile }}.png
           retention-days: 7
           if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Character-visual-QA-${{ matrix.profile }}
+          path: character-qa-${{ matrix.profile }}/
+          retention-days: 7
+          if-no-files-found: warn

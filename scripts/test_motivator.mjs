@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
-import {actions,phrases,defaults,normalizeSettings,createMotivation,isWeightRecord} from '../www/mysportdairy.ru/motivator-engine.js';
-assert.equal(Object.values(phrases).flat().length,100);
-assert.equal(new Set(Object.values(actions).flat()).size,14);
+import {actions,phrases,defaults,normalizeSettings,createMotivation,isWeightRecord,greetingEvent,returnGapDays,weeklyPlanComplete,completionEvent,priorities,reactionMood,reactionScene,reactionPlacement,pendingAfterEvent} from '../www/mysportdairy.ru/motivator-engine.js';
+assert.equal(Object.keys(actions).length,12);
+assert.equal(Object.keys(phrases).length,12);
+assert(Object.values(phrases).flat().length>=100);
+assert(new Set(Object.values(actions).flat()).size>=25);
+for(const name of ["dumbbell","barbell","kettlebell","press","box","squat","pushup"])assert(!Object.values(actions).flat().includes(name),name+" must remain preview-only");
+import {motions} from '../www/mysportdairy.ru/character/motions.js';
+for(const key of Object.values(actions).flat())assert(Object.hasOwn(motions,key));
 assert.deepEqual(normalizeSettings({enabled:false,side:'bad',frequency:'bad',size:'medium'}),{...defaults,enabled:false});
 let t=0;const e=createMotivation({random:()=>0,now:()=>t});
 assert.equal(e.next('start').event,'start');assert.equal(e.next('rest').event,'rest');assert.equal(e.next('set').event,'set');assert.equal(e.next('exercise').event,'exercise');assert.equal(e.next('idle'),null);t=45000;
@@ -10,3 +15,15 @@ assert.equal(e.next('rest').event,'rest');assert.equal(e.next('ready').event,'re
 const history=[{id:'a',items:[{id:'bench',sets:[{kg:50,reps:5}]}]}];
 assert(isWeightRecord(history,'bench',{kg:51,reps:1},'b'));assert(!isWeightRecord(history,'bench',{kg:50,reps:9},'b'));assert(!isWeightRecord(history,'bench',{kg:51,reps:1},'a'));assert(!isWeightRecord([],'bench',{kg:51,reps:1},'b'));
 console.log('MOTIVATOR_EVENTS_COOLDOWN_VARIETY_AND_RECORDS_OK');
+
+const calendarHistory=[{id:'one',date:'2026-11-28'},{id:'future',date:'2026-12-20'}];assert.equal(returnGapDays(calendarHistory,'2026-12-12','current'),14);assert.equal(greetingEvent(calendarHistory,'2026-12-12','current'),'return');assert.equal(greetingEvent(calendarHistory,'2026-12-11','current'),'start');assert.equal(greetingEvent([],'2026-12-12','current'),'start');assert.equal(greetingEvent([{id:'current',date:'2026-11-01'}],'2026-12-12','current'),'start');
+const week={plans:[{id:'a',date:'2026-12-08'},{id:'b',date:'2026-12-12'}],workouts:[{planId:'a',planDate:'2026-12-08',date:'2026-12-08'}]};assert(!weeklyPlanComplete(week,'2026-12-12'));assert(!weeklyPlanComplete({plans:[],workouts:week.workouts},'2026-12-12'));week.workouts.push({planId:'b',planDate:'2026-12-12',date:'2026-12-12'});assert(weeklyPlanComplete(week,'2026-12-12'));assert(!weeklyPlanComplete(week,'2026-12-11'));assert(!weeklyPlanComplete(week,'2026-12-19'));
+const previous={level:{number:1},medals:[{key:'a',earned:false}]},earned={level:{number:1},medals:[{key:'a',earned:true}]},level={...earned,level:{number:2}};
+assert.equal(completionEvent(previous,level,{weekAfter:true}),'level');assert.equal(completionEvent(previous,earned,{weekAfter:true}),'medal');assert.equal(completionEvent(previous,previous,{weekAfter:true}),'week');assert.equal(completionEvent(previous,previous,{weekBefore:true,weekAfter:true}),'finish');assert.equal(completionEvent(previous,level,{offline:true}),'finish');
+assert(priorities.level>priorities.medal&&priorities.medal>priorities.week&&priorities.record>priorities.ready);for(const event of Object.keys(actions)){const reaction=e.next(event,{...defaults,frequency:'often'});if(reaction)assert.equal(reaction.mood,reactionMood[event]);}
+console.log('CHARACTER_CONTEXT_REACTIONS_OK');
+
+assert.equal(reactionScene('record').style,'pop');assert.equal(reactionScene('ready').anchor,'timer');assert.equal(reactionScene('idle','funny','peek').style,'peek');assert.equal(reactionScene('return','calm').arrival,'walk');assert.equal(reactionScene('rest').arrival,'walk');
+for(const [w,h] of [[320,400],[390,844],[1280,720]])for(const event of Object.keys(actions)){const box={w:132,h:200};const p=reactionPlacement(w,h,box,reactionScene(event,'funny','peek'),'right',{left:-100,right:500,top:60,bottom:300});assert(p.x>=0&&p.x+box.w<=w&&p.y>=0&&p.y+box.h<=h,event);}
+assert.equal(pendingAfterEvent({reaction:{event:'rest'}},'ready'),null);assert.equal(pendingAfterEvent({reaction:{event:'set'}},'ready').reaction.event,'set');
+console.log('CHARACTER_CONTEXT_CHOREOGRAPHY_OK');
