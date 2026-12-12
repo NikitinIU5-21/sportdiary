@@ -340,3 +340,20 @@ for(const hero of [0,1,2])for(const frame of [2,4]){
  assert.equal(gaitSwingCandidate(data,w,h,hero,{...p,swing:6}),null);
 }
 console.log('CHARACTER_V5137_SWING_FOOT_PROTECTED_REGION_OK');
+
+import {clapRegions,clapWeight,clapCandidate,clapPilotSequence,clapPilotPose} from '../www/mysportdairy.ru/character/clap-pilot.js';
+for(const hero of [0,1,2]){
+ const w=320,h=400,data=new Uint8ClampedArray(w*h*4);
+ for(let y=90;y<190;y++)for(let x=100;x<240;x++)data.set([(x*17+y*7)%256,(x*3+y*11)%256,90,253],(y*w+x)*4);
+ const half=clapCandidate(data,w,h,hero,.5),full=clapCandidate(data,w,h,hero,1);
+ assert.deepEqual(clapCandidate(data,w,h,hero,0),data);
+ assert.notDeepEqual(half,full);assert.notDeepEqual(half,data);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=(y*w+x)*4;assert.equal(full[i+3],data[i+3]);
+  if(!clapRegions[hero].some(r=>clapWeight(r,x,y)>0))for(let k=0;k<3;k++)assert.equal(full[i+k],data[i+k]);
+ }
+}
+assert.equal(clapPilotPose(0),'neutral');assert.equal(clapPilotPose(5000),'neutral');
+assert.equal(clapPilotSequence.filter(x=>x==='contact').length,3);assert.equal(new Set(clapPilotSequence).size,5);
+for(let i=0;i<clapPilotSequence.length;i++)assert.equal(clapPilotPose((i+.5)*1000/12),clapPilotSequence[i]);
+console.log('CHARACTER_V52_CLAP_APPROACH_AND_CONTACT_OK');

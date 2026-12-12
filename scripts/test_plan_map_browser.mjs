@@ -687,6 +687,36 @@ try{
       }
       if(samples.size!==3||player.seek(3000)!==0)throw Error('Static or unfinished reaction '+name);
      }
+     // Inspect two locally interpolated palm positions on the actual cleaned
+     // open-palm drawing; retain the distinct original contact frame.
+     const {clapCandidate,clapRegions,clapWeight,clapPilotSequence}=await import('/character/clap-pilot.js');
+     const clapTrack=lookupPoseTrack(hero,0,'clap',registry);
+     if(!await player.play(hero,0,'clap'))throw Error('Clap reference unavailable');
+     const clapSource=[];
+     for(let n=0;n<3;n++){
+      player.seek((clapTrack.sequence.indexOf(n)+.5)*1000/clapTrack.fps);
+      clapSource.push(dest.getContext('2d').getImageData(0,0,320,400).data);
+     }
+     const clapSheet=document.createElement('canvas');clapSheet.width=320*5;clapSheet.height=400;
+     const csc=clapSheet.getContext('2d'),cc=document.createElement('canvas');cc.width=320;cc.height=400;
+     const cctx=cc.getContext('2d'),clapImages=new Map(),clapMetrics=[];
+     const originalClap=clapSource[1];
+     for(const [j,key,pixels] of [[0,'neutral',clapSource[0]],[1,'open',originalClap],[2,'approach1',clapCandidate(originalClap,320,400,hero,.5)],[3,'approach2',clapCandidate(originalClap,320,400,hero,1)],[4,'contact',clapSource[2]]]){
+      if(key.startsWith('approach')){
+       let changed=0;
+       for(let i=0;i<pixels.length;i+=4){
+        if(pixels[i+3]!==originalClap[i+3])throw Error('Clap changed alpha');
+        const x=i/4%320,y=Math.floor(i/4/320),diff=pixels[i]!==originalClap[i]||pixels[i+1]!==originalClap[i+1]||pixels[i+2]!==originalClap[i+2];
+        if(diff){changed++;if(!clapRegions[hero].some(r=>clapWeight(r,x,y)>0))throw Error('Clap moved protected pixels');}
+       }
+       if(changed<40)throw Error('Clap approach indistinct '+hero+'/'+key+'/'+changed);
+       clapMetrics.push({key,changed});
+      }
+      cctx.putImageData(new ImageData(pixels,320,400),0,0);
+      clapImages.set(key,cc.toDataURL('image/png'));csc.fillStyle='#eeeeee';csc.fillRect(j*320,0,320,400);csc.drawImage(cc,j*320,0);
+     }
+     if(new Set(clapImages.values()).size!==5)throw Error('Clap duplicate poses');
+     output.clapPilot={png:clapSheet.toDataURL('image/png'),metrics:clapMetrics,frames:clapPilotSequence.map(k=>clapImages.get(k))};
      // Deferred loads: preload deduplicates requests, and a delayed next pose
      // preserves exactly the old complete frame instead of flashing neutral.
      const staged=document.createElement('canvas');document.body.append(staged);
@@ -813,6 +843,8 @@ try{
    await writeFile(qaDir+'/full-arm-frame-compare-'+output+'.json',JSON.stringify(frames.fullArmMovie.comparisons,null,2));
    await writeFile(qaDir+'/arm-pilot-'+output+'.json',JSON.stringify(frames.armMovie.metrics,null,2));
    await writeFile(qaDir+'/arm-frame-compare-'+output+'.json',JSON.stringify(frames.armMovie.comparisons,null,2));
+   await writeFile(qaDir+'/clap-pilot-'+output+'.png',Buffer.from(frames.clapPilot.png.split(',')[1],'base64'));
+   await writeFile(qaDir+'/clap-pilot-'+output+'.json',JSON.stringify(frames.clapPilot.metrics,null,2));
    await writeFile(qaDir+'/gait-swing-'+output+'.png',Buffer.from(frames.swing.png.split(',')[1],'base64'));
    await writeFile(qaDir+'/gait-swing-'+output+'.json',JSON.stringify(frames.swing.metrics,null,2));
    await writeFile(qaDir+'/gait-pilot-'+output+'.png',Buffer.from(frames.gait.png.split(',')[1],'base64'));
