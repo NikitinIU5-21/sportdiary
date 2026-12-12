@@ -1,0 +1,2 @@
+# 5.2 — gait track / correction 1
+All three 5.1.37 browser profiles failed the 2% silhouette limit. Local alpha-only bilinear reproduction on six actual registered Android QA frames from 5.1.36: at 5 degrees max loss 2.733%, at 3 degrees max loss 1.601%. Reduce swing amplitude to 3 degrees; unchanged 2% limit, added diagnostics with hero/frame/angle. Not integrated or published; full browser test and visual review pending. Original art unchanged.

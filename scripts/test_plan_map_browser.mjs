@@ -369,6 +369,32 @@ try{
      }
      if(gaitDistinct.size!==10||gaitFrames[0]!==gaitFrames[8]||gaitFrames[0]!==gaitFrames[16])throw Error('Gait pilot contact cycle mismatch');
      output.gait={png:gaitSheet.toDataURL('image/png'),metrics:gaitMetrics,frames:gaitFrames};
+     const {gaitSwingPose,gaitSwingCandidate,swingRegions,swingWeight}=await import('/character/gait-swing-pilot.js');
+     const swingSheet=document.createElement('canvas');swingSheet.width=320*4;swingSheet.height=400*2;
+     const sctx=swingSheet.getContext('2d'),swingFrames=[],swingMetrics=[];let swingCol=0;
+     for(let i=0;i<17;i++){
+      const p=gaitSwingPose(i*100),source=gaitSources[p.frame];
+      const body=gaitBodyCandidate(source,320,400,hero,p.dx,p.dy),pixels=gaitSwingCandidate(source,320,400,hero,p);
+      const r=swingRegions[hero][p.frame];let changed=0,alphaCount=0,sourceAlpha=0;
+      for(let y=0;y<400;y++)for(let x=0;x<320;x++){
+       const k=(y*320+x)*4;let diff=false;
+       for(let c=0;c<4;c++)if(pixels[k+c]!==body[k+c])diff=true;
+       if(diff&&(!p.swing||!swingWeight(r,x,y)))throw Error('Swing altered protected leg/body pixels');
+       if(diff)changed++;alphaCount+=pixels[k+3]>64?1:0;sourceAlpha+=body[k+3]>64?1:0;
+       if(y>=375)for(let c=0;c<4;c++)if(pixels[k+c]!==source[k+c])throw Error('Swing changed ground-contact band');
+      }
+      if(p.swing?changed<20:changed!==0)throw Error('Swing intermediate missing');
+      if(Math.abs(alphaCount-sourceAlpha)>sourceAlpha*.02)throw Error('Swing silhouette drift '+hero+'/'+p.frame+'/'+p.swing+' '+JSON.stringify({alphaCount,sourceAlpha,percent:100*(alphaCount-sourceAlpha)/sourceAlpha}));
+      if(p.swing){
+       gctx.putImageData(new ImageData(body,320,400),0,0);
+       sctx.fillStyle='#eeeeee';sctx.fillRect(swingCol*320,0,320,800);sctx.drawImage(gc,swingCol*320,0);
+       gctx.putImageData(new ImageData(pixels,320,400),0,0);sctx.drawImage(gc,swingCol*320,400);swingCol++;
+      }else gctx.putImageData(new ImageData(pixels,320,400),0,0);
+      swingFrames.push(gc.toDataURL('image/png'));swingMetrics.push({ms:i*100,...p,changed,alphaCount,sourceAlpha});
+     }
+     if(swingCol!==4||swingFrames[0]!==gaitFrames[0]||swingFrames[16]!==gaitFrames[16])throw Error('Swing cycle endpoints');
+     output.swing={png:swingSheet.toDataURL('image/png'),metrics:swingMetrics,frames:swingFrames};
+
      if(!await player.play(hero,0,'walk',{startMs:800,rate:.8}))throw Error('Walk variant start');
      if(player.seek(1200)!==3||player.seek(1400)!==2)throw Error('Departure variant phase order');
      // External clock: no independent advancing animation, even if an entire
@@ -787,6 +813,8 @@ try{
    await writeFile(qaDir+'/full-arm-frame-compare-'+output+'.json',JSON.stringify(frames.fullArmMovie.comparisons,null,2));
    await writeFile(qaDir+'/arm-pilot-'+output+'.json',JSON.stringify(frames.armMovie.metrics,null,2));
    await writeFile(qaDir+'/arm-frame-compare-'+output+'.json',JSON.stringify(frames.armMovie.comparisons,null,2));
+   await writeFile(qaDir+'/gait-swing-'+output+'.png',Buffer.from(frames.swing.png.split(',')[1],'base64'));
+   await writeFile(qaDir+'/gait-swing-'+output+'.json',JSON.stringify(frames.swing.metrics,null,2));
    await writeFile(qaDir+'/gait-pilot-'+output+'.png',Buffer.from(frames.gait.png.split(',')[1],'base64'));
    await writeFile(qaDir+'/gait-pilot-'+output+'.json',JSON.stringify(frames.gait.metrics,null,2));
    await writeFile(qaDir+'/shoulder-pilot-'+output+'.png',Buffer.from(frames.shoulder.png.split(',')[1],'base64'));
