@@ -4,13 +4,13 @@ on:
     branches: [main]
 permissions:
   contents: read
-concurrency:
-  group: reg-production-operations
-  cancel-in-progress: false
 jobs:
   operation:
     # Authorized only for this exact transition; no future automatic deploys.
     if: github.event.before == 'c2222bb35a7d5ed27b4067ccad1d45dfe8d8a68e' && github.run_attempt == 1 && !github.event.deleted
+    concurrency:
+      group: reg-production-operations
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
