@@ -1,3 +1,4 @@
+import {wristMotionPreview} from './wrist-motion-preview.mjs';
 import assert from 'node:assert/strict';
 import {chromium,webkit,devices} from 'playwright';
 import {mkdir,writeFile,readFile} from 'node:fs/promises';
@@ -95,7 +96,7 @@ try{
  await page.unroute('**/api/gym');
  console.log('GYM_CATALOG_BROWSER_OK',profile);
  await page.evaluate(async()=>{
-  const {mountMotivator,emitMotivator,saveMotivatorSettings}=await import('/motivator.js?v=5.1.18');
+  const {mountMotivator,emitMotivator,saveMotivatorSettings}=await import('/motivator.js?v=5.1.48-breath');
   document.querySelector('#planner').hidden=true;window.scrollTo(0,0);
   const app=document.createElement('div');app.id='app';app.innerHTML='<form id="editor"><input type="number" aria-label="Test weight"><button type="button">Test save</button></form>';document.body.append(app);
   saveMotivatorSettings('fixture',{enabled:true,hero:5,outfit:0,size:100,frequency:'often',behavior:'lively',speech:true,hideOnInput:true});
@@ -124,7 +125,7 @@ try{
  assert.equal(await mot.count(),0);
  await page.getByLabel('Test weight').blur();
  const eventCheck=await page.evaluate(async()=>{
-  const {mountMotivator,motivatorSet,loadMotivatorSettings,saveMotivatorSettings,clearMotivator}=await import('/motivator.js?v=5.1.18');
+  const {mountMotivator,motivatorSet,loadMotivatorSettings,saveMotivatorSettings,clearMotivator}=await import('/motivator.js?v=5.1.48-breath');
   saveMotivatorSettings('other-fixture',{enabled:false,name:'Другой'});
   if(!loadMotivatorSettings('fixture').enabled||loadMotivatorSettings('other-fixture').enabled)return false;
   clearMotivator();
@@ -132,7 +133,7 @@ try{
   mountMotivator({owner:'fixture',workout:'record-test',items:[item],history:[{id:'previous',items:[{id:'bench',sets:[{kg:50,reps:5}]}]}]});
   set.kg=51;motivatorSet(item,set,['kg','reps'],'record-test');
   const panel=document.querySelector('.character-overlay'),status=panel?.querySelector('[role=status]'),phrase=status?.textContent;
-  const {phrases}=await import('/motivator-engine.js?v=2.17');if(!phrases.record.includes(phrase))return false;
+  const {phrases}=await import('/motivator-engine.js?v=2.20');if(!phrases.record.includes(phrase))return false;
   status.textContent='duplicate check';motivatorSet(item,set,['kg','reps'],'record-test');
   if(status.textContent!=='duplicate check')return false;
   mountMotivator({owner:'other-fixture',workout:'test',items:[],history:[]});
@@ -140,7 +141,7 @@ try{
  });
  assert.equal(eventCheck,true,'Metric-based reaction, repeat suppression or account settings failed');
  await page.evaluate(async()=>{
-  const {mountMotivatorSettings,saveMotivatorSettings}=await import('/motivator.js?v=5.1.18');
+  const {mountMotivatorSettings,saveMotivatorSettings}=await import('/motivator.js?v=5.1.48-breath');
   const host=document.createElement('section');host.id='character-test';document.querySelector('#app').append(host);
   mountMotivatorSettings(host,'fixture',async settings=>{window.savedCharacter=settings;return settings;});
   if(host.querySelectorAll('[data-hero]').length!==3)throw Error('Settings did not create three character controls synchronously');
@@ -166,12 +167,12 @@ try{
  const saved=await page.evaluate(()=>window.savedCharacter);
  assert.equal(saved.name,'Жимыч');assert.equal(saved.hero,1);assert.equal(saved.outfit,0);
  assert.equal(await settingsPage.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true,'Character settings overflow');
- await page.evaluate(async()=>{const {loadMotivatorSettings}=await import('/motivator.js?v=5.1.18');if(loadMotivatorSettings('fixture').name!=='Жимыч'||loadMotivatorSettings('other-fixture').name!=='Другой')throw Error('Settings scope');document.getElementById('character-test').remove();delete window.savedCharacter;});
+ await page.evaluate(async()=>{const {loadMotivatorSettings}=await import('/motivator.js?v=5.1.48-breath');if(loadMotivatorSettings('fixture').name!=='Жимыч'||loadMotivatorSettings('other-fixture').name!=='Другой')throw Error('Settings scope');document.getElementById('character-test').remove();delete window.savedCharacter;});
  console.log('CHARACTER_V4_SPRITE_SETTINGS_NAME_AND_OVERLAY_OK',profile);
  // Inspect the actual textured mesh, not just the presence of the SVG fallback.
  const qaDir='character-qa-'+profile;await mkdir(qaDir,{recursive:true});
  await page.evaluate(async()=>{
-  const {mountSprite}=await import('/character/renderer.js?v=25');
+  const {mountSprite}=await import('/character/renderer.js?v=42');
   const {motions}=await import('/character/motions.js?v=1');
   const host=document.createElement('div');host.id='character-visual-qa';host.className='character-preview-model';
   document.querySelector('#app').append(host);
@@ -194,6 +195,34 @@ try{
   assert(neutral&&neutral.visible>1000,'Actual sprite framebuffer is empty');
   const saveFrame=async(name,frame)=>{assert(frame.png.startsWith('data:image/png;base64,'));await writeFile(qaDir+'/hero-'+hero+'-'+name+'.png',Buffer.from(frame.png.split(',')[1],'base64'));};
   await saveFrame('neutral',neutral);
+  // Use the real neutral framebuffer, not generated portraits or fixtures.
+  const expression=await page.evaluate(async({hero,png})=>{
+   const {expressionRegions,expressionMask,surpriseCandidate,surpriseLevel}=await import('/character/expression-pilot.js');
+   const img=new Image();await new Promise((ok,fail)=>{img.onload=ok;img.onerror=fail;img.src=png;});
+   const r=expressionRegions[hero],c=document.createElement('canvas');c.width=r.width;c.height=r.height;
+   if(img.width!==r.width||img.height!==r.height)throw Error('Expression reference dimensions');
+   const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);
+   const original=ctx.getImageData(0,0,r.width,r.height).data;
+   const sheet=document.createElement('canvas');sheet.width=160*3;sheet.height=130;
+   const sc=sheet.getContext('2d'),metrics=[];
+   for(let j=0;j<3;j++){
+    const level=surpriseLevel([0,90,180][j]),candidate=surpriseCandidate(original,r.width,r.height,hero,level);
+    let changed=0;const featureChanged=[0,0,0];
+    for(let i=0;i<candidate.length;i+=4){
+     if(candidate[i+3]!==original[i+3])throw Error('Expression changed facial silhouette');
+     const x=(i/4)%r.width,y=Math.floor(i/4/r.width),diff=candidate[i]!==original[i]||candidate[i+1]!==original[i+1]||candidate[i+2]!==original[i+2];
+     if(diff){changed++;let inside=false;r.features.forEach((f,k)=>{if(expressionMask(f,x,y)>0){inside=true;featureChanged[k]++;}});if(!inside)throw Error('Expression outside protected features');}
+    }
+    if(j===0?changed!==0:changed<40)throw Error('Expression phase not distinct '+hero+'/'+level+'/'+changed);
+    ctx.putImageData(new ImageData(candidate,r.width,r.height),0,0);
+    sc.fillStyle='#eeeeee';sc.fillRect(j*160,0,160,130);sc.drawImage(c,140,70,160,130,j*160,0,160,130);
+    if(j>0&&featureChanged.some(n=>n<10))throw Error('Expression feature motion missing '+hero+'/'+level+'/'+featureChanged.join(','));
+    metrics.push({level,changed,featureChanged});
+   }
+   return {png:sheet.toDataURL('image/png'),metrics};
+  },{hero,png:neutral.png});
+  await saveFrame('expression-pilot',expression);
+  await writeFile(qaDir+'/hero-'+hero+'-expression-pilot.json',JSON.stringify(expression.metrics,null,2));
   const names=hero===2&&profile==='desktop'?await page.evaluate(()=>Object.keys(window.characterQA.motions).filter(n=>n!=='idle')):['wave','squat','water','dance'];
   for(const name of names){
    const frame=await page.evaluate(name=>{const q=window.characterQA,m=q.motions[name];return q.sprite.seek(name,m.period*.4);},name);
@@ -209,7 +238,7 @@ try{
  console.log('CHARACTER_MESH_VISUAL_QA',profile,JSON.stringify(report.filter(x=>x.mode)));
  // 5.0 isolated experiment: one fixed original look for each of the three active heroes.
  const rig5=await page.evaluate(async()=>{
-  const {loadCharacter}=await import('/character/renderer.js?v=25');
+  const {loadCharacter}=await import('/character/renderer.js?v=42');
   const {fixedOutfits}=await import('/character/preferences.js?v=3');
   const {createSharedRig,decodeLayer,composeRig}=await import('/character/rig-v5.js?v=3');
   const {createRigPreview}=await import('/character/rig-v5-preview.js?v=3');
@@ -239,7 +268,7 @@ try{
 
  // Exercise a complete-frame sheet with synthetic colors only, never production art.
  const atlasCheck=await page.evaluate(async()=>{
-  const {createPoseAtlasPlayer}=await import('/character/pose-atlas.js?v=19');
+  const {createPoseAtlasPlayer}=await import('/character/pose-atlas.js?v=32');
   const sheet=document.createElement('canvas');sheet.width=192;sheet.height=64;const sc=sheet.getContext('2d');
   for(const [i,color] of ['#ff0000','#00ff00','#0000ff'].entries()){sc.fillStyle=color;sc.fillRect(i*64,0,64,64);}
   const dest=document.createElement('canvas');dest.hidden=true;document.body.append(dest);
@@ -258,7 +287,7 @@ try{
   await page.route('**/character/poses/h2-o1-'+name+'.webp',route=>route.fulfill({contentType:'image/webp',body:pilot}));
  }
  const pilotFrames=await page.evaluate(async(fullFrameTracks)=>{
-  const {createPoseAtlasPlayer}=await import('/character/pose-atlas.js?v=19');
+  const {createPoseAtlasPlayer}=await import('/character/pose-atlas.js?v=32');
   const dest=document.createElement('canvas');dest.hidden=true;document.body.append(dest);
   const registry={'2:1':Object.fromEntries(Object.entries(fullFrameTracks).map(([name,meta])=>[name,{approved:true,src:'/character/poses/h2-o1-'+name+'.webp',width:256,height:400,...meta}]))};
   const player=createPoseAtlasPlayer(dest,{registry});
@@ -290,11 +319,14 @@ try{
  // Actual branch art, not intercepted by a synthetic or old test fixture.
  const candidateHeroes=[{hero:2,pack:'fixed',output:'core'},{hero:0,pack:'classic',output:'classic'},{hero:1,pack:'comic',output:'comic'}];
  const coreNames=['walk','wave','thumb','victory'];
+ const wristMovies=[];
+ const armMovies=[];
+ const fullArmMovies=[],bridgeMovies=[];
  for(const {hero,pack,output} of candidateHeroes){
   {
    const frames=await page.evaluate(async({hero,names})=>{
-    const {createPoseAtlasPlayer,lookupPoseTrack}=await import('/character/pose-atlas.js?v=19');
-    const {mountSprite}=await import('/character/renderer.js?v=25');
+    const {createPoseAtlasPlayer,lookupPoseTrack}=await import('/character/pose-atlas.js?v=32');
+    const {mountSprite}=await import('/character/renderer.js?v=42');
     const dest=document.createElement('canvas');document.body.append(dest);
     const {poseAtlases,walkGroundContacts,neutralRegistration}=await import('/character/pose-atlas-manifest.js?v=9');
     const registry={[hero+':0']:poseAtlases[hero+':0']};
@@ -335,6 +367,108 @@ try{
      }
      if(Math.max(...walkMetrics.map(x=>x.head))-Math.min(...walkMetrics.map(x=>x.head))>5)throw Error('Walk head registration drift '+JSON.stringify(walkMetrics));
      for(const i of [0,1,3])if(walkMetrics[i].footSpan<Math.max(walkMetrics[2].footSpan,walkMetrics[4].footSpan)*1.35)throw Error('Passing pose not distinguishable from contact '+JSON.stringify(walkMetrics));
+     // Inspect the new intermediate frames on actual offset-corrected art.
+     // Keep the candidate isolated from the calibrated travel player.
+     const {gaitPilotPose,gaitBodyCandidate,gaitBodyRegions}=await import('/character/gait-pilot.js');
+     const gaitSources=[];
+     for(const t of [0,400,600,1200,200]){
+      if(!await player.play(hero,0,'walk'))throw Error('Gait reference unavailable');
+      player.seek(t);gaitSources.push(dest.getContext('2d').getImageData(0,0,320,400).data);
+     }
+     const gc=document.createElement('canvas');gc.width=320;gc.height=400;
+     const gctx=gc.getContext('2d',{willReadFrequently:true}),gaitSheet=document.createElement('canvas');
+     gaitSheet.width=320*8;gaitSheet.height=400*2;
+     const gsc=gaitSheet.getContext('2d'),gaitDistinct=new Set(),gaitMetrics=[],gaitFrames=[];
+     for(let i=0;i<17;i++){
+      const p=gaitPilotPose(i*100),source=gaitSources[p.frame];
+      const pixels=gaitBodyCandidate(source,320,400,hero,p.dx,p.dy);
+      let changed=0,sourceAlpha=0,alphaCount=0;
+      for(let k=0;k<pixels.length;k+=4){
+       let diff=false;for(let c=0;c<4;c++)if(pixels[k+c]!==source[k+c])diff=true;
+       if(diff&&Math.floor(k/4/320)>=gaitBodyRegions[hero].anchor)throw Error('Gait pilot moved locked foot pixels');
+       if(diff)changed++;alphaCount+=pixels[k+3]>64?1:0;sourceAlpha+=source[k+3]>64?1:0;
+      }
+      if(i%2===0?changed!==0:changed<20)throw Error('Gait pilot phase mismatch');
+      if(Math.abs(alphaCount-sourceAlpha)>sourceAlpha*.03)throw Error('Gait pilot silhouette drift');
+      gctx.putImageData(new ImageData(pixels,320,400),0,0);
+      const png=gc.toDataURL('image/png');gaitDistinct.add(png);gaitFrames.push(png);
+      if(i<16){const x=(i%8)*320,y=Math.floor(i/8)*400;gsc.fillStyle='#eeeeee';gsc.fillRect(x,y,320,400);gsc.drawImage(gc,x,y);}
+      gaitMetrics.push({ms:i*100,...p,changed,alphaCount,sourceAlpha});
+     }
+     if(gaitDistinct.size!==10||gaitFrames[0]!==gaitFrames[8]||gaitFrames[0]!==gaitFrames[16])throw Error('Gait pilot contact cycle mismatch');
+     output.gait={png:gaitSheet.toDataURL('image/png'),metrics:gaitMetrics,frames:gaitFrames};
+     const {gaitSwingPose,gaitSwingCandidate,swingRegions,swingWeight}=await import('/character/gait-swing-pilot.js');
+     const swingSheet=document.createElement('canvas');swingSheet.width=320*4;swingSheet.height=400*2;
+     const sctx=swingSheet.getContext('2d'),swingFrames=[],swingMetrics=[];let swingCol=0;
+     for(let i=0;i<17;i++){
+      const p=gaitSwingPose(i*100),source=gaitSources[p.frame];
+      const body=gaitBodyCandidate(source,320,400,hero,p.dx,p.dy),pixels=gaitSwingCandidate(source,320,400,hero,p);
+      const r=swingRegions[hero][p.frame];let changed=0,alphaCount=0,sourceAlpha=0;
+      for(let y=0;y<400;y++)for(let x=0;x<320;x++){
+       const k=(y*320+x)*4;let diff=false;
+       for(let c=0;c<4;c++)if(pixels[k+c]!==body[k+c])diff=true;
+       if(diff&&(!p.swing||!swingWeight(r,x,y)))throw Error('Swing altered protected leg/body pixels');
+       if(diff)changed++;alphaCount+=pixels[k+3]>64?1:0;sourceAlpha+=body[k+3]>64?1:0;
+       if(y>=375)for(let c=0;c<4;c++)if(pixels[k+c]!==source[k+c])throw Error('Swing changed ground-contact band');
+      }
+      if(p.swing?changed<20:changed!==0)throw Error('Swing intermediate missing');
+      if(Math.abs(alphaCount-sourceAlpha)>sourceAlpha*.02)throw Error('Swing silhouette drift '+hero+'/'+p.frame+'/'+p.swing+' '+JSON.stringify({alphaCount,sourceAlpha,percent:100*(alphaCount-sourceAlpha)/sourceAlpha}));
+      if(p.swing){
+       gctx.putImageData(new ImageData(body,320,400),0,0);
+       sctx.fillStyle='#eeeeee';sctx.fillRect(swingCol*320,0,320,800);sctx.drawImage(gc,swingCol*320,0);
+       gctx.putImageData(new ImageData(pixels,320,400),0,0);sctx.drawImage(gc,swingCol*320,400);swingCol++;
+      }else gctx.putImageData(new ImageData(pixels,320,400),0,0);
+      swingFrames.push(gc.toDataURL('image/png'));swingMetrics.push({ms:i*100,...p,changed,alphaCount,sourceAlpha});
+     }
+     if(swingCol!==4||swingFrames[0]!==gaitFrames[0]||swingFrames[16]!==gaitFrames[16])throw Error('Swing cycle endpoints');
+     output.swing={png:swingSheet.toDataURL('image/png'),metrics:swingMetrics,frames:swingFrames};
+
+     // Build an isolated complete atlas, verify every cell against reviewed
+     // swing frames; preserve contact times and never apply offsets twice.
+     const {buildGaitAtlas,gaitAtlasPlan}=await import('/character/gait-atlas-pilot.js');
+     const gaitTrack=lookupPoseTrack(hero,0,'walk',registry),gaitImg=new Image();
+     await new Promise((ok,fail)=>{gaitImg.onload=ok;gaitImg.onerror=fail;gaitImg.src=gaitTrack.src;});
+     const builtGait=buildGaitAtlas(gaitImg,gaitTrack,hero),planGait=gaitAtlasPlan();
+     if(!builtGait||builtGait.track.frames!==10||builtGait.track.fps!==10||builtGait.track.sequence.length!==16||builtGait.track.offsetsX.some(x=>x!==0))throw Error('Gait atlas metadata');
+     const gaitCompare=document.createElement('canvas');gaitCompare.width=320;gaitCompare.height=400;
+     const gaitCompareCtx=gaitCompare.getContext('2d',{willReadFrequently:true});
+     const {compareVisibleFrame:compareGait,equivalentVisibleFrame:equivalentGait}=await import('/character/frame-compare.js');
+     const distinctGait=new Set();
+     for(let i=0;i<16;i++){
+      const n=planGait.sequence[i];
+      gaitCompareCtx.clearRect(0,0,320,400);
+      gaitCompareCtx.drawImage(builtGait.sheet,n%4*320,Math.floor(n/4)*400,320,400,0,0,320,400);
+      distinctGait.add(gaitCompare.toDataURL());
+      const p=planGait.poses[n],expectedGait=gaitSwingCandidate(gaitSources[p.frame],320,400,hero,p);
+      gctx.putImageData(new ImageData(expectedGait,320,400),0,0);
+      const m=compareGait(gaitCompareCtx.getImageData(0,0,320,400).data,gctx.getImageData(0,0,320,400).data);
+      if(!equivalentGait(m))throw Error('Gait atlas differs '+hero+'/'+i+' '+JSON.stringify(m));
+     }
+     if(distinctGait.size!==10)throw Error('Gait atlas distinct poses');
+     // Verify the real opt-in player against the exact reference frames,
+     // including the arrival/departure boundary and external travel clock.
+     const liveGaitCanvas=document.createElement('canvas');document.body.append(liveGaitCanvas);
+     const liveGait=createPoseAtlasPlayer(liveGaitCanvas,{gaitPilot:true});
+     try{
+      if(!await liveGait.prepare(hero,0,'walk')||!await liveGait.play(hero,0,'walk',{segmentMs:800,rate:.8,externalClock:true})||liveGaitCanvas.dataset.gaitVariant!=='swing'||liveGaitCanvas.dataset.clock!=='travel')throw Error('Gait opt-in unavailable');
+      const checkGait=(ms)=>{
+       const n=planGait.sequence[Math.floor(ms/100)%16],p=planGait.poses[n];
+       gctx.putImageData(new ImageData(gaitSwingCandidate(gaitSources[p.frame],320,400,hero,p),320,400),0,0);
+       const m=compareGait(liveGaitCanvas.getContext('2d').getImageData(0,0,320,400).data,gctx.getImageData(0,0,320,400).data);
+       if(!equivalentGait(m))throw Error('Live gait differs '+hero+'/'+ms+' '+JSON.stringify(m));
+      };
+      checkGait(0);const stationary=liveGaitCanvas.toDataURL();await new Promise(r=>setTimeout(r,150));
+      if(stationary!==liveGaitCanvas.toDataURL())throw Error('External gait clock advanced on its own');
+      for(const ms of [100,200,300,400,500,600,700,800]){liveGait.syncTravel(ms/.8);checkGait(ms);}
+      liveGait.syncTravel(2000);checkGait(800);
+      if(!await liveGait.play(hero,0,'walk',{startMs:800,segmentMs:800,externalClock:true}))throw Error('Gait departure failed');
+      for(const ms of [800,900,1000,1100,1200,1300,1400,1500,1600]){liveGait.syncTravel(ms-800);checkGait(ms);}
+      liveGait.setDirection('left');if(liveGaitCanvas.dataset.mirror!=='true')throw Error('Gait mirror lost');
+      if(!await liveGait.play(hero,0,'thumb')||liveGaitCanvas.dataset.gaitVariant!=='original')throw Error('Gait leaked into gesture');
+     }finally{liveGait.destroy();liveGaitCanvas.remove();}
+
+
+
      if(!await player.play(hero,0,'walk',{startMs:800,rate:.8}))throw Error('Walk variant start');
      if(player.seek(1200)!==3||player.seek(1400)!==2)throw Error('Departure variant phase order');
      // External clock: no independent advancing animation, even if an entire
@@ -343,16 +477,21 @@ try{
      if(dest.dataset.clock!=='travel'||dest.dataset.frame!=='0')throw Error('Incorrect clock start');
      const externalStart=dest.toDataURL();await new Promise(resolve=>setTimeout(resolve,300));
      if(dest.toDataURL()!==externalStart)throw Error('External track advanced independently');
-     for(const [elapsed,expected] of [[251,4],[501,1],[751,2],[1600,2]]){
+     for(const [elapsed,expected] of [[251,4],[501,1],[751,2],[999,2],[1000,0],[1600,0]]){
       if(player.syncTravel(elapsed)!==expected||Number(dest.dataset.frame)!==expected)throw Error('Shared clock frame mismatch '+hero+'/'+elapsed);
      }
+     if(!await player.play(hero,0,'walk',{startMs:800,segmentMs:800,rate:.8,externalClock:true}))throw Error('Departure clock failed');
+     for(const [elapsed,expected] of [[0,0],[251,4],[501,3],[999,2],[1000,0],[2000,0]]){
+      if(player.syncTravel(elapsed)!==expected)throw Error('Departure landing frame mismatch '+hero+'/'+elapsed);
+     }
+     if(dest.toDataURL()!==output.walk[0])throw Error('Departure endpoint not held');
      if(!await player.play(hero,0,'wave')||player.syncTravel(100)!==null||dest.dataset.clock!=='internal')throw Error('External clock leaked into gesture');
-     // A real-time one-stride traversal holds the terminal passing pose rather
-     // than jumping back to frame zero when the container comes to rest.
+     // The final measured displacement ends on the contact pose. Hold that
+     // exact image at the endpoint without starting another step.
      if(!await player.play(hero,0,'walk',{segmentMs:800,rate:1.3}))throw Error('Bounded walk failed');
      await new Promise(resolve=>setTimeout(resolve,900));
-     if(dest.dataset.frame!=='2'||dest.dataset.segmentEnd!=='800')throw Error('Walking wrapped after stopping');
-     const terminal=dest.toDataURL();await new Promise(resolve=>setTimeout(resolve,120));
+     if(dest.dataset.frame!=='0'||dest.dataset.segmentEnd!=='800')throw Error('Walking did not land on calibrated contact');
+     const terminal=dest.toDataURL();if(terminal!==output.walk[0])throw Error('Terminal landing image differs from contact');await new Promise(resolve=>setTimeout(resolve,120));
      if(dest.toDataURL()!==terminal)throw Error('Terminal walking pose not held');
      if(!await player.play(hero,0,'wave',{keepVisible:true})||dest.hidden)throw Error('Walking-to-front turn failed');
      if(dest.dataset.segmentEnd!==undefined)throw Error('Traversal bound leaked to gesture');
@@ -371,8 +510,257 @@ try{
      for(const [a,b] of [['wave','thumb'],['wave','victory'],['thumb','victory']])if(difference(masks[a][2],masks[b][2])<.15)throw Error('Gesture silhouettes too similar '+a+'/'+b);
      if(await player.play((hero+1)%3,0,'wave')||!dest.hidden)throw Error('Candidate leaked to another hero');
      if(await player.play(hero,1,'wave')||!dest.hidden)throw Error('Candidate leaked to another outfit');
-     const {cleanIsolatedMatte}=await import('/character/pose-atlas.js?v=19');
+     const {cleanIsolatedMatte}=await import('/character/pose-atlas.js?v=32');
+     // Pilot only: seven new locally interpolated raised-wrist positions,
+     // with unchanged pixels everywhere outside the per-hero wrist region.
+     const {wristCandidate,wristAngles,wristRegions}=await import('/character/wrist-pilot.js');
+     if(!await player.play(hero,0,'wave')||player.seek(400)!==2)throw Error('Missing wrist reference');
+     const wristCtx=dest.getContext('2d'),original=wristCtx.getImageData(0,0,320,400),region=wristRegions[hero];
+     const hand=document.createElement('canvas');hand.width=320;hand.height=400;
+     const hc=hand.getContext('2d'),comparison=document.createElement('canvas');comparison.width=320*7;comparison.height=400*2;
+     const cc=comparison.getContext('2d'),distinct=new Set(),metrics=[];
+     for(let j=0;j<wristAngles.length;j++){
+      const data=wristCandidate(original.data,320,400,hero,wristAngles[j]);
+      let changed=0,alphaCount=0,sourceAlpha=0;
+      for(let y=0;y<400;y++)for(let x=0;x<320;x++){
+       const i=(y*320+x)*4,inside=x>=region.left&&x<region.right&&y>=region.top&&y<region.bottom;
+       let diff=false;for(let k=0;k<4;k++)if(data[i+k]!==original.data[i+k])diff=true;
+       if(diff&&!inside)throw Error('Wrist pilot changed body or face');
+       if(diff)changed++;if(inside){alphaCount+=data[i+3]>64?1:0;sourceAlpha+=original.data[i+3]>64?1:0;}
+      }
+      if(wristAngles[j]===0?changed!==0:changed<20)throw Error('Wrist intermediate did not move');
+      if(Math.abs(alphaCount-sourceAlpha)>sourceAlpha*.15)throw Error('Wrist silhouette area drift');
+      hc.putImageData(new ImageData(data,320,400),0,0);distinct.add(hand.toDataURL());
+      for(const [row,bg] of [[0,'#ffffff'],[1,'#171717']]){
+       cc.fillStyle=bg;cc.fillRect(j*320,row*400,320,400);cc.drawImage(hand,j*320,row*400);
+      }
+      metrics.push({angle:wristAngles[j],changed,alphaCount,sourceAlpha});
+     }
+     if(distinct.size!==7)throw Error('Wrist pilot duplicate positions');
+     output.wrist={png:comparison.toDataURL('image/png'),metrics};
+     const {wristPreviewPose}=await import('/character/wrist-pilot.js');
+     const before=[],after=[],candidateCache=new Map();
+     for(let t=0;t<=1800;t+=50){
+      player.seek(t);before.push(dest.toDataURL('image/png'));
+      const pose=wristPreviewPose(t);
+      if(pose.frame!==2){after.push(output.wave[pose.frame]);continue;}
+      if(!candidateCache.has(pose.angle)){
+       hc.putImageData(new ImageData(wristCandidate(original.data,320,400,hero,pose.angle),320,400),0,0);
+       candidateCache.set(pose.angle,hand.toDataURL('image/png'));
+      }
+      after.push(candidateCache.get(pose.angle));
+     }
+     if(new Set(after).size<12||after.length!==37||after[0]!==before[0]||after[36]!==before[36])throw Error('Wrist motion preview endpoints or variety');
+     output.wristMovie={before,after};
+     // Elbow candidate uses the same untouched raised-hand reference. Keep it
+     // separate from the live wrist animation until visual acceptance.
+     const {elbowCandidate,elbowRegions,elbowAngles}=await import('/character/elbow-pilot.js');
+     const er=elbowRegions[hero],elbowSheet=document.createElement('canvas');
+     elbowSheet.width=320*7;elbowSheet.height=400*2;
+     const ec=elbowSheet.getContext('2d'),elbowDistinct=new Set(),elbowMetrics=[];
+     for(let j=0;j<elbowAngles.length;j++){
+      const pixels=elbowCandidate(original.data,320,400,hero,elbowAngles[j]);
+      let changed=0,alphaCount=0,sourceAlpha=0;
+      for(let y=0;y<400;y++)for(let x=0;x<320;x++){
+       const i=(y*320+x)*4,inside=x>=er.left&&x<er.right&&y>=er.top&&y<er.bottom;
+       let diff=false;for(let k=0;k<4;k++)if(pixels[i+k]!==original.data[i+k])diff=true;
+       if(diff&&!inside)throw Error('Elbow pilot changed protected pixels');
+       if(diff)changed++;alphaCount+=pixels[i+3]>64?1:0;sourceAlpha+=original.data[i+3]>64?1:0;
+      }
+      if(elbowAngles[j]===0?changed!==0:changed<20)throw Error('Elbow pilot motion missing');
+      if(Math.abs(alphaCount-sourceAlpha)>sourceAlpha*.02)throw Error('Elbow silhouette drift');
+      hc.putImageData(new ImageData(pixels,320,400),0,0);elbowDistinct.add(hand.toDataURL());
+      for(const [row,bg] of [[0,'#ffffff'],[1,'#171717']]){
+       ec.fillStyle=bg;ec.fillRect(j*320,row*400,320,400);ec.drawImage(hand,j*320,row*400);
+      }
+      elbowMetrics.push({angle:elbowAngles[j],changed,alphaCount,sourceAlpha});
+     }
+     if(elbowDistinct.size!==7)throw Error('Elbow pilot duplicate positions');
+     output.elbow={png:elbowSheet.toDataURL('image/png'),metrics:elbowMetrics};
+     // Separate shoulder candidate; do not activate it in the runtime.
+     const {shoulderCandidate,shoulderRegions,shoulderAngles}=await import('/character/shoulder-pilot.js');
+     const sr=shoulderRegions[hero],shoulderSheet=document.createElement('canvas');
+     shoulderSheet.width=320*7;shoulderSheet.height=400*2;
+     const shc=shoulderSheet.getContext('2d'),shoulderDistinct=new Set(),shoulderMetrics=[];
+     for(let j=0;j<shoulderAngles.length;j++){
+      const pixels=shoulderCandidate(original.data,320,400,hero,shoulderAngles[j]);
+      let changed=0,alphaCount=0,sourceAlpha=0;
+      for(let y=0;y<400;y++)for(let x=0;x<320;x++){
+       const i=(y*320+x)*4,inside=x>=sr.left&&x<sr.right&&y>=sr.top&&y<sr.bottom;
+       let diff=false;for(let k=0;k<4;k++)if(pixels[i+k]!==original.data[i+k])diff=true;
+       if(diff&&!inside)throw Error('Shoulder pilot changed protected pixels');
+       if(diff)changed++;alphaCount+=pixels[i+3]>64?1:0;sourceAlpha+=original.data[i+3]>64?1:0;
+      }
+      if(shoulderAngles[j]===0?changed!==0:changed<20)throw Error('Shoulder pilot motion missing');
+      if(Math.abs(alphaCount-sourceAlpha)>sourceAlpha*.03)throw Error('Shoulder silhouette drift');
+      hc.putImageData(new ImageData(pixels,320,400),0,0);shoulderDistinct.add(hand.toDataURL());
+      for(const [row,bg] of [[0,'#ffffff'],[1,'#171717']]){
+       shc.fillStyle=bg;shc.fillRect(j*320,row*400,320,400);shc.drawImage(hand,j*320,row*400);
+      }
+      shoulderMetrics.push({angle:shoulderAngles[j],changed,alphaCount,sourceAlpha});
+     }
+     if(shoulderDistinct.size!==7)throw Error('Shoulder pilot duplicate positions');
+     output.shoulder={png:shoulderSheet.toDataURL('image/png'),metrics:shoulderMetrics};
+     const {armCandidate,armRegion,armPreviewPose}=await import('/character/arm-pilot.js');
+     const ar=armRegion(hero),armCache=new Map(),armPixelCache=new Map(),armExpected=[],armAfter=[],armMetrics=[];
+     for(let t=0;t<=1800;t+=50){
+      const p=armPreviewPose(t);
+      if(p.frame!==2){armAfter.push(output.wave[p.frame]);armExpected.push(null);continue;}
+      const key=p.elbow+':'+p.wrist;
+      if(!armCache.has(key)){
+       const pixels=armCandidate(original.data,320,400,hero,p.elbow,p.wrist);
+       let changed=0,alphaCount=0,sourceAlpha=0;
+       for(let y=0;y<400;y++)for(let x=0;x<320;x++){
+        const i=(y*320+x)*4,inside=x>=ar.left&&x<ar.right&&y>=ar.top&&y<ar.bottom;
+        let diff=false;for(let k=0;k<4;k++)if(pixels[i+k]!==original.data[i+k])diff=true;
+        if(diff&&!inside)throw Error('Arm pilot changed protected pixels');
+        if(diff)changed++;alphaCount+=pixels[i+3]>64?1:0;sourceAlpha+=original.data[i+3]>64?1:0;
+       }
+       if(p.elbow===0&&p.wrist===0?changed!==0:changed<20)throw Error('Arm pilot motion missing');
+       if(Math.abs(alphaCount-sourceAlpha)>sourceAlpha*.03)throw Error('Arm silhouette drift');
+       hc.putImageData(new ImageData(pixels,320,400),0,0);
+       armCache.set(key,hand.toDataURL('image/png'));
+       armPixelCache.set(key,hc.getImageData(0,0,320,400).data);
+       armMetrics.push({elbow:p.elbow,wrist:p.wrist,changed,alphaCount,sourceAlpha});
+      }
+      armAfter.push(armCache.get(key));armExpected.push(armPixelCache.get(key));
+     }
+     if(armAfter.length!==37||new Set(armAfter).size<12||armAfter[0]!==before[0]||armAfter[36]!==before[36])throw Error('Arm pilot endpoints or motion variety');
+     output.armMovie={before,after:armAfter,metrics:armMetrics};
+     const {fullArmCandidate,fullArmRegion,fullArmPreviewPose}=await import('/character/full-arm-pilot.js');
+     const fr=fullArmRegion(hero),fullCache=new Map(),fullPixelCache=new Map(),fullExpected=[],fullAfter=[],fullMetrics=[];
+     for(let t=0;t<=1800;t+=50){
+      const p=fullArmPreviewPose(t);
+      if(p.frame!==2){fullAfter.push(output.wave[p.frame]);fullExpected.push(null);continue;}
+      const key=p.shoulder+':'+p.elbow+':'+p.wrist;
+      if(!fullCache.has(key)){
+       const pixels=fullArmCandidate(original.data,320,400,hero,p.shoulder,p.elbow,p.wrist);
+       let changed=0,alphaCount=0,sourceAlpha=0;
+       for(let y=0;y<400;y++)for(let x=0;x<320;x++){
+        const i=(y*320+x)*4,inside=x>=fr.left&&x<fr.right&&y>=fr.top&&y<fr.bottom;
+        let diff=false;for(let k=0;k<4;k++)if(pixels[i+k]!==original.data[i+k])diff=true;
+        if(diff&&!inside)throw Error('Full arm changed protected pixels');
+        if(diff)changed++;alphaCount+=pixels[i+3]>64?1:0;sourceAlpha+=original.data[i+3]>64?1:0;
+       }
+       if(p.shoulder===0&&p.elbow===0&&p.wrist===0?changed!==0:changed<20)throw Error('Full arm motion missing');
+       if(Math.abs(alphaCount-sourceAlpha)>sourceAlpha*.03)throw Error('Full arm silhouette drift');
+       hc.putImageData(new ImageData(pixels,320,400),0,0);
+       fullCache.set(key,hand.toDataURL('image/png'));fullPixelCache.set(key,hc.getImageData(0,0,320,400).data);
+       fullMetrics.push({...p,changed,alphaCount,sourceAlpha});
+      }
+      fullAfter.push(fullCache.get(key));fullExpected.push(fullPixelCache.get(key));
+     }
+     if(fullAfter.length!==37||new Set(fullAfter).size!==19||fullAfter[0]!==before[0]||fullAfter[36]!==before[36])throw Error('Full arm endpoints or variety');
+     if(fullAfter.every((png,i)=>png===armAfter[i]))throw Error('Shoulder contribution missing');
+     output.fullArmMovie={before:armAfter,after:fullAfter,metrics:fullMetrics};
+     // Experimental bridge: use the original raised-arm texture, displaced
+     // towards the preparation pose around the shoulder attachment.
+     // No crossfade, no changes to the face/body outside the arm region.
+     const {landmarkBridge}=await import('/character/full-arm-pilot.js');
+     const bridgePixels=landmarkBridge(original.data,320,400,hero);
+     if(!bridgePixels)throw Error('Bridge candidate unavailable');
+     hc.putImageData(new ImageData(bridgePixels,320,400),0,0);
+     const bridgePNG=hand.toDataURL('image/png');
+     const {waveBridgePlan}=await import('/character/full-arm-pilot.js');
+     const bridgePlan=waveBridgePlan();if(!bridgePlan)throw Error('Bridge timing unavailable');
+     const bridgeAfter=fullAfter.map((png,i)=>bridgePlan.keys[bridgePlan.sequence[i]]==='bridge'?bridgePNG:png);
+     const bridgeSheet=document.createElement('canvas');bridgeSheet.width=320*3;bridgeSheet.height=400*2;
+     const bridgeContext=bridgeSheet.getContext('2d');
+     const bridgePrepImage=new Image();bridgePrepImage.src=output.wave[1];await bridgePrepImage.decode();
+     const bridgeRaisedImage=new Image();bridgeRaisedImage.src=output.wave[2];await bridgeRaisedImage.decode();
+     for(const [row,bg] of [[0,'#ffffff'],[1,'#171717']]){
+      bridgeContext.fillStyle=bg;bridgeContext.fillRect(0,row*400,960,400);
+      bridgeContext.drawImage(bridgePrepImage,0,row*400);bridgeContext.drawImage(hand,320,row*400);bridgeContext.drawImage(bridgeRaisedImage,640,row*400);
+     }
+     output.waveBridge={png:bridgeSheet.toDataURL('image/png'),before:fullAfter,after:bridgeAfter};
+     const bridgeLiveCanvas=document.createElement('canvas');document.body.append(bridgeLiveCanvas);
+     const bridgeLive=createPoseAtlasPlayer(bridgeLiveCanvas,{wavePilot:'landmark'});
+     try{
+      if(!await bridgeLive.play(hero,0,'wave')||bridgeLiveCanvas.dataset.waveVariant!=='landmark')throw Error('Landmark runtime unavailable');
+      const uniqueBridge=new Set();
+      const bridgeRefCanvas=document.createElement('canvas');bridgeRefCanvas.width=320;bridgeRefCanvas.height=400;
+      const bridgeRefCtx=bridgeRefCanvas.getContext('2d',{willReadFrequently:true});
+      const {compareVisibleFrame:compareBridge,equivalentVisibleFrame:equivalentBridge}=await import('/character/frame-compare.js');
+      for(let t=0;t<=1800;t+=50){
+       const expectedImage=new Image();expectedImage.src=bridgeAfter[t/50];await expectedImage.decode();
+       bridgeRefCtx.clearRect(0,0,320,400);bridgeRefCtx.drawImage(expectedImage,0,0);
+       bridgeLive.seek(t);uniqueBridge.add(bridgeLiveCanvas.toDataURL('image/png'));
+       const m=compareBridge(bridgeLiveCanvas.getContext('2d').getImageData(0,0,320,400).data,bridgeRefCtx.getImageData(0,0,320,400).data);
+       if(!equivalentBridge(m))throw Error('Landmark runtime visible mismatch '+hero+'/'+t+' '+JSON.stringify(m));
+      }
+      if(uniqueBridge.size!==20)throw Error('Landmark frame count '+uniqueBridge.size);
+     }finally{bridgeLive.destroy();bridgeLiveCanvas.remove();}
+
+
+     const liveCanvas=document.createElement('canvas');document.body.append(liveCanvas);
+     const live=createPoseAtlasPlayer(liveCanvas,{wavePilot:true});
+     try{
+      if(!await live.prepare(hero,0,'wave')||!await live.play(hero,0,'wave')||liveCanvas.dataset.wavePilot!=='true')throw Error('Live wrist candidate unavailable');
+      const unique=new Set(),liveFrames=[];for(let t=0;t<=1800;t+=50){live.seek(t);const png=liveCanvas.toDataURL();unique.add(png);liveFrames.push(png);if((t===0||t===1800)&&png!==before[t/50])throw Error('Live wrist endpoints changed');}
+      if(liveFrames.every((png,i)=>png===armAfter[i]))throw Error('Arm candidate identical to live wrist animation');
+      output.armMovie.before=liveFrames;
+      if(unique.size!==12)throw Error('Live wrist expected 12 distinct images, got '+unique.size);
+      if(!await live.play(hero,0,'thumb')||liveCanvas.dataset.wavePilot!=='false')throw Error('Wrist pilot leaked into other gesture');
+     }finally{live.destroy();liveCanvas.remove();}
+     const armCanvas=document.createElement('canvas');document.body.append(armCanvas);
+     const integratedArm=createPoseAtlasPlayer(armCanvas,{wavePilot:'arm'});
+     try{
+      if(!await integratedArm.prepare(hero,0,'wave')||!await integratedArm.play(hero,0,'wave')||armCanvas.dataset.waveVariant!=='arm')throw Error('Integrated arm candidate unavailable');
+      const unique=new Set();
+      const {compareVisibleFrame,equivalentVisibleFrame}=await import('/character/frame-compare.js');
+      const comparisons=[];
+      for(let t=0;t<=1800;t+=50){
+       integratedArm.seek(t);const png=armCanvas.toDataURL();unique.add(png);
+       const expected=armExpected[t/50];
+       if(!expected){if(png!==armAfter[t/50])throw Error('Original arm endpoint changed '+hero+'/'+t);continue;}
+       const actual=armCanvas.getContext('2d').getImageData(0,0,320,400).data;
+       const metrics=compareVisibleFrame(actual,expected);comparisons.push({t,...metrics});
+       if(!equivalentVisibleFrame(metrics))throw Error('Integrated arm visible pixels differ '+hero+'/'+t+' '+JSON.stringify(metrics));
+      }
+      output.armMovie.comparisons=comparisons;
+      if(unique.size!==19)throw Error('Integrated arm pose count '+unique.size);
+      if(!await integratedArm.play(hero,0,'thumb')||armCanvas.dataset.waveVariant!=='original')throw Error('Arm candidate leaked into other gesture');
+     }finally{integratedArm.destroy();armCanvas.remove();}
+     const fullCanvas=document.createElement('canvas');document.body.append(fullCanvas);
+     const integratedFull=createPoseAtlasPlayer(fullCanvas,{wavePilot:'full-arm'});
+     try{
+      if(!await integratedFull.prepare(hero,0,'wave')||!await integratedFull.play(hero,0,'wave')||fullCanvas.dataset.waveVariant!=='full-arm')throw Error('Integrated full arm unavailable');
+      const unique=new Set(),comparisons=[];
+      const {compareVisibleFrame,equivalentVisibleFrame}=await import('/character/frame-compare.js');
+      for(let t=0;t<=1800;t+=50){
+       integratedFull.seek(t);const png=fullCanvas.toDataURL();unique.add(png);
+       const expected=fullExpected[t/50];
+       if(!expected){if(png!==fullAfter[t/50])throw Error('Full arm endpoint changed '+hero+'/'+t);continue;}
+       const actual=fullCanvas.getContext('2d').getImageData(0,0,320,400).data;
+       const metrics=compareVisibleFrame(actual,expected);comparisons.push({t,...metrics});
+       if(!equivalentVisibleFrame(metrics))throw Error('Full arm visible pixels differ '+hero+'/'+t+' '+JSON.stringify(metrics));
+      }
+      if(unique.size!==19)throw Error('Integrated full arm pose count '+unique.size);
+      output.fullArmMovie.comparisons=comparisons;
+      if(!await integratedFull.play(hero,0,'thumb')||fullCanvas.dataset.waveVariant!=='original')throw Error('Full arm leaked into other gesture');
+     }finally{integratedFull.destroy();fullCanvas.remove();}
      output.matte=[];
+     if(hero===0){
+      const {cleanDetachedPatch,classicWavePatch}=await import('/character/pose-atlas.js?v=32');
+      const track=lookupPoseTrack(hero,0,'wave',registry),img=new Image();
+      await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=track.src;});
+      const raw=document.createElement('canvas');raw.width=320;raw.height=400;
+      const rc=raw.getContext('2d',{willReadFrequently:true});rc.drawImage(img,0,400,320,400,0,0,320,400);
+      const pixels=rc.getImageData(0,0,320,400),before=pixels.data.slice();
+      const count=cleanDetachedPatch(pixels.data,320,400,classicWavePatch);
+      if(!await player.play(hero,0,'wave')||player.seek(200)!==4)throw Error('Classic wave patch playback');
+      const actual=dest.getContext('2d').getImageData(0,0,320,400).data;
+      for(let y=0;y<400;y++)for(let x=0;x<320;x++){
+       const i=(y*320+x)*4+3;
+       if(actual[i]!==pixels.data[i])throw Error('Classic wave patch alpha mismatch');
+       if((x<classicWavePatch.left||x>classicWavePatch.right||y<classicWavePatch.top||y>classicWavePatch.bottom)&&actual[i]!==before[i])throw Error('Classic wave body alpha changed');
+      }
+      const qa=document.createElement('canvas');qa.width=1280;qa.height=400;const qc=qa.getContext('2d');
+      for(const [col,background,src] of [[0,'#ffffff',raw],[1,'#ffffff',dest],[2,'#171717',raw],[3,'#171717',dest]]){
+       qc.fillStyle=background;qc.fillRect(col*320,0,320,400);qc.drawImage(src,col*320,0);
+      }
+      output.matte.push({name:'wave-detached-patch',counts:[count],png:qa.toDataURL('image/png')});
+     }
      // Capture the real raw and cleaned cells on opaque light/dark backgrounds.
      // Report stronger alpha coverage; it is not automatically removed.
      for(const name of ['clap','watch','water']){
@@ -412,6 +800,141 @@ try{
       }
       if(samples.size!==3||player.seek(3000)!==0)throw Error('Static or unfinished reaction '+name);
      }
+     // A genuinely different rest action: chest expansion from the original
+     // neutral drawing, with no bottle, watch, closed eyes or replacement face.
+     const {breathingRegions,breathingWeight,breathingCandidate,breathingSequence}=await import('/character/breathing-pilot.js');
+     if(!await player.play(hero,0,'nod')||player.seek(0)!==0)throw Error('Breathing neutral unavailable');
+     const breathSource=dest.getContext('2d').getImageData(0,0,320,400).data,br=breathingRegions[hero];
+     const breathCanvas=document.createElement('canvas');breathCanvas.width=320;breathCanvas.height=400;
+     const bc=breathCanvas.getContext('2d'),breathSheet=document.createElement('canvas');breathSheet.width=320*5;breathSheet.height=800;
+     const bsc=breathSheet.getContext('2d'),breathMetrics=[],breathUnique=new Set(),breathReference=[];
+     for(let j=0;j<=8;j++){
+      const level=j/8,pixels=breathingCandidate(breathSource,320,400,hero,level);
+      let changed=0,sourceAlpha=0,alphaCount=0;
+      for(let i=0;i<pixels.length;i+=4){
+       const x=i/4%320,y=Math.floor(i/4/320);let diff=false;
+       for(let k=0;k<4;k++)if(pixels[i+k]!==breathSource[i+k])diff=true;
+       if(diff){changed++;if(!breathingWeight(br,x,y))throw Error('Breathing altered protected pixels');}
+       sourceAlpha+=breathSource[i+3]>64?1:0;alphaCount+=pixels[i+3]>64?1:0;
+      }
+      if(j?changed<100:changed!==0)throw Error('Breathing indistinct '+hero+'/'+level+'/'+changed);
+      if(Math.abs(alphaCount-sourceAlpha)>sourceAlpha*.03)throw Error('Breathing silhouette drift '+hero+'/'+level+'/'+alphaCount+'/'+sourceAlpha);
+      bc.putImageData(new ImageData(pixels,320,400),0,0);breathUnique.add(breathCanvas.toDataURL());breathReference.push(bc.getImageData(0,0,320,400).data);
+      const x=j%5*320,y=Math.floor(j/5)*400;
+      bsc.fillStyle='#eeeeee';bsc.fillRect(x,y,320,400);bsc.drawImage(breathCanvas,x,y);
+      breathMetrics.push({level,changed,sourceAlpha,alphaCount});
+     }
+     if(breathUnique.size!==9||new Set(breathingSequence).size!==9)throw Error('Breathing duplicate poses');
+     output.breathing={png:breathSheet.toDataURL('image/png'),metrics:breathMetrics};
+     const liveBreathCanvas=document.createElement('canvas');document.body.append(liveBreathCanvas);
+     const liveBreath=createPoseAtlasPlayer(liveBreathCanvas,{breathPilot:true});
+     try{
+      if(!await liveBreath.prepare(hero,0,'breathe')||!await liveBreath.play(hero,0,'breathe')||liveBreathCanvas.dataset.breathVariant!=='inhale-exhale')throw Error('Breathing player unavailable');
+      const {compareVisibleFrame:compareBreath,equivalentVisibleFrame:equivalentBreath}=await import('/character/frame-compare.js');
+      for(let j=0;j<breathingSequence.length;j++){
+       liveBreath.seek((j+.5)*100);
+       const m=compareBreath(liveBreathCanvas.getContext('2d').getImageData(0,0,320,400).data,breathReference[breathingSequence[j]]);
+       if(!equivalentBreath(m))throw Error('Breathing frame differs '+hero+'/'+j+' '+JSON.stringify(m));
+      }
+      if(!await liveBreath.play(hero,0,'nod')||liveBreathCanvas.dataset.breathVariant!=='original')throw Error('Breathing leaked into nod');
+     }finally{liveBreath.destroy();liveBreathCanvas.remove();}
+     // Inspect the rest-gesture pilot on actual cleaned player drawings.
+     const {restGestureRegions,restGestureWeight,restGestureCandidate,restGestureSequences}=await import('/character/rest-gesture-pilot.js');
+     output.restGesture=[];
+     for(const name of ['watch','water']){
+      const track=lookupPoseTrack(hero,0,name,registry),sources=[];
+      if(!await player.play(hero,0,name))throw Error('Rest gesture reference unavailable');
+      for(let n=0;n<3;n++){
+       player.seek((track.sequence.indexOf(n)+.5)*1000/track.fps);
+       sources.push(dest.getContext('2d').getImageData(0,0,320,400).data);
+      }
+      const sheet=document.createElement('canvas');sheet.width=320*5;sheet.height=800;
+      const sc=sheet.getContext('2d'),cell=document.createElement('canvas');cell.width=320;cell.height=400;
+      const rc=cell.getContext('2d'),r=restGestureRegions[name][hero],metrics=[],distinct=new Set(),reference=[];
+      for(let n=0;n<5;n++){
+       const level=n===3?.5:n===4?1:0,source=sources[Math.min(n,2)],pixels=level?restGestureCandidate(source,320,400,hero,name,level):source;
+       let changed=0,sourceAlpha=0,alphaCount=0;
+       for(let i=0;i<pixels.length;i+=4){
+        const x=i/4%320,y=Math.floor(i/4/320);let diff=false;
+        for(let k=0;k<4;k++)if(pixels[i+k]!==source[i+k])diff=true;
+        if(diff){changed++;if(!restGestureWeight(r,x,y))throw Error('Rest gesture altered protected pixels');}
+        sourceAlpha+=source[i+3]>64?1:0;alphaCount+=pixels[i+3]>64?1:0;
+       }
+       if(level&&changed<30)throw Error('Rest gesture indistinct '+hero+'/'+name+'/'+level+'/'+changed);
+       if(Math.abs(alphaCount-sourceAlpha)>sourceAlpha*.02)throw Error('Rest gesture silhouette drift '+hero+'/'+name+'/'+level);
+       rc.putImageData(new ImageData(pixels,320,400),0,0);distinct.add(cell.toDataURL());reference.push(rc.getImageData(0,0,320,400).data);
+       for(const [row,bg] of [[0,'#ffffff'],[1,'#171717']]){
+        sc.fillStyle=bg;sc.fillRect(n*320,row*400,320,400);sc.drawImage(cell,n*320,row*400);
+       }
+       metrics.push({n,level,changed,sourceAlpha,alphaCount});
+      }
+      if(distinct.size!==5||new Set(restGestureSequences[name]).size!==5)throw Error('Rest gesture duplicate poses');
+      const liveCanvas=document.createElement('canvas');document.body.append(liveCanvas);
+      const liveRest=createPoseAtlasPlayer(liveCanvas,{restPilot:true});
+      try{
+       if(!await liveRest.prepare(hero,0,name)||!await liveRest.play(hero,0,name)||liveCanvas.dataset.restVariant!=='apex-motion')throw Error('Rest opt-in unavailable');
+       const {compareVisibleFrame:compareRest,equivalentVisibleFrame:equivalentRest}=await import('/character/frame-compare.js');
+       const seq=restGestureSequences[name],seen=new Set();
+       for(let j=0;j<seq.length;j++){
+        liveRest.seek((j+.5)*100);
+        seen.add(liveCanvas.toDataURL());
+        const m=compareRest(liveCanvas.getContext('2d').getImageData(0,0,320,400).data,reference[seq[j]]);
+        if(!equivalentRest(m))throw Error('Rest candidate differs '+hero+'/'+name+'/'+j+' '+JSON.stringify(m));
+       }
+       if(seen.size!==5)throw Error('Live rest distinct poses');
+       if(!await liveRest.play(hero,0,'thumb')||liveCanvas.dataset.restVariant!=='original')throw Error('Rest leaked into gesture');
+      }finally{liveRest.destroy();liveCanvas.remove();}
+      output.restGesture.push({name,png:sheet.toDataURL('image/png'),metrics});
+     }
+     // Inspect two locally interpolated palm positions on the actual cleaned
+     // open-palm drawing; retain the distinct original contact frame.
+     const {clapCandidate,clapRegions,clapWeight,clapPilotSequence}=await import('/character/clap-pilot.js');
+     const clapTrack=lookupPoseTrack(hero,0,'clap',registry);
+     if(!await player.play(hero,0,'clap'))throw Error('Clap reference unavailable');
+     const clapSource=[];
+     for(let n=0;n<3;n++){
+      player.seek((clapTrack.sequence.indexOf(n)+.5)*1000/clapTrack.fps);
+      clapSource.push(dest.getContext('2d').getImageData(0,0,320,400).data);
+     }
+     const clapSheet=document.createElement('canvas');clapSheet.width=320*5;clapSheet.height=400;
+     const csc=clapSheet.getContext('2d'),clapCanvas=document.createElement('canvas');clapCanvas.width=320;clapCanvas.height=400;
+     const cctx=clapCanvas.getContext('2d'),clapImages=new Map(),clapMetrics=[];
+     const originalClap=clapSource[1];
+     for(const [j,key,pixels] of [[0,'neutral',clapSource[0]],[1,'open',originalClap],[2,'approach1',clapCandidate(originalClap,320,400,hero,.5)],[3,'approach2',clapCandidate(originalClap,320,400,hero,1)],[4,'contact',clapSource[2]]]){
+      if(key.startsWith('approach')){
+       let changed=0,sourceAlpha=0,alphaCount=0;
+       for(let i=0;i<pixels.length;i+=4){
+        sourceAlpha+=originalClap[i+3]>64?1:0;alphaCount+=pixels[i+3]>64?1:0;
+        const x=i/4%320,y=Math.floor(i/4/320),diff=pixels[i]!==originalClap[i]||pixels[i+1]!==originalClap[i+1]||pixels[i+2]!==originalClap[i+2]||pixels[i+3]!==originalClap[i+3];
+        if(diff){changed++;if(!clapWeight(clapRegions[hero],x,y))throw Error('Clap moved protected pixels');}
+       }
+       if(changed<40)throw Error('Clap approach indistinct '+hero+'/'+key+'/'+changed);
+       if(Math.abs(alphaCount-sourceAlpha)>sourceAlpha*.03)throw Error('Clap silhouette drift '+hero+'/'+key+'/'+alphaCount+'/'+sourceAlpha);
+       clapMetrics.push({key,changed,alphaCount,sourceAlpha});
+      }
+      cctx.putImageData(new ImageData(pixels,320,400),0,0);
+      clapImages.set(key,clapCanvas.toDataURL('image/png'));csc.fillStyle='#eeeeee';csc.fillRect(j*320,0,320,400);csc.drawImage(clapCanvas,j*320,0);
+     }
+     if(new Set(clapImages.values()).size!==5)throw Error('Clap duplicate poses');
+     output.clapPilot={png:clapSheet.toDataURL('image/png'),metrics:clapMetrics,frames:clapPilotSequence.map(k=>clapImages.get(k))};
+
+     const liveClapCanvas=document.createElement('canvas');document.body.append(liveClapCanvas);
+     const liveClap=createPoseAtlasPlayer(liveClapCanvas,{clapPilot:true});
+     try{
+      if(!await liveClap.prepare(hero,0,'clap')||!await liveClap.play(hero,0,'clap')||liveClapCanvas.dataset.clapVariant!=='approach')throw Error('Clap opt-in unavailable');
+      const {compareVisibleFrame,equivalentVisibleFrame}=await import('/character/frame-compare.js');
+      const unique=new Set();
+      for(let j=0;j<clapPilotSequence.length;j++){
+       liveClap.seek((j+.5)*1000/12);
+       unique.add(liveClapCanvas.toDataURL());
+       const expected=new Image();await new Promise((ok,fail)=>{expected.onload=ok;expected.onerror=fail;expected.src=output.clapPilot.frames[j];});
+       cctx.clearRect(0,0,320,400);cctx.drawImage(expected,0,0);
+       const m=compareVisibleFrame(liveClapCanvas.getContext('2d').getImageData(0,0,320,400).data,cctx.getImageData(0,0,320,400).data);
+       if(!equivalentVisibleFrame(m))throw Error('Clap candidate differs from QA '+hero+'/'+j+' '+JSON.stringify(m));
+      }
+      if(unique.size!==5)throw Error('Live clap distinct poses');
+      if(!await liveClap.play(hero,0,'thumb')||liveClapCanvas.dataset.clapVariant!=='original')throw Error('Clap leaked into other motion');
+     }finally{liveClap.destroy();liveClapCanvas.remove();}
      // Deferred loads: preload deduplicates requests, and a delayed next pose
      // preserves exactly the old complete frame instead of flashing neutral.
      const staged=document.createElement('canvas');document.body.append(staged);
@@ -453,19 +976,53 @@ try{
       const states=[];const observer=new MutationObserver(()=>states.push(face.dataset.facePhase));observer.observe(face,{attributes:true,attributeFilter:['data-face-phase']});
       try{
        if(!sprite.blink())throw Error('Manual blink did not start');
-       await new Promise(resolve=>setTimeout(resolve,350));
+       // Deliberately miss the old 65–140ms window. Closed eyes must still
+       // appear, even on WebKit under load, then the neutral face must return.
+       const blockedUntil=performance.now()+165;while(performance.now()<blockedUntil){}
+       const blinkDeadline=performance.now()+1500;
+       while((!states.includes('closed')||face.dataset.facePhase!=='open')&&performance.now()<blinkDeadline)await new Promise(resolve=>setTimeout(resolve,25));
        if(!states.includes('closed')||face.dataset.facePhase!=='open'||rig.dataset.motion!=='idle')throw Error('Blink phase timing '+JSON.stringify(states));
        if(!sprite.blink())throw Error('Second blink did not start');
        const gesture=sprite.play('wave');
        if(face.dataset.facePhase!=='open'||!await gesture||sprite.blink())throw Error('Face patch leaked into moving atlas');
       }finally{observer.disconnect();}
+
+      // Repeated active-state notifications must not cancel an in-flight blink.
+      const {mountFace}=await import('/character/face.js?v=4');
+      const ns='http://www.w3.org/2000/svg',faceRig=document.createElementNS(ns,'svg');
+      host.append(faceRig);
+      const isolated=mountFace(faceRig,hero,...[[449,657],[450,656],[419,660]][hero]);
+      try{
+       const layer=faceRig.querySelector('.char-face'),until=performance.now()+4000;
+       while(layer.dataset.faceReady!=='true'){if(performance.now()>until)throw Error('Isolated face not ready');await new Promise(r=>setTimeout(r,25));}
+       isolated.setActive(true);
+       if(!isolated.blink())throw Error('Isolated blink did not start');
+       isolated.setActive(true);
+       if(layer.dataset.facePhase!=='half')throw Error('Repeated activation cancelled blink');
+       isolated.setActive(false);
+       if(layer.dataset.facePhase!=='open'||isolated.blink())throw Error('Deactivation did not cancel blink');
+      }finally{isolated.destroy();faceRig.remove();}
       await sprite.play('idle');
       const expression=host.querySelector('.char-expression'),smileDeadline=performance.now()+4000;
       while(expression?.dataset.expressionReady!=='true'){if(performance.now()>smileDeadline)throw Error('Missing smile patch '+hero);await new Promise(r=>setTimeout(r,25));}
       if(expression.dataset.faceHero!==String(hero)||!sprite.smile()||expression.dataset.expressionPhase!=='half')throw Error('Smile did not start');
       await new Promise(resolve=>setTimeout(resolve,300));
       if(expression.dataset.expressionPhase!=='smile'||rig.dataset.motion!=='idle')throw Error('Missing full smile');
+      // Deliberately skip the entire nominal 940 ms timeline in one callback.
+      // Like blink, the full smile and its release must still be painted.
+      if(!sprite.smile())throw Error('Delayed smile restart failed');
+      const smileStates=[],smileObserver=new MutationObserver(()=>smileStates.push(expression.dataset.expressionPhase));
+      smileObserver.observe(expression,{attributes:true,attributeFilter:['data-expression-phase']});
+      try{
+       const blockSmile=performance.now()+1050;while(performance.now()<blockSmile){}
+       const until=performance.now()+2200;
+       while((!smileStates.includes('smile')||expression.dataset.expressionPhase!=='open')&&performance.now()<until)await new Promise(r=>setTimeout(r,25));
+       const full=smileStates.indexOf('smile'),release=smileStates.indexOf('half',full+1);
+       if(full<0||release<0||expression.dataset.expressionPhase!=='open')throw Error('Smile skipped painted phase '+JSON.stringify(smileStates));
+      }finally{smileObserver.disconnect();}
+      if(!sprite.smile())throw Error('Smile interrupt restart failed');
       const smileGesture=sprite.play('wave');if(expression.dataset.expressionPhase!=='open'||!await smileGesture||sprite.smile())throw Error('Smile leaked onto gesture');
+      if(atlasCanvas.dataset.waveVariant!=='landmark')throw Error('Default renderer did not select landmark bridge for '+hero);
 
       function checkRegistered(name){
        const target=neutralRegistration[hero],w=atlasCanvas.width,h=atlasCanvas.height;
@@ -479,8 +1036,11 @@ try{
        if(!await sprite.play(name)||atlasCanvas.hidden||composite.dataset.artSource!=='atlas'||!rig.classList.contains('char-atlas-active'))throw Error('Integrated atlas not visible '+hero+'/'+name);
        checkRegistered(name);
       }
-      for(const name of ['clap','watch','water','nod']){
+      for(const name of ['clap','watch','water','nod','breathe']){
        if(!await sprite.play(name)||atlasCanvas.hidden)throw Error('Missing live gesture '+name);
+       if(atlasCanvas.dataset.clapVariant!==(name==='clap'?'approach':'original'))throw Error('Default clap selection '+hero+'/'+name);
+       if(atlasCanvas.dataset.restVariant!==(['watch','water'].includes(name)?'apex-motion':'original'))throw Error('Default rest selection '+hero+'/'+name);
+       if(atlasCanvas.dataset.breathVariant!==(name==='breathe'?'inhale-exhale':'original'))throw Error('Default breathing selection '+hero+'/'+name);
        checkRegistered(name);
        const first=atlasCanvas.toDataURL(),deadline=performance.now()+1500;
        while(first===atlasCanvas.toDataURL()){
@@ -490,12 +1050,40 @@ try{
       }
       sprite.setDirection('left');
       if(!await sprite.play('walk')||atlasCanvas.dataset.mirror!=='true')throw Error('Integrated direction');
+      if(atlasCanvas.dataset.gaitVariant!=='swing')throw Error('Default gait variant '+hero);
       if(await sprite.play('stretch')||!atlasCanvas.hidden||composite.dataset.artSource!=='fallback'||rig.classList.contains('char-atlas-active'))throw Error('Missing motion did not restore original sprite');
       if(!await sprite.preload('wave'))throw Error('Integrated preload failed');if(await sprite.preload('stretch'))throw Error('Missing preload unexpectedly succeeded');
+      // Observe the actual outgoing/incoming animation boundary. An outgoing
+      // WAAPI fill must survive cancellation until the incoming fade starts.
+      if(!await sprite.play('walk',{segmentMs:800}))throw Error('Missing opacity source');
+      const originalAnimate=atlasCanvas.animate,opacityTransitions=[];
+      atlasCanvas.animate=function(keyframes,options){
+       opacityTransitions.push({from:keyframes[0].opacity,to:keyframes[1].opacity,inline:this.style.opacity});
+       return originalAnimate.call(this,keyframes,options);
+      };
+      try{
+       if(!await sprite.play('wave'))throw Error('Opacity turn failed');
+       if(opacityTransitions.length!==2||opacityTransitions[0].from!==1||opacityTransitions[1].from!==.4||opacityTransitions[1].inline!=='0.4')throw Error('Handoff opacity discontinuity '+JSON.stringify(opacityTransitions));
+       const deadline=performance.now()+800;
+       while(atlasCanvas.dataset.handoff&&performance.now()<deadline)await new Promise(resolve=>setTimeout(resolve,25));
+       if(atlasCanvas.dataset.handoff||atlasCanvas.style.opacity!=='')throw Error('Handoff opacity not restored');
+      }finally{atlasCanvas.animate=originalAnimate;}
+      // A timer may become due before a delayed animation frame. The
+      // terminal handoff must draw the real final pose and reject stale work.
+      if(!await sprite.play('thumb'))throw Error('Missing terminal gesture');
+      if(await sprite.waitForTerminal())throw Error('Premature terminal approval');
+      const terminalDeadline=performance.now()+1850;
+      while(performance.now()<terminalDeadline){}
+      const terminal=sprite.waitForTerminal();
+      if(atlasCanvas.dataset.frame!=='3'||atlasCanvas.hidden)throw Error('Final thumb frame not drawn');
+      if(!await terminal)throw Error('Terminal frame not acknowledged');
+      const staleTerminal=sprite.waitForTerminal(),replacement=sprite.play('watch');
+      if(await staleTerminal||!await replacement||rig.dataset.motion!=='watch')throw Error('Stale terminal handoff');
       // Interrupt an actual profile-to-front handoff; old animation cannot win.
       if(!await sprite.play('walk',{segmentMs:800}))throw Error('Missing turn source');
       const older=sprite.play('wave'),newer=sprite.play('thumb');
       if(await older||!await newer||rig.dataset.motion!=='thumb'||composite.dataset.artSource!=='atlas')throw Error('Stale action won a load race');
+      if(atlasCanvas.style.opacity!==''&&atlasCanvas.style.opacity!=='0.4')throw Error('Invalid opacity after interrupted turn');
       // Wrong identity must not show this hero's candidate, even with legacy outfit.
       const wrongHost=document.createElement('div');document.body.append(wrongHost);
       const wrong=mountSprite(wrongHost,{hero:(hero+1)%3,outfit:6},{registry});
@@ -510,12 +1098,43 @@ try{
     assert.equal(new Set(frames[name]).size,count);
     for(let i=0;i<count;i++)await writeFile(qaDir+'/v5-'+output+'-'+name+'-'+i+'.png',Buffer.from(frames[name][i].split(',')[1],'base64'));
    }
+   wristMovies.push({name:['Классический','Комикс','Реалистичный атлет'][hero],...frames.wristMovie});
+   armMovies.push({name:['Классический','Комикс','Реалистичный атлет'][hero],before:frames.armMovie.before,after:frames.armMovie.after});
+   fullArmMovies.push({name:['Классический','Комикс','Реалистичный атлет'][hero],before:frames.fullArmMovie.before,after:frames.fullArmMovie.after});
+   bridgeMovies.push({name:['Классический','Комикс','Реалистичный атлет'][hero],before:frames.waveBridge.before,after:frames.waveBridge.after});
+   await writeFile(qaDir+'/wave-bridge-'+output+'.png',Buffer.from(frames.waveBridge.png.split(',')[1],'base64'));
+   await writeFile(qaDir+'/full-arm-pilot-'+output+'.json',JSON.stringify(frames.fullArmMovie.metrics,null,2));
+   await writeFile(qaDir+'/full-arm-frame-compare-'+output+'.json',JSON.stringify(frames.fullArmMovie.comparisons,null,2));
+   await writeFile(qaDir+'/arm-pilot-'+output+'.json',JSON.stringify(frames.armMovie.metrics,null,2));
+   await writeFile(qaDir+'/arm-frame-compare-'+output+'.json',JSON.stringify(frames.armMovie.comparisons,null,2));
+   await writeFile(qaDir+'/breathing-'+output+'.png',Buffer.from(frames.breathing.png.split(',')[1],'base64'));
+   await writeFile(qaDir+'/breathing-'+output+'.json',JSON.stringify(frames.breathing.metrics,null,2));
+   for(const a of frames.restGesture){
+    await writeFile(qaDir+'/rest-gesture-'+output+'-'+a.name+'.png',Buffer.from(a.png.split(',')[1],'base64'));
+    await writeFile(qaDir+'/rest-gesture-'+output+'-'+a.name+'.json',JSON.stringify(a.metrics,null,2));
+   }
+   await writeFile(qaDir+'/clap-pilot-'+output+'.png',Buffer.from(frames.clapPilot.png.split(',')[1],'base64'));
+   await writeFile(qaDir+'/clap-pilot-'+output+'.json',JSON.stringify(frames.clapPilot.metrics,null,2));
+   await writeFile(qaDir+'/gait-swing-'+output+'.png',Buffer.from(frames.swing.png.split(',')[1],'base64'));
+   await writeFile(qaDir+'/gait-swing-'+output+'.json',JSON.stringify(frames.swing.metrics,null,2));
+   await writeFile(qaDir+'/gait-pilot-'+output+'.png',Buffer.from(frames.gait.png.split(',')[1],'base64'));
+   await writeFile(qaDir+'/gait-pilot-'+output+'.json',JSON.stringify(frames.gait.metrics,null,2));
+   await writeFile(qaDir+'/shoulder-pilot-'+output+'.png',Buffer.from(frames.shoulder.png.split(',')[1],'base64'));
+   await writeFile(qaDir+'/shoulder-pilot-'+output+'.json',JSON.stringify(frames.shoulder.metrics,null,2));
+   await writeFile(qaDir+'/elbow-pilot-'+output+'.png',Buffer.from(frames.elbow.png.split(',')[1],'base64'));
+   await writeFile(qaDir+'/elbow-pilot-'+output+'.json',JSON.stringify(frames.elbow.metrics,null,2));
+   await writeFile(qaDir+'/wrist-pilot-'+output+'.png',Buffer.from(frames.wrist.png.split(',')[1],'base64'));
+   await writeFile(qaDir+'/wrist-pilot-'+output+'.json',JSON.stringify(frames.wrist.metrics,null,2));
    for(const a of frames.matte)await writeFile(qaDir+'/matte-'+output+'-'+a.name+'.png',Buffer.from(a.png.split(',')[1],'base64'));
    await writeFile(qaDir+'/matte-'+output+'.json',JSON.stringify(frames.matte.map(({name,counts})=>({name,counts})),null,2));
    console.log('CHARACTER_V5_CORE_CANDIDATES_OK',profile,hero,pack);
   }
  }
 
+ await writeFile(qaDir+'/wrist-motion-comparison.html',wristMotionPreview(wristMovies));
+ await writeFile(qaDir+'/arm-motion-comparison.html',wristMotionPreview(armMovies).replace('Слева текущие кадры, справа локальный наклон кисти.','Слева рабочая анимация кисти 5.1.26, справа совместное движение предплечья и кисти.'));
+ await writeFile(qaDir+'/full-arm-motion-comparison.html',wristMotionPreview(fullArmMovies).replace('Слева текущие кадры, справа локальный наклон кисти.','Слева локоть и кисть 5.1.30, справа добавлено согласованное движение плеча.'));
+ await writeFile(qaDir+'/wave-bridge-comparison.html',wristMotionPreview(bridgeMovies).replace('Слева текущие кадры, справа локальный наклон кисти.','Слева текущий жест, справа экспериментальный промежуточный кадр.'));
  const weak=report.filter(x=>x.hero===2&&x.name&&x.scale<.5).map(x=>({name:x.name,scale:x.scale}));
  await writeFile(qaDir+'/art-required.json',JSON.stringify({threshold:.5,weak,approved:false,note:'Geometry-only checks cannot approve visual poses.'},null,2));
 
@@ -523,7 +1142,7 @@ try{
 
  await page.evaluate(async()=>{
   const {mountRest}=await import('/rest-timer.js?v=20261212-motivator2');
-  const {mountMotivator,saveMotivatorSettings}=await import('/motivator.js?v=5.1.18');
+  const {mountMotivator,saveMotivatorSettings}=await import('/motivator.js?v=5.1.48-breath');
   saveMotivatorSettings('timer-fixture',{enabled:true,frequency:'events',hideOnInput:false,speech:false});
   mountMotivator({owner:'timer-fixture',workout:'timer-workout',items:[],history:[]});
   const panel=document.createElement('section');panel.id='motivator-rest-test';panel.className='rest-panel';document.querySelector('#editor').append(panel);
@@ -545,14 +1164,14 @@ try{
   const {mountRest}=await import('/rest-timer.js?v=20261212-motivator2');mountRest(null,{},null);
   document.removeEventListener('lift:rest',window.motRestListener);delete window.motRestListener;delete window.motRestEvents;delete window.motRestResize;
  });
- await page.evaluate(async()=>{const {clearMotivator}=await import('/motivator.js?v=5.1.18');clearMotivator();document.querySelector('#app').remove();document.querySelector('#planner').hidden=false;delete window.motTest;});
+ await page.evaluate(async()=>{const {clearMotivator}=await import('/motivator.js?v=5.1.48-breath');clearMotivator();document.querySelector('#app').remove();document.querySelector('#planner').hidden=false;delete window.motTest;});
  assert.equal(await mot.count(),0);
  console.log('MOTIVATOR_MOBILE_LAYOUT_AND_EVENTS_OK',profile);
- const completion=await page.evaluate(async()=>{const {mountMotivatorFinish,saveMotivatorSettings,clearMotivator}=await import('/motivator.js?v=5.1.18');saveMotivatorSettings('achievement-fixture',{enabled:true,frequency:'events',hideOnInput:false});mountMotivatorFinish(document.body,'achievement-fixture',{event:'level'});const node=document.querySelector('.character-overlay');const result={event:node?.dataset.event,mood:node?.dataset.mood};clearMotivator();mountMotivatorFinish(document.body,'achievement-fixture',{event:'level',offline:true});result.offline=document.querySelector('.character-overlay')?.dataset.event;clearMotivator();return result;});assert.deepEqual(completion,{event:'level',mood:'celebrate',offline:'finish'});
+ const completion=await page.evaluate(async()=>{const {mountMotivatorFinish,saveMotivatorSettings,clearMotivator}=await import('/motivator.js?v=5.1.48-breath');saveMotivatorSettings('achievement-fixture',{enabled:true,frequency:'events',hideOnInput:false});mountMotivatorFinish(document.body,'achievement-fixture',{event:'level'});const node=document.querySelector('.character-overlay');const result={event:node?.dataset.event,mood:node?.dataset.mood};clearMotivator();mountMotivatorFinish(document.body,'achievement-fixture',{event:'level',offline:true});result.offline=document.querySelector('.character-overlay')?.dataset.event;clearMotivator();return result;});assert.deepEqual(completion,{event:'level',mood:'celebrate',offline:'finish'});
  // A real achievement overlay must finish the gesture, restore the original
  // neutral sprite and express a smile before its eventual departure.
  await page.evaluate(async()=>{
-  const {mountMotivatorFinish,saveMotivatorSettings}=await import('/motivator.js?v=5.1.18');
+  const {mountMotivatorFinish,saveMotivatorSettings}=await import('/motivator.js?v=5.1.48-breath');
   saveMotivatorSettings('settle-fixture',{enabled:true,hero:2,behavior:'lively',frequency:'events',hideOnInput:false,speech:false});
   mountMotivatorFinish(document.body,'settle-fixture',{event:'level'});
  });
@@ -562,7 +1181,7 @@ try{
  await settled.locator('.char-expression[data-expression-phase=smile]').waitFor({state:'attached',timeout:10000});
  assert.equal(await settled.getAttribute('data-settled'),'true');
  assert.equal(await settled.locator('.char-atlas').isVisible(),false);
- await page.evaluate(async()=>{const {clearMotivator}=await import('/motivator.js?v=5.1.18');clearMotivator();});
+ await page.evaluate(async()=>{const {clearMotivator}=await import('/motivator.js?v=5.1.48-breath');clearMotivator();});
  assert.equal(await settled.count(),0);
  await page.evaluate(async()=>{
   document.querySelector('#planner').hidden=true;window.scrollTo(0,0);
@@ -653,7 +1272,7 @@ try{
   });
  });
  assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller!==null),true,'PWA must control the page');
- const missing=await page.evaluate(async()=>{const out=[];for(const p of ['/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261212-character4','/gym.css?v=1','/gym.js?v=1','/motivator.js?v=5.1.18','/motivator-engine.js?v=2.17','/motivator-mascot.js?v=1','/motivator.css?v=5.0.5','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
+ const missing=await page.evaluate(async()=>{const out=[];for(const p of ['/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261212-character4','/gym.css?v=1','/gym.js?v=1','/motivator.js?v=5.1.48-breath','/motivator-engine.js?v=2.20','/motivator-mascot.js?v=1','/motivator.css?v=5.0.5','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
  assert.deepEqual(missing,[]);
  console.log('PLAN_MAP_ONLINE_AND_CACHE_OK',profile);
  // Disconnect the real origin, rather than using WebKit's emulated offline
@@ -673,12 +1292,16 @@ try{
  const offlineGenerator=await page.evaluate(async()=>Promise.all(['/generator-wizard.js?v=1','/generator-wizard.css?v=1','/workout-generator.js?v=20261212-wizard2','/workout-generator-engine.js?v=20261212-wizard2'].map(async p=>(await fetch(p)).ok)));
  assert.deepEqual(offlineGenerator,[true,true,true,true]);
  const offlineSet=await page.evaluate(async()=>(await fetch('/set-completion.js?v=1')).ok);assert.equal(offlineSet,true);
- const offlineCharacters=await page.evaluate(async()=>Promise.all(["/character/pose-atlas.js?v=19","/character/pose-atlas-manifest.js?v=9","/character/motions.js?v=1","/character/mesh-renderer.js?v=2","/character/preferences.js?v=3","/character/renderer.js?v=25","/character/assets-0.js?v=1","/character/assets-1.js?v=1","/character/assets-2.js?v=1"].map(async p=>(await fetch(p)).ok)));assert(offlineCharacters.every(Boolean));
+ const offlineCharacters=await page.evaluate(async()=>Promise.all(["/character/full-arm-pilot.js?v=1","/character/shoulder-pilot.js?v=1","/character/arm-pilot.js?v=1","/character/elbow-pilot.js?v=1","/character/wrist-pilot.js?v=2","/character/pose-atlas.js?v=32","/character/pose-atlas-manifest.js?v=9","/character/motions.js?v=1","/character/mesh-renderer.js?v=2","/character/preferences.js?v=3","/character/renderer.js?v=42","/character/assets-0.js?v=1","/character/assets-1.js?v=1","/character/assets-2.js?v=1"].map(async p=>(await fetch(p)).ok)));assert(offlineCharacters.every(Boolean));
  const offlinePoses=await page.evaluate(async()=>{const {poseAtlases}=await import('/character/pose-atlas-manifest.js?v=9');return Promise.all(Object.values(poseAtlases).flatMap(tracks=>Object.values(tracks)).map(async t=>(await fetch(t.src)).ok));});assert.equal(offlinePoses.length,24);assert(offlinePoses.every(Boolean));
- const offlineFace=await page.evaluate(async()=>Promise.all(['/character/faces/h0-smile.webp','/character/faces/h1-smile.webp','/character/faces/h2-smile.webp','/character/face.js?v=2','/character/faces/h0-blink.webp','/character/faces/h1-blink.webp','/character/faces/h2-blink.webp'].map(async p=>(await fetch(p)).ok)));assert(offlineFace.every(Boolean));
+ const offlineGait=await page.evaluate(async()=>Promise.all(['/character/gait-atlas-pilot.js','/character/gait-swing-pilot.js','/character/gait-pilot.js'].map(async p=>(await fetch(p)).ok)));assert(offlineGait.every(Boolean));
+ const offlineBreath=await page.evaluate(async()=>(await fetch('/character/breathing-pilot.js')).ok);assert(offlineBreath);
+ const offlineRest=await page.evaluate(async()=>(await fetch('/character/rest-gesture-pilot.js')).ok);assert(offlineRest);
+ const offlineClap=await page.evaluate(async()=>(await fetch('/character/clap-pilot.js')).ok);assert(offlineClap);
+ const offlineFace=await page.evaluate(async()=>Promise.all(['/character/faces/h0-smile.webp','/character/faces/h1-smile.webp','/character/faces/h2-smile.webp','/character/face.js?v=4','/character/faces/h0-blink.webp','/character/faces/h1-blink.webp','/character/faces/h2-blink.webp'].map(async p=>(await fetch(p)).ok)));assert(offlineFace.every(Boolean));
  const offlineGym=await page.evaluate(async()=>Promise.all(['/gym.js?v=1','/gym.css?v=1'].map(async p=>(await fetch(p)).ok)));
  assert.deepEqual(offlineGym,[true,true]);
- const offlineMotivator=await page.evaluate(async()=>Promise.all(['/motivator.js?v=5.1.18','/motivator-engine.js?v=2.17','/motivator-mascot.js?v=1','/motivator.css?v=5.0.5','/rest-timer.js?v=20261212-motivator2'].map(async p=>(await fetch(p)).ok)));
+ const offlineMotivator=await page.evaluate(async()=>Promise.all(['/motivator.js?v=5.1.48-breath','/motivator-engine.js?v=2.20','/motivator-mascot.js?v=1','/motivator.css?v=5.0.5','/rest-timer.js?v=20261212-motivator2'].map(async p=>(await fetch(p)).ok)));
  assert.deepEqual(offlineMotivator,[true,true,true,true,true]);
  console.log('PLAN_MAP_OFFLINE_NETWORK_DISCONNECTED_OK',profile);
  await host.getByRole('button',{name:'Спереди',exact:true}).click();
