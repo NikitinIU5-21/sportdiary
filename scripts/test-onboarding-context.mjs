@@ -34,3 +34,5 @@ test('storage errors do not break tour',()=>{
  const s=createContextStore({getItem(){throw Error()},setItem(){throw Error()}},'a');
  assert.equal(s.load('plan'),null);assert.equal(s.save('plan',{status:'skipped',stepId:'plan-create'}),false);
 });
+
+ test('every contextual target uses an explicit semantic identifier',()=>{for(const steps of Object.values(contextTours))for(const step of steps)assert.equal(step.selector,'[data-tour-id~="'+step.id+'"]');});

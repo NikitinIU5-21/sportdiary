@@ -6,7 +6,7 @@ export function motionForStep(id){return Object.hasOwn(stepMotions,id)?stepMotio
 async function loadExisting(){
  const [renderer,motivator,motionModule]=await Promise.all([
   import('./character/renderer.js?v=42'),
-  import('./motivator.js?v=5.1.48-breath'),
+  import('./motivator.js?v=5.1.48-breath-tour1'),
   import('./character/motions.js?v=1')
  ]);
  return {mountSprite:renderer.mountSprite,loadSettings:motivator.loadMotivatorSettings,motions:motionModule.motions};

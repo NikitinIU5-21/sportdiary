@@ -1,6 +1,6 @@
 import './onboarding-engine.js?v=5';
 import {onboardingSettings,onboardingClient} from './onboarding-settings.js?v=4';
-import {createTutorialGuide} from './onboarding-guide.js?v=1';
+import {createTutorialGuide} from './onboarding-guide.js?v=2';
 import './onboarding-practice.js?v=1';
 import {setTableHead,setMetricInput} from './workout-set-ui.js?v=1';
 import {setCompletionMark} from './set-completion.js?v=1';
