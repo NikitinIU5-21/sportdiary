@@ -95,7 +95,7 @@ try{
  await page.unroute('**/api/gym');
  console.log('GYM_CATALOG_BROWSER_OK',profile);
  await page.evaluate(async()=>{
-  const {mountMotivator,emitMotivator,saveMotivatorSettings}=await import('/motivator.js?v=5.0.5');
+  const {mountMotivator,emitMotivator,saveMotivatorSettings}=await import('/motivator.js?v=5.0.6');
   document.querySelector('#planner').hidden=true;window.scrollTo(0,0);
   const app=document.createElement('div');app.id='app';app.innerHTML='<form id="editor"><input type="number" aria-label="Test weight"><button type="button">Test save</button></form>';document.body.append(app);
   saveMotivatorSettings('fixture',{enabled:true,hero:2,outfit:0,size:100,frequency:'often',behavior:'lively',speech:true,hideOnInput:true});
@@ -114,7 +114,7 @@ try{
  assert.equal(await mot.count(),0);
  await page.getByLabel('Test weight').blur();
  const eventCheck=await page.evaluate(async()=>{
-  const {mountMotivator,motivatorSet,loadMotivatorSettings,saveMotivatorSettings,clearMotivator}=await import('/motivator.js?v=5.0.5');
+  const {mountMotivator,motivatorSet,loadMotivatorSettings,saveMotivatorSettings,clearMotivator}=await import('/motivator.js?v=5.0.6');
   saveMotivatorSettings('other-fixture',{enabled:false,name:'Другой'});
   if(!loadMotivatorSettings('fixture').enabled||loadMotivatorSettings('other-fixture').enabled)return false;
   clearMotivator();
@@ -130,7 +130,7 @@ try{
  });
  assert.equal(eventCheck,true,'Metric-based reaction, repeat suppression or account settings failed');
  await page.evaluate(async()=>{
-  const {mountMotivatorSettings,saveMotivatorSettings}=await import('/motivator.js?v=5.0.5');
+  const {mountMotivatorSettings,saveMotivatorSettings}=await import('/motivator.js?v=5.0.6');
   const host=document.createElement('section');host.id='character-test';document.querySelector('#app').append(host);
   mountMotivatorSettings(host,'fixture',async settings=>{window.savedCharacter=settings;return settings;});
   if(host.querySelectorAll('[data-hero]').length!==6)throw Error('Settings did not create six character controls synchronously');
@@ -154,7 +154,7 @@ try{
  const saved=await page.evaluate(()=>window.savedCharacter);
  assert.equal(saved.name,'Жимыч');assert.equal(saved.hero,5);assert.equal(saved.outfit,0);
  assert.equal(await settingsPage.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true,'Character settings overflow');
- await page.evaluate(async()=>{const {loadMotivatorSettings}=await import('/motivator.js?v=5.0.5');if(loadMotivatorSettings('fixture').name!=='Жимыч'||loadMotivatorSettings('other-fixture').name!=='Другой')throw Error('Settings scope');document.getElementById('character-test').remove();delete window.savedCharacter;});
+ await page.evaluate(async()=>{const {loadMotivatorSettings}=await import('/motivator.js?v=5.0.6');if(loadMotivatorSettings('fixture').name!=='Жимыч'||loadMotivatorSettings('other-fixture').name!=='Другой')throw Error('Settings scope');document.getElementById('character-test').remove();delete window.savedCharacter;});
  console.log('CHARACTER_V4_SPRITE_SETTINGS_NAME_AND_OVERLAY_OK',profile);
  // Inspect the actual textured mesh, not just the presence of the SVG fallback.
  const qaDir='character-qa-'+profile;await mkdir(qaDir,{recursive:true});
@@ -316,6 +316,47 @@ try{
  console.log('CHARACTER_V5_FOUR_FIXED_CORE_CANDIDATES_OK',profile);
 
 
+ // 5.0 classic headband hero: four whole-frame candidates.
+ // Test-only routes and registry. The production manifest stays unchanged.
+ const classicNames=['walk','wave','thumb','victory'];
+ for(const name of classicNames){
+  const pilot=await readFile(new URL('./character-classic-'+name+'.webp',import.meta.url));
+  await page.route('**/character/poses/h0-o0-'+name+'.webp',route=>route.fulfill({contentType:'image/webp',body:pilot}));
+ }
+ const classicFrames=await page.evaluate(async(names)=>{
+  const {createPoseAtlasPlayer,lookupPoseTrack}=await import('/character/pose-atlas.js?v=3');
+  const dest=document.createElement('canvas');document.body.append(dest);
+  const registry={'0:0':Object.fromEntries(names.map(name=>[name,{approved:true,src:'/character/poses/h0-o0-'+name+'.webp',width:320,height:400,cols:2,rows:2,frames:4,fps:name==='walk'?5:4,playback:name==='walk'?'loop':'once',facing:name==='walk'?'right':'front',sequence:name==='walk'?[0,1,2,3]:[0,1,2,2,2,3]}]))};
+  const player=createPoseAtlasPlayer(dest,{registry});
+  try{
+   const output={};
+   for(const name of names){
+    if(lookupPoseTrack(0,0,name))throw Error('Unapproved art in live manifest');
+    if(!await player.play(0,0,name))throw Error('Candidate load '+name);
+    player.setDirection('left');if(dest.dataset.mirror!==String(name==='walk'))throw Error('Direction/mirroring '+name);player.setDirection('right');if(dest.dataset.mirror!=='false')throw Error('Right-facing sprite '+name);
+    const times=name==='walk'?[0,200,400,600]:[0,250,500,1250];
+    output[name]=[];
+    for(let i=0;i<times.length;i++){
+     if(player.seek(times[i])!==i)throw Error('Core frame order '+name);
+     const data=dest.getContext('2d').getImageData(0,0,320,400).data;let count=0,x0=320,x1=-1,y0=400,y1=-1;
+     for(let y=0;y<400;y++)for(let x=0;x<320;x++)if(data[(y*320+x)*4+3]>16){count++;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+     if(count<10000||x0<3||x1>316||y0<3||y1>397)throw Error('Core silhouette '+name+'/'+i);
+     output[name].push(dest.toDataURL('image/png'));
+    }
+    if(player.seek(4000)!==(name==='walk'?0:3))throw Error('Wrong loop/hold '+name);
+   }
+   if(await player.play(2,0,'wave')||!dest.hidden)throw Error('Candidate leaked to another hero');
+   return output;
+  }finally{player.destroy();dest.remove();}
+ },classicNames);
+ for(const name of classicNames){
+  await page.unroute('**/character/poses/h0-o0-'+name+'.webp');
+  assert.equal(new Set(classicFrames[name]).size,4);
+  for(let i=0;i<4;i++)await writeFile(qaDir+'/v5-classic-'+name+'-'+i+'.png',Buffer.from(classicFrames[name][i].split(',')[1],'base64'));
+ }
+ console.log('CHARACTER_V5_CLASSIC_CORE_CANDIDATES_OK',profile);
+
+
  const weak=report.filter(x=>x.hero===2&&x.name&&x.scale<.5).map(x=>({name:x.name,scale:x.scale}));
  await writeFile(qaDir+'/art-required.json',JSON.stringify({threshold:.5,weak,approved:false,note:'Geometry-only checks cannot approve visual poses.'},null,2));
 
@@ -323,16 +364,17 @@ try{
 
  await page.evaluate(async()=>{
   const {mountRest}=await import('/rest-timer.js?v=20261212-motivator2');
-  const {mountMotivator,saveMotivatorSettings}=await import('/motivator.js?v=5.0.5');
+  const {mountMotivator,saveMotivatorSettings}=await import('/motivator.js?v=5.0.6');
   saveMotivatorSettings('timer-fixture',{enabled:true,frequency:'events',hideOnInput:false,speech:false});
   mountMotivator({owner:'timer-fixture',workout:'timer-workout',items:[],history:[]});
   const panel=document.createElement('section');panel.id='motivator-rest-test';panel.className='rest-panel';document.querySelector('#editor').append(panel);
-  window.motRestEvents=[];window.motRestListener=e=>window.motRestEvents.push(e.detail);
+  window.motRestEvents=[];window.motRestResize=false;window.motRestListener=e=>{window.motRestEvents.push(e.detail);if(e.detail==='rest'&&!window.motRestResize){window.motRestResize=true;window.dispatchEvent(new Event('resize'));}};
   document.addEventListener('lift:rest',window.motRestListener);
   mountRest(panel,{mode:'stopwatch',seconds:1,enabled:true,sound:false,vibration:false,compact:false},'motivator-rest-test');
  });
  await page.locator('#motivator-rest-test [data-rest=start]').click();
- await page.locator('.character-overlay[data-event=rest] svg').waitFor({timeout:15000});
+ await page.locator('.character-overlay[data-event=rest][data-phase=reaction] svg').waitFor({timeout:15000});
+ assert.equal(await page.evaluate(()=>window.motRestResize),true,'Rest survives a resize during arrival');
  assert.equal(await mot.evaluate(el=>Number(getComputedStyle(el).zIndex)>12&&[...el.querySelectorAll('*')].every(x=>getComputedStyle(x).pointerEvents==='none')),true,'Character above rest panel and click-through');
  await page.locator('#motivator-rest-test [data-rest=timer]').click();
  await page.locator('#motivator-rest-test [data-rest=start]').click();
@@ -342,12 +384,12 @@ try{
  assert.equal(await page.locator('.character-overlay[data-event=ready]').getAttribute('data-scene'),'pop');
  await page.evaluate(async()=>{
   const {mountRest}=await import('/rest-timer.js?v=20261212-motivator2');mountRest(null,{},null);
-  document.removeEventListener('lift:rest',window.motRestListener);delete window.motRestListener;delete window.motRestEvents;
+  document.removeEventListener('lift:rest',window.motRestListener);delete window.motRestListener;delete window.motRestEvents;delete window.motRestResize;
  });
- await page.evaluate(async()=>{const {clearMotivator}=await import('/motivator.js?v=5.0.5');clearMotivator();document.querySelector('#app').remove();document.querySelector('#planner').hidden=false;delete window.motTest;});
+ await page.evaluate(async()=>{const {clearMotivator}=await import('/motivator.js?v=5.0.6');clearMotivator();document.querySelector('#app').remove();document.querySelector('#planner').hidden=false;delete window.motTest;});
  assert.equal(await mot.count(),0);
  console.log('MOTIVATOR_MOBILE_LAYOUT_AND_EVENTS_OK',profile);
- const completion=await page.evaluate(async()=>{const {mountMotivatorFinish,saveMotivatorSettings,clearMotivator}=await import('/motivator.js?v=5.0.5');saveMotivatorSettings('achievement-fixture',{enabled:true,frequency:'events',hideOnInput:false});mountMotivatorFinish(document.body,'achievement-fixture',{event:'level'});const node=document.querySelector('.character-overlay');const result={event:node?.dataset.event,mood:node?.dataset.mood};clearMotivator();mountMotivatorFinish(document.body,'achievement-fixture',{event:'level',offline:true});result.offline=document.querySelector('.character-overlay')?.dataset.event;clearMotivator();return result;});assert.deepEqual(completion,{event:'level',mood:'celebrate',offline:'finish'});
+ const completion=await page.evaluate(async()=>{const {mountMotivatorFinish,saveMotivatorSettings,clearMotivator}=await import('/motivator.js?v=5.0.6');saveMotivatorSettings('achievement-fixture',{enabled:true,frequency:'events',hideOnInput:false});mountMotivatorFinish(document.body,'achievement-fixture',{event:'level'});const node=document.querySelector('.character-overlay');const result={event:node?.dataset.event,mood:node?.dataset.mood};clearMotivator();mountMotivatorFinish(document.body,'achievement-fixture',{event:'level',offline:true});result.offline=document.querySelector('.character-overlay')?.dataset.event;clearMotivator();return result;});assert.deepEqual(completion,{event:'level',mood:'celebrate',offline:'finish'});
  await page.evaluate(async()=>{
   document.querySelector('#planner').hidden=true;window.scrollTo(0,0);
   const app=document.createElement('div');app.id='app';app.innerHTML='<div id="wizard-test"></div>';document.body.append(app);
@@ -437,7 +479,7 @@ try{
   });
  });
  assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller!==null),true,'PWA must control the page');
- const missing=await page.evaluate(async()=>{const out=[];for(const p of ['/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261212-character4','/gym.css?v=1','/gym.js?v=1','/motivator.js?v=5.0.5','/motivator-engine.js?v=2.5','/motivator-mascot.js?v=1','/motivator.css?v=5.0.5','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
+ const missing=await page.evaluate(async()=>{const out=[];for(const p of ['/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261212-character4','/gym.css?v=1','/gym.js?v=1','/motivator.js?v=5.0.6','/motivator-engine.js?v=2.5','/motivator-mascot.js?v=1','/motivator.css?v=5.0.5','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
  assert.deepEqual(missing,[]);
  console.log('PLAN_MAP_ONLINE_AND_CACHE_OK',profile);
  // Disconnect the real origin, rather than using WebKit's emulated offline
@@ -460,7 +502,7 @@ try{
  const offlineCharacters=await page.evaluate(async()=>Promise.all(["/character/pose-atlas.js?v=3","/character/pose-atlas-manifest.js?v=1","/character/motions.js?v=1","/character/mesh-renderer.js?v=2","/character/preferences.js?v=2","/character/renderer.js?v=7","/character/assets-0.js?v=1","/character/assets-1.js?v=1","/character/assets-2.js?v=1","/character/assets-3.js?v=1","/character/assets-4.js?v=1","/character/assets-5.js?v=1"].map(async p=>(await fetch(p)).ok)));assert(offlineCharacters.every(Boolean));
  const offlineGym=await page.evaluate(async()=>Promise.all(['/gym.js?v=1','/gym.css?v=1'].map(async p=>(await fetch(p)).ok)));
  assert.deepEqual(offlineGym,[true,true]);
- const offlineMotivator=await page.evaluate(async()=>Promise.all(['/motivator.js?v=5.0.5','/motivator-engine.js?v=2.5','/motivator-mascot.js?v=1','/motivator.css?v=5.0.5','/rest-timer.js?v=20261212-motivator2'].map(async p=>(await fetch(p)).ok)));
+ const offlineMotivator=await page.evaluate(async()=>Promise.all(['/motivator.js?v=5.0.6','/motivator-engine.js?v=2.5','/motivator-mascot.js?v=1','/motivator.css?v=5.0.5','/rest-timer.js?v=20261212-motivator2'].map(async p=>(await fetch(p)).ok)));
  assert.deepEqual(offlineMotivator,[true,true,true,true,true]);
  console.log('PLAN_MAP_OFFLINE_NETWORK_DISCONNECTED_OK',profile);
  await host.getByRole('button',{name:'Спереди',exact:true}).click();

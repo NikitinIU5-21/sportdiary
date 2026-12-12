@@ -5,7 +5,7 @@ import {motions,motionGroups} from './character/motions.js?v=1';
 import {hasRecordedMetrics} from './set-completion.js?v=1';
 const prefix="lift-diary.motivator.beta.v1.";
 const memory=new Map(),started=new Map();
-let session=null,overlay=null,avatar=null,animation=null,exitTimer=null,idle=null,pending=null,activeReaction=null,generation=0;
+let session=null,overlay=null,avatar=null,animation=null,exitTimer=null,idle=null,pending=null,activeReaction=null,generation=0,resizeTimer=null;
 export function loadMotivatorSettings(owner){
  if(!owner)return normalizeSettings();
  try{return normalizeSettings(JSON.parse(localStorage.getItem(prefix+owner)||"null")??memory.get(owner));}
@@ -18,7 +18,7 @@ export function saveMotivatorSettings(owner,value){
 export function hydrateMotivatorSettings(owner,server){if(owner&&server&&typeof server==="object")return saveMotivatorSettings(owner,server);return loadMotivatorSettings(owner);}
 const escape=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 function removeOverlay(){activeReaction=null;generation++;clearTimeout(exitTimer);exitTimer=null;animation?.cancel();animation=null;avatar?.destroy();avatar=null;overlay?.remove();overlay=null;}
-function stopSession(){clearInterval(idle);idle=null;pending=null;removeOverlay();}
+function stopSession(){clearInterval(idle);idle=null;clearTimeout(resizeTimer);resizeTimer=null;pending=null;removeOverlay();}
 export function clearMotivator(){stopSession();session=null;}
 function typing(){const a=document.activeElement;return !!a?.closest?.("#editor")&&(a.matches('input:not([type=checkbox]):not([type=radio]),textarea,select'));}
 function inputBlocked(settings){return settings.hideOnInput&&typing();}
@@ -191,5 +191,13 @@ if(typeof document!=="undefined"){
  document.addEventListener("focusin",()=>{if(session&&inputBlocked(session.settings)){if(activeReaction&&overlay?.dataset.phase==="arrival")deferReaction(activeReaction);removeOverlay();}});
  document.addEventListener("focusout",()=>setTimeout(flushPending,50));
  document.addEventListener("visibilitychange",()=>{if(document.hidden){pending=null;removeOverlay();}});
- window.addEventListener("resize",()=>{if(overlay)removeOverlay();});
+ window.addEventListener("resize",()=>{
+  // iOS may resize the visual viewport as its browser chrome changes. Do not
+  // silently discard a workout reaction that has not reached its visible phase.
+  if(!overlay&&!pending)return;
+  if(session&&activeReaction&&overlay?.dataset.phase==="arrival")deferReaction(activeReaction);
+  if(overlay)removeOverlay();
+  clearTimeout(resizeTimer);
+  if(session&&pending)resizeTimer=setTimeout(()=>{resizeTimer=null;flushPending();},180);
+ });
 }
