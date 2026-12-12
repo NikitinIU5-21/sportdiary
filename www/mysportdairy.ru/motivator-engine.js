@@ -1,4 +1,4 @@
-import {walkStrideMs,poseAtlases,walkPhaseDistances} from './character/pose-atlas-manifest.js?v=7';
+import {walkStrideMs,poseAtlases,walkPhaseDistances,registeredWalkScale} from './character/pose-atlas-manifest.js?v=8';
 import {defaults,normalizeSettings} from "./character/preferences.js?v=3";
 import {occurrenceDates,recurrenceWeekday} from "./recurrence.js";
 export {defaults,normalizeSettings};
@@ -119,7 +119,7 @@ export function visibleReactionAction(event,action){
 export function walkTravelPlan({viewportWidth,boxWidth,laneX,spriteHeight,spriteWidth=Math.round(spriteHeight*.78),hero=2,side='left',behavior='lively',phase='arrival'}){
  const rate=behavior==='calm'?.8:1,period=walkStrideMs,sign=side==='left'?-1:1;
  // object-fit:contain on the atlas canvas matches its actual visible scale.
- const scale=Math.max(0,Math.min(spriteWidth/320,spriteHeight/400));
+ const scale=registeredWalkScale(hero,spriteWidth,spriteHeight);
  const intervals=walkPhaseDistances(hero,phase),sum=intervals.reduce((a,b)=>a+b,0);
  const nominal=scale*sum,room=Math.max(0,sign<0?laneX+boxWidth:viewportWidth-laneX);
  // A shortened stride would break the support calibration: fade in place

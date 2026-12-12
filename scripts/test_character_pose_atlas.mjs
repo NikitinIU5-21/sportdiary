@@ -107,3 +107,17 @@ for(const hero of [0,1,2]){
  }
 }
 console.log('CHARACTER_V5113_SHARED_TRAVEL_CLOCK_OK');
+
+import {neutralRegistration,registeredPoseLayout,registeredWalkScale} from '../www/mysportdairy.ru/character/pose-atlas-manifest.js';
+for(const [hero,target] of neutralRegistration.entries()){
+ const l=registeredPoseLayout(hero,target.walkTop,target.walkBottom);
+ assert.equal(l.width,target.width);assert.equal(l.height,target.height);
+ assert(Math.abs(l.y+target.walkTop*l.scale-target.top)<1e-8);
+ assert(Math.abs(l.y+target.walkBottom*l.scale-target.bottom)<1e-8);
+ assert(Math.abs(l.x+160*l.scale-target.width/2)<1e-8);
+ for(const [w,h] of [[109,140],[195,250],[80,210]]){
+  assert(Math.abs(registeredWalkScale(hero,w,h)-Math.min(w/l.width,h/l.height)*l.scale)<1e-8);
+ }
+ assert.equal(registeredPoseLayout(hero,300,350),null);
+}
+console.log('CHARACTER_V5114_NEUTRAL_AND_ATLAS_REGISTRATION_OK');

@@ -26,6 +26,22 @@ export function walkPhaseDistances(hero,phase='arrival'){
  // On each contact the support changes from the rear to the front shoe.
  return [a[1]-q[0],q[0]-other[0],other[1]-p[0],p[0]-a[0]];
 }
+// Actual neutral alpha>64 bounds in the padded source sprite, from browser QA.
+export const neutralRegistration=Object.freeze([
+ {width:449,height:657,top:71,bottom:584,walkTop:18,walkBottom:387},
+ {width:450,height:656,top:74,bottom:585,walkTop:17,walkBottom:387},
+ {width:419,height:660,top:70,bottom:589,walkTop:17,walkBottom:387}
+].map(Object.freeze));
+export function registeredPoseLayout(hero,sourceTop,sourceBottom,sourceWidth=320,sourceHeight=400){
+ const target=neutralRegistration[hero];
+ if(!target||![sourceTop,sourceBottom,sourceWidth,sourceHeight].every(Number.isFinite)||sourceWidth<=0||sourceHeight<=0||sourceTop<0||sourceBottom>sourceHeight||sourceBottom-sourceTop<sourceHeight*.6)return null;
+ const scale=(target.bottom-target.top)/(sourceBottom-sourceTop);
+ return {width:target.width,height:target.height,scale,x:(target.width-sourceWidth*scale)/2,y:target.bottom-sourceBottom*scale};
+}
+export function registeredWalkScale(hero,width,height){
+ const target=neutralRegistration[hero]??neutralRegistration[2];
+ return Math.max(0,Math.min(width/target.width,height/target.height))*(target.bottom-target.top)/(target.walkBottom-target.walkTop);
+}
 export const corePoseNames=Object.freeze(['walk','wave','thumb','victory']);
 // Full-body pilot frames. The first and final pose use the original fixed sprite.
 const gestures={

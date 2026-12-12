@@ -1,6 +1,6 @@
 import {motions} from './motions.js?v=1';
 import {heroes} from './preferences.js?v=3';
-import {poseAtlases} from './pose-atlas-manifest.js?v=7';
+import {poseAtlases,registeredPoseLayout,neutralRegistration} from './pose-atlas-manifest.js?v=8';
 // Full-frame transparent sheets: no per-limb transforms, filters or recoloring.
 export function validatePoseTrack(hero,outfit,name,raw){
  if(!Number.isInteger(hero)||hero<0||hero>=heroes.length||!Number.isInteger(outfit)||outfit<0||outfit>6||!Object.hasOwn(motions,name)||!raw||raw.approved!==true)return null;
@@ -47,13 +47,13 @@ const loadSheet=src=>new Promise((resolve,reject)=>{
  const timer=setTimeout(()=>finish(false),4500);
  img.onload=()=>finish(true);img.onerror=()=>finish(false);img.src=src;
 });
-export function createPoseAtlasPlayer(canvas,{registry=poseAtlases,load=loadSheet,show=()=>{},hide=()=>{}}={}){
+export function createPoseAtlasPlayer(canvas,{registry=poseAtlases,load=loadSheet,show=()=>{},hide=()=>{},register=false}={}){
  let frame=0,token=0,alive=true,active=null,last=-1,started=0,direction='right',pausedAt=null,waiting=false,handoff=null;
- const ctx=canvas.getContext("2d",{alpha:true});const cache=new Map();
+ const ctx=canvas.getContext("2d",{alpha:true});const cache=new Map(),layouts=new WeakMap();
  function cancelHandoff(){const old=handoff;handoff=null;old?.cancel();delete canvas.dataset.handoff;}
- function stop(){cancelHandoff();token++;cancelAnimationFrame(frame);frame=0;active=null;last=-1;pausedAt=null;waiting=false;canvas.hidden=true;canvas.dataset.mirror='false';delete canvas.dataset.rate;delete canvas.dataset.frame;delete canvas.dataset.segmentEnd;delete canvas.dataset.clock;hide();}
+ function stop(){cancelHandoff();token++;cancelAnimationFrame(frame);frame=0;active=null;last=-1;pausedAt=null;waiting=false;canvas.hidden=true;canvas.dataset.mirror='false';delete canvas.dataset.rate;delete canvas.dataset.frame;delete canvas.dataset.segmentEnd;delete canvas.dataset.clock;delete canvas.dataset.registered;hide();}
  function setDirection(next){direction=next==='left'?'left':'right';canvas.dataset.mirror=String(!!active&&active.track.facing!=='front'&&active.track.facing!==direction);}
- function draw(ms){if(!active||!ctx)return null;const p=poseFrame(active.track,ms);if(last!==p.n){last=p.n;canvas.dataset.frame=String(p.n);const {width,height}=active.track;ctx.clearRect(0,0,width,height);ctx.drawImage(active.sheet,p.x,p.y,width,height,active.track.offsetsX[p.n],0,width,height);}return p.n;}
+ function draw(ms){if(!active||!ctx)return null;const p=poseFrame(active.track,ms);if(last!==p.n){last=p.n;canvas.dataset.frame=String(p.n);const {width,height}=active.track,l=active.layout;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(active.sheet,p.x,p.y,width,height,l.x+active.track.offsetsX[p.n]*l.scale,l.y,width*l.scale,height*l.scale);}return p.n;}
  function loop(t){frame=0;if(!alive||!active||active.external||document.hidden)return;const sample=posePlaybackSample(active.track,(t-started)*active.rate,active.endAt);draw(sample.ms);if(!sample.finished)frame=requestAnimationFrame(loop);}
  function sheetFor(track){
   let task=cache.get(track.src);
@@ -77,6 +77,26 @@ export function createPoseAtlasPlayer(canvas,{registry=poseAtlases,load=loadShee
    if(handoff===anim){handoff=null;anim?.cancel();delete canvas.dataset.handoff;}
   }
  }
+ // Calibrate the complete track once against its first pose. Never scale
+ // individual frames independently: raised arms must not shrink the body.
+ function layoutFor(sheet,track,hero,name){
+  if(!register)return {width:track.width,height:track.height,x:0,y:0,scale:1};
+  if(layouts.has(sheet))return layouts.get(sheet);
+  const target=neutralRegistration[hero];if(!target)return null;
+  let top,bottom;
+  if(name==='walk'&&track.width===320&&track.height===400){
+   top=target.walkTop;bottom=target.walkBottom;
+  }else{
+   const probe=document.createElement('canvas');probe.width=track.width;probe.height=track.height;
+   const pc=probe.getContext('2d',{willReadFrequently:true});if(!pc)return null;
+   const p=poseFrame(track,0);pc.drawImage(sheet,p.x,p.y,track.width,track.height,0,0,track.width,track.height);
+   const pixels=pc.getImageData(0,0,track.width,track.height).data;
+   top=track.height;bottom=0;
+   for(let y=0;y<track.height;y++)for(let x=0;x<track.width;x++)if(pixels[(y*track.width+x)*4+3]>64){top=Math.min(top,y);bottom=Math.max(bottom,y+1);}
+  }
+  const layout=registeredPoseLayout(hero,top,bottom,track.width,track.height);
+  if(layout)layouts.set(sheet,layout);return layout;
+ }
  const matchesSheet=(sheet,track)=>sheet.width===track.width*track.cols&&sheet.height===track.height*track.rows;
  async function prepare(hero,outfit,name){
   const track=lookupPoseTrack(hero,outfit,name,registry);if(!track||!ctx||!alive)return false;
@@ -96,12 +116,13 @@ export function createPoseAtlasPlayer(canvas,{registry=poseAtlases,load=loadShee
   try{
    const sheet=await sheetFor(track);if(!alive||current!==token)return false;
    if(!matchesSheet(sheet,track)){stop();return false;}
+   const layout=layoutFor(sheet,track,hero,name);if(!layout){stop();return false;}
    if(turn){await fadePose(1,.4,70,'out');if(!alive||current!==token)return false;}
    const cycle=track.sequence.length*1000/track.fps;
    const offset=track.playback==='loop'&&Number.isFinite(startMs)?Math.max(0,Math.min(startMs,cycle-1)):0;
    const endAt=track.playback==='loop'&&Number.isFinite(segmentMs)&&segmentMs>0?offset+Math.min(segmentMs,cycle):null;
-   canvas.width=track.width;canvas.height=track.height;active={track,sheet,hero,outfit,endAt,offset,external:externalClock===true&&endAt!==null,rate:Number.isFinite(rate)?Math.max(.7,Math.min(1.3,rate)):1};
-   canvas.dataset.clock=active.external?'travel':'internal';canvas.dataset.rate=String(active.rate);if(endAt!==null)canvas.dataset.segmentEnd=String(endAt);else delete canvas.dataset.segmentEnd;
+   canvas.width=layout.width;canvas.height=layout.height;active={track,sheet,hero,outfit,layout,endAt,offset,external:externalClock===true&&endAt!==null,rate:Number.isFinite(rate)?Math.max(.7,Math.min(1.3,rate)):1};
+   canvas.dataset.registered=String(register);canvas.dataset.clock=active.external?'travel':'internal';canvas.dataset.rate=String(active.rate);if(endAt!==null)canvas.dataset.segmentEnd=String(endAt);else delete canvas.dataset.segmentEnd;
    waiting=false;const now=performance.now();started=now-offset/active.rate;pausedAt=document.hidden?now:null;last=-1;setDirection(direction);draw(offset);canvas.hidden=false;show();
    if(turn)void fadePose(.4,1,100,'in');
    if(!document.hidden&&!active.external)frame=requestAnimationFrame(loop);return true;

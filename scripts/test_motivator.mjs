@@ -33,11 +33,11 @@ for(const event of Object.keys(actions))for(const action of actions[event])asser
 assert.equal(visibleReactionAction('rest','water'),'water');assert.equal(visibleReactionAction('record','trophy'),'victory');assert.equal(visibleReactionAction('start','salute'),'wave');assert.equal(visibleReactionAction('set','clap'),'clap');
 
 import {walkTravelPlan} from '../www/mysportdairy.ru/motivator-engine.js';
-import {walkPhaseDistances,walkGroundContacts} from '../www/mysportdairy.ru/character/pose-atlas-manifest.js';
+import {walkPhaseDistances,walkGroundContacts,registeredWalkScale} from '../www/mysportdairy.ru/character/pose-atlas-manifest.js';
 for(const hero of [0,1,2])for(const viewportWidth of [320,390,1280,2560])for(const spriteHeight of [70,140,210])for(const behavior of ['calm','lively','funny'])for(const side of ['left','right'])for(const phase of ['arrival','departure']){
  const boxWidth=Math.min(viewportWidth-16,Math.max(132,Math.round(spriteHeight*.78))),laneX=(viewportWidth-boxWidth)/2;
  const p=walkTravelPlan({viewportWidth,boxWidth,laneX,spriteHeight,hero,behavior,side,phase});
- const segments=walkPhaseDistances(hero,phase),scale=Math.min(Math.round(spriteHeight*.78)/320,spriteHeight/400);
+ const segments=walkPhaseDistances(hero,phase),scale=registeredWalkScale(hero,Math.round(spriteHeight*.78),spriteHeight);
  assert(p.walking);assert(segments.every(v=>v>0));assert(Math.abs(p.distance-segments.reduce((a,b)=>a+b,0)*scale)<1e-6);
  assert.equal(p.progress.length,5);assert.equal(p.progress[0],0);assert.equal(p.progress[4],1);
  // The movement of the container cancels local displacement of the planted shoe
