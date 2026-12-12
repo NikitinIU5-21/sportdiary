@@ -553,6 +553,7 @@ function handleRequest(array $config): void
         return;
     }
     match (true) {
+        $path === '/api/onboarding/report' && !$post => onboardingReport($db,$user),
         $path === '/api/onboarding' => onboardingEndpoint($db,$user,$post,$body),
         $path === '/api/help' && !$post => helpCatalog($db,$user),
         $path === '/api/help/admin' && $user['admin'] => $post ? helpSave($db,$body) : helpCatalog($db,$user,true),

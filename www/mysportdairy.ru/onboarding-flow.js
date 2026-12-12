@@ -55,7 +55,7 @@ function launch(opts){
   if(status==='in_progress'&&view.completed)return;
   if(event.type==='complete')progress?.record('main',{status,stepId},'step_complete',stepId);
   progress?.record('main',{status,stepId,draft:session.serialize()},event.type,event.completedStepId??event.step.id);
-  if(['paused','skipped','complete'].includes(event.type))void progress?.flush();
+  if(['step_view','paused','skipped','complete'].includes(event.type))void progress?.flush();
  }
  function close(){
   if(closed)return;closed=true;clearInterval(timer);guide?.destroy();engine?.destroy();host.remove();root.inert=priorInert;

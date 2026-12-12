@@ -53,7 +53,7 @@ export function mountContextEntry(container,opts){
   start.textContent=paused?'Продолжить':first?'Показать возможности':'Пройти заново';
   dismiss.hidden=!first;
  }
- function save(status,stepId,event){state={status,stepId};if(!store?.save(page,state))storageFailed=true;progress?.record(page,state,event);if(status!=='in_progress'||event==='paused')void progress?.flush();}
+ function save(status,stepId,event){state={status,stepId};if(!store?.save(page,state))storageFailed=true;progress?.record(page,state,event);if(status!=='in_progress'||event==='paused'||event==='step_view')void progress?.flush();}
  dismiss.addEventListener('click',()=>{save('skipped',steps[0].id,'skipped');refresh();});
  start.addEventListener('click',()=>{
   if(current||!opts.canStart())return;

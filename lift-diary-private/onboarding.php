@@ -138,3 +138,40 @@ function onboardingEndpoint(PDO $db,array $user,bool $post,stdClass $body): void
     if (isset($result['invalid'])) {fail('Некорректное состояние обучения.');return;}
     respond($result);
 }
+
+
+// Aggregate report; neither owner IDs nor tutorial drafts are returned.
+function onboardingAggregate(iterable $documents): array {
+    $out=['version'=>1,'accountsWithState'=>0,'tours'=>[]];
+    foreach(onboardingSteps() as $tour=>$steps){
+        $out['tours'][$tour]=['started'=>0,'completed'=>0,'skipped'=>0,'inProgress'=>0,'steps'=>[]];
+        foreach($steps as $step)$out['tours'][$tour]['steps'][$step]=['viewedAccounts'=>0,'completedAccounts'=>0];
+    }
+    foreach($documents as $raw){
+        $state=onboardingRead($raw);
+        $out['accountsWithState']++;
+        foreach(onboardingSteps() as $tour=>$steps){
+            $entry=$state['tours'][$tour]??[];
+            $events=$state['analytics'][$tour]??[];
+            $status=$entry['status']??null;
+            $started=in_array($status,['in_progress','completed'],true);
+            foreach($steps as $step){
+                $e=$events[$step]??[];
+                if(($e['start']??0)>0||($e['resume']??0)>0||($e['step_view']??0)>0)$started=true;
+                if(($e['step_view']??0)>0)$out['tours'][$tour]['steps'][$step]['viewedAccounts']++;
+                if(($e['step_complete']??0)>0)$out['tours'][$tour]['steps'][$step]['completedAccounts']++;
+            }
+            if($started)$out['tours'][$tour]['started']++;
+            if($status==='completed')$out['tours'][$tour]['completed']++;
+            if($status==='skipped')$out['tours'][$tour]['skipped']++;
+            if($status==='in_progress')$out['tours'][$tour]['inProgress']++;
+        }
+    }
+    return $out;
+}
+function onboardingReport(PDO $db,array $user): void {
+    if(!$user['admin']){fail('Недостаточно прав.',403);return;}
+    $rows=query($db,'SELECT onboarding_data FROM accounts WHERE onboarding_data IS NOT NULL AND admin=0');
+    $documents=(function()use($rows){while(($raw=$rows->fetchColumn())!==false)yield $raw;})();
+    respond(['report'=>onboardingAggregate($documents)]);
+}
