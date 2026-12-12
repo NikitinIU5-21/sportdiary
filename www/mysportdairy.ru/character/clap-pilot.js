@@ -1,26 +1,34 @@
-// Isolated clap approach candidate, sampled from the original open palms (cell 1).
-// Preserve the head, torso outside the two masks and every alpha byte.
-// This is a local texture experiment, not a reconstruction of occluded fingers.
+// Second clap candidate: calibrated horizontal mapping of the open-palms
+// frame. Move the entire visible palm/forearm region, not merely its RGB.
+// A monotone row mapping avoids folds and keeps the original head/legs.
 export const clapRegions=Object.freeze([
- [{l:113,r:158,t:108,b:181,dir:1},{l:189,r:233,t:103,b:175,dir:-1}],
- [{l:112,r:157,t:106,b:178,dir:1},{l:190,r:234,t:102,b:174,dir:-1}],
- [{l:113,r:155,t:104,b:171,dir:1},{l:180,r:223,t:103,b:172,dir:-1}]
-].map(a=>Object.freeze(a.map(Object.freeze))));
+ {left:65,right:255,top:96,bottom:205,palmL:138,palmR:211,shiftL:18,shiftR:16},
+ {left:65,right:255,top:96,bottom:205,palmL:136,palmR:213,shiftL:18,shiftR:16},
+ {left:65,right:255,top:96,bottom:205,palmL:140,palmR:198,shiftL:15,shiftR:12}
+].map(Object.freeze));
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 export function clapWeight(r,x,y){
- if(x<=r.l||x>=r.r||y<=r.t||y>=r.b)return 0;
- return smooth(Math.min(x-r.l,r.r-x)/12)*smooth(Math.min(y-r.t,r.b-y)/12);
+ if(x<=r.left||x>=r.right||y<=r.top||y>=r.bottom)return 0;
+ return smooth((y-r.top)/24)*smooth((r.bottom-y)/50);
+}
+export function clapSourceX(r,x,y,level){
+ const weight=clapWeight(r,x,y)*level;
+ if(!weight)return x;
+ const src=[r.left,r.palmL,r.palmR,r.right];
+ const dst=[r.left,r.palmL+r.shiftL*weight,r.palmR-r.shiftR*weight,r.right];
+ for(let k=0;k<3;k++)if(x<=dst[k+1])return src[k]+(x-dst[k])*(src[k+1]-src[k])/(dst[k+1]-dst[k]);
+ return x;
 }
 export function clapCandidate(data,width,height,hero,level){
- const regions=clapRegions[hero];
- if(!regions||width!==320||height!==400||data.length!==width*height*4||!Number.isFinite(level)||level<0||level>1)return null;
+ const r=clapRegions[hero];
+ if(!r||width!==320||height!==400||data.length!==width*height*4||!Number.isFinite(level)||level<0||level>1)return null;
  const out=new Uint8ClampedArray(data);if(level===0)return out;
- for(const r of regions)for(let y=r.t;y<r.b;y++)for(let x=r.l;x<r.r;x++){
-  const weight=clapWeight(r,x,y);if(!weight)continue;
-  const sx=x-r.dir*5*level*weight,x0=Math.floor(sx),x1=x0+1,f=sx-x0;
-  const i=(y*width+x)*4,a=(y*width+x0)*4,b=(y*width+x1)*4;
-  if(data[i+3]<240||data[a+3]<240||data[b+3]<240)continue;
-  for(let k=0;k<3;k++)out[i+k]=data[a+k]*(1-f)+data[b+k]*f;
+ for(let y=r.top;y<r.bottom;y++)for(let x=r.left;x<r.right;x++){
+  const sx=clapSourceX(r,x,y,level);
+  if(Math.abs(sx-x)<.001)continue;
+  const x0=Math.floor(sx),x1=x0+1,f=sx-x0,i=(y*width+x)*4,a=(y*width+x0)*4,b=(y*width+x1)*4;
+  const wa=data[a+3]*(1-f),wb=data[b+3]*f,total=wa+wb;
+  out[i+3]=total;for(let k=0;k<3;k++)out[i+k]=total?(data[a+k]*wa+data[b+k]*wb)/total:0;
  }
  return out;
 }

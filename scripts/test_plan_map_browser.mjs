@@ -703,14 +703,15 @@ try{
      const originalClap=clapSource[1];
      for(const [j,key,pixels] of [[0,'neutral',clapSource[0]],[1,'open',originalClap],[2,'approach1',clapCandidate(originalClap,320,400,hero,.5)],[3,'approach2',clapCandidate(originalClap,320,400,hero,1)],[4,'contact',clapSource[2]]]){
       if(key.startsWith('approach')){
-       let changed=0;
+       let changed=0,sourceAlpha=0,alphaCount=0;
        for(let i=0;i<pixels.length;i+=4){
-        if(pixels[i+3]!==originalClap[i+3])throw Error('Clap changed alpha');
-        const x=i/4%320,y=Math.floor(i/4/320),diff=pixels[i]!==originalClap[i]||pixels[i+1]!==originalClap[i+1]||pixels[i+2]!==originalClap[i+2];
-        if(diff){changed++;if(!clapRegions[hero].some(r=>clapWeight(r,x,y)>0))throw Error('Clap moved protected pixels');}
+        sourceAlpha+=originalClap[i+3]>64?1:0;alphaCount+=pixels[i+3]>64?1:0;
+        const x=i/4%320,y=Math.floor(i/4/320),diff=pixels[i]!==originalClap[i]||pixels[i+1]!==originalClap[i+1]||pixels[i+2]!==originalClap[i+2]||pixels[i+3]!==originalClap[i+3];
+        if(diff){changed++;if(!clapWeight(clapRegions[hero],x,y))throw Error('Clap moved protected pixels');}
        }
        if(changed<40)throw Error('Clap approach indistinct '+hero+'/'+key+'/'+changed);
-       clapMetrics.push({key,changed});
+       if(Math.abs(alphaCount-sourceAlpha)>sourceAlpha*.03)throw Error('Clap silhouette drift '+hero+'/'+key+'/'+alphaCount+'/'+sourceAlpha);
+       clapMetrics.push({key,changed,alphaCount,sourceAlpha});
       }
       cctx.putImageData(new ImageData(pixels,320,400),0,0);
       clapImages.set(key,clapCanvas.toDataURL('image/png'));csc.fillStyle='#eeeeee';csc.fillRect(j*320,0,320,400);csc.drawImage(clapCanvas,j*320,0);
