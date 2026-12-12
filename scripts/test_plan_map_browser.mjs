@@ -170,7 +170,11 @@ try{
  const heroesToCheck=profile==='desktop'?[0,1,2,3,4,5]:[2];
  for(const hero of heroesToCheck){
   await page.evaluate(async hero=>{const q=window.characterQA;q.sprite?.destroy();q.sprite=q.mountSprite(q.host,{hero,outfit:6});await q.sprite.ready;},hero);
-  await page.waitForFunction(()=>['mesh','fallback','reduced'].includes(document.querySelector('#character-visual-qa .char-mesh')?.dataset.renderer),{},{timeout:20000});
+  const rendererDeadline=Date.now()+20000;
+  while(!['mesh','fallback','reduced'].includes(await qa.locator('.char-mesh').getAttribute('data-renderer'))){
+   if(Date.now()>rendererDeadline)throw Error('Character renderer did not initialize');
+   await new Promise(resolve=>setTimeout(resolve,100));
+  }
   const mode=await qa.locator('.char-mesh').getAttribute('data-renderer');
   report.push({hero,mode});
   assert.equal(mode,'mesh','Visual acceptance requires actual mesh renderer');
@@ -195,8 +199,8 @@ try{
  const rig5=await page.evaluate(async()=>{
   const {loadCharacter}=await import('/character/renderer.js?v=5');
   const {fixedOutfits}=await import('/character/preferences.js?v=2');
-  const {createSharedRig,decodeLayer,composeRig}=await import('/character/rig-v5.js?v=1');
-  const {createRigPreview}=await import('/character/rig-v5-preview.js?v=1');
+  const {createSharedRig,decodeLayer,composeRig}=await import('/character/rig-v5.js?v=2');
+  const {createRigPreview}=await import('/character/rig-v5-preview.js?v=2');
   const {motions}=await import('/character/motions.js?v=1');
   const out=[];
   for(let hero=0;hero<6;hero++){
@@ -207,7 +211,7 @@ try{
     const frames={};
     for(const action of ['idle','wave','thumb','watch','victory']){
      const f=preview.seek(action,motions[action].period*.4);
-     if(!f.stats.ok||f.visible<1000)throw Error('V5 visible geometry '+hero+'/'+action);
+     if(!f.stats.ok||f.visible<1000||f.scale+1e-6<f.legacyScale)throw Error('V5 visible geometry '+hero+'/'+action);
      frames[action]=f;
     }
     out.push({hero,outfit,width:rig.width,height:rig.height,visibleFaces:binding.visibleFaces,sourcePixels:layer.pixels,frames});
@@ -218,7 +222,7 @@ try{
  assert.equal(rig5.length,6);
  const rig5Report=[];
  for(const item of rig5){const {frames,...meta}=item;const metrics={};for(const [action,f] of Object.entries(frames)){const {png,...m}=f;metrics[action]=m;await writeFile(qaDir+'/v5-hero-'+item.hero+'-'+action+'.png',Buffer.from(png.split(',')[1],'base64'));}rig5Report.push({...meta,frames:metrics});}
- await writeFile(qaDir+'/v5-shared-rig-report.json',JSON.stringify({approved:false,note:'Six fixed original looks; visual acceptance pending',heroes:rig5Report},null,2));
+ await writeFile(qaDir+'/v5-shared-rig-report.json',JSON.stringify({approved:false,note:'Six fixed original looks; independent group articulation; compare legacyScale and scale; visual acceptance pending',heroes:rig5Report},null,2));
  console.log('CHARACTER_V5_SIX_FIXED_HEROES_OK',profile);
 
  // Exercise a complete-frame sheet with synthetic colors only, never production art.

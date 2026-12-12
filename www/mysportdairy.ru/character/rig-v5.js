@@ -1,6 +1,6 @@
 // 5.0 experimental shared rig. Original flattened sprites are immutable.
 // Explicitly authored, registered layer textures can share the same geometry.
-import {createMesh,boundedPose,fitFrame} from './mesh-renderer.js?v=2';
+import {createMesh,boundedPose,poseVertices,fitFrame} from './mesh-renderer.js?v=2';
 import {motions,samplePose} from './motions.js?v=1';
 export const channelNames=Object.freeze(['shoulderL','shoulderR','elbowL','elbowR','hipL','hipR','kneeL','kneeR','torso','lift','breath','head']);
 const kinds=new Set(['composite','skin','garment','face','accessory']);
@@ -34,14 +34,59 @@ export function composeRig(rig,layers){
  const indices=Uint16Array.from(ids.flatMap(i=>Array.from(rig.mesh.indices.subarray(i*3,i*3+3))));
  return {rig,layers:ordered,mesh:{...rig.mesh,indices},mode:flat?'composite':'modular',visibleFaces:ids.length};
 }
+// Independent articulation groups. Keep the existing guard limits; compare
+// against the globally attenuated pose before improving any single group.
+const groups=[[0,2],[1,3],[4,6],[5,7],[11]];
+function geometryStats(indices,base,out){
+ let min=Infinity,max=0,stretch=0;
+ for(let i=0;i<indices.length;i+=3){
+  const a=indices[i]*2,b=indices[i+1]*2,d=indices[i+2]*2;
+  const ux=out[b]-out[a],uy=out[b+1]-out[a+1],vx=out[d]-out[a],vy=out[d+1]-out[a+1];
+  const bx=base[b]-base[a],by=base[b+1]-base[a+1],cx=base[d]-base[a],cy=base[d+1]-base[a+1];
+  const ratio=(ux*vy-uy*vx)/(bx*cy-by*cx);
+  min=Math.min(min,ratio);max=Math.max(max,ratio);
+  stretch=Math.max(stretch,Math.hypot(ux,uy)/(Math.hypot(bx,by)||1),Math.hypot(vx,vy)/(Math.hypot(cx,cy)||1),Math.hypot(ux-vx,uy-vy)/(Math.hypot(bx-cx,by-cy)||1));
+ }
+ return {min,max,stretch,ok:Number.isFinite(min)&&min>=.30&&max<=2.4&&stretch<=1.85};
+}
+export function articulateRig(binding,pose){
+ const mesh=binding.mesh,rigid=pose.map((v,i)=>i>=8&&i<=10?v:0);
+ const base=poseVertices(mesh,rigid),legacy=boundedPose(mesh,pose);
+ // Use linear displacement contributions: torso transform is common and each
+ // group acts independently except the shared head transformation. We evaluate
+ // the actual combined candidate rather than relying on that approximation.
+ let scales=groups.map(()=>legacy.scale);
+ const get=values=>poseVertices(mesh,pose.map((v,i)=>{const g=groups.findIndex(indices=>indices.includes(i));return g<0?v:v*values[g];}));
+ let positions=get(scales),stats=geometryStats(mesh.indices,base,positions);
+ // Angular interpolation can be less safe than the old linear interpolation.
+ // Fall back to the proven solution rather than weakening the geometry guard.
+ if(!stats.ok){scales=groups.map(()=>0);positions=get(scales);stats=geometryStats(mesh.indices,base,positions);}
+ const initial=scales.slice();
+ const active=groups.map(g=>g.some(i=>Math.abs(pose[i])>.001));
+ for(let pass=0;pass<2;pass++)for(let g=0;g<groups.length;g++){
+  if(!active[g])continue;
+  let lo=scales[g],hi=1,best=positions,bestStats=stats;
+  for(let n=0;n<6;n++){
+   const k=n===0?hi:(lo+hi)/2,trial=scales.slice();trial[g]=k;
+   const candidate=get(trial),quality=geometryStats(mesh.indices,base,candidate);
+   if(quality.ok){lo=k;best=candidate;bestStats=quality;if(k===1)break;}else hi=k;
+  }
+  scales[g]=lo;positions=best;stats=bestStats;
+ }
+ const sum=(values)=>values.reduce((n,x,i)=>n+(active[i]?x:0),0);
+ const count=active.filter(Boolean).length;
+ const gain=count?sum(scales)/count:1;
+ // Do not replace the legacy result with a worse mean articulation.
+ if(!stats.ok||gain+1e-6<legacy.scale)return {...legacy,legacyScale:legacy.scale,groupScales:groups.map(()=>legacy.scale),mode:'linear-fallback'};
+ return {positions,scale:gain,stats,legacyScale:legacy.scale,groupScales:scales,mode:'independent'};
+}
 export function solveRig(binding,motion,ms){
  if(!Object.hasOwn(motions,motion)||!Number.isFinite(ms))throw Error('Unknown motion');
- const result=boundedPose(binding.mesh,samplePose(motion,ms));
+ const result=articulateRig(binding,samplePose(motion,ms));
  const W=binding.rig.width+180,H=binding.rig.height+130;
- // Keep the full shared coordinate system, independent of which outfit is active.
  const fit=fitFrame(result.positions,W,H,90,65);
  for(let i=0;i<result.positions.length;i+=2){const p=fit([result.positions[i],result.positions[i+1]]);result.positions[i]=p[0];result.positions[i+1]=p[1];}
- return {positions:result.positions,scale:result.scale,stats:result.stats,width:W,height:H};
+ return {positions:result.positions,scale:result.scale,stats:result.stats,legacyScale:result.legacyScale,groupScales:result.groupScales,mode:result.mode,width:W,height:H};
 }
 export async function decodeLayer(rig,src,id,kind='composite'){
  const image=new Image();const ready=new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('Layer load failed'));});image.src=src;await ready;
