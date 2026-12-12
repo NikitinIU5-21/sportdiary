@@ -1,5 +1,6 @@
 /* Read-only contextual tours over real app sections. */
 import './onboarding-engine.js?v=3';
+import {onboardingSettings} from './onboarding-settings.js?v=1';
 import {createTutorialGuide} from './onboarding-guide.js?v=1';
 const make=(id,selector,title,text)=>Object.freeze({id,target:id,selector,title,text,advance:'manual'});
 const tours={
@@ -63,7 +64,7 @@ export function mountContextEntry(container,opts){
     return [...container.querySelectorAll(s.selector)].find(n=>n.getClientRects().length&&n.getBoundingClientRect().width>0&&n.getBoundingClientRect().height>0)||null;
    },decorateCard:card=>{
     const figure=el('div','ld-tour-guide');figure.setAttribute('aria-hidden','true');card.prepend(figure);
-    guide=createTutorialGuide(figure,{owner:opts.characterOwner??owner});
+    guide=createTutorialGuide(figure,{owner:opts.characterOwner??owner,allowCharacter:onboardingSettings().mascot});
    },onEvent:event=>{
     if(event.type==='step_view'){save('in_progress',event.step.id);guide?.showStep('choose-exercise');}
     else if(event.type==='paused'){save('in_progress',event.step.id);close();}

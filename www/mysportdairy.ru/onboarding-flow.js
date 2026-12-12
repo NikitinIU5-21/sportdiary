@@ -1,4 +1,5 @@
 import './onboarding-engine.js?v=3';
+import {onboardingSettings} from './onboarding-settings.js?v=1';
 import {createTutorialGuide} from './onboarding-guide.js?v=1';
 import './onboarding-practice.js?v=1';
 const engineAPI=globalThis.LiftOnboarding, practiceAPI=globalThis.LiftOnboardingPractice;
@@ -106,7 +107,7 @@ function launch(opts){
  try{
   engine=engineAPI.createEngine({decorateCard:card=>{
    const figure=el('div','ld-tour-guide');figure.setAttribute('aria-hidden','true');card.prepend(figure);
-   guide=createTutorialGuide(figure,{owner:opts.characterOwner??opts.accountId});
+   guide=createTutorialGuide(figure,{owner:opts.characterOwner??opts.accountId,allowCharacter:onboardingSettings().mascot});
   },onEvent:event=>{
    if(event.type==='step_view'){render(event.step.id);guide?.showStep(event.step.id);}
    else if(event.type==='skipped'){store?.clear();close();}

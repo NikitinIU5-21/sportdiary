@@ -12,6 +12,7 @@ require_once __DIR__ . '/coach.php';
 require_once __DIR__ . '/push.php';
 require_once __DIR__ . '/help.php';
 require_once __DIR__ . '/exercise-media.php';
+require_once __DIR__ . '/onboarding.php';
 
 const SESSION_SECONDS = 604800;
 
@@ -437,7 +438,7 @@ function accountAdmin(PDO $db, stdClass $body): void
         try {
             // Internal ASCII key never overlaps with allowed public login syntax.
             $id = '~' . bin2hex(random_bytes(20));
-            query($db, 'INSERT INTO accounts (login,hash,display_login,login_key) VALUES (?,?,?,?)', $id, $hash, $display, $key);
+            query($db, 'INSERT INTO accounts (login,hash,display_login,login_key,onboarding_data) VALUES (?,?,?,?,?)', $id, $hash, $display, $key, encodeJson(onboardingDefaults(true)));
         } catch (PDOException $error) {
             if (($error->errorInfo[1] ?? 0) !== 1062) throw $error;
             fail('Этот логин уже занят.', 409); return;
@@ -552,6 +553,7 @@ function handleRequest(array $config): void
         return;
     }
     match (true) {
+        $path === '/api/onboarding' => onboardingEndpoint($db,$user,$post,$body),
         $path === '/api/help' && !$post => helpCatalog($db,$user),
         $path === '/api/help/admin' && $user['admin'] => $post ? helpSave($db,$body) : helpCatalog($db,$user,true),
         $path === '/api/coach/admin' && $user['admin'] => $post ? coachAdmin($db,$body) : coachAdminState($db),
