@@ -25,7 +25,7 @@ const e=createMotivation({random:()=>0,now:()=>0});assert.equal(e.next('idle',{.
 console.log('CHARACTER_V4_ALL_42_TRANSPARENT_SPRITES_AND_PREFERENCES_OK');
 
 import {motions,samplePose} from '../www/mysportdairy.ru/character/motions.js';
-import {createMesh,poseVertices} from '../www/mysportdairy.ru/character/mesh-renderer.js';
+import {createMesh,poseVertices,boundedPose,fitFrame} from '../www/mysportdairy.ru/character/mesh-renderer.js';
 assert.equal(Object.keys(motions).length,43);
 assert.equal(new Set(Object.values(motions).map(m=>JSON.stringify(m.frames))).size,43);
 for(let i=0;i<6;i++){
@@ -33,6 +33,6 @@ for(let i=0;i<6;i++){
  assert.equal(mesh.indices.length,28*52*6);
  const neutral=poseVertices(mesh,samplePose('idle',0));
  for(let k=0;k<mesh.verts.length;k++){assert(Math.abs(neutral[k*2]-mesh.verts[k].x)<.001);assert(Math.abs(neutral[k*2+1]-mesh.verts[k].y)<.001);}
- for(const [name,m] of Object.entries(motions))for(let t=0;t<m.period;t+=m.period/4){const p=poseVertices(mesh,samplePose(name,t));assert(p.every(Number.isFinite),name);}
+ for(const [name,m] of Object.entries(motions))for(let t=0;t<m.period;t+=m.period/4){const p=poseVertices(mesh,samplePose(name,t));assert(p.every(Number.isFinite),name);const limited=boundedPose(mesh,samplePose(name,t));assert(limited.stats.ok,name+' triangle guard');const fit=fitFrame(limited.positions,asset.rig.w+180,asset.rig.h+130,90,65);for(let j=0;j<limited.positions.length;j+=2){const q=fit([limited.positions[j],limited.positions[j+1]]);assert(q[0]>=8&&q[1]>=8&&q[0]<=asset.rig.w+172&&q[1]<=asset.rig.h+122,name+' frame bounds');}}
 }
 console.log('CHARACTER_V42_CONTINUOUS_MESH_43_MOTION_TRACKS_OK');
