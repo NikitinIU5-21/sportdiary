@@ -396,3 +396,25 @@ console.log('CHARACTER_V52_CLAP_ATLAS_TIMELINE_OK');
 import {gaitAtlasPlan} from '../www/mysportdairy.ru/character/gait-atlas-pilot.js';
 {const p=gaitAtlasPlan();assert.equal(p.fps,10);assert.equal(p.cycleMs,1600);assert.equal(p.sequence.length,16);assert.equal(p.poses.length,10);assert.equal(p.sequence[0],p.sequence[8]);for(let i=0;i<16;i++){assert.deepEqual(p.poses[p.sequence[i]],gaitSwingPose(i*100));if(i%2===0){assert.equal(p.poses[p.sequence[i]].dx,0);assert.equal(p.poses[p.sequence[i]].dy,0);assert.equal(p.poses[p.sequence[i]].swing,0);}}}
 console.log('CHARACTER_V52_GAIT_ATLAS_TIMEBASE_OK');
+
+import {restGestureRegions,restGestureWeight,restGestureCandidate,restGestureFps,restGestureSequences,restGesturePose} from '../www/mysportdairy.ru/character/rest-gesture-pilot.js';
+for(const name of ['watch','water'])for(const hero of [0,1,2]){
+ const w=320,h=400,r=restGestureRegions[name][hero],data=new Uint8ClampedArray(w*h*4);
+ for(let y=r.top;y<r.bottom;y++)for(let x=r.left;x<r.right;x++)data.set([(x*17+y*7)%256,(x*3+y*11)%256,90,253],(y*w+x)*4);
+ const p=restGestureCandidate(data,w,h,hero,name,1);
+ assert.deepEqual(restGestureCandidate(data,w,h,hero,name,0),data);
+ assert.notDeepEqual(p,data);assert.notDeepEqual(p,restGestureCandidate(data,w,h,hero,name,.5));
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  if(restGestureWeight(r,x,y)>0)continue;
+  const i=(y*w+x)*4;for(let k=0;k<4;k++)assert.equal(p[i+k],data[i+k]);
+ }
+ assert.equal(restGestureCandidate(data,w,h,hero,name,1.1),null);
+}
+for(const [name,seq] of Object.entries(restGestureSequences)){
+ assert.equal(restGestureFps,10);assert.equal(new Set(seq).size,5);
+ assert.equal((seq.length-1)*1000/restGestureFps,name==='watch'?1600:2000);
+ assert.deepEqual(restGesturePose(name,0),{frame:0,level:0});
+ assert.deepEqual(restGesturePose(name,5000),{frame:0,level:0});
+ for(let i=0;i<seq.length;i++)assert.deepEqual(restGesturePose(name,i*100),seq[i]<3?{frame:seq[i],level:0}:{frame:2,level:seq[i]===3?.5:1});
+}
+console.log('CHARACTER_V52_REST_GESTURE_PROTECTED_REGIONS_OK');
