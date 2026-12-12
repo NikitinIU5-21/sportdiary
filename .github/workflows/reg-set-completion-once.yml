@@ -1,4 +1,4 @@
-name: One-shot REG.RU release - Character 4.0
+name: One-shot REG.RU release - Character 4.0 verified deploy
 on:
   workflow_run:
     workflows: [MySQL migration tests]
@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   operation:
-    if: github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_commit.message == 'Release Character 4.0' && github.run_attempt == 1
+    if: github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_commit.message == 'Release Character 4.0 verified deploy' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -30,69 +30,11 @@ jobs:
         run: |
           set -euo pipefail
           test "$GITHUB_SHA" = "$CI_HEAD"
-          test "$(git rev-parse HEAD^1)" = "$BASELINE"
-          test "$(git show -s --format=%s HEAD)" = "Release Character 4.0"
-          git diff --exit-code HEAD^2 HEAD -- www/mysportdairy.ru lift-diary-private scripts
-          test "$(git diff --name-only HEAD^1 HEAD -- lift-diary-private | sort)" = 
-          export PR_HEAD="$(git rev-parse HEAD^2)"
-          python3 - <<'PY'
-          import json, os, time, urllib.request
-          root='https://api.github.com/repos/'+os.environ['GITHUB_REPOSITORY']
-          headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'}
-          def get(path):
-              with urllib.request.urlopen(urllib.request.Request(root+path,headers=headers),timeout=20) as response:
-                  return json.load(response)
-          checks=get('/commits/'+os.environ['PR_HEAD']+'/check-runs?per_page=100')['check_runs']
-          names={'browser (ios)','browser (android)','browser (desktop)'}
-          for name in names:
-              runs=[c for c in checks if c['name']==name]
-              if not runs or any(c['conclusion']!='success' for c in runs):
-                  raise SystemExit('Missing successful browser check: '+name)
-          required={'CI','REG.RU operations tests','MySQL migration tests'}
-          for _ in range(36):
-              runs=get('/actions/runs?head_sha='+os.environ['GITHUB_SHA']+'&event=push&per_page=100')['workflow_runs']
-              selected={}
-              for run in sorted(runs,key=lambda r:r['id'],reverse=True):
-                  if run['name'] in required and run['head_sha']==os.environ['GITHUB_SHA'] and run['head_branch']=='main':
-                      selected.setdefault(run['name'],run)
-              if any(r['status']=='completed' and r['conclusion']!='success' for r in selected.values()):
-                  raise SystemExit('Required check failed; no production update')
-              if set(selected)==required and all(r['conclusion']=='success' for r in selected.values()):
-                  print('EXACT_MAIN_AND_BROWSER_CI_OK'); break
-              time.sleep(5)
-          else: raise SystemExit('Required checks not confirmed')
-          PY
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.4'
-          coverage: none
-          tools: composer:v2
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: node scripts/check.mjs
-      - run: node scripts/test_plan_map.mjs
-      - run: python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
-      - name: Read-only preview then apply tested release
-        env:
-          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
-          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
-          SSH_USER: ${{ secrets.REG_SSH_USER }}
-          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
-          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
-          OPERATION: deploy
-        run: |
-          set -euo pipefail
-          APPLY=false python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/character-preview.log"
-          grep -Fxq PREVIEW_ONLY "$RUNNER_TEMP/character-preview.log"
-          grep -Fxq SSH_REMOTE_OPERATION_OK "$RUNNER_TEMP/character-preview.log"
-          APPLY=true python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/character-apply.log"
-          grep -Fxq "DEPLOYED_COMMIT=$GITHUB_SHA" "$RUNNER_TEMP/character-apply.log"
-          grep -Fxq SSH_REMOTE_OPERATION_OK "$RUNNER_TEMP/character-apply.log"
-          grep -Eq '^BACKUP_ID=.+$' "$RUNNER_TEMP/character-apply.log"
-          echo CHARACTER_V4_RELEASE_OK
-lift-diary-private/api.php\nlift-diary-private/rest-settings.php'
-          export PR_HEAD="$(git rev-parse HEAD^2)"
+          test "$(git rev-parse HEAD^1)" = "ea255091f3ffd661bea1d2abd0e59c3331a23f20"
+          test "$(git show -s --format=%s HEAD)" = "Release Character 4.0 verified deploy"
+          git diff --exit-code c01def7fe4a46694aa84ec361ca2d54cb4bbdfe4 HEAD -- www/mysportdairy.ru lift-diary-private scripts
+          test "$(git diff --name-only "$BASELINE" HEAD -- lift-diary-private | sort | paste -sd , -)" = "lift-diary-private/api.php,lift-diary-private/rest-settings.php"
+          export PR_HEAD="c01def7fe4a46694aa84ec361ca2d54cb4bbdfe4"
           python3 - <<'PY'
           import json, os, time, urllib.request
           root='https://api.github.com/repos/'+os.environ['GITHUB_REPOSITORY']
