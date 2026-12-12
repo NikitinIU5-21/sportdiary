@@ -9,6 +9,23 @@ export const walkStrideMs=walkSequence.length/2*1000/walkFps;
 // Measured horizontal registration of each original head silhouette.
 // Whole-frame translations only; no stretching or limb deformation.
 const walkOffsets=Object.freeze([[-5,9,-8,6,11],[-3,10,-8,3,23],[-1,14,0,1,23]].map(a=>Object.freeze(a)));
+// Ground-contact calibration in registered 320×400 source pixels.
+ // Each pair is the midpoint of the rear/front shoe silhouette in the bottom
+ // 13 alpha>64 rows. A single value is the planted shoe in a passing pose.
+ // Measured on the actual 5.1.8 browser frames (after offsetsX), unchanged in
+ // 5.1.11. This is a sampled support-foot approximation, not motion capture.
+export const walkGroundContacts=Object.freeze([
+ [[88,218.5],[117,206.5],[165.5],[83,237.5],[179.5]],
+ [[70,234],[93,242.5],[171],[74.5,245.5],[184.5]],
+ [[86,226.5],[87.5,244],[176],[78.5,234.5],[186.5]]
+].map(hero=>Object.freeze(hero.map(frame=>Object.freeze(frame)))));
+export function walkPhaseDistances(hero,phase='arrival'){
+ const points=walkGroundContacts[hero]??walkGroundContacts[2];
+ const [a,b,p,c,q]=points,other=phase==='departure'?c:b;
+ // Contact A → passing Q → contact B → passing P → next A.
+ // On each contact the support changes from the rear to the front shoe.
+ return [a[1]-q[0],q[0]-other[0],other[1]-p[0],p[0]-a[0]];
+}
 export const corePoseNames=Object.freeze(['walk','wave','thumb','victory']);
 // Full-body pilot frames. The first and final pose use the original fixed sprite.
 const gestures={

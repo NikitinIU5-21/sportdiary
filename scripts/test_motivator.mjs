@@ -33,10 +33,19 @@ for(const event of Object.keys(actions))for(const action of actions[event])asser
 assert.equal(visibleReactionAction('rest','water'),'water');assert.equal(visibleReactionAction('record','trophy'),'victory');assert.equal(visibleReactionAction('start','salute'),'wave');assert.equal(visibleReactionAction('set','clap'),'clap');
 
 import {walkTravelPlan} from '../www/mysportdairy.ru/motivator-engine.js';
-for(const viewportWidth of [320,390,1280,2560])for(const spriteHeight of [70,140,210])for(const behavior of ['calm','lively','funny'])for(const side of ['left','right'])for(const phase of ['arrival','departure']){
+import {walkPhaseDistances,walkGroundContacts} from '../www/mysportdairy.ru/character/pose-atlas-manifest.js';
+for(const hero of [0,1,2])for(const viewportWidth of [320,390,1280,2560])for(const spriteHeight of [70,140,210])for(const behavior of ['calm','lively','funny'])for(const side of ['left','right'])for(const phase of ['arrival','departure']){
  const boxWidth=Math.min(viewportWidth-16,Math.max(132,Math.round(spriteHeight*.78))),laneX=(viewportWidth-boxWidth)/2;
- const p=walkTravelPlan({viewportWidth,boxWidth,laneX,spriteHeight,behavior,side,phase});
- assert(p.walking);assert(Math.abs(p.distance-spriteHeight*.84)<1e-6);
+ const p=walkTravelPlan({viewportWidth,boxWidth,laneX,spriteHeight,hero,behavior,side,phase});
+ const segments=walkPhaseDistances(hero,phase),scale=Math.min(Math.round(spriteHeight*.78)/320,spriteHeight/400);
+ assert(p.walking);assert(segments.every(v=>v>0));assert(Math.abs(p.distance-segments.reduce((a,b)=>a+b,0)*scale)<1e-6);
+ assert.equal(p.progress.length,5);assert.equal(p.progress[0],0);assert.equal(p.progress[4],1);
+ // The movement of the container cancels local displacement of the planted shoe
+ // at each measured phase boundary (also when mirrored).
+ const [a,b,s,d,q]=walkGroundContacts[hero],other=phase==='departure'?d:b;
+ const anchors=[[a[1],q[0]],[q[0],other[0]],[other[1],s[0]],[s[0],a[0]]];
+ for(let i=0;i<4;i++){const travel=(p.progress[i+1]-p.progress[i])*p.distance;assert(Math.abs(travel+(anchors[i][1]-anchors[i][0])*scale)<1e-6);}
+
  assert.equal(p.duration*p.rate,800,'Movement and frame cycle must have the same duration');assert.equal(p.startMs,phase==='departure'?800:0);assert.equal(p.segmentMs,800);
  assert(Math.abs(Math.abs(p.to-p.from)-p.distance)<1e-6);
  assert(p.from>=-boxWidth&&p.from<=viewportWidth&&p.to>=-boxWidth&&p.to<=viewportWidth);

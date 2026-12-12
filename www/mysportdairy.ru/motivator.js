@@ -1,6 +1,6 @@
-import {normalizeSettings,createMotivation,isWeightRecord,priorities,greetingEvent,reactionScene,reactionPlacement,pendingAfterEvent,visibleReactionAction,walkTravelPlan,smileAfterGestureMs} from './motivator-engine.js?v=2.13';
+import {normalizeSettings,createMotivation,isWeightRecord,priorities,greetingEvent,reactionScene,reactionPlacement,pendingAfterEvent,visibleReactionAction,walkTravelPlan,smileAfterGestureMs} from './motivator-engine.js?v=2.14';
 import {heroes,fixedOutfits,frequencies,behaviors,idleIntervals} from './character/preferences.js?v=3';
-import {mountSprite,loadCharacter} from './character/renderer.js?v=19';
+import {mountSprite,loadCharacter} from './character/renderer.js?v=20';
 import {motions} from './character/motions.js?v=1';
 import {hasRecordedMetrics} from './set-completion.js?v=1';
 const prefix="lift-diary.motivator.beta.v1.";
@@ -76,7 +76,7 @@ async function showReaction(reaction,settings,{finishHost=null}={}){
   finally{motion.removeEventListener?.("change",finish);anim.cancel();if(animation===anim)animation=null;}
  }
  const travel=async(side,phase)=>{
-  animation?.cancel();const plan=walkTravelPlan({viewportWidth:w,boxWidth:width,laneX:lane.x,spriteHeight:spriteH,side,behavior:settings.behavior,phase});
+  animation?.cancel();const plan=walkTravelPlan({viewportWidth:w,boxWidth:width,laneX:lane.x,spriteHeight:spriteH,spriteWidth:spriteW,hero:settings.hero,side,behavior:settings.behavior,phase});
   const arrival=phase==="arrival",endOpacity=arrival?1:0;
   const stationary=()=>{traveller.style.transform="translateX("+lane.x+"px)";traveller.style.opacity=String(endOpacity);model.play("idle");return id===generation;}
   if(motion.matches)return stationary();
@@ -88,9 +88,12 @@ async function showReaction(reaction,settings,{finishHost=null}={}){
   node.dataset.walkDistance=String(Math.abs(b-a));node.dataset.walkDuration=String(duration);node.dataset.walkRate=String(walking?plan.rate:0);
   traveller.style.transform="translateX("+b+"px)";traveller.style.opacity=String(endOpacity);
   const x=f=>"translateX("+(a+(b-a)*f)+"px)";
-  // Fade near the ends of the path, with constant velocity through the stride.
-  const keyframes=arrival?[{transform:x(0),opacity:0},{transform:x(.25),opacity:1,offset:.25},{transform:x(1),opacity:1}]:
-   [{transform:x(0),opacity:1},{transform:x(.75),opacity:1,offset:.75},{transform:x(1),opacity:0}];
+  // Match horizontal displacement to the measured support-foot positions
+  // at the four source-frame boundaries. Do not deform either leg.
+  const progress=walking?plan.progress:[0,.25,.5,.75,1];
+  node.dataset.walkProgress=JSON.stringify(progress);
+  const keyframes=progress.map((fraction,i)=>({transform:x(fraction),offset:i/4,
+   opacity:arrival?(i===0?0:1):(i===4?0:1)}));
   return animateTraveller(keyframes,duration,"linear");
  };
  const pop=scene.style==="pop";

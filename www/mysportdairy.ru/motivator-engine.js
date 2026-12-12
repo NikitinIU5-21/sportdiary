@@ -1,4 +1,4 @@
-import {walkStrideMs,poseAtlases} from './character/pose-atlas-manifest.js?v=6';
+import {walkStrideMs,poseAtlases,walkPhaseDistances} from './character/pose-atlas-manifest.js?v=7';
 import {defaults,normalizeSettings} from "./character/preferences.js?v=3";
 import {occurrenceDates,recurrenceWeekday} from "./recurrence.js";
 export {defaults,normalizeSettings};
@@ -112,19 +112,24 @@ export function visibleReactionAction(event,action){
  }
 }
 
-/** A short, one-stride walking approach, instead of sliding across the viewport.
- * The phase-ordered source contains two stride variations of 800 ms each. The distance is
- * an approximate normalized stride, not an anatomically measured gait. */
-export function walkTravelPlan({viewportWidth,boxWidth,laneX,spriteHeight,side='left',behavior='lively',phase='arrival'}){
- const rate=behavior==='calm'?.8:1,period=walkStrideMs;
- const sign=side==='left'?-1:1;
- const nominal=Math.max(0,spriteHeight*.84);
- const room=Math.max(0,sign<0?laneX+boxWidth:viewportWidth-laneX);
- const distance=Math.min(nominal,room);
- const walking=nominal>=24&&distance>=nominal*.8;
- const outer=laneX+sign*(walking?distance:0);
+/** Approximate planting of the support foot at source-frame boundaries.
+ * Discrete poses remain at 5 fps; CSS interpolates the container position
+ * between measured contacts, not the character's anatomy.
+ */
+export function walkTravelPlan({viewportWidth,boxWidth,laneX,spriteHeight,spriteWidth=Math.round(spriteHeight*.78),hero=2,side='left',behavior='lively',phase='arrival'}){
+ const rate=behavior==='calm'?.8:1,period=walkStrideMs,sign=side==='left'?-1:1;
+ // object-fit:contain on the atlas canvas matches its actual visible scale.
+ const scale=Math.max(0,Math.min(spriteWidth/320,spriteHeight/400));
+ const intervals=walkPhaseDistances(hero,phase),sum=intervals.reduce((a,b)=>a+b,0);
+ const nominal=scale*sum,room=Math.max(0,sign<0?laneX+boxWidth:viewportWidth-laneX);
+ // A shortened stride would break the support calibration: fade in place
+ // instead if the measured path cannot fit.
+ const walking=nominal>=24&&room>=nominal;
+ const distance=walking?nominal:0,outer=laneX+sign*distance;
+ let cumulative=0;const progress=walking?[0,...intervals.map(v=>(cumulative+=v)/sum)]:[0,.25,.5,.75,1];
  return {from:phase==='departure'?laneX:outer,to:phase==='departure'?outer:laneX,
-  distance:walking?distance:0,rate,duration:walking?period/rate:240,walking,startMs:phase==='departure'?period:0,segmentMs:walking?period:null};
+  distance,rate,duration:walking?period/rate:240,walking,startMs:phase==='departure'?period:0,
+  segmentMs:walking?period:null,progress};
 }
 
 // Only approved neutral-ending reactions may use the original neutral face.
