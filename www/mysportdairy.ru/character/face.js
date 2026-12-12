@@ -76,7 +76,7 @@ export function mountFace(rig,hero,width,height,{random=Math.random}={}){
  smileLoader.onerror=()=>{smileLoaded=false;smLayer.dataset.expressionReady='false';clearSmile();};
  showSmile('open');smileLoader.src=sm.src;
  const loader=new Image();loader.onload=()=>{if(!alive)return;loaded=loader.naturalWidth===m.w*2&&loader.naturalHeight===m.h;layer.dataset.faceReady=String(loaded);if(loaded){image.setAttribute('href',m.src);changed();}};
- loader.onerror=()=>{layer.dataset.faceReady='false';clear();};
+ loader.onerror=()=>{loaded=false;layer.dataset.faceReady='false';clear();};
  show('open');loader.src=m.src;document.addEventListener('visibilitychange',changed);media?.addEventListener?.('change',changed);
- return {setActive(next){active=!!next;changed();},blink:run,smile,destroy(){alive=false;active=false;clear();clearSmile();smileLoader.onload=smileLoader.onerror=null;loader.onload=loader.onerror=null;document.removeEventListener('visibilitychange',changed);media?.removeEventListener?.('change',changed);layer.remove();smLayer.remove();}};
+ return {setActive(next){const value=!!next;if(active===value)return;active=value;changed();},blink:run,smile,destroy(){alive=false;active=false;clear();clearSmile();smileLoader.onload=smileLoader.onerror=null;loader.onload=loader.onerror=null;document.removeEventListener('visibilitychange',changed);media?.removeEventListener?.('change',changed);layer.remove();smLayer.remove();}};
 }
