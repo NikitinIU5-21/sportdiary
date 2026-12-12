@@ -541,3 +541,16 @@ console.log('CHARACTER_V52_BREATHING_CYCLE_AND_FIXED_REGIONS_OK');
  }
  for(const p of samples){assert(Math.abs(p.shoulder)<=3);assert(Math.abs(p.elbow)<=4);assert(Math.abs(p.wrist)<=6);if(p.frame!==2)assert.equal(Math.abs(p.shoulder)+Math.abs(p.elbow)+Math.abs(p.wrist),0);}
 }
+
+// A bridge cell must preserve duration, preparation and terminal poses.
+{
+ const {waveBridgePlan}=await import('../www/mysportdairy.ru/character/full-arm-pilot.js');
+ const base=liveFullArmFrames(),p=waveBridgePlan();assert(p);
+ assert.equal(p.keys.length,20);assert.equal(p.sequence.length,37);assert.equal(p.fps,20);
+ assert.equal(new Set(p.sequence).size,20);
+ assert.equal(p.keys[p.sequence[0]],'f0');assert.equal(p.keys[p.sequence.at(-1)],'f3');
+ const changed=p.sequence.map((v,i)=>v!==base.sequence[i]?i:-1).filter(i=>i>=0);
+ assert.deepEqual(changed,[3,34]);
+ for(const i of changed)assert.equal(p.keys[p.sequence[i]],'bridge');
+ assert(Math.ceil(p.keys.length/4)*4*320*400*4<=10240000);
+}
