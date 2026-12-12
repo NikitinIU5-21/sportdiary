@@ -172,7 +172,7 @@
       win.addEventListener('resize',schedule);win.addEventListener('scroll',schedule,true);
       if(win.visualViewport){win.visualViewport.addEventListener('resize',schedule);win.visualViewport.addEventListener('scroll',schedule);}
       doc.addEventListener('keydown',keydown,true);
-      observer=new win.MutationObserver(records=>{if(records.some(r=>!layer||!layer.contains(r.target)))schedule();});
+      observer=new win.MutationObserver(records=>{if(records.some(r=>!layer||!layer.contains(r.target)||(r.attributeName==='hidden'&&r.target.classList?.contains('ld-tour-guide'))))schedule();});
       observer.observe(doc.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style','hidden','data-tour-id']});
       render();notify(stepId?'resume':'start');notify('step_view');return state.snapshot();
     }
