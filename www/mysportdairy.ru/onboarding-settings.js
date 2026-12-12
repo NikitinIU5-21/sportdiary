@@ -8,7 +8,7 @@ export function normalizeRemote(value){
  return {version:1,revision:value.revision,welcome:value.welcome,settings:normalizeSettings(value.settings),tours:value.tours&&typeof value.tours==='object'?value.tours:{}};
 }
 let client=null;
-import {createProgressSync} from './onboarding-sync.js?v=2';
+import {createProgressSync} from './onboarding-sync.js?v=3';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const btn=(text,handler)=>{const b=el('button','button quiet',text);b.type='button';b.addEventListener('click',handler);return b;};
 export function createOnboardingClient({owner,request,valid=()=>true,storage}){

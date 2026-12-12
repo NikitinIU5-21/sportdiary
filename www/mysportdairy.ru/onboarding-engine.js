@@ -63,7 +63,12 @@
   function createEngine(options={}){
     const doc=options.document||document, win=doc.defaultView;
     let state,layer,panels,outline,card,title,description,progress,next,back,pause,skip,notice,observer,frame,previousFocus,lastTarget,lastStep,focusPending;
-    const notify=(type,extra={})=>{if(typeof options.onEvent==='function')options.onEvent({type,...state.snapshot(),...extra});};
+    let viewedAt=0;
+    const clock=()=>win.performance.now();
+    const notify=(type,extra={})=>{
+      if(type==='step_view')viewedAt=clock();
+      if(typeof options.onEvent==='function')options.onEvent({type,...state.snapshot(),...extra});
+    };
     function viewport(){
       const vv=win.visualViewport;
       const left=vv?vv.offsetLeft:0,top=vv?vv.offsetTop:0;
@@ -123,7 +128,7 @@
       const before=state.snapshot();
       if(!state[method](id))return false;
       if(method==='back')notify('back',{fromStepId:before.step.id});
-      else notify('step_complete',{completedStepId:before.step.id});
+      else notify('step_complete',{completedStepId:before.step.id,elapsedMs:Math.min(1800000,Math.max(0,Math.round(clock()-viewedAt)))});
       if(state.snapshot().status==='completed'){notify('complete');cleanup();}else{notify('step_view');render();}
       return true;
     }

@@ -45,6 +45,16 @@ check($cohort['activation7']['eligible']===1&&$cohort['activation7']['activated'
 check($cohort['retention']['d1']['eligible']===1&&$cohort['retention']['d1']['active']===1,'d1 mature');
 check($cohort['retention']['d7']['active']===1&&$cohort['retention']['d30']['active']===0,'d7 d30');
 check(onboardingCohortMetrics([], $first)['activationRate']===null,'empty denominator');
-echo "24 checks passed\n";
+
+$timed=(object)['version'=>1,'revision'=>0,'kind'=>'tour','tour'=>'plan','stepId'=>'plan-calendar','status'=>'in_progress','op'=>'timing-test-00000001','events'=>(object)['plan-create'=>(object)['step_complete'=>1]],'timing'=>(object)['plan-create'=>(object)['samples'=>1,'totalMs'=>2400]]];
+$timedState=onboardingApply(onboardingDefaults(),$timed);
+check($timedState['timing']['plan']['plan-create']['totalMs']===2400,'elapsed');
+$agg=onboardingAggregate([json_encode($timedState)]);
+check($agg['tours']['plan']['steps']['plan-create']['timedSamples']===1,'timed report');
+$timed->timing->{'plan-create'}->totalMs=1800001;
+check(onboardingApply(onboardingDefaults(),$timed)===null,'elapsed cap');
+$timed->timing->{'plan-create'}->totalMs=0;$timed->timing->{'plan-create'}->samples=2;
+check(onboardingApply(onboardingDefaults(),$timed)===null,'sample count validation');
+echo "28 checks passed\n";
 
 

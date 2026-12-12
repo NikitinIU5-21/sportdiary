@@ -23,9 +23,9 @@ import { occurrenceDates, recurrenceMaxDays, recurrenceWeekday } from "./recurre
 import { sortedWorkouts, plannedDates, lastSets, fillMissingSets, workoutStats, exerciseProgress } from "./model.js?v=20261206-smart2";
 import { exerciseVideo, exerciseVideoSearch } from "./exercise-videos.js?v=20261204-video7";
 
-import { mountOnboardingEntry, reconcileOnboarding, pauseOnboarding, isOnboardingActive } from "./onboarding-flow.js?v=8";
-import { mountContextEntry, pauseContextTour, isContextActive } from "./onboarding-context.js?v=6";
-import { setOnboardingAccount, onboardingSettings, onboardingClient, mountLearningSettings, mountWelcome } from "./onboarding-settings.js?v=3";
+import { mountOnboardingEntry, reconcileOnboarding, pauseOnboarding, isOnboardingActive } from "./onboarding-flow.js?v=9";
+import { mountContextEntry, pauseContextTour, isContextActive } from "./onboarding-context.js?v=7";
+import { setOnboardingAccount, onboardingSettings, onboardingClient, mountLearningSettings, mountWelcome } from "./onboarding-settings.js?v=4";
 
 const root = document.querySelector("#app");
 const dialog = document.querySelector("#dialog");
@@ -741,11 +741,11 @@ function render(focus=false) {
    ${account.admin?`<nav class="admin-links" aria-label="Администрирование"><small>Администрирование</small>${links(adminNav)}</nav>`:""}
    <div class="sidebar-note"><span>${icon("lock")} ${esc(account.login)}</span>${button("logout","Выйти",{variant:"quiet"})}</div>${!getAthlete()&&pendingImport.length?button("show-import","Перенести записи",{variant:"quiet"}):""}</aside>
   <main id="content" tabindex="-1"><small id="connection-status" class="connection-status" role="status"></small>${coachBar(coachInfo,actorAccount??account)}${draft?editorPage():pages[current]()}${draft?'<details class="panel help-inline"><summary>Как записать тренировку?</summary><p>Добавь упражнения и подходы, заполни вес и повторения. Сохрани запись перед выходом. Таймер можно настроить в Настройках.</p></details>':current!=="help"&&current!=="help-admin"?'<a class="help-context" href="#help" data-help-topic="'+current+'">? Как пользоваться этим разделом</a>':""}</main></div>`;
- if(!draft&&!getAthlete()&&["overview","settings"].includes(current))mountOnboardingEntry(root.querySelector("#content"),{accountId:offlineOwner??account.login,characterOwner:offlineOwner??account.login,catalog,typeOf,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isContextActive(),appRoot:root});
+ if(!draft&&!getAthlete()&&["overview","settings"].includes(current))mountOnboardingEntry(root.querySelector("#content"),{accountId:offlineOwner??account.login,characterOwner:offlineOwner??account.login,catalog,typeOf,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isContextActive(),appRoot:root,startReal:()=>{if(account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()&&!isContextActive())openEditor('workout');}});
  if(!draft&&!getAthlete()&&onboardingSettings().contextual)mountContextEntry(root.querySelector("#content"),{page:current,owner:offlineOwner??account.login,characterOwner:offlineOwner??account.login,own:true,coach:!!coachInfo.role,editing:false,appRoot:root,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()});
  if(!draft&&!getAthlete()&&current==="settings")mountLearningSettings(root.querySelector("#content"),{refresh:()=>render()});
  if(!draft&&!getAthlete()&&current==="overview")mountWelcome(root.querySelector("#content"),{canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()&&!isContextActive(),start:()=>root.querySelector(".ld-practice-entry button")?.click()});
- if(account.admin&&!getAthlete()&&current==="onboarding-report"&&!draft){const host=root.querySelector("#onboarding-report");import("./onboarding-report.js?v=2").then(m=>{if(host?.isConnected)m.mountOnboardingReport(host,request);}).catch(()=>{if(host?.isConnected)host.textContent="Не удалось загрузить отчёт.";});}
+ if(account.admin&&!getAthlete()&&current==="onboarding-report"&&!draft){const host=root.querySelector("#onboarding-report");import("./onboarding-report.js?v=3").then(m=>{if(host?.isConnected)m.mountOnboardingReport(host,request);}).catch(()=>{if(host?.isConnected)host.textContent="Не удалось загрузить отчёт.";});}
  root.querySelector("[data-help-topic]")?.addEventListener("click",e=>setHelpTopic(e.currentTarget.dataset.helpTopic));
  mountWorkoutGenerator();
  mountHelp(root.querySelector("#help-page"),{admin:!!(actorAccount??account).admin,coach:!!coachInfo.role});

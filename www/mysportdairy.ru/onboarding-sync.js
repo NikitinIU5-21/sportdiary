@@ -11,7 +11,7 @@ export function createProgressSync({owner,storage,valid=()=>true,get,send,refres
  function persist(){try{if(!storage)throw Error();storage.setItem(key,JSON.stringify(pending));}catch{storageFailed=true;}}
  function remote(tour){return get()?.tours?.[tour]??null;}
  function read(tour){return pending[tour]?.change??remote(tour);}
- function record(tour,{status,stepId,draft},event,eventStep=stepId){
+ function record(tour,{status,stepId,draft},event,eventStep=stepId,elapsedMs){
   if(!valid()||!tours.has(tour)||!['in_progress','completed','skipped'].includes(status)||typeof stepId!=='string')return false;
   const old=pending[tour];
   // Never mutate an in-flight operation; newer local events form a successor.
@@ -21,7 +21,12 @@ export function createProgressSync({owner,storage,valid=()=>true,get,send,refres
    const counts=events[eventStep]??(events[eventStep]={});
    counts[event]=Math.min(1000,(counts[event]??0)+1);
   }
-  const change={kind:'tour',tour,status,stepId,op:operation(),events};
+  const timing=old&&!inflight?clone(old.change.timing??{}):{};
+  if(event==='step_complete'&&Number.isSafeInteger(elapsedMs)&&elapsedMs>=0&&elapsedMs<=1800000){
+   const row=timing[eventStep]??{samples:0,totalMs:0};
+   if(row.samples<1000)timing[eventStep]={samples:row.samples+1,totalMs:row.totalMs+elapsedMs};
+  }
+  const change={kind:'tour',tour,status,stepId,op:operation(),events,timing};
   if(tour==='main'&&status==='in_progress')change.draft=clone(draft??null);
   pending[tour]={base:old?(inflight?old.change.op:old.base):fingerprint(remote(tour)),change};
   // Keep the sent operation durable as a predecessor until acknowledged.

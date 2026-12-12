@@ -45,6 +45,10 @@ try{
    await page.evaluate(()=>window.syncClient.progress.flush());
    assert.equal(await page.evaluate(()=>window.syncClient.progress.read('main').status),'completed');
    assert.equal(await page.locator('#app').evaluate(n=>n.inert),false);
+   await page.locator('.ld-practice-entry').getByRole('button',{name:'Начать настоящую тренировку',exact:true}).waitFor();
+   assert.equal(await page.evaluate(()=>window.realWrites),0);
+   await page.locator('.ld-practice-entry').getByRole('button',{name:'Начать настоящую тренировку',exact:true}).click();
+   assert.equal(await page.evaluate(()=>window.realWrites),1);await page.evaluate(()=>{window.realWrites=0;});
    await page.evaluate(()=>window.showContext());
    await page.locator('.ld-context-entry button').first().click();await card.waitFor();
    assert.equal(await page.locator('#app').evaluate(n=>n.inert),true);

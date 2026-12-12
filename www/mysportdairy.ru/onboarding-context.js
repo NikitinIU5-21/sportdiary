@@ -1,6 +1,6 @@
 /* Read-only contextual tours over real app sections. */
-import './onboarding-engine.js?v=4';
-import {onboardingSettings,onboardingClient} from './onboarding-settings.js?v=3';
+import './onboarding-engine.js?v=5';
+import {onboardingSettings,onboardingClient} from './onboarding-settings.js?v=4';
 import {createTutorialGuide} from './onboarding-guide.js?v=1';
 const make=(id,selector,title,text)=>Object.freeze({id,target:id,selector,title,text,advance:'manual'});
 const tours={
@@ -68,7 +68,7 @@ export function mountContextEntry(container,opts){
     const figure=el('div','ld-tour-guide');figure.setAttribute('aria-hidden','true');card.prepend(figure);
     guide=createTutorialGuide(figure,{owner:opts.characterOwner??owner,allowCharacter:onboardingSettings().mascot});
    },onEvent:event=>{
-    if(event.type==='start'||event.type==='resume'||event.type==='step_complete'){progress?.record(page,{status:'in_progress',stepId:event.step.id},event.type,event.completedStepId??event.step.id);}
+    if(event.type==='start'||event.type==='resume'||event.type==='step_complete'){progress?.record(page,{status:'in_progress',stepId:event.step.id},event.type,event.completedStepId??event.step.id,event.elapsedMs);}
     if(event.type==='step_view'){save('in_progress',event.step.id,'step_view');guide?.showStep('choose-exercise');}
     else if(event.type==='paused'){save('in_progress',event.step.id,'paused');close();}
     else if(event.type==='skipped'){save('skipped',event.step.id,'skipped');close();}

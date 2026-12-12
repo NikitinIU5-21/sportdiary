@@ -52,3 +52,12 @@ test('updates while send is pending preserve predecessor',async()=>{
  a.record('plan',row('plan-calendar'),'step_view');release();await running;
  assert.equal(sent.length,2);assert.equal(a.pending('plan'),false);assert.deepEqual(sent[0].events,{'plan-create':{start:1}});assert.deepEqual(sent[1].events,{'plan-calendar':{step_view:1}});
 });
+
+test('step timing travels with operation, excludes other events and survives offline',async()=>{
+ const x=fixture();x.online(false);let a=x.make('a');
+ a.record('plan',row(),'step_view','plan-create',500);
+ a.record('plan',row('plan-calendar'),'step_complete','plan-create',2400);
+ a.record('plan',row('plan-calendar'),'step_complete','plan-create',1800001);
+ await a.flush();a=x.make('a');x.online(true);await a.flush();
+ assert.deepEqual(x.server.tours.plan.timing,{'plan-create':{samples:1,totalMs:2400}});
+});

@@ -1,5 +1,5 @@
-import './onboarding-engine.js?v=4';
-import {onboardingSettings,onboardingClient} from './onboarding-settings.js?v=3';
+import './onboarding-engine.js?v=5';
+import {onboardingSettings,onboardingClient} from './onboarding-settings.js?v=4';
 import {createTutorialGuide} from './onboarding-guide.js?v=1';
 import './onboarding-practice.js?v=1';
 const engineAPI=globalThis.LiftOnboarding, practiceAPI=globalThis.LiftOnboardingPractice;
@@ -52,9 +52,11 @@ function launch(opts){
   const view=session.view(),status=event.type==='skipped'?'skipped':event.type==='complete'?'completed':'in_progress';
   const stepId=status==='in_progress'?(view.nextStep??'summary'):event.step.id;
   // Last step completion is followed immediately by complete; keep the draft valid.
-  if(status==='in_progress'&&view.completed)return;
-  if(event.type==='complete')progress?.record('main',{status,stepId},'step_complete',stepId);
-  progress?.record('main',{status,stepId,draft:session.serialize()},event.type,event.completedStepId??event.step.id);
+  if(status==='in_progress'&&view.completed){
+   if(event.type==='step_complete')progress?.record('main',{status:'completed',stepId:'summary'},'step_complete','summary',event.elapsedMs);
+   return;
+  }
+  progress?.record('main',{status,stepId,draft:session.serialize()},event.type,event.completedStepId??event.step.id,event.elapsedMs);
   if(['step_view','paused','skipped','complete'].includes(event.type))void progress?.flush();
  }
  function close(){
@@ -140,14 +142,18 @@ export function mountOnboardingEntry(container,opts){
  const section=el('section','panel stack ld-practice-entry');
  const error=el('p','ld-practice-error');error.setAttribute('role','status');
  const store=getStore(opts.accountId);
+ const real=button('Начать настоящую тренировку',()=>{if(opts.canStart())opts.startReal?.();});
+ real.hidden=true;
  function refresh(){
   const snap=initial(store);
   const remote=onboardingClient()?.progress.read('main');
-  start.textContent=remote?.status==='completed'||snap?.stage===mainSteps.length?'Пройти обучение заново':snap?'Продолжить обучение':'Начать знакомство';
+  const completed=remote?.status==='completed'||snap?.stage===mainSteps.length;
+  start.textContent=completed?'Пройти обучение заново':snap?'Продолжить обучение':'Начать знакомство';
+  real.hidden=!completed||typeof opts.startReal!=='function';
   if(onboardingClient()?.progress.conflicted('main'))error.textContent='Использовано состояние с другого устройства.';
  }
  const start=button('Начать знакомство',()=>{error.textContent='';launch({...opts,refresh,onError:message=>{error.textContent=message;},onComplete:()=>{error.textContent='Отлично! Знакомство завершено. Теперь можно начать настоящую тренировку.';}});});
  refresh();
- section.append(el('h2','','Интерактивное обучение'),el('p','muted','8 шагов · учебная тренировка без изменения статистики.'),start,error);
+ section.append(el('h2','','Интерактивное обучение'),el('p','muted','8 шагов · учебная тренировка без изменения статистики.'),start,real,error);
  container.prepend(section);
 }

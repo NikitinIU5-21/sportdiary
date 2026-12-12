@@ -1,6 +1,6 @@
-import {mountOnboardingEntry} from '/onboarding-flow.js?v=8';
-import {mountContextEntry} from '/onboarding-context.js?v=6';
-import {setOnboardingAccount} from '/onboarding-settings.js?v=3';
+import {mountOnboardingEntry} from '/onboarding-flow.js?v=9';
+import {mountContextEntry} from '/onboarding-context.js?v=7';
+import {setOnboardingAccount} from '/onboarding-settings.js?v=4';
 let state={version:1,revision:0,welcome:'accepted',settings:{intro:true,contextual:true,mascot:false},tours:{}};
 const copy=v=>JSON.parse(JSON.stringify(v));
 const root=document.querySelector('#app'),container=document.querySelector('#content');
@@ -11,7 +11,7 @@ window.syncClient=setOnboardingAccount({owner:'fixture',valid:()=>true,request:a
  return {onboarding:copy(state)};
 }});
 await window.syncClient.refresh();
-const opts={accountId:'fixture',characterOwner:'fixture',catalog:[{id:'bench',name:'Жим штанги лёжа',tracking:'strength'}],typeOf:e=>e.tracking,canStart:()=>true,appRoot:root};
+const opts={accountId:'fixture',characterOwner:'fixture',catalog:[{id:'bench',name:'Жим штанги лёжа',tracking:'strength'}],typeOf:e=>e.tracking,canStart:()=>true,appRoot:root,startReal:()=>{window.realWrites++;}};
 mountOnboardingEntry(container,opts);
 window.showContext=()=>mountContextEntry(container,{page:'plan',owner:'fixture',appRoot:root,canStart:()=>true});
 window.ready=true;

@@ -106,6 +106,17 @@ function onboardingApply(array $state, stdClass $body): ?array {
             if($events===null)return null;
             $previous=$state['tours'][$tour]['op']??null;
             if($previous===$body->op)return $state;
+            $timing=$body->timing??new stdClass();
+            if(!$timing instanceof stdClass)return null;
+            foreach(get_object_vars($timing) as $timedStep=>$sample){
+                if(!in_array($timedStep,$steps[$tour],true)||!$sample instanceof stdClass)return null;
+                $n=$sample->samples??null;$ms=$sample->totalMs??null;
+                if(!is_int($n)||$n<1||$n>1000||!is_int($ms)||$ms<0||$ms>$n*1800000||$n>($events[$timedStep]['step_complete']??0))return null;
+                $previousTiming=$state['timing'][$tour][$timedStep]??['samples'=>0,'totalMs'=>0];
+                if($previousTiming['samples']+$n<=1000000000){
+                    $state['timing'][$tour][$timedStep]=['samples'=>$previousTiming['samples']+$n,'totalMs'=>$previousTiming['totalMs']+$ms];
+                }
+            }
             $entry['op']=$body->op;
             foreach($events as $eventStep=>$counts)foreach($counts as $event=>$count){
                 $old=(int)($state['analytics'][$tour][$eventStep][$event]??0);
@@ -145,7 +156,7 @@ function onboardingAggregate(iterable $documents): array {
     $out=['version'=>1,'accountsWithState'=>0,'tours'=>[]];
     foreach(onboardingSteps() as $tour=>$steps){
         $out['tours'][$tour]=['started'=>0,'completed'=>0,'skipped'=>0,'inProgress'=>0,'steps'=>[]];
-        foreach($steps as $step)$out['tours'][$tour]['steps'][$step]=['viewedAccounts'=>0,'completedAccounts'=>0];
+        foreach($steps as $step)$out['tours'][$tour]['steps'][$step]=['viewedAccounts'=>0,'completedAccounts'=>0,'timedSamples'=>0,'totalElapsedMs'=>0];
     }
     foreach($documents as $raw){
         $state=onboardingRead($raw);
@@ -160,6 +171,9 @@ function onboardingAggregate(iterable $documents): array {
                 if(($e['start']??0)>0||($e['resume']??0)>0||($e['step_view']??0)>0)$started=true;
                 if(($e['step_view']??0)>0)$out['tours'][$tour]['steps'][$step]['viewedAccounts']++;
                 if(($e['step_complete']??0)>0)$out['tours'][$tour]['steps'][$step]['completedAccounts']++;
+                $t=$state['timing'][$tour][$step]??[];
+                $out['tours'][$tour]['steps'][$step]['timedSamples']+=(int)($t['samples']??0);
+                $out['tours'][$tour]['steps'][$step]['totalElapsedMs']+=(int)($t['totalMs']??0);
             }
             if($started)$out['tours'][$tour]['started']++;
             if($status==='completed')$out['tours'][$tour]['completed']++;

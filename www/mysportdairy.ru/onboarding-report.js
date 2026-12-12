@@ -36,7 +36,9 @@ export function mountOnboardingReport(host,request){
   for(const [id,v] of Object.entries(data.steps??{})){
    const row=el('div','ld-report-row'),title=el('strong','',stepLabels[id]??id),info=el('small','muted','Просмотрели: '+count(v.viewedAccounts)+' · завершили: '+count(v.completedAccounts)+' · разница: '+Math.max(0,count(v.viewedAccounts)-count(v.completedAccounts)));
    const bar=el('progress');bar.max=Math.max(1,count(data.started),count(v.completedAccounts));bar.value=count(v.completedAccounts);bar.setAttribute('aria-label','Завершили шаг '+(stepLabels[id]??id));
-   row.append(title,bar,info);tour.append(row);
+   row.append(title,bar,info);
+   if(count(v.timedSamples)>0)row.append(el('small','muted','Среднее время завершённого шага: '+new Intl.NumberFormat('ru',{maximumFractionDigits:1}).format(count(v.totalElapsedMs)/count(v.timedSamples)/1000)+' с · '+count(v.timedSamples)+' измерений'));
+   tour.append(row);
   }
   body.append(tour);
  }
