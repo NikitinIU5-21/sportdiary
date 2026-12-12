@@ -476,3 +476,33 @@ assert.equal(breathingFps,10);assert.equal(new Set(breathingSequence).size,9);
 assert.equal((breathingSequence.length-1)*1000/breathingFps,2400);
 assert.deepEqual([0,800,1200,2400,5000].map(breathingLevel),[0,1,1,0,0]);
 console.log('CHARACTER_V52_BREATHING_CYCLE_AND_FIXED_REGIONS_OK');
+
+import {legacySwingCandidate} from './character-qa/legacy-swing.mjs';
+import {gaitSwingCandidate as scalarSwing} from '../www/mysportdairy.ru/character/gait-swing-pilot.js';
+import {performance as benchmarkClock} from 'node:perf_hooks';
+{
+ const w=320,h=400,data=new Uint8ClampedArray(w*h*4);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=(y*w+x)*4;
+  data.set([(x*17+y*7)%256,(x*3+y*11)%256,(x*5+y*19)%256,(x*13+y*23)%256],i);
+ }
+ const cases=[];
+ for(const hero of [0,1,2])for(const frame of [2,4])for(const swing of [-3,-1.5,0,1.5,3]){
+  const pose={frame,dx:-2,dy:-3,swing};
+  assert.deepEqual(scalarSwing(data,w,h,hero,pose),legacySwingCandidate(data,w,h,hero,pose));
+  if(swing!==0)cases.push({hero,pose});
+ }
+ // Warm both implementations, alternate order across rounds to mitigate
+ // JIT/cache bias. A timing report is observational, never a flaky CI gate.
+ let checksum=0;
+ const measure=fn=>{const t=benchmarkClock.now();for(const {hero,pose} of cases){const result=fn(data,w,h,hero,pose);checksum=(checksum+result[48003])>>>0;}return benchmarkClock.now()-t;};
+ for(let i=0;i<2;i++){measure(legacySwingCandidate);measure(scalarSwing);}
+ const before=[],after=[];
+ for(let i=0;i<5;i++){
+  if(i%2===0){before.push(measure(legacySwingCandidate));after.push(measure(scalarSwing));}
+  else{after.push(measure(scalarSwing));before.push(measure(legacySwingCandidate));}
+ }
+ const median=a=>a.slice().sort((x,y)=>x-y)[Math.floor(a.length/2)];
+ console.log('CHARACTER_V52_SWING_BENCHMARK '+JSON.stringify({platform:process.platform,node:process.version,cases:cases.length,rounds:5,beforeMs:before,afterMs:after,medianBeforeMs:median(before),medianAfterMs:median(after),checksum}));
+}
+console.log('CHARACTER_V52_SWING_SCALAR_RGBA_EXACT_OK');
