@@ -73,7 +73,7 @@ async function showReaction(reaction,settings,{finishHost=null}={}){
   motion.addEventListener?.("change",finish);
   try{await anim.finished;return id===generation;}
   catch{return false;}
-  finally{motion.removeEventListener?.("change",finish);if(animation===anim)animation=null;}
+  finally{motion.removeEventListener?.("change",finish);anim.cancel();if(animation===anim)animation=null;}
  }
  const travel=async(side,phase)=>{
   animation?.cancel();const plan=walkTravelPlan({viewportWidth:w,boxWidth:width,laneX:lane.x,spriteHeight:spriteH,side,behavior:settings.behavior,phase});
