@@ -30,11 +30,9 @@ export function fullArmCandidate(data,width,height,hero,shoulder,elbow,wrist){
   }
   if(Math.abs(sx-x)+Math.abs(sy-y)<.001)continue;
   const x0=Math.floor(sx),y0=Math.floor(sy),x1=Math.min(width-1,x0+1),y1=Math.min(height-1,y0+1),fx=sx-x0,fy=sy-y0;
-  let a=0,red=0,green=0,blue=0;
-  for(const [xx,yy,weight] of [[x0,y0,(1-fx)*(1-fy)],[x1,y0,fx*(1-fy)],[x0,y1,(1-fx)*fy],[x1,y1,fx*fy]]){
-   const i=(yy*width+xx)*4,c=data[i+3]*weight;
-   a+=c;red+=data[i]*c;green+=data[i+1]*c;blue+=data[i+2]*c;
-  }
+  const i0=(y0*width+x0)*4,i1=(y0*width+x1)*4,i2=(y1*width+x0)*4,i3=(y1*width+x1)*4;
+  const c0=data[i0+3]*((1-fx)*(1-fy)),c1=data[i1+3]*(fx*(1-fy)),c2=data[i2+3]*((1-fx)*fy),c3=data[i3+3]*(fx*fy);
+  const a=c0+c1+c2+c3,red=data[i0]*c0+data[i1]*c1+data[i2]*c2+data[i3]*c3,green=data[i0+1]*c0+data[i1+1]*c1+data[i2+1]*c2+data[i3+1]*c3,blue=data[i0+2]*c0+data[i1+2]*c1+data[i2+2]*c2+data[i3+2]*c3;
   const i=(y*width+x)*4;out[i+3]=a;out[i]=a?red/a:0;out[i+1]=a?green/a:0;out[i+2]=a?blue/a:0;
  }
  return out;
