@@ -17,3 +17,17 @@
 .ld-tour-primary{background:#b91e32;border-color:#b91e32;color:#fff}
 @media(prefers-color-scheme:light){.ld-tour-card{background:#fff;color:#202024;border-color:#d5d5db}.ld-tour-progress{color:#a41428}.ld-tour-notice{color:#854000}.ld-tour-button{border-color:#76767b}.ld-tour-primary{color:#fff}}
 @media(prefers-reduced-motion:no-preference){.ld-tour-outline{transition:left .16s ease,top .16s ease,width .16s ease,height .16s ease}}
+
+/* Practice screen is intentionally outside the real editor and its event handlers. */
+.ld-practice{position:fixed;inset:0;z-index:2147482999;overflow:auto;overscroll-behavior:contain;background:var(--bg,#151518);color:var(--text,#f5f5f5);padding:16px;box-sizing:border-box}
+.ld-practice-inner{max-width:760px;margin:0 auto;padding-bottom:260px;display:grid;gap:14px}
+.ld-practice-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ld-practice-label{font-size:.83rem;font-weight:700;color:#e34d60;letter-spacing:.04em}
+.ld-practice .ld-practice-target{scroll-margin:24px}
+.ld-practice .ld-practice-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ld-practice .ld-practice-fields input{width:100%;min-width:0}
+.ld-practice .ld-practice-choices{display:grid;gap:8px;max-height:210px;overflow:auto}
+.ld-practice .ld-practice-choices button{text-align:left;white-space:normal}
+.ld-practice-entry{margin:12px 0}
+.ld-practice-error{color:#e34d60}
+@media(max-width:600px){.ld-practice{padding:12px;padding-top:max(12px,env(safe-area-inset-top));padding-bottom:env(safe-area-inset-bottom)}.ld-practice-inner{padding-bottom:300px}}

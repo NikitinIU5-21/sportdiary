@@ -1,0 +1,131 @@
+import './onboarding-engine.js?v=1';
+import './onboarding-practice.js?v=1';
+const engineAPI=globalThis.LiftOnboarding, practiceAPI=globalThis.LiftOnboardingPractice;
+export const mainSteps=Object.freeze([
+ ['create','Начнём тренировку','Нажми «Начать тренировку». Это учебный режим: настоящие результаты не изменятся.'],
+ ['add-exercise','Добавим упражнение','Открой каталог, чтобы выбрать упражнение.'],
+ ['choose-exercise','Выбери упражнение','Для примера выбери любое из показанных силовых упражнений.'],
+ ['record-set','Запиши подход','Укажи пример веса и повторений, затем сохрани подход.'],
+ ['add-set','Второй подход','Запиши ещё один подход. Можешь изменить вес и повторения.'],
+ ['rest','Отдых между подходами','Запусти учебный таймер. Ждать окончания не нужно.'],
+ ['finish','Заверши тренировку','Посмотри, как сохраняются результаты. Учебная тренировка не попадёт в историю.'],
+ ['summary','Твои результаты','В настоящем дневнике результаты появятся в истории и прогрессе. Заверши знакомство.']
+].map(([id,title,text])=>Object.freeze({id,target:'practice-'+id,title,text,advance:'action'})));
+let active=null;
+const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+const button=(text,action,cls='button primary')=>{const b=el('button',cls,text);b.type='button';b.addEventListener('click',action);return b;};
+const label=(name,input)=>{const l=el('label','',name);l.append(input);return l;};
+function getStore(accountId){try{return practiceAPI.createDraftStore(window.localStorage,accountId);}catch{return null;}}
+function initial(store){const loaded=store?.load();return loaded?.ok&&loaded.snapshot?loaded.snapshot:undefined;}
+export function selectPracticeExercises(catalog,typeOf){
+ const result=[],seen=new Set();
+ for(const e of catalog||[]){
+  if(!e||e.removed||e.archived||typeof e.id!=='string'||!e.id.trim()||e.id.length>160||typeof e.name!=='string'||!e.name.trim()||e.name.length>200||seen.has(e.id)||typeOf(e)!=='strength')continue;
+  seen.add(e.id);result.push({id:e.id,name:e.name,tracking:'strength'});
+ }
+ return result.sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+}
+export function reconcileOnboarding(accountId){if(active&&active.accountId!==accountId)active.close();}
+export function pauseOnboarding(){active?.pause();}
+function launch(opts){
+ if(active||!opts.canStart())return false;
+ const store=getStore(opts.accountId);
+ let saved=initial(store);
+ if(saved?.stage===mainSteps.length)saved=undefined;
+ const session=practiceAPI.createSession(saved?{snapshot:saved}:{});
+ const choices=selectPracticeExercises(opts.catalog,opts.typeOf);
+ if(session.view().stage<3&&!choices.length){opts.onError('Нет доступных силовых упражнений для обучения.');return false;}
+ const previous=document.activeElement,root=opts.appRoot;
+ const host=el('div','ld-practice');host.setAttribute('role','region');host.setAttribute('aria-label','Учебный режим');
+ const inner=el('div','ld-practice-inner');host.append(inner);
+ let engine,timer=null,closed=false,storageWarning=false;
+ const priorInert=root.inert;
+ function save(){if(!store||!store.save(session.serialize()))storageWarning=true;}
+ function close(){
+  if(closed)return;closed=true;clearInterval(timer);engine?.destroy();host.remove();root.inert=priorInert;
+  if(active?.close===close)active=null;
+  if(previous?.isConnected)previous.focus({preventScroll:true});
+  opts.refresh?.();
+ }
+ function complete(id,payload){
+  if(closed||!opts.canStart()){close();return;}
+  try{session.dispatch(id,payload);save();engine.complete(id);}
+  catch(error){const alert=inner.querySelector('[role="alert"]');if(alert)alert.textContent='Проверь введённые данные. '+(id==='record-set'||id==='add-set'?'Вес — от 0 до 1000 кг, повторы — целое число от 1 до 1000.':'Попробуй ещё раз.');}
+ }
+ function render(id){
+  clearInterval(timer);timer=null;
+  inner.replaceChildren();
+  const header=el('header','ld-practice-header');
+  header.append(el('span','ld-practice-label','УЧЕБНЫЙ РЕЖИМ'),button('Выйти',()=>engine.pause(),'button quiet'));
+  inner.append(header,el('p','muted','Данные не попадут в историю тренировок и достижения.'));
+  if(storageWarning)inner.append(el('p','ld-practice-error','Локальное сохранение недоступно. После закрытия страницы прогресс может потеряться.'));
+  const panel=el('section','panel stack');
+  const view=session.view(),item=view.workout?.items[0],sets=item?.sets||[];
+  const titles={create:'Обзор тренировок','add-exercise':'Учебная тренировка','choose-exercise':'Каталог упражнений','record-set':'Первый подход','add-set':'Второй подход',rest:'Таймер отдыха',finish:'Учебная тренировка',summary:'Учебный результат'};
+  panel.append(el('h1','',titles[id]||'Обучение'));
+  const target=el('div','ld-practice-target stack');target.dataset.tourId='practice-'+id;
+  const action=(text,payload)=>button(text,()=>complete(id,payload));
+  if(id==='create')target.append(action('Начать тренировку'));
+  if(id==='add-exercise')target.append(action('Добавить упражнение'));
+  if(id==='choose-exercise'){
+   const list=el('div','ld-practice-choices');
+   const shown=item?[{id:item.id,name:item.name,tracking:item.tracking}]:choices;
+   for(const e of shown)list.append(action(e.name,e));
+   target.append(list);
+  }
+  if(item&&id!=='choose-exercise')panel.append(el('h2','',item.name));
+  if(['add-set','rest','finish','summary'].includes(id)){
+   const count=id==='add-set'?1:sets.length;
+   for(const [i,s] of sets.slice(0,count).entries())panel.append(el('p','', 'Подход '+(i+1)+' · '+s.kg+' кг × '+s.reps));
+  }
+  if(id==='record-set'||id==='add-set'){
+   const previousSet=sets[id==='record-set'?0:1]||sets[0];
+   const form=el('form','stack');const fields=el('div','ld-practice-fields');
+   const kg=el('input'),reps=el('input');
+   Object.assign(kg,{type:'number',inputMode:'decimal',min:'0',max:'1000',step:'any',required:true,value:String(previousSet?.kg??'')});
+   Object.assign(reps,{type:'number',inputMode:'numeric',min:'1',max:'1000',step:'1',required:true,value:String(previousSet?.reps??'')});
+   fields.append(label('Вес, кг',kg),label('Повторения',reps));
+   const submit=el('button','button primary','Сохранить подход');submit.type='submit';
+   form.append(fields,submit);form.addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();complete(id,{kg:kg.value,reps:reps.value});});target.append(form);
+  }
+  if(id==='rest')target.append(el('h2','','01:30'),action('Запустить таймер'));
+  if(id==='finish'){
+   const clock=el('p','muted');const tick=()=>{const s=session.restRemaining();clock.textContent='Отдых: '+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
+   tick();timer=setInterval(tick,1000);panel.append(clock);target.append(action('Завершить тренировку'));
+  }
+  if(id==='summary'){
+   const summary=session.summary();
+   if(summary)panel.append(el('p','',summary.exercises+' упражнение · '+summary.sets+' подхода · '+summary.volume+' кг объёма'));
+   target.append(action('Завершить знакомство'));
+  }
+  const alert=el('p','ld-practice-error');alert.setAttribute('role','alert');panel.append(target,alert);inner.append(panel);
+  host.scrollTop=0;
+ }
+ try{
+  engine=engineAPI.createEngine({onEvent:event=>{
+   if(event.type==='step_view')render(event.step.id);
+   else if(event.type==='skipped'){store?.clear();close();}
+   else if(event.type==='paused'){save();close();}
+   else if(event.type==='complete'){save();close();}
+  }});
+  active={accountId:opts.accountId,close,pause:()=>engine.pause()};
+  root.inert=true;document.body.append(host);
+  const stepId=session.view().nextStep||mainSteps[0].id;
+  render(stepId);engine.start(mainSteps,{stepId:saved?stepId:undefined});
+  return true;
+ }catch(error){close();opts.onError('Не удалось открыть обучение. Попробуй ещё раз.');return false;}
+}
+export function mountOnboardingEntry(container,opts){
+ if(!container||!opts.canStart()||container.querySelector('.ld-practice-entry'))return;
+ const section=el('section','panel stack ld-practice-entry');
+ const error=el('p','ld-practice-error');error.setAttribute('role','status');
+ const store=getStore(opts.accountId);
+ function refresh(){
+  const snap=initial(store);
+  start.textContent=snap?.stage===mainSteps.length?'Пройти обучение заново':snap?'Продолжить обучение':'Начать знакомство';
+ }
+ const start=button('Начать знакомство',()=>launch({...opts,refresh,onError:message=>{error.textContent=message;}}));
+ refresh();
+ section.append(el('h2','','Интерактивное обучение'),el('p','muted','8 шагов · учебная тренировка без изменения статистики.'),start,error);
+ container.prepend(section);
+}
