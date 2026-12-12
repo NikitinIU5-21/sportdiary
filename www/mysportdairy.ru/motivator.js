@@ -1,6 +1,6 @@
 import {normalizeSettings,createMotivation,isWeightRecord,priorities,greetingEvent,reactionScene,reactionPlacement,pendingAfterEvent,visibleReactionAction,walkTravelPlan,neutralAfterGestureMs,smileAfterGestureMs} from './motivator-engine.js?v=2.18';
 import {heroes,fixedOutfits,frequencies,behaviors,idleIntervals} from './character/preferences.js?v=3';
-import {mountSprite,loadCharacter} from './character/renderer.js?v=32';
+import {mountSprite,loadCharacter} from './character/renderer.js?v=33';
 import {motions} from './character/motions.js?v=1';
 import {hasRecordedMetrics} from './set-completion.js?v=1';
 const prefix="lift-diary.motivator.beta.v1.";
