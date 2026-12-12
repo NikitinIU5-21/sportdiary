@@ -38,6 +38,37 @@ class Operations(unittest.TestCase):
             (p/name).write_bytes(b"fixture")
         r.write_json(p/"checksums.json",{n:r.digest(p/n) for n in ("files.tar.gz","database.sql")})
         return p
+    def test_onboarding_preview_does_not_apply(self):
+        p={**self.payload,"operation":"onboarding_release"}
+        with patch.object(r,"run_onboarding_migration") as m,patch.object(r,"backup") as b:
+            r.deploy(self.home,self.store,p)
+            m.assert_called_once_with(self.home,self.store,p,False)
+            b.assert_not_called()
+        self.assertEqual(self.path.read_bytes(),b"old")
+    def test_onboarding_backup_before_migration_and_files(self):
+        p={**self.payload,"operation":"onboarding_release","apply":True}
+        events=[]
+        def migration(home,store,payload,apply):
+            events.append("apply" if apply else "preview")
+            self.assertEqual(self.path.read_bytes(),b"old")
+        def backup(*args):events.append("backup");return self.fake_backup()
+        with patch.object(r,"run_onboarding_migration",side_effect=migration),patch.object(r,"backup",side_effect=backup),patch.object(r,"health"):
+            r.deploy(self.home,self.store,p)
+        self.assertEqual(events,["preview","backup","preview","apply"])
+        self.assertEqual(self.path.read_bytes(),b"new")
+    def test_onboarding_migration_failure_leaves_old_files(self):
+        p={**self.payload,"operation":"onboarding_release","apply":True}
+        def migration(home,store,payload,apply):
+            if apply:raise RuntimeError("fixture failure")
+        with patch.object(r,"run_onboarding_migration",side_effect=migration),patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
+            with self.assertRaisesRegex(RuntimeError,"Deployment failed"):r.deploy(self.home,self.store,p)
+        self.assertEqual(self.path.read_bytes(),b"old")
+        self.assertFalse((self.home/self.added).exists())
+    def test_onboarding_migration_rejects_other_manifest(self):
+        p={"preview_files":{name:"[]" for name in ["migration_engine.php","mysql_schema_metadata.php","migration_preview.php","migrations.json","onboarding_migration_apply.php"]}}
+        with patch.object(r,"schema_audit") as audit,patch.object(r.subprocess,"run") as run:
+            with self.assertRaisesRegex(RuntimeError,"Only exact onboarding migration"):r.run_onboarding_migration(self.home,self.store,p,True)
+            audit.assert_not_called();run.assert_not_called()
     def test_gym_links_preview_does_not_backup_or_apply(self):
         p={"baseline":{self.name:h(b"old")},"apply":False}
         with patch.object(r,"run_gym_links",return_value=4) as m,patch.object(r,"backup") as b:

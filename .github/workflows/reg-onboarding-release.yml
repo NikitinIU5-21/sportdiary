@@ -1,0 +1,80 @@
+name: REG.RU Onboarding release
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: 'Full SHA of installed release, verified by manifest'
+        required: true
+        type: string
+      target:
+        description: 'Exact reviewed main commit SHA'
+        required: true
+        type: string
+      apply:
+        description: 'Apply additive migration and release (unchecked = preview)'
+        type: boolean
+        default: false
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  operation:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: fixture-root-password
+          MYSQL_DATABASE: lift_fixture
+          MYSQL_USER: lift_fixture
+          MYSQL_PASSWORD: fixture-only-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require exact reviewed commit
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          test "$TARGET" = "$GITHUB_SHA"
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql
+          coverage: none
+          tools: composer:v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/check.mjs
+      - run: node scripts/test_plan_map.mjs
+      - run: composer validate --no-check-publish
+        working-directory: lift-diary-private
+      - run: python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
+      - run: php scripts/test-onboarding-state.php
+      - name: Build expected schema using isolated synthetic MySQL
+        run: php scripts/export_fixture_schema.php > "$RUNNER_TEMP/lift-expected-schema.json"
+      - name: Preview or apply exact onboarding release
+        env:
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: onboarding_release
+          BASELINE: ${{ inputs.baseline }}
+          APPLY: ${{ inputs.apply }}
+          EXPECTED_SCHEMA_PATH: ${{ runner.temp }}/lift-expected-schema.json
+        run: python3 scripts/reg_driver.py

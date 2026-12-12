@@ -292,7 +292,9 @@ def deploy(home,store,payload):
     for name in blobs:
         print("  " + name, flush=True)
     gym=payload.get("operation")=="gym_release"
+    onboarding=payload.get("operation")=="onboarding_release"
     if gym:run_gym_migration(home,store,blobs,False)
+    if onboarding:run_onboarding_migration(home,store,payload,False)
     if not payload.get("apply") or not blobs:
         print("PREVIEW_ONLY" if not payload.get("apply") else "NO_CHANGES", flush=True)
         return
@@ -311,6 +313,10 @@ def deploy(home,store,payload):
     write_json(store / "active.json",{"id":dest.name})
     try:
         if gym:run_gym_migration(home,store,blobs,True)
+        if onboarding:
+            verify_backup(dest)
+            run_onboarding_migration(home,store,payload,False)
+            run_onboarding_migration(home,store,payload,True)
         # Install new assets before existing entrypoints; cache worker last.
         def order(name):
             return (3 if name.endswith("/sw.js") else 2 if name.endswith("/index.html") else 1 if name in old else 0,name)
@@ -329,7 +335,7 @@ def deploy(home,store,payload):
         print("DEPLOYED_COMMIT=" + payload["target_commit"], flush=True)
     except Exception:
         restore(home,dest,journal)
-        print("FILES_ROLLED_BACK; ADDITIVE_GYM_TABLES_MAY_REMAIN" if gym else "FILES_ROLLED_BACK; DATABASE_NOT_CHANGED_BY_ROLLBACK",flush=True)
+        print("FILES_ROLLED_BACK; ADDITIVE_SCHEMA_MAY_REMAIN" if onboarding else "FILES_ROLLED_BACK; ADDITIVE_GYM_TABLES_MAY_REMAIN" if gym else "FILES_ROLLED_BACK; DATABASE_NOT_CHANGED_BY_ROLLBACK",flush=True)
         raise RuntimeError("Deployment failed; file rollback completed") from None
 
 def rollback(home,store,payload):
@@ -492,6 +498,35 @@ def compare_metadata(expected,observed,contract):
     require(differences==0,"Detailed schema mismatch; production migration blocked")
     print("DETAILED_SCHEMA_CONTRACT_OK",flush=True)
 
+
+def run_onboarding_migration(home,store,payload,apply):
+    # Narrow explicit release mode; never accept arbitrary migration manifests.
+    files=payload["preview_files"]
+    names={"migration_engine.php","mysql_schema_metadata.php","migration_preview.php","migrations.json","onboarding_migration_apply.php"}
+    require(set(files)==names,"Incomplete onboarding migration code")
+    expected=[{"id":"202612130001_onboarding_data","table":"accounts","column":"onboarding_data","type":"JSON"}]
+    require(json.loads(files["migrations.json"])==expected,"Only exact onboarding migration is allowed")
+    config=home/ROOTS[1]/"config.php"
+    require(config.is_file() and not config.is_symlink(),"Server config unavailable")
+    if not apply:schema_audit(home,payload)
+    with tempfile.TemporaryDirectory(prefix=".onboarding-migration-",dir=store) as tmp:
+        target=Path(tmp)
+        for name in sorted(names):
+            atomic_write(target/name,files[name].encode("utf-8"))
+        try:
+            p=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0",str(target/("onboarding_migration_apply.php" if apply else "migration_preview.php")),str(config)],
+                             stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True,timeout=180)
+            result=json.loads(p.stdout)
+        except Exception:
+            raise RuntimeError("Onboarding migration failed; inspect ledger before retry (database details suppressed)") from None
+        if apply:
+            require(result.get("ready") is True and result.get("applied") in [[],[expected[0]["id"]]],"Onboarding migration postcondition failed")
+            print("ONBOARDING_MIGRATION_READY",flush=True)
+        else:
+            compare_metadata(payload["expected_metadata"],result["metadata"],payload["contract"])
+            require(result["pending"] in [[],[expected[0]["id"]]],"Unexpected pending migrations")
+            print("ONBOARDING_MIGRATION_PENDING="+str(len(result["pending"])),flush=True)
+
 def migration_preview(home,store,payload):
     require(payload.get("apply") is False,"Production migration apply is disabled")
     old,new,blobs=plan(home,payload)
@@ -650,7 +685,7 @@ def stage_part(store,payload,source):
 def stage_finish(home,store,payload,source):
     spec,rid,total=staging_spec(payload)
     require(source.read(1)=="","Unexpected final payload")
-    require(payload["finish_operation"] in {"deploy","migration_preview","gym_release"},"Invalid finish operation")
+    require(payload["finish_operation"] in {"deploy","migration_preview","gym_release","onboarding_release"},"Invalid finish operation")
     require(all(payload[k]==spec[k] for k in ("baseline_commit","baseline","target")),"Final manifest differs")
     require(isinstance(payload.get("target_commit"),str) and COMMIT.fullmatch(payload["target_commit"]),"Invalid target commit")
     stage=stage_path(store,rid)
@@ -693,7 +728,7 @@ def stage_finish(home,store,payload,source):
         dispatch(home,store,final)
     # Keep successful preview parts for the apply run. Remove only this exact
     # verified stage after successful application; backup/journal remain.
-    if payload.get("apply") and payload["finish_operation"] in {"deploy","gym_release"}:
+    if payload.get("apply") and payload["finish_operation"] in {"deploy","gym_release","onboarding_release"}:
         shutil.rmtree(stage)
     print("STAGE_FINISH_OK",flush=True)
 
@@ -722,7 +757,7 @@ def main():
         elif payload["operation"]=="stage_finish":
             stage_finish(home,store,payload,sys.stdin)
         elif "stream_names" in payload:
-            require(payload["operation"] in {"deploy","migration_preview","gym_release"},"Unexpected release stream")
+            require(payload["operation"] in {"deploy","migration_preview","gym_release","onboarding_release"},"Unexpected release stream")
             with tempfile.TemporaryDirectory(prefix=".release-stream-",dir=store) as tmp:
                 receive_release_stream(sys.stdin,payload,Path(tmp))
                 dispatch(home,store,payload)
@@ -777,7 +812,7 @@ def dispatch(home,store,payload):
     mode = payload["operation"]
     if mode == "backup":
         backup(home,store)
-    elif mode in {"deploy","gym_release"}:
+    elif mode in {"deploy","gym_release","onboarding_release"}:
         deploy(home,store,payload)
     elif mode == "rollback":
         rollback(home,store,payload)

@@ -186,13 +186,13 @@ def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
     operation = os.environ["OPERATION"]
-    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","migration_preview","gym_release","gym_links"}:
+    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","migration_preview","gym_release","gym_links","onboarding_release"}:
         raise RuntimeError("Invalid operation")
     # Temporary removal of manual support-confirmation gate; pinned host verification remains mandatory.
     print("NOTICE: external SSH fingerprint not independently confirmed; strict pinned host verification remains enabled", flush=True)
     payload = {"operation":operation,"apply":os.environ.get("APPLY") == "true"}
     stream_entries = None
-    if operation in {"deploy","migration_preview","gym_release"}:
+    if operation in {"deploy","migration_preview","gym_release","onboarding_release"}:
         baseline = os.environ["BASELINE"]
         target = git("rev-parse","HEAD").decode().strip()
         if not re.fullmatch("[0-9a-f]{40}",baseline) or target != os.environ["GITHUB_SHA"]:
@@ -203,16 +203,21 @@ def main():
             raise RuntimeError("Invalid migration manifest")
         if operation in {"deploy","gym_release"} and migrations:
             raise RuntimeError("Production migration apply not enabled; regular deploy blocked with nonempty migration manifest")
+        if operation == "onboarding_release":
+            if migrations != [{"id":"202612130001_onboarding_data","table":"accounts","column":"onboarding_data","type":"JSON"}]:
+                raise RuntimeError("Only exact onboarding migration is allowed")
         old,new = tree(baseline),tree(target)
         a,b = manifest(old),manifest(new)
         payload.update(baseline_commit=baseline,target_commit=target,baseline=a,target=b)
         stream_entries={p:oid for p,oid in new.items() if a.get(p)!=b[p]}
-        if operation == "migration_preview":
-            if payload["apply"]:
+        if operation in {"migration_preview","onboarding_release"}:
+            if operation == "migration_preview" and payload["apply"]:
                 raise RuntimeError("Production migration apply is disabled")
             payload["contract"] = json.loads(Path("scripts/schema-contract.json").read_text(encoding="utf-8"))
             payload["expected_metadata"] = json.loads(Path(os.environ["EXPECTED_SCHEMA_PATH"]).read_text(encoding="utf-8"))
             payload["preview_files"] = {name:Path("scripts",name).read_text(encoding="utf-8") for name in ("migration_engine.php","mysql_schema_metadata.php","migration_preview.php","migrations.json")}
+            if operation == "onboarding_release":
+                payload["preview_files"]["onboarding_migration_apply.php"] = Path("scripts/onboarding_migration_apply.php").read_text(encoding="utf-8")
     elif operation == "gym_links":
         baseline = os.environ["BASELINE"]
         target = git("rev-parse","HEAD").decode().strip()
