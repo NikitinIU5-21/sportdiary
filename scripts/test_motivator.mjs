@@ -29,7 +29,7 @@ assert.equal(pendingAfterEvent({reaction:{event:'rest'}},'ready'),null);assert.e
 console.log('CHARACTER_CONTEXT_CHOREOGRAPHY_OK');
 
 import {visibleReactionAction} from '../www/mysportdairy.ru/motivator-engine.js';
-for(const event of Object.keys(actions))for(const action of actions[event])assert(['idle','wave','thumb','victory','clap','watch','water','nod'].includes(visibleReactionAction(event,action)));
+for(const event of Object.keys(actions))for(const action of actions[event])assert(['idle','wave','thumb','victory','clap','watch','water','nod','breathe'].includes(visibleReactionAction(event,action)));
 assert.equal(visibleReactionAction('rest','water'),'water');assert.equal(visibleReactionAction('record','trophy'),'victory');assert.equal(visibleReactionAction('start','salute'),'wave');assert.equal(visibleReactionAction('set','clap'),'clap');
 
 import {walkTravelPlan} from '../www/mysportdairy.ru/motivator-engine.js';
@@ -99,3 +99,6 @@ for(const behavior of ['calm','lively','funny'])for(const random of [()=>0,()=>.
  }
 }
 console.log('CHARACTER_V5119_VISIBLE_GESTURE_ROTATION_OK');
+
+assert.equal(visibleReactionAction('rest','breathe'),'breathe');assert.equal(visibleReactionAction('idle','breathe'),'breathe');
+for(const hero of [0,1,2]){assert.equal(neutralAfterGestureMs('breathe',hero,3000),2550);assert.equal(neutralAfterGestureMs('breathe',hero,2600),null);assert.equal(smileAfterGestureMs('rest','breathe',hero,4000),null);}
