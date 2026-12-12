@@ -1,6 +1,6 @@
 import {normalizeSettings,createMotivation,isWeightRecord} from './motivator-engine.js?v=2.2';
 import {heroes,outfits,frequencies,behaviors,idleIntervals} from './character/preferences.js?v=1';
-import {mountSprite,loadCharacter} from './character/renderer.js?v=3';
+import {mountSprite,loadCharacter} from './character/renderer.js?v=4';
 import {motions,motionGroups} from './character/motions.js?v=1';
 import {hasRecordedMetrics} from './set-completion.js?v=1';
 const prefix="lift-diary.motivator.beta.v1.";
