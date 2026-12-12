@@ -339,6 +339,36 @@ try{
      }
      if(Math.max(...walkMetrics.map(x=>x.head))-Math.min(...walkMetrics.map(x=>x.head))>5)throw Error('Walk head registration drift '+JSON.stringify(walkMetrics));
      for(const i of [0,1,3])if(walkMetrics[i].footSpan<Math.max(walkMetrics[2].footSpan,walkMetrics[4].footSpan)*1.35)throw Error('Passing pose not distinguishable from contact '+JSON.stringify(walkMetrics));
+     // Inspect the new intermediate frames on actual offset-corrected art.
+     // Keep the candidate isolated from the calibrated travel player.
+     const {gaitPilotPose,gaitBodyCandidate,gaitBodyRegions}=await import('/character/gait-pilot.js');
+     const gaitSources=[];
+     for(const t of [0,400,600,1200,200]){
+      if(!await player.play(hero,0,'walk'))throw Error('Gait reference unavailable');
+      player.seek(t);gaitSources.push(dest.getContext('2d').getImageData(0,0,320,400).data);
+     }
+     const gc=document.createElement('canvas');gc.width=320;gc.height=400;
+     const gctx=gc.getContext('2d',{willReadFrequently:true}),gaitSheet=document.createElement('canvas');
+     gaitSheet.width=320*8;gaitSheet.height=400*2;
+     const gsc=gaitSheet.getContext('2d'),gaitDistinct=new Set(),gaitMetrics=[],gaitFrames=[];
+     for(let i=0;i<17;i++){
+      const p=gaitPilotPose(i*100),source=gaitSources[p.frame];
+      const pixels=gaitBodyCandidate(source,320,400,hero,p.dx,p.dy);
+      let changed=0,sourceAlpha=0,alphaCount=0;
+      for(let k=0;k<pixels.length;k+=4){
+       let diff=false;for(let c=0;c<4;c++)if(pixels[k+c]!==source[k+c])diff=true;
+       if(diff&&Math.floor(k/4/320)>=gaitBodyRegions[hero].anchor)throw Error('Gait pilot moved locked foot pixels');
+       if(diff)changed++;alphaCount+=pixels[k+3]>64?1:0;sourceAlpha+=source[k+3]>64?1:0;
+      }
+      if(i%2===0?changed!==0:changed<20)throw Error('Gait pilot phase mismatch');
+      if(Math.abs(alphaCount-sourceAlpha)>sourceAlpha*.03)throw Error('Gait pilot silhouette drift');
+      gctx.putImageData(new ImageData(pixels,320,400),0,0);
+      const png=gc.toDataURL('image/png');gaitDistinct.add(png);gaitFrames.push(png);
+      if(i<16){const x=(i%8)*320,y=Math.floor(i/8)*400;gsc.fillStyle='#eeeeee';gsc.fillRect(x,y,320,400);gsc.drawImage(gc,x,y);}
+      gaitMetrics.push({ms:i*100,...p,changed,alphaCount,sourceAlpha});
+     }
+     if(gaitDistinct.size!==10||gaitFrames[0]!==gaitFrames[8]||gaitFrames[0]!==gaitFrames[16])throw Error('Gait pilot contact cycle mismatch');
+     output.gait={png:gaitSheet.toDataURL('image/png'),metrics:gaitMetrics,frames:gaitFrames};
      if(!await player.play(hero,0,'walk',{startMs:800,rate:.8}))throw Error('Walk variant start');
      if(player.seek(1200)!==3||player.seek(1400)!==2)throw Error('Departure variant phase order');
      // External clock: no independent advancing animation, even if an entire
@@ -741,6 +771,8 @@ try{
    await writeFile(qaDir+'/full-arm-frame-compare-'+output+'.json',JSON.stringify(frames.fullArmMovie.comparisons,null,2));
    await writeFile(qaDir+'/arm-pilot-'+output+'.json',JSON.stringify(frames.armMovie.metrics,null,2));
    await writeFile(qaDir+'/arm-frame-compare-'+output+'.json',JSON.stringify(frames.armMovie.comparisons,null,2));
+   await writeFile(qaDir+'/gait-pilot-'+output+'.png',Buffer.from(frames.gait.png.split(',')[1],'base64'));
+   await writeFile(qaDir+'/gait-pilot-'+output+'.json',JSON.stringify(frames.gait.metrics,null,2));
    await writeFile(qaDir+'/shoulder-pilot-'+output+'.png',Buffer.from(frames.shoulder.png.split(',')[1],'base64'));
    await writeFile(qaDir+'/shoulder-pilot-'+output+'.json',JSON.stringify(frames.shoulder.metrics,null,2));
    await writeFile(qaDir+'/elbow-pilot-'+output+'.png',Buffer.from(frames.elbow.png.split(',')[1],'base64'));

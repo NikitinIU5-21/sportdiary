@@ -297,3 +297,24 @@ console.log('CHARACTER_V5133_FULL_ARM_HIERARCHY_OK');
 import {liveFullArmFrames} from '../www/mysportdairy.ru/character/full-arm-pilot.js';
 {const p=liveFullArmFrames();assert.equal(p.keys.length,19);assert.equal(p.sequence.length,37);assert.equal(p.fps,20);assert.equal(p.keys[p.sequence[0]],'f0');assert.equal(p.keys[p.sequence[36]],'f3');assert.equal(new Set(p.sequence).size,19);assert(Math.ceil(p.keys.length/4)*4*320*400*4<=10240000);for(let i=0;i<37;i++)assert.deepEqual(p.poses[p.sequence[i]],fullArmPreviewPose(i*50));}
 console.log('CHARACTER_V5134_FULL_ARM_ATLAS_BUDGET_OK');
+
+import {gaitPilotPose,gaitPilotFps,gaitPilotCycleMs,gaitBodyCandidate,gaitBodyRegions} from '../www/mysportdairy.ru/character/gait-pilot.js';
+{const poses=Array.from({length:17},(_,i)=>gaitPilotPose(i*100));
+ assert.equal(gaitPilotFps,10);assert.equal(gaitPilotCycleMs,1600);
+ assert.deepEqual(poses.filter((_,i)=>i%2===0).map(p=>p.frame),[...walkSequence,walkSequence[0]]);
+ assert(poses.filter((_,i)=>i%2===0).every(p=>p.dx===0&&p.dy===0));
+ assert(poses.filter((_,i)=>i%2===1).every(p=>Math.abs(p.dx)===2&&Math.abs(p.dy)===3));
+ assert.equal(new Set(poses.map(p=>JSON.stringify(p))).size,10);
+ assert.deepEqual(poses[0],poses[8]);assert.deepEqual(poses[0],poses[16]);
+}
+for(const hero of [0,1,2]){
+ const w=320,h=400,data=new Uint8ClampedArray(w*h*4),r=gaitBodyRegions[hero];
+ for(let y=30;y<385;y++)for(let x=120;x<180;x++)data.set([185,125,75,255],(y*w+x)*4);
+ const moved=gaitBodyCandidate(data,w,h,hero,2,3);
+ assert.deepEqual(gaitBodyCandidate(data,w,h,hero,0,0),data);
+ assert.notDeepEqual(moved,data);
+ assert.deepEqual(moved.subarray(r.anchor*w*4),data.subarray(r.anchor*w*4));
+ const i=(33*w+122)*4,j=(30*w+120)*4;assert.deepEqual(moved.subarray(i,i+4),data.subarray(j,j+4));
+ assert.equal(gaitBodyCandidate(data,w,h,hero,4,0),null);
+}
+console.log('CHARACTER_V5136_GAIT_MIDPHASE_AND_SOLE_LOCK_OK');
