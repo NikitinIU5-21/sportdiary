@@ -473,3 +473,7 @@ textarea { min-width: 0; width: 100%; font: inherit; color: var(--text); backgro
 .set-completion input:focus-visible+.set-completion-icon{outline:2px solid #fff;outline-offset:3px}
 .active-sets .remove-set{min-width:44px;min-height:44px;width:44px}
 @media(max-width:480px){.active-sets th:first-child{width:2.8rem}.active-sets td,.active-sets th{padding-inline:.15rem}.active-sets input:not([type=checkbox]){padding-inline:.3rem}.active-sets thead th{font-size:.76rem;overflow-wrap:anywhere}}
+
+/* Narrow tables: retain one actions column, avoid wrapping the mark or touching delete. */
+.active-sets{max-width:100%;min-width:0}.active-sets th,.active-sets td{min-width:0;overflow-wrap:anywhere}.active-sets th:last-child{width:3.1rem}.active-sets .set-actions{padding-inline:0}.active-sets .set-actions-inner{width:100%;min-width:0}.active-sets .set-completion,.active-sets .remove-set{max-width:100%}
+@media(max-width:480px){.active-sets th:first-child{width:2.25rem}.active-sets th:last-child{width:3rem}.active-sets input:not([type=checkbox]){min-width:0;width:100%;padding-inline:.2rem}.active-sets thead th{word-break:normal;overflow-wrap:anywhere}}

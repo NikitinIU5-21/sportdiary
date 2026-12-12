@@ -173,7 +173,7 @@ function diaryState(PDO $db, array $user, ?array $actor=null): void
             $exercises[] = exerciseView($row);
         }
     }
-    respond(['account' => accountView($user), 'diary' => $diary, 'exercises' => $exercises, 'sharedTemplates' => $sharedTemplates, 'achievementPlanHistory' => $planHistory, 'achievementSettings' => $settings, 'restSettings' => restSettings($db, ($actor??$user)['login']), 'coachInfo'=>coachInfo($db,$actor??$user), 'actor'=>accountView($actor??$user),'offlineOwner'=>$actor===null?$user['login']:null]);
+    respond(['account' => accountView($user), 'diary' => $diary, 'exercises' => $exercises, 'sharedTemplates' => $sharedTemplates, 'achievementPlanHistory' => $planHistory, 'achievementSettings' => $settings, 'restSettings' => restSettings($db, ($actor??$user)['login']), 'characterSettings' => $actor===null?characterSettings($db,$user['login']):null, 'coachInfo'=>coachInfo($db,$actor??$user), 'actor'=>accountView($actor??$user),'offlineOwner'=>$actor===null?$user['login']:null]);
 }
 
 function writeSharedTemplate(PDO $db, array $user, stdClass $body): void
@@ -573,6 +573,7 @@ function handleRequest(array $config): void
         $path === '/api/body/measurement' && $post => bodySaveMeasurement($db,$user,$body),
         $path === '/api/push/settings' => $post ? pushSave($db,$user,$body) : pushState($db,$user),
         $path === '/api/rest/settings' && $post => saveRestSettings($db, $user, $body),
+        $path === '/api/character/settings' => $post ? saveCharacterSettings($db,$user,$body) : respond(['characterSettings'=>characterSettings($db,$user['login'])]),
         $path === '/api/record' && $post => writeRecord($db, $user, $body),
         $path === '/api/templates/shared' && $post => writeSharedTemplate($db, $user, $body),
         $path === '/api/import' && $post => importRecords($db, $user, $body),

@@ -1,4 +1,4 @@
-import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish} from './motivator.js?v=2';
+import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings} from './motivator.js?v=4';
 import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
 import {mountGym,mountGymExercise} from './gym.js?v=1';
 import {muscles as smartMuscles} from './muscle-classification-data.js?v=20261204-muscles1';
@@ -94,7 +94,7 @@ const collection=kind=>({workout:"workouts",plan:"plans",template:"templates"})[
 const pageFor=kind=>({workout:"history",plan:"plan",template:"templates"})[kind];
 const page=()=>{
  const id=location.hash.slice(1);
- return Object.hasOwn(nav,id)||id==="coach"&&coachInfo.role||account?.admin&&Object.hasOwn(adminNav,id)?id:"overview";
+ return Object.hasOwn(nav,id)||id==="character"&&!getAthlete()||id==="coach"&&coachInfo.role||account?.admin&&Object.hasOwn(adminNav,id)?id:"overview";
 };
 const getExercise=id=>exercises.get(id);
 const activity=(id,day)=>day?diary.plans.find(item=>item.id===id):diary.templates.find(item=>item.id===id);
@@ -598,7 +598,7 @@ async function finishEditor(form,startAfterSave=false,destination=null) {
  else {
  const payload={kind,record,revision:entry.revision};
  try{await request(entry.shared?"templates/shared":"record",payload);}
- catch(error){if(error.status||navigator.onLine||getAthlete()||kind!=="workout"||entry.editing||entry.shared)throw error;if(!offlineOwner)throw new Error("Сначала войди в аккаунт онлайн.");enqueue(currentScope(),{...payload,offlineOwner});notify("Тренировка ожидает синхронизации");draft=undefined;forgetDraft(id);go(destination??"history");render();return;}
+ catch(error){if(error.status||navigator.onLine||getAthlete()||kind!=="workout"||entry.editing||entry.shared)throw error;if(!offlineOwner)throw new Error("Сначала войди в аккаунт онлайн.");enqueue(currentScope(),{...payload,offlineOwner});notify("Тренировка ожидает синхронизации");draft=undefined;forgetDraft(id);go(destination??"history");render();if(!destination)mountMotivatorFinish(document.body,offlineOwner??login,{offline:true});return;}
  }
  if(isAutosaved(entry)&&account?.login===login)forgetDraft(id);
  const sameEditor=draft===entry;
@@ -713,7 +713,7 @@ function notify(text) {
 function render(focus=false) {
  if(!account||account.temporary){clearMotivator();mountRest(null,restSettings,null);renderAuth();return;}
  const current=page();
- const pages={generator:()=>heading("Генератор тренировок")+'<div id="workout-generator"></div>',gym:()=>heading("Мой зал")+'<div id="gym-page" class="stack"></div>',"gym-admin":()=>heading("Оборудование залов")+'<div id="gym-admin" class="stack"></div>',"anatomy-extra-admin":()=>heading("Шуточный режим")+'<div id="anatomy-extra-admin"></div>',anatomy:()=>heading("Анатомия")+'<div id="anatomy-page"></div>',"photo-admin":()=>heading("Фотодневник")+'<div id="photo-admin"></div>',help:()=>heading("О приложении")+'<div id="help-page" class="stack"></div>',"help-admin":()=>heading("Редактор справки")+'<div id="help-admin" class="stack"></div>',overview,coach:()=>heading("Мои подопечные")+'<div id="coach-summary" class="stack">Загрузка…</div>',"coach-admin":()=>heading("Тренеры")+'<div id="coach-admin">Загрузка…</div>',body:()=>heading("Моё тело")+'<div id="body-page" class="stack">Загрузка…</div>',settings:restSettingsPage,"achievement-settings":achievementSettingsPage,achievements:achievementsPage,plan:planCards,templates,history,progress:progressPanel,catalog:catalogPage,users:accountsPage,common:()=>catalogPage(true),
+ const pages={character:()=>heading("Персонаж-помощник",navButton("settings","← Настройки"))+'<div id="motivator-settings" class="stack"></div>',generator:()=>heading("Генератор тренировок")+'<div id="workout-generator"></div>',gym:()=>heading("Мой зал")+'<div id="gym-page" class="stack"></div>',"gym-admin":()=>heading("Оборудование залов")+'<div id="gym-admin" class="stack"></div>',"anatomy-extra-admin":()=>heading("Шуточный режим")+'<div id="anatomy-extra-admin"></div>',anatomy:()=>heading("Анатомия")+'<div id="anatomy-page"></div>',"photo-admin":()=>heading("Фотодневник")+'<div id="photo-admin"></div>',help:()=>heading("О приложении")+'<div id="help-page" class="stack"></div>',"help-admin":()=>heading("Редактор справки")+'<div id="help-admin" class="stack"></div>',overview,coach:()=>heading("Мои подопечные")+'<div id="coach-summary" class="stack">Загрузка…</div>',"coach-admin":()=>heading("Тренеры")+'<div id="coach-admin">Загрузка…</div>',body:()=>heading("Моё тело")+(!getAthlete()?'<section class="panel stack"><div class="section-head"><div><h2>Мой персонаж</h2><small>Настрой внешний вид и имя напарника.</small></div>'+navButton("character","Настроить")+'</div></section>':"")+'<div id="body-page" class="stack">Загрузка…</div>',settings:restSettingsPage,"achievement-settings":achievementSettingsPage,achievements:achievementsPage,plan:planCards,templates,history,progress:progressPanel,catalog:catalogPage,users:accountsPage,common:()=>catalogPage(true),
   "shared-templates":sharedTemplatesAdmin};
  const links=items=>Object.entries(items).map(([id,[label,symbol]])=>`<a href="#${id}"${current===id?' aria-current="page"':""}>${icon(symbol)}${label}</a>`).join("");
  root.innerHTML=`<div class="shell"><aside class="sidebar"><div class="sidebar-top">
@@ -741,7 +741,8 @@ function render(focus=false) {
  mountCoachAdmin(root.querySelector("#coach-admin"));
  mountCoachConsent(root.querySelector("#coach-consent"),coachInfo);
  mountPush(root.querySelector("#push-settings"));
- mountMotivatorSettings(root.querySelector("#motivator-settings"),!getAthlete()?(offlineOwner??account.login):null);
+ const characterHost=root.querySelector("#motivator-settings"),characterOwner=!getAthlete()?(offlineOwner??account.login):null;
+ mountMotivatorSettings(characterHost,characterOwner,async value=>{if(!characterHost?.isConnected||getAthlete()||characterOwner!==(offlineOwner??account?.login))throw new Error("Сменился контекст дневника.");const data=await request("character/settings",value);if(getAthlete()||characterOwner!==(offlineOwner??account?.login))throw new Error("Сменился контекст дневника.");return data.characterSettings;});
  const chooser=root.querySelector("#coach-athlete");if(chooser){chooser.value=getAthlete();chooser.addEventListener("change",()=>switchAthlete(chooser.value));}
  mountExerciseDrag(root.querySelector("#exercise-list"),(from,to)=>reorderExercises(from,to));
  if(draft?.kind==="plan")mountPlanLoad(root.querySelector("#plan-load"),draft,getExercise);
@@ -1150,13 +1151,14 @@ async function switchAthlete(id,next="overview"){
 }
 async function synchronize(redraw) {
  const version=++syncVersion;
- let state;
- try{state=await request("state");if(!getAthlete()&&!state.account.temporary&&!state.account.admin)saveSnapshot({...state,coachInfo:{role:false,athletes:[],coaches:[]}});}
+ let state,fromNetwork=false;
+ try{state=await request("state");fromNetwork=true;if(!getAthlete()&&!state.account.temporary&&!state.account.admin)saveSnapshot({...state,coachInfo:{role:false,athletes:[],coaches:[]}});}
  catch(error){if(error.status||navigator.onLine||getAthlete())throw error;state=readSnapshot();if(!state)throw error;}
  if(version!==syncVersion)return;
  offlineOwner=state.offlineOwner??null;account=state.account;actorAccount=state.actor??state.account;coachInfo=state.coachInfo??{role:false,athletes:[],coaches:[]};
  if(getAthlete())account={...account,admin:false};
  restSettings={...restDefaults,...state.restSettings};
+ if(!getAthlete()&&fromNetwork)hydrateMotivatorSettings(offlineOwner??account.login,state.characterSettings);
  if(state.diary){
   diary=state.diary;achievementHistory=state.achievementPlanHistory??[];achievementConfig=state.achievementSettings??{thresholds:defaultThresholds,revision:0};catalog=state.exercises;sharedTemplates=state.sharedTemplates??[];exercises.clear();
   for(const item of catalog)exercises.set(item.id,item);
@@ -1185,11 +1187,11 @@ function showImport() {
 }
 function restSettingsPage(){
  const check=(key,label)=>`<label class="rest-check"><input type="checkbox" name="${key}" ${restSettings[key]?"checked":""}> ${label}</label>`;
- return heading("Настройки")+(getAthlete()?'<section class="panel">Личные настройки доступны только в собственном дневнике.</section>':'<section id="coach-consent" class="panel stack"></section><section id="push-settings" class="panel stack"></section><section id="motivator-settings" class="panel stack"></section>'+panel(`<form id="rest-settings-form" class="stack"><h2>Таймер и секундомер</h2>
+ return heading("Настройки")+(getAthlete()?'<section class="panel">Личные настройки доступны только в собственном дневнике.</section>':'<section id="coach-consent" class="panel stack"></section><section id="push-settings" class="panel stack"></section><section class="panel stack"><div class="section-head"><div><h2>Персонаж-помощник</h2><small>Имя, герой, одежда и поведение.</small></div><a class="button" href="#character">Настроить</a></div></section>'+panel(`<form id="rest-settings-form" class="stack"><h2>Таймер и секундомер</h2>
  ${check("enabled","Использовать во время тренировки")}
  ${select("Режим по умолчанию","mode",[["timer","Таймер"],["stopwatch","Секундомер"]],restSettings.mode)}
  ${input("Продолжительность отдыха (секунды)","seconds",restSettings.seconds,"number",'min="1" max="3600" required step="1"')}
- ${check("auto","Автоматически запускать при нажатии «Подход выполнен»")}
+ ${check("auto","Показывать кнопку «Начать отдых» для запуска таймера")}
  ${check("sound","Звуковой сигнал по окончании отдыха")}
  ${check("vibration","Вибрация (если поддерживается устройством)")}
  ${check("compact","Компактная плавающая панель")}
@@ -1414,7 +1416,7 @@ window.addEventListener("pagehide",()=>{
  }
 });
 window.addEventListener("focus",async()=>{
- if(!account||account.temporary||draft||dialog.open||page()==="achievement-settings")return;
+ if(!account||account.temporary||draft||dialog.open||["achievement-settings","character"].includes(page()))return;
  try{await synchronize(page()!=="body");}
  catch(error){
   if(error.status===401){clearSnapshot();setAthlete("");account=undefined;render();}

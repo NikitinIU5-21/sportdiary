@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {actions,phrases,defaults,normalizeSettings,createMotivation,isWeightRecord} from '../www/mysportdairy.ru/motivator-engine.js';
 assert.equal(Object.values(phrases).flat().length,100);
 assert.equal(new Set(Object.values(actions).flat()).size,14);
-assert.deepEqual(normalizeSettings({enabled:false,side:'bad',frequency:'bad',size:'medium'}),{...defaults,enabled:false,size:'medium'});
+assert.deepEqual(normalizeSettings({enabled:false,side:'bad',frequency:'bad',size:'medium'}),{...defaults,enabled:false});
 let t=0;const e=createMotivation({random:()=>0,now:()=>t});
 assert.equal(e.next('start').event,'start');assert.equal(e.next('set'),null);t=45000;
 const a=e.next('set');t+=45000;const b=e.next('set');assert.notEqual(a.phrase,b.phrase);assert.notEqual(a.action,b.action);
