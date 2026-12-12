@@ -322,14 +322,14 @@ console.log('CHARACTER_V5136_GAIT_MIDPHASE_AND_SOLE_LOCK_OK');
 import {gaitSwingPose,gaitSwingCandidate,swingRegions,swingWeight} from '../www/mysportdairy.ru/character/gait-swing-pilot.js';
 {const p=Array.from({length:17},(_,i)=>gaitSwingPose(i*100));
  assert.deepEqual(p.filter(x=>x.swing!==0).map(x=>x.frame),[4,2,4,2]);
- assert(p.every((x,i)=>i%2===1||x.swing===0));
+ assert(p.every((x,i)=>i%2===1||x.swing===0));assert(p.every(x=>Math.abs(x.swing)<=3));
  for(let i=0;i<17;i++){const {swing,...base}=p[i];assert.deepEqual(base,gaitPilotPose(i*100));}
 }
 for(const hero of [0,1,2])for(const frame of [2,4]){
  const w=320,h=400,r=swingRegions[hero][frame],data=new Uint8ClampedArray(w*h*4);
  for(let y=r.top;y<r.bottom;y++)for(let x=r.left+10;x<r.left+35;x++)data.set([185,125,75,255],(y*w+x)*4);
  for(let y=330;y<387;y++)for(let x=175;x<220;x++)data.set([200,200,200,255],(y*w+x)*4);
- const p={frame,dx:-2,dy:-3,swing:-5},body=gaitBodyCandidate(data,w,h,hero,p.dx,p.dy),actual=gaitSwingCandidate(data,w,h,hero,p);
+ const p={frame,dx:-2,dy:-3,swing:-3},body=gaitBodyCandidate(data,w,h,hero,p.dx,p.dy),actual=gaitSwingCandidate(data,w,h,hero,p);
  assert.notDeepEqual(actual,body);
  assert.deepEqual(gaitSwingCandidate(data,w,h,hero,{...p,swing:0}),body);
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
