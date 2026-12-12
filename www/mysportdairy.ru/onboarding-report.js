@@ -2,7 +2,7 @@
 const labels={main:'Основное знакомство',plan:'Мой план',catalog:'Каталог',history:'История',progress:'Прогресс',achievements:'Достижения',body:'Моё тело',coach:'Тренер',templates:'Шаблоны',character:'Подходыч'};
 const stepLabels={create:'Начать тренировку','add-exercise':'Открыть добавление','choose-exercise':'Выбрать упражнение','record-set':'Записать подход','add-set':'Второй подход',rest:'Таймер',finish:'Завершить тренировку',summary:'Завершить обучение','plan-create':'Планирование','plan-calendar':'Календарь','plan-load':'Карта нагрузки','catalog-search':'Поиск','catalog-filters':'Фильтры','catalog-results':'Каталог','catalog-custom':'Своё упражнение','history-new':'Новая запись','history-record':'История','progress-exercise':'Упражнение','progress-metric':'Показатели','progress-chart':'График','award-level':'Уровень','award-next':'Ближайшая награда','award-collection':'Коллекция','body-tabs':'Вкладки','body-measure':'Замеры','body-progress':'Сравнение','body-avatar':'Аватар','coach-switch':'Дневник спортсмена','coach-filter':'Фильтр','coach-list':'Подопечные','template-new':'Шаблон','template-list':'Применение','template-generator':'Генератор','character-settings':'Настройки','character-preview':'Предпросмотр'};
 const count=v=>Number.isSafeInteger(v)&&v>=0?v:0;
-export const ratio=(n,d)=>count(d)>0?count(n)/count(d):null;
+export const ratio=(n,d)=>count(d)>0&&count(n)<=count(d)?count(n)/count(d):null;
 export const percent=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=1?new Intl.NumberFormat('ru',{style:'percent',maximumFractionDigits:1}).format(v):'—';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n;};
 function metric(label,value,detail){
@@ -31,10 +31,10 @@ export function mountOnboardingReport(host,request){
   for(const [id,title] of Object.entries(labels)){const opt=el('option','',title);opt.value=id;select.append(opt);}
   select.value=selected;select.addEventListener('change',()=>{selected=select.value;render(report);});
   const data=report.tours?.[selected]??{},stats=el('dl','stat-grid');
-  stats.append(metric('Начали',count(data.started)),metric('Завершили сейчас',count(data.completed)),metric('Пропустили сейчас',count(data.skipped)),metric('В процессе',count(data.inProgress)));
-  tour.append(el('h2','','Воронка обучения'),select,stats,el('p','muted','Текущие статусы и накопленные уникальные просмотры/завершения. Повторное прохождение не создаёт нового аккаунта.'));
+  stats.append(metric('Начали',count(data.started)),metric('Завершили сейчас',count(data.completed)),metric('Пропустили сейчас',count(data.skipped)),metric('В процессе',count(data.inProgress)),metric('Доля завершивших сейчас',percent(ratio(data.completed,data.started))));
+  tour.append(el('h2','','Воронка обучения'),select,stats,el('p','muted','Текущие статусы и накопленные уникальные просмотры/завершения. Разница показывает незавершённые шаги, но не подтверждает окончательный уход: пользователь может вернуться.'));
   for(const [id,v] of Object.entries(data.steps??{})){
-   const row=el('div','ld-report-row'),title=el('strong','',stepLabels[id]??id),info=el('small','muted','Просмотрели: '+count(v.viewedAccounts)+' · завершили: '+count(v.completedAccounts));
+   const row=el('div','ld-report-row'),title=el('strong','',stepLabels[id]??id),info=el('small','muted','Просмотрели: '+count(v.viewedAccounts)+' · завершили: '+count(v.completedAccounts)+' · разница: '+Math.max(0,count(v.viewedAccounts)-count(v.completedAccounts)));
    const bar=el('progress');bar.max=Math.max(1,count(data.started),count(v.completedAccounts));bar.value=count(v.completedAccounts);bar.setAttribute('aria-label','Завершили шаг '+(stepLabels[id]??id));
    row.append(title,bar,info);tour.append(row);
   }
