@@ -360,3 +360,8 @@ console.log('CHARACTER_V52_EXPRESSION_MASK_AND_TIMELINE_OK');
 
 {const r=expressionRegions[0],data=new Uint8ClampedArray(r.width*r.height*4);for(let y=100;y<180;y++)for(let x=200;x<265;x++)data.set([(x*17+y*7)%256,90,120,249],(y*r.width+x)*4);assert.deepEqual(surpriseCandidate(data,r.width,r.height,0,1),data);}
 console.log('CHARACTER_V52_EXPRESSION_NEAR_OPAQUE_REFERENCE_OK');
+
+assert(expressionRegions[2].features[0].raise<expressionRegions[0].features[0].raise);
+assert(expressionRegions[2].features[1].stretch<expressionRegions[1].features[1].stretch);
+assert(expressionRegions[2].features[2].stretch<expressionRegions[1].features[2].stretch);
+console.log('CHARACTER_V52_EXPRESSION_STYLE_LIMITS_OK');

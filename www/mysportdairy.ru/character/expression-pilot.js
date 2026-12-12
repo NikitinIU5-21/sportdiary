@@ -1,18 +1,19 @@
 // Neutral-expression candidate: preserve the original face and its alpha.
 // No replacement artwork or live-renderer integration until visual review.
+// Individually limited stylization: realistic face receives less eye/mouth warp.
 export const expressionRegions=Object.freeze([
  {width:449,height:657,features:[
-  {l:204,r:264,t:117,b:134,cy:125,cx:234,raise:2.5,stretch:0,round:0},
-  {l:205,r:265,t:132,b:154,cy:142,cx:235,raise:0,stretch:.20,round:0},
-  {l:216,r:263,t:154,b:175,cy:164,cx:239,raise:0,stretch:.20,round:.12}]},
+  {l:204,r:264,t:114,b:134,cy:125,cx:234,raise:3.2,stretch:0,round:0},
+  {l:205,r:265,t:131,b:154,cy:142,cx:235,raise:0,stretch:.24,round:0},
+  {l:216,r:263,t:154,b:175,cy:164,cx:239,raise:0,stretch:.26,round:.16}]},
  {width:450,height:656,features:[
-  {l:208,r:265,t:99,b:117,cy:109,cx:237,raise:2.5,stretch:0,round:0},
-  {l:210,r:265,t:116,b:134,cy:124,cx:237,raise:0,stretch:.20,round:0},
-  {l:212,r:263,t:135,b:157,cy:145,cx:237,raise:0,stretch:.20,round:.12}]},
+  {l:208,r:265,t:96,b:117,cy:109,cx:237,raise:3.2,stretch:0,round:0},
+  {l:210,r:265,t:116,b:134,cy:124,cx:237,raise:0,stretch:.24,round:0},
+  {l:212,r:263,t:135,b:157,cy:145,cx:237,raise:0,stretch:.26,round:.16}]},
  {width:419,height:660,features:[
-  {l:187,r:239,t:92,b:106,cy:101,cx:213,raise:1.8,stretch:0,round:0},
-  {l:188,r:239,t:104,b:119,cy:111,cx:213,raise:0,stretch:.16,round:0},
-  {l:193,r:235,t:119,b:138,cy:128,cx:214,raise:0,stretch:.16,round:.10}]}
+  {l:187,r:239,t:90,b:106,cy:101,cx:213,raise:2.4,stretch:0,round:0},
+  {l:188,r:239,t:104,b:119,cy:111,cx:213,raise:0,stretch:.18,round:0},
+  {l:193,r:235,t:119,b:138,cy:128,cx:214,raise:0,stretch:.12,round:.08}]}
 ].map(r=>Object.freeze({...r,features:Object.freeze(r.features.map(Object.freeze))})));
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 export function expressionMask(f,x,y){

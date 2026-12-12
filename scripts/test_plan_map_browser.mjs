@@ -207,16 +207,17 @@ try{
    const sc=sheet.getContext('2d'),metrics=[];
    for(let j=0;j<3;j++){
     const level=surpriseLevel([0,90,180][j]),candidate=surpriseCandidate(original,r.width,r.height,hero,level);
-    let changed=0;
+    let changed=0;const featureChanged=[0,0,0];
     for(let i=0;i<candidate.length;i+=4){
      if(candidate[i+3]!==original[i+3])throw Error('Expression changed facial silhouette');
      const x=(i/4)%r.width,y=Math.floor(i/4/r.width),diff=candidate[i]!==original[i]||candidate[i+1]!==original[i+1]||candidate[i+2]!==original[i+2];
-     if(diff){changed++;if(!r.features.some(f=>expressionMask(f,x,y)>0))throw Error('Expression outside protected features');}
+     if(diff){changed++;let inside=false;r.features.forEach((f,k)=>{if(expressionMask(f,x,y)>0){inside=true;featureChanged[k]++;}});if(!inside)throw Error('Expression outside protected features');}
     }
     if(j===0?changed!==0:changed<40)throw Error('Expression phase not distinct '+hero+'/'+level+'/'+changed);
     ctx.putImageData(new ImageData(candidate,r.width,r.height),0,0);
     sc.fillStyle='#eeeeee';sc.fillRect(j*160,0,160,130);sc.drawImage(c,140,70,160,130,j*160,0,160,130);
-    metrics.push({level,changed});
+    if(j>0&&featureChanged.some(n=>n<10))throw Error('Expression feature motion missing '+hero+'/'+level+'/'+featureChanged.join(','));
+    metrics.push({level,changed,featureChanged});
    }
    return {png:sheet.toDataURL('image/png'),metrics};
   },{hero,png:neutral.png});
