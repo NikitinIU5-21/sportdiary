@@ -64,14 +64,25 @@ async function showReaction(reaction,settings,{finishHost=null}={}){
  avatar=mountSprite(visual,settings);const model=avatar;
  if(!await model.ready||id!==generation){if(id===generation){removeOverlay();flushPending();}return;}
  if(document.hidden||inputBlocked(settings)){if(!document.hidden)deferReaction(reaction);removeOverlay();return;}
- const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const motion=matchMedia("(prefers-reduced-motion: reduce)");
+ // Web Animations keep running when CSS motion rules change.
+ async function animateTraveller(frames,duration,easing){
+  const anim=traveller.animate(frames,{duration,easing,fill:"none"});
+  animation=anim;
+  const finish=()=>{if(motion.matches&&id===generation)anim.finish();};
+  motion.addEventListener?.("change",finish);
+  try{await anim.finished;return id===generation;}
+  catch{return false;}
+  finally{motion.removeEventListener?.("change",finish);if(animation===anim)animation=null;}
+ }
  const travel=async(side,phase)=>{
   animation?.cancel();const plan=walkTravelPlan({viewportWidth:w,boxWidth:width,laneX:lane.x,spriteHeight:spriteH,side,behavior:settings.behavior,phase});
   const arrival=phase==="arrival",endOpacity=arrival?1:0;
-  if(reduced){traveller.style.transform="translateX("+lane.x+"px)";traveller.style.opacity=String(endOpacity);model.play("idle");return id===generation;}
-  traveller.style.transform="translateX("+plan.from+"px)";
+  const stationary=()=>{traveller.style.transform="translateX("+lane.x+"px)";traveller.style.opacity=String(endOpacity);model.play("idle");return id===generation;}
+  if(motion.matches)return stationary();
   const walking=plan.walking&&(await model.play("walk",{rate:plan.rate,startMs:plan.startMs}));
   if(id!==generation)return false;
+  if(motion.matches)return stationary();
   const a=walking?plan.from:lane.x,b=walking?plan.to:lane.x,duration=walking?plan.duration:240;
   if(!walking)model.play("idle");
   node.dataset.walkDistance=String(Math.abs(b-a));node.dataset.walkDuration=String(duration);node.dataset.walkRate=String(walking?plan.rate:0);
@@ -80,14 +91,13 @@ async function showReaction(reaction,settings,{finishHost=null}={}){
   // Fade near the ends of the path, with constant velocity through the stride.
   const keyframes=arrival?[{transform:x(0),opacity:0},{transform:x(.25),opacity:1,offset:.25},{transform:x(1),opacity:1}]:
    [{transform:x(0),opacity:1},{transform:x(.75),opacity:1,offset:.75},{transform:x(1),opacity:0}];
-  const anim=traveller.animate(keyframes,{duration,easing:"linear",fill:"none"});animation=anim;
-  try{await anim.finished;return id===generation;}catch{return false;}
+  return animateTraveller(keyframes,duration,"linear");
  };
  const pop=scene.style==="pop";
  void model.preload(visibleAction);
  if(pop){
   model.play("idle");traveller.style.opacity="1";traveller.style.transform="translateX("+lane.x+"px)";
-  if(!reduced){const anim=traveller.animate([{opacity:0,translate:"0 10px",scale:".92"},{opacity:1,translate:"0 0",scale:"1"}],{duration:scene.enterMs,easing:"ease-out"});animation=anim;try{await anim.finished;}catch{return;}}
+  if(!motion.matches&&!await animateTraveller([{opacity:0,translate:"0 10px",scale:".92"},{opacity:1,translate:"0 0",scale:"1"}],scene.enterMs,"ease-out"))return;
  }else{
   model.setDirection(lane.side==="left"?"right":"left");
   if(!await travel(lane.side,"arrival"))return;
@@ -97,7 +107,7 @@ async function showReaction(reaction,settings,{finishHost=null}={}){
  if(id!==generation)return;
  bubble.hidden=!reaction.phrase;node.dataset.event=reaction.event;node.dataset.phase="reaction";
  exitTimer=setTimeout(async()=>{if(id!==generation)return;node.dataset.phase="departure";bubble.hidden=true;
- if(pop){if(!reduced){const anim=traveller.animate([{opacity:1},{opacity:0}],{duration:scene.exitMs,easing:"ease-in"});animation=anim;try{await anim.finished;}catch{return;}}}
+ if(pop){if(!motion.matches&&!await animateTraveller([{opacity:1},{opacity:0}],scene.exitMs,"ease-in"))return;}
  else{const side=scene.style==="peek"?lane.side:Math.random()<.5?"left":"right";model.setDirection(side);if(!await travel(side,"departure"))return;}
  if(id===generation){removeOverlay();flushPending();}},reaction.holdMs??3300);
 }
