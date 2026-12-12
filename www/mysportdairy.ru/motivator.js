@@ -1,6 +1,6 @@
-import {normalizeSettings,createMotivation,isWeightRecord,priorities,greetingEvent,reactionScene,reactionPlacement,pendingAfterEvent,visibleReactionAction,walkTravelPlan} from './motivator-engine.js?v=2.11';
+import {normalizeSettings,createMotivation,isWeightRecord,priorities,greetingEvent,reactionScene,reactionPlacement,pendingAfterEvent,visibleReactionAction,walkTravelPlan} from './motivator-engine.js?v=2.12';
 import {heroes,fixedOutfits,frequencies,behaviors,idleIntervals} from './character/preferences.js?v=3';
-import {mountSprite,loadCharacter} from './character/renderer.js?v=16';
+import {mountSprite,loadCharacter} from './character/renderer.js?v=17';
 import {motions} from './character/motions.js?v=1';
 import {hasRecordedMetrics} from './set-completion.js?v=1';
 const prefix="lift-diary.motivator.beta.v1.";
@@ -80,7 +80,7 @@ async function showReaction(reaction,settings,{finishHost=null}={}){
   const arrival=phase==="arrival",endOpacity=arrival?1:0;
   const stationary=()=>{traveller.style.transform="translateX("+lane.x+"px)";traveller.style.opacity=String(endOpacity);model.play("idle");return id===generation;}
   if(motion.matches)return stationary();
-  const walking=plan.walking&&(await model.play("walk",{rate:plan.rate,startMs:plan.startMs}));
+  const walking=plan.walking&&(await model.play("walk",{rate:plan.rate,startMs:plan.startMs,segmentMs:plan.segmentMs}));
   if(id!==generation)return false;
   if(motion.matches)return stationary();
   const a=walking?plan.from:lane.x,b=walking?plan.to:lane.x,duration=walking?plan.duration:240;

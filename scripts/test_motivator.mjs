@@ -37,7 +37,7 @@ for(const viewportWidth of [320,390,1280,2560])for(const spriteHeight of [70,140
  const boxWidth=Math.min(viewportWidth-16,Math.max(132,Math.round(spriteHeight*.78))),laneX=(viewportWidth-boxWidth)/2;
  const p=walkTravelPlan({viewportWidth,boxWidth,laneX,spriteHeight,behavior,side,phase});
  assert(p.walking);assert(Math.abs(p.distance-spriteHeight*.84)<1e-6);
- assert.equal(p.duration*p.rate,800,'Movement and frame cycle must have the same duration');assert.equal(p.startMs,phase==='departure'?800:0);
+ assert.equal(p.duration*p.rate,800,'Movement and frame cycle must have the same duration');assert.equal(p.startMs,phase==='departure'?800:0);assert.equal(p.segmentMs,800);
  assert(Math.abs(Math.abs(p.to-p.from)-p.distance)<1e-6);
  assert(p.from>=-boxWidth&&p.from<=viewportWidth&&p.to>=-boxWidth&&p.to<=viewportWidth);
  assert.equal(phase==='arrival'?p.to:p.from,laneX);

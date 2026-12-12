@@ -24,6 +24,15 @@ export function poseFrame(track,ms){
  const n=sequence[step];return {n,x:(n%track.cols)*track.width,y:Math.floor(n/track.cols)*track.height};
 }
 export function poseFinished(track,ms){return track.playback==='once'&&ms>=((track.sequence?.length??track.frames)-1)*1000/track.fps;}
+// A bounded traversal may use a portion of a looping atlas. Never wrap into
+// the next contact pose at its endpoint. Times are in source-atlas milliseconds.
+export function posePlaybackSample(track,ms,endAt=null){
+ const time=Math.max(0,Number.isFinite(ms)?ms:0);
+ if(Number.isFinite(endAt)&&endAt>0){
+  return {ms:Math.min(time,Math.max(0,endAt-.01)),finished:time>=endAt};
+ }
+ return {ms:time,finished:poseFinished(track,time)};
+}
 const loadSheet=src=>new Promise((resolve,reject)=>{
  const img=new Image();
  const finish=ok=>{
@@ -35,12 +44,13 @@ const loadSheet=src=>new Promise((resolve,reject)=>{
  img.onload=()=>finish(true);img.onerror=()=>finish(false);img.src=src;
 });
 export function createPoseAtlasPlayer(canvas,{registry=poseAtlases,load=loadSheet,show=()=>{},hide=()=>{}}={}){
- let frame=0,token=0,alive=true,active=null,last=-1,started=0,direction='right',pausedAt=null,waiting=false;
+ let frame=0,token=0,alive=true,active=null,last=-1,started=0,direction='right',pausedAt=null,waiting=false,handoff=null;
  const ctx=canvas.getContext("2d",{alpha:true});const cache=new Map();
- function stop(){token++;cancelAnimationFrame(frame);frame=0;active=null;last=-1;pausedAt=null;waiting=false;canvas.hidden=true;canvas.dataset.mirror='false';delete canvas.dataset.rate;hide();}
+ function cancelHandoff(){const old=handoff;handoff=null;old?.cancel();delete canvas.dataset.handoff;}
+ function stop(){cancelHandoff();token++;cancelAnimationFrame(frame);frame=0;active=null;last=-1;pausedAt=null;waiting=false;canvas.hidden=true;canvas.dataset.mirror='false';delete canvas.dataset.rate;delete canvas.dataset.frame;delete canvas.dataset.segmentEnd;hide();}
  function setDirection(next){direction=next==='left'?'left':'right';canvas.dataset.mirror=String(!!active&&active.track.facing!=='front'&&active.track.facing!==direction);}
- function draw(ms){if(!active||!ctx)return null;const p=poseFrame(active.track,ms);if(last!==p.n){last=p.n;const {width,height}=active.track;ctx.clearRect(0,0,width,height);ctx.drawImage(active.sheet,p.x,p.y,width,height,active.track.offsetsX[p.n],0,width,height);}return p.n;}
- function loop(t){frame=0;if(!alive||!active||document.hidden)return;const ms=(t-started)*active.rate;draw(ms);if(!poseFinished(active.track,ms))frame=requestAnimationFrame(loop);}
+ function draw(ms){if(!active||!ctx)return null;const p=poseFrame(active.track,ms);if(last!==p.n){last=p.n;canvas.dataset.frame=String(p.n);const {width,height}=active.track;ctx.clearRect(0,0,width,height);ctx.drawImage(active.sheet,p.x,p.y,width,height,active.track.offsetsX[p.n],0,width,height);}return p.n;}
+ function loop(t){frame=0;if(!alive||!active||document.hidden)return;const sample=posePlaybackSample(active.track,(t-started)*active.rate,active.endAt);draw(sample.ms);if(!sample.finished)frame=requestAnimationFrame(loop);}
  function sheetFor(track){
   let task=cache.get(track.src);
   if(task){cache.delete(track.src);cache.set(track.src,task);return task;}
@@ -49,26 +59,51 @@ export function createPoseAtlasPlayer(canvas,{registry=poseAtlases,load=loadShee
   if(cache.size>3)cache.delete(cache.keys().next().value);
   return task;
  }
+ // A turn is a one-canvas dip, not a crossfade between two silhouettes.
+ // Bound the wait even if a browser stops its animation clock in a hidden tab.
+ async function fadePose(from,to,duration,phase){
+  if(document.hidden||typeof canvas.animate!=='function')return;
+  let anim,timer;
+  try{
+   anim=canvas.animate([{opacity:from},{opacity:to}],{duration,easing:'ease-in-out',fill:'forwards'});
+   handoff=anim;canvas.dataset.handoff=phase;
+   await Promise.race([anim.finished,new Promise(resolve=>{timer=setTimeout(resolve,duration+80);})]);
+  }catch{}finally{
+   clearTimeout(timer);
+   if(handoff===anim){handoff=null;anim?.cancel();delete canvas.dataset.handoff;}
+  }
+ }
  const matchesSheet=(sheet,track)=>sheet.width===track.width*track.cols&&sheet.height===track.height*track.rows;
  async function prepare(hero,outfit,name){
   const track=lookupPoseTrack(hero,outfit,name,registry);if(!track||!ctx||!alive)return false;
   try{return matchesSheet(await sheetFor(track),track)&&alive;}catch{return false;}
  }
- async function play(hero,outfit,name,{keepVisible=false,rate=1,startMs=0}={}){
+ async function play(hero,outfit,name,{keepVisible=false,rate=1,startMs=0,segmentMs=null}={}){
+  cancelHandoff();
   const track=lookupPoseTrack(hero,outfit,name,registry);
   if(!track||!ctx||!alive){stop();return false;}
   // Keep the last complete pose visible only within the same identity.
-  if(keepVisible&&active&&active.hero===hero&&active.outfit===outfit&&!canvas.hidden){
+  const retain=keepVisible&&active&&active.hero===hero&&active.outfit===outfit&&!canvas.hidden;
+  const turn=!!retain&&active.track.facing!==track.facing;
+  if(retain){
    token++;cancelAnimationFrame(frame);frame=0;pausedAt=null;waiting=true;
   }else stop();
   const current=token;
   try{
    const sheet=await sheetFor(track);if(!alive||current!==token)return false;
    if(!matchesSheet(sheet,track)){stop();return false;}
-   canvas.width=track.width;canvas.height=track.height;active={track,sheet,hero,outfit,rate:Number.isFinite(rate)?Math.max(.7,Math.min(1.3,rate)):1};canvas.dataset.rate=String(active.rate);waiting=false;const now=performance.now(),offset=track.playback==='loop'&&Number.isFinite(startMs)?Math.max(0,Math.min(startMs,track.sequence.length*1000/track.fps-1)):0;started=now-offset/active.rate;pausedAt=document.hidden?now:null;last=-1;setDirection(direction);draw(offset);canvas.hidden=false;show();if(!document.hidden)frame=requestAnimationFrame(loop);return true;
+   if(turn){await fadePose(1,.4,70,'out');if(!alive||current!==token)return false;}
+   const cycle=track.sequence.length*1000/track.fps;
+   const offset=track.playback==='loop'&&Number.isFinite(startMs)?Math.max(0,Math.min(startMs,cycle-1)):0;
+   const endAt=track.playback==='loop'&&Number.isFinite(segmentMs)&&segmentMs>0?offset+Math.min(segmentMs,cycle):null;
+   canvas.width=track.width;canvas.height=track.height;active={track,sheet,hero,outfit,endAt,rate:Number.isFinite(rate)?Math.max(.7,Math.min(1.3,rate)):1};
+   canvas.dataset.rate=String(active.rate);if(endAt!==null)canvas.dataset.segmentEnd=String(endAt);else delete canvas.dataset.segmentEnd;
+   waiting=false;const now=performance.now();started=now-offset/active.rate;pausedAt=document.hidden?now:null;last=-1;setDirection(direction);draw(offset);canvas.hidden=false;show();
+   if(turn)void fadePose(.4,1,100,'in');
+   if(!document.hidden)frame=requestAnimationFrame(loop);return true;
   }catch{if(alive&&current===token)stop();return false;}
  }
- function visibility(){cancelAnimationFrame(frame);frame=0;if(!active||waiting)return;const now=performance.now();if(document.hidden){if(pausedAt===null)pausedAt=now;return;}if(pausedAt!==null){started+=now-pausedAt;pausedAt=null;}if(!poseFinished(active.track,(now-started)*active.rate))frame=requestAnimationFrame(loop);}
+ function visibility(){cancelAnimationFrame(frame);frame=0;if(document.hidden)cancelHandoff();if(!active||waiting)return;const now=performance.now();if(document.hidden){if(pausedAt===null)pausedAt=now;return;}if(pausedAt!==null){started+=now-pausedAt;pausedAt=null;}const sample=posePlaybackSample(active.track,(now-started)*active.rate,active.endAt);draw(sample.ms);if(!sample.finished)frame=requestAnimationFrame(loop);}
  document.addEventListener("visibilitychange",visibility);
- return {play,prepare,stop,setDirection,seek(ms){cancelAnimationFrame(frame);frame=0;return draw(ms);},destroy(){alive=false;stop();cache.clear();document.removeEventListener("visibilitychange",visibility);}};
+ return {play,prepare,stop,setDirection,seek(ms){cancelHandoff();cancelAnimationFrame(frame);frame=0;return draw(ms);},destroy(){alive=false;stop();cache.clear();document.removeEventListener("visibilitychange",visibility);}};
 }

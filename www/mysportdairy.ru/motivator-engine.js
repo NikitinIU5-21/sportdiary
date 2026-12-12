@@ -124,5 +124,5 @@ export function walkTravelPlan({viewportWidth,boxWidth,laneX,spriteHeight,side='
  const walking=nominal>=24&&distance>=nominal*.8;
  const outer=laneX+sign*(walking?distance:0);
  return {from:phase==='departure'?laneX:outer,to:phase==='departure'?outer:laneX,
-  distance:walking?distance:0,rate,duration:walking?period/rate:240,walking,startMs:phase==='departure'?period:0};
+  distance:walking?distance:0,rate,duration:walking?period/rate:240,walking,startMs:phase==='departure'?period:0,segmentMs:walking?period:null};
 }
