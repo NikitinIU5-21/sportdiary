@@ -37,6 +37,8 @@ assert.equal(poseFinished(gesture,1000),false);assert.equal(poseFinished(gesture
 assert.equal(validatePoseTrack(2,0,'wave',{...coreMeta,sequence:[0,1,2,4]}),null);
 assert.equal(validatePoseTrack(2,0,'wave',{...coreMeta,sequence:[0,1,2]}),null);
 assert.equal(validatePoseTrack(2,0,'wave',{...coreMeta,playback:'bad'}),null);
+assert.equal(validatePoseTrack(2,0,'wave',{...coreMeta,facing:'bad'}),null);
+assert.equal(validatePoseTrack(2,0,'wave',{...coreMeta,facing:'right'}).facing,'right');
 for(const name of ['walk','wave','thumb','victory']){
  const p=readFileSync(new URL('./character-fixed-'+name+'.webp',import.meta.url));
  assert.equal(p.toString('ascii',0,4),'RIFF');assert.equal(p.toString('ascii',8,12),'WEBP');assert.equal(p.readUInt32LE(4)+8,p.length);assert.equal(p[20]&16,16);assert.equal(p.readUIntLE(24,3)+1,640);assert.equal(p.readUIntLE(27,3)+1,800);assert(p.length<100000);

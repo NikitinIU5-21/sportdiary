@@ -1,6 +1,6 @@
 import {normalizeSettings,createMotivation,isWeightRecord,priorities,greetingEvent,reactionScene,reactionPlacement,pendingAfterEvent} from './motivator-engine.js?v=2.5';
 import {heroes,fixedOutfits,frequencies,behaviors,idleIntervals} from './character/preferences.js?v=2';
-import {mountSprite,loadCharacter} from './character/renderer.js?v=6';
+import {mountSprite,loadCharacter} from './character/renderer.js?v=7';
 import {motions,motionGroups} from './character/motions.js?v=1';
 import {hasRecordedMetrics} from './set-completion.js?v=1';
 const prefix="lift-diary.motivator.beta.v1.";
@@ -67,7 +67,7 @@ async function showReaction(reaction,settings,{finishHost=null}={}){
  const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches,from=lane.side==="left"?-width-12:w+12;
  const move=async(a,b,duration)=>{animation?.cancel();traveller.style.transform="translateX("+b+"px)";if(reduced)return true;const anim=traveller.animate([{transform:"translateX("+a+"px)"},{transform:"translateX("+b+"px)"}],{duration,easing:"linear",fill:"none"});animation=anim;try{await anim.finished;return id===generation;}catch{return false;}};
  const pop=scene.style==="pop";
- model.play(pop?reaction.action:scene.arrival);
+ model.setDirection(lane.side==='left'?'right':'left');model.play(pop?reaction.action:scene.arrival);
  if(pop){
   traveller.style.transform="translateX("+lane.x+"px)";
   if(!reduced){const anim=traveller.animate([{opacity:0,translate:"0 10px",scale:".92"},{opacity:1,translate:"0 0",scale:"1"}],{duration:scene.enterMs,easing:"ease-out"});animation=anim;try{await anim.finished;}catch{return;}}
@@ -76,7 +76,7 @@ async function showReaction(reaction,settings,{finishHost=null}={}){
  model.play(reaction.action);bubble.hidden=!reaction.phrase;node.dataset.event=reaction.event;node.dataset.phase="reaction";
  exitTimer=setTimeout(async()=>{if(id!==generation)return;node.dataset.phase="departure";bubble.hidden=true;
  if(pop){if(!reduced){const anim=traveller.animate([{opacity:1},{opacity:0}],{duration:scene.exitMs,easing:"ease-in"});animation=anim;try{await anim.finished;}catch{return;}}}
- else{model.play(settings.behavior==="calm"?"walk":scene.arrival);const to=scene.style==="peek"?from:Math.random()<.5?-width-12:w+12;if(!await move(lane.x,to,scene.exitMs))return;}
+ else{const to=scene.style==="peek"?from:Math.random()<.5?-width-12:w+12;model.setDirection(to<lane.x?'left':'right');model.play(settings.behavior==="calm"?"walk":scene.arrival);if(!await move(lane.x,to,scene.exitMs))return;}
  if(id===generation){removeOverlay();flushPending();}},reaction.holdMs??3300);
 }
 function deferReaction(reaction){

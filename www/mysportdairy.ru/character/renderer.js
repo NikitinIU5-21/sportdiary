@@ -1,7 +1,7 @@
 import {heroes,fixedAppearance} from './preferences.js?v=2';
 import {motions} from './motions.js?v=1';
 import {mountMesh} from './mesh-renderer.js?v=2';
-import {createPoseAtlasPlayer,lookupPoseTrack} from './pose-atlas.js?v=2';
+import {createPoseAtlasPlayer,lookupPoseTrack} from './pose-atlas.js?v=3';
 const loaders=[()=>import('./assets-0.js?v=1'),()=>import('./assets-1.js?v=1'),()=>import('./assets-2.js?v=1'),()=>import('./assets-3.js?v=1'),()=>import('./assets-4.js?v=1'),()=>import('./assets-5.js?v=1')];
 const cache=new Map();
 export function loadCharacter(index){
@@ -17,7 +17,7 @@ export function spriteMarkup(asset,settings,id){
 }
 export function mountSprite(host,value){
  const settings=fixedAppearance(value),id="character-"+(++counter);
- let alive=true,action="idle",rig,mesh,atlas,media=typeof matchMedia==="function"?matchMedia("(prefers-reduced-motion: reduce)"):null;
+ let alive=true,action="idle",direction='right',rig,mesh,atlas,media=typeof matchMedia==="function"?matchMedia("(prefers-reduced-motion: reduce)"):null;
  const play=next=>{
   action=motions[next]?next:"idle";if(!rig)return;
   rig.dataset.motion=action;atlas?.stop();
@@ -31,9 +31,9 @@ export function mountSprite(host,value){
   rig=host.querySelector(".char-rig");const canvas=host.querySelector(".char-mesh");canvas.dataset.renderer=media?.matches?"reduced":"loading";
   if(!media?.matches)mesh=mountMesh(canvas,asset,asset.sprites[settings.outfit],rig,rig.querySelector(".char-prop"),{pad,top});
   atlas=createPoseAtlasPlayer(host.querySelector(".char-atlas"),{show(){mesh?.play("idle");rig?.classList.add("char-atlas-active");canvas.classList.add("char-atlas-covered");},hide(){rig?.classList.remove("char-atlas-active");canvas.classList.remove("char-atlas-covered");}});
-  play(action);return true;
+  atlas.setDirection(direction);play(action);return true;
  }).catch(()=>{if(alive&&host.isConnected)host.textContent="";return false;});
  const reduced=()=>{if(media.matches){atlas?.stop();mesh?.destroy();mesh=null;host.querySelector(".char-mesh")?.setAttribute("hidden","");rig?.classList.remove("char-mesh-active");rig?.querySelector(".char-prop")?.replaceChildren();}};
  media?.addEventListener?.("change",reduced);
- return {ready,play,seek(name,ms){if(!rig||!mesh)return null;rig.dataset.motion=motions[name]?name:"idle";return mesh.seek(name,ms);},destroy(){alive=false;media?.removeEventListener?.("change",reduced);atlas?.destroy();atlas=null;mesh?.destroy();mesh=null;host.replaceChildren();rig=null;}};
+ return {ready,play,setDirection(next){direction=next==='left'?'left':'right';atlas?.setDirection(direction);},seek(name,ms){if(!rig||!mesh)return null;rig.dataset.motion=motions[name]?name:"idle";return mesh.seek(name,ms);},destroy(){alive=false;media?.removeEventListener?.("change",reduced);atlas?.destroy();atlas=null;mesh?.destroy();mesh=null;host.replaceChildren();rig=null;}};
 }
