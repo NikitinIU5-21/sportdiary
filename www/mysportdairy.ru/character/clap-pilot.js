@@ -1,10 +1,11 @@
 // Second clap candidate: calibrated horizontal mapping of the open-palms
 // frame. Move the entire visible palm/forearm region, not merely its RGB.
 // A monotone row mapping avoids folds and keeps the original head/legs.
+// Calibrated to 75% of the preceding candidate; maintain the 3% QA limit.
 export const clapRegions=Object.freeze([
- {left:65,right:255,top:96,bottom:205,palmL:138,palmR:211,shiftL:18,shiftR:16},
- {left:65,right:255,top:96,bottom:205,palmL:136,palmR:213,shiftL:18,shiftR:16},
- {left:65,right:255,top:96,bottom:205,palmL:140,palmR:198,shiftL:15,shiftR:12}
+ {left:65,right:255,top:96,bottom:205,palmL:138,palmR:211,shiftL:13.5,shiftR:12},
+ {left:65,right:255,top:96,bottom:205,palmL:136,palmR:213,shiftL:13.5,shiftR:12},
+ {left:65,right:255,top:96,bottom:205,palmL:140,palmR:198,shiftL:11.25,shiftR:9}
 ].map(Object.freeze));
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 export function clapWeight(r,x,y){
