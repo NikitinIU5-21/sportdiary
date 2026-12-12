@@ -1,3 +1,4 @@
+import {mountWorkoutCatalog} from './workout-catalog.js?v=2';
 import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings} from './motivator.js?v=5.1.48-breath';
 import {weeklyPlanComplete,completionEvent} from './motivator-engine.js?v=2.20';
 import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
@@ -31,7 +32,7 @@ const exercises = new Map();
 const adminNav={"gym-admin":["Оборудование залов","gymAdmin"],"anatomy-extra-admin":["Шуточный режим","extraAccess"],"photo-admin":["Фотодневник","camera"],"help-admin":["Редактор справки","bookEdit"],"coach-admin":["Тренеры","coach"],"achievement-settings":["Настройки достижений","awardSettings"],users:["Пользователи","users"],common:["Общий каталог","library"],"shared-templates":["Общие шаблоны","shared"]};
 let restSettings={...restDefaults}, coachInfo={role:false,athletes:[],coaches:[]}, actorAccount;
 const nav = {
- overview:["Обзор","home"], plan:["Мой план","calendar"], templates:["Шаблоны","layers"], generator:["Генератор","dumbbell"],
+ overview:["Обзор","home"], plan:["Мой план","calendar"], templates:["Каталог тренировок","layers"], generator:["Генератор","dumbbell"],
  achievements:["Достижения","award"], history:["История","clock"], progress:["Прогресс","chart"], catalog:["Упражнения","dumbbell"], gym:["Мой зал","gym"], body:["Моё тело","body"],anatomy:["Анатомия","anatomy"], settings:["Настройки","settings"], help:["О приложении","bookOpen"]
 };
 const effort = {easy:"Легко",normal:"Нормально",hard:"Сложно"};
@@ -140,7 +141,7 @@ function draftCards(kind,shared=false) {
  const entries=readDrafts().filter(entry=>entry.kind===kind&&!!entry.shared===shared);
  if(!entries.length)return "";
  return `<section class="stack"><h2>Черновики</h2><div class="cards">${entries.map(entry=>`<article class="record">
-  <div class="record-head"><h3>${esc(entry.name.trim()||(kind==="template"?"Новый шаблон":"Новая тренировка"))}</h3>${badge(icon("clock")+" Черновик")}</div>
+  <div class="record-head"><h3>${esc(entry.name.trim()||(kind==="template"?"Новая тренировка":"Новая тренировка"))}</h3>${badge(icon("clock")+" Черновик")}</div>
   <small>${kind==="workout"&&Number.isFinite(Date.parse(entry.date))?esc(fmt(entry.date))+" · ":""}Упражнений: ${entry.items.length}</small>
   <div class="actions">${button("resume-draft","Продолжить",{value:entry.id,variant:"primary",symbol:"play"})}
   ${button("discard-draft","Удалить черновик",{value:entry.id,variant:"quiet"})}</div></article>`).join("")}</div></section>`;
@@ -226,10 +227,11 @@ function templateCards(rows,mode) {
  }).join("")}</div>`;
 }
 function templates() {
- return heading("Шаблоны",newButton("template","Создать шаблон"))+`<div class="stack"><section class="panel stack"><h2>Генератор тренировок 2.0</h2><p class="muted">Пошаговый подбор тренировки или программы.</p><div class="actions">${navButton("generator","Открыть генератор")}</div></section>${draftCards("template")}
-  <section class="stack"><h2>Мои шаблоны</h2>${diary.templates.length?templateCards(diary.templates,"personal"):
-   panel(empty("Создай первый шаблон","Сохрани набор упражнений. Вес и повторы можно оставить пустыми."))}</section>
-  ${sharedTemplates.length?`<section class="stack"><h2>Общие шаблоны</h2>${templateCards(sharedTemplates,"shared")}</section>`:""}</div>`;
+ return heading("Каталог тренировок",newButton("template","Создать тренировку"))+`<div class="stack"><section class="wc-hero"><div><h2>Твоя следующая тренировка</h2><p>Выбери готовую тренировку или создай свою.</p>${navButton("generator","Подобрать тренировку")}</div></section>${draftCards("template")}<section id="workout-catalog" class="stack"></section></div>`;
+}
+function workoutCatalogActions(template,mode){
+ const value=template.id;
+ return mode==="shared"?button("shared-start","Начать",{value,symbol:"play",variant:"primary"})+button("shared-plan","В план",{value,symbol:"calendar"})+button("shared-copy","Создать копию",{value}):startButton(value)+button("apply","В план",{value,symbol:"calendar"})+button("edit","Изменить",{value,day:"template"});
 }
 function sharedTemplatesAdmin() {
  return heading("Общие шаблоны",button("shared-new","Создать общий шаблон",{symbol:"plus",variant:"primary"}))+
@@ -512,7 +514,7 @@ function exerciseCard(item,index) {
 }
 function editorPage() {
  const kind=draft.kind;
- const titles={workout:draft.editing?"Изменить тренировку":"Запись тренировки",plan:draft.editing?"Изменить план":"План тренировки",template:draft.editing?"Изменить шаблон":"Новый шаблон"};
+ const titles={workout:draft.editing?"Изменить тренировку":"Запись тренировки",plan:draft.editing?"Изменить план":"План тренировки",template:draft.editing?"Изменить тренировку":"Новая тренировка"};
  const plannedEditor=kind==="plan"&&draft.editing;
  const title=draft.shared?(draft.editing?"Изменить общий шаблон":"Новый общий шаблон"):titles[kind];
  return heading(title)+(plannedEditor?'<p class="muted">Запланирована · тренировка ещё не начата.</p>':"")+(kind==="workout"&&!draft.editing&&restSettings.enabled?'<section id="rest-panel" class="rest-panel" aria-label="Таймер отдыха"></section>':"")+ `<form id="editor" autocomplete="off">
@@ -629,7 +631,7 @@ async function finishEditor(form,startAfterSave=false,destination=null) {
   const event=completionEvent(before,after,{weekBefore,weekAfter:reactionDay===today()&&weeklyPlanComplete(diary,reactionDay)});
   if(finishHost||event==="week")mountMotivatorFinish(finishHost??document.body,offlineOwner??login,{event});
  }
- notify(entry.shared?"Общий шаблон сохранён":kind==="workout"?"Тренировка сохранена":kind==="plan"?"План сохранён":"Шаблон сохранён");
+ notify(entry.shared?"Общий шаблон сохранён":kind==="workout"?"Тренировка сохранена":kind==="plan"?"План сохранён":"Тренировка в каталоге сохранена");
 }
 function details(workout) {
  const stats=workoutStats(workout);
@@ -735,6 +737,7 @@ function render(focus=false) {
    <div class="sidebar-note"><span>${icon("lock")} ${esc(account.login)}</span>${button("logout","Выйти",{variant:"quiet"})}</div>${!getAthlete()&&pendingImport.length?button("show-import","Перенести записи",{variant:"quiet"}):""}</aside>
   <main id="content" tabindex="-1"><small id="connection-status" class="connection-status" role="status"></small>${coachBar(coachInfo,actorAccount??account)}${draft?editorPage():pages[current]()}${draft?'<details class="panel help-inline"><summary>Как записать тренировку?</summary><p>Добавь упражнения и подходы, заполни вес и повторения. Сохрани запись перед выходом. Таймер можно настроить в Настройках.</p></details>':current!=="help"&&current!=="help-admin"?'<a class="help-context" href="#help" data-help-topic="'+current+'">? Как пользоваться этим разделом</a>':""}</main></div>`;
  root.querySelector("[data-help-topic]")?.addEventListener("click",e=>setHelpTopic(e.currentTarget.dataset.helpTopic));
+ mountWorkoutCatalog(root.querySelector("#workout-catalog"),{personal:diary.templates,shared:sharedTemplates,getExercise,scope:currentScope(),actions:workoutCatalogActions,details:template=>`<div class="list">${template.items.map(item=>`<div><strong>${esc(getExercise(item.id)?.name||"Упражнение недоступно")}</strong><span class="pill" aria-label="Подходы: ${item.sets.length}">${item.sets.length}</span></div>`).join("")}</div>`});
  mountWorkoutGenerator();
  mountHelp(root.querySelector("#help-page"),{admin:!!(actorAccount??account).admin,coach:!!coachInfo.role});
  mountHelpAdmin(root.querySelector("#help-admin"));

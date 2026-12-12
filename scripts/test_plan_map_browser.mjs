@@ -71,6 +71,45 @@ try{
  await page.evaluate(()=>document.getElementById('calendar-action-regression').remove());
  if(viewport)await page.setViewportSize(viewport);
  console.log('OVERVIEW_CALENDAR_ACTIONS_OK',profile);
+
+ // Workout catalogue: mount actual module with isolated records, use the same
+ // production stylesheet and click controls on desktop / mobile profiles.
+ await page.evaluate(async()=>{
+  const {mountWorkoutCatalog}=await import('/workout-catalog.js?v=2');
+  const box=document.createElement('main');box.id='wc-fixture';box.className='stack';document.body.append(box);
+  const exercises={c:{name:'Жим лёжа',group:'Грудь'},b:{name:'Тяга блока',group:'Спина'},l:{name:'Приседания',group:'Ноги'}};
+  const item=id=>({id,sets:[{}, {}, {}]});
+  mountWorkoutCatalog(box,{personal:[{id:'p',name:'Моя грудь',items:[item('c')]}],shared:[{id:'s',name:'Готовая спина',items:[item('b')]},{id:'l',name:'День ног',items:[item('l')]}],getExercise:id=>exercises[id],scope:'browser-fixture-'+"v2",actions:(t,m)=>'<button type="button" class="button primary" data-test-start="'+t.id+'">Начать</button><button type="button" class="button" data-test-plan="'+t.id+'">В план</button>',details:t=>'<p>Упражнения: '+t.items.length+'</p>'});
+ });
+ const wc=page.locator('#wc-fixture');
+ assert.equal(await wc.locator('.wc-card').count(),3);
+ assert.equal(await wc.locator('.wc-art').count(),11);
+ assert.equal(await wc.locator('.wc-art-chest').first().evaluate(e=>getComputedStyle(e).backgroundImage.includes('atlas.webp')),true);
+ assert.equal(await page.evaluate(async()=>{const image=new Image();image.src='/workout-covers/atlas.webp';await image.decode();return image.naturalWidth===384&&image.naturalHeight===152;}),true);
+ await wc.getByRole('button',{name:'Мои',exact:true}).click();
+ assert.equal(await wc.locator('.wc-card').count(),1);
+ await wc.locator('[data-wc-favorite]').click();
+ await wc.getByRole('button',{name:'Избранное',exact:true}).click();
+ assert.equal(await wc.locator('.wc-card').count(),1);
+ await wc.getByRole('button',{name:'Готовые',exact:true}).click();
+ assert.equal(await wc.locator('.wc-card').count(),2);
+ await wc.locator('[data-wc-group=back]').click();
+ assert.equal(await wc.locator('.wc-card h3').textContent(),'Готовая спина');
+ await wc.locator('[data-wc-group=all]').click();
+ await wc.locator('[data-wc-query]').fill('приседания');
+ assert.equal(await wc.locator('.wc-card h3').textContent(),'День ног');
+ await wc.locator('.wc-details summary').click();assert.equal(await wc.locator('.wc-details').getAttribute('open'),'');
+ await wc.locator('[data-wc-query]').fill('');
+ await wc.getByRole('button',{name:'Все',exact:true}).click();
+ for(const width of [320,360,375,390,430]){
+  await page.setViewportSize({width,height:844});
+  const fits=await wc.evaluate(box=>{const bounds=box.getBoundingClientRect();return [...box.querySelectorAll('.wc-group,.wc-card,.wc-tabs,.wc-card .button')].every(e=>{const b=e.getBoundingClientRect();return b.left>=bounds.left-1&&b.right<=bounds.right+1&&(!e.matches('button')||b.height>=44);});});
+  assert.equal(fits,true,'workout catalogue horizontal overflow / touch size '+width);
+ }
+ if(viewport)await page.setViewportSize(viewport);
+ await wc.screenshot({path:'character-qa-'+profile+'/workout-catalog.png'}).catch(async()=>{await mkdir('character-qa-'+profile,{recursive:true});await wc.screenshot({path:'character-qa-'+profile+'/workout-catalog.png'});});
+ await wc.evaluate(box=>box.remove());
+ console.log('WORKOUT_CATALOG_BROWSER_OK',profile);
  // Test actual gym module against an isolated catalog response before offline checks.
  const gymData={gyms:[{id:'one',name:'Бумеранг',location:'',archived:false,revision:1}],machines:[{id:'test-machine',gymId:'one',name:'Рычажный жим',brand:'Hammer',model:'Press',groups:['Грудь'],notes:'',setup:'',zone:'Силовая',resistance:'Свободные диски',quantity:1,verified:true,exerciseIds:['bench'],photoCount:0,archived:false,revision:1},{id:'draft-machine',gymId:'one',name:'Тяга',brand:'',model:'',groups:['Спина'],notes:'',setup:'',zone:'',resistance:'Свободные диски',quantity:1,verified:false,exerciseIds:[],photoCount:0,archived:false,revision:1}]};
  await page.route('**/api/gym',route=>route.fulfill({json:gymData}));
@@ -1272,7 +1311,7 @@ try{
   });
  });
  assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller!==null),true,'PWA must control the page');
- const missing=await page.evaluate(async()=>{const out=[];for(const p of ['/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261212-character4','/gym.css?v=1','/gym.js?v=1','/motivator.js?v=5.1.48-breath','/motivator-engine.js?v=2.20','/motivator-mascot.js?v=1','/motivator.css?v=5.0.5','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
+ const missing=await page.evaluate(async()=>{const out=[];for(const p of ['/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261213-workoutcatalog2','/gym.css?v=1','/gym.js?v=1','/motivator.js?v=5.1.48-breath','/motivator-engine.js?v=2.20','/motivator-mascot.js?v=1','/motivator.css?v=5.0.5','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
  assert.deepEqual(missing,[]);
  console.log('PLAN_MAP_ONLINE_AND_CACHE_OK',profile);
  // Disconnect the real origin, rather than using WebKit's emulated offline
@@ -1291,6 +1330,7 @@ try{
  assert.deepEqual(offlineModules,[true,true,true]);
  const offlineGenerator=await page.evaluate(async()=>Promise.all(['/generator-wizard.js?v=1','/generator-wizard.css?v=1','/workout-generator.js?v=20261212-wizard2','/workout-generator-engine.js?v=20261212-wizard2'].map(async p=>(await fetch(p)).ok)));
  assert.deepEqual(offlineGenerator,[true,true,true,true]);
+ const offlineWorkoutCatalog=await page.evaluate(async()=>Promise.all(['/workout-catalog.js?v=2','/workout-covers/atlas.webp','/workout-covers/cardio.svg','/workout-covers/other.svg'].map(async p=>(await fetch(p)).ok)));assert(offlineWorkoutCatalog.every(Boolean));
  const offlineSet=await page.evaluate(async()=>(await fetch('/set-completion.js?v=1')).ok);assert.equal(offlineSet,true);
  const offlineCharacters=await page.evaluate(async()=>Promise.all(["/character/full-arm-pilot.js?v=1","/character/shoulder-pilot.js?v=1","/character/arm-pilot.js?v=1","/character/elbow-pilot.js?v=1","/character/wrist-pilot.js?v=2","/character/pose-atlas.js?v=32","/character/pose-atlas-manifest.js?v=9","/character/motions.js?v=1","/character/mesh-renderer.js?v=2","/character/preferences.js?v=3","/character/renderer.js?v=42","/character/assets-0.js?v=1","/character/assets-1.js?v=1","/character/assets-2.js?v=1"].map(async p=>(await fetch(p)).ok)));assert(offlineCharacters.every(Boolean));
  const offlinePoses=await page.evaluate(async()=>{const {poseAtlases}=await import('/character/pose-atlas-manifest.js?v=9');return Promise.all(Object.values(poseAtlases).flatMap(tracks=>Object.values(tracks)).map(async t=>(await fetch(t.src)).ok));});assert.equal(offlinePoses.length,24);assert(offlinePoses.every(Boolean));
