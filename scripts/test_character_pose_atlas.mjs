@@ -24,3 +24,8 @@ for(const name of ['squat','pushup','warmup','jump','stretch']){
  const p=readFileSync(new URL('./character-athlete-'+name+'-v2.webp',import.meta.url));
  assert.equal(p.toString('ascii',0,4),'RIFF');assert.equal(p.toString('ascii',8,12),'WEBP');assert.equal(p.readUInt32LE(4)+8,p.length);assert.equal(p[20]&16,16);assert.equal(p.readUIntLE(24,3)+1,['pushup','warmup'].includes(name)?800:512);assert.equal(p.readUIntLE(27,3)+1,800);assert(p.length<100000);
 }
+
+for(const name of ['thumb','victory','surprise','ponder']){
+ const p=readFileSync(new URL('./character-athlete-'+name+'-v2.webp',import.meta.url));
+ assert.equal(p.toString('ascii',0,4),'RIFF');assert.equal(p.toString('ascii',8,12),'WEBP');assert.equal(p.readUInt32LE(4)+8,p.length);assert.equal(p[20]&16,16);assert.equal(p.readUIntLE(24,3)+1,640);assert.equal(p.readUIntLE(27,3)+1,800);assert(p.length<100000);
+}

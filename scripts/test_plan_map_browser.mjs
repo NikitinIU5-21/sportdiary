@@ -205,8 +205,8 @@ try{
  assert.deepEqual(atlasCheck,{ok:true,index:1,pixel:[0,255,0,255],mismatch:false,hidden:true});
  console.log('CHARACTER_FULL_FRAME_ATLAS_PLAYER_OK',profile);
  // The generated athlete pack remains isolated from production until visual acceptance.
- const trackNames=['wave','flex','water','clap','trophy','squat','pushup','warmup','jump','stretch'];
- const fullFrameTracks=Object.fromEntries(trackNames.map(name=>[name,{width:['pushup','warmup'].includes(name)?400:256,height:400,...(['wave','flex'].includes(name)?{cols:3,rows:2,frames:6,fps:5}:{cols:2,rows:2,frames:4,fps:name==='jump'?5:name==='stretch'?3:4})}]));
+ const trackNames=['wave','flex','water','clap','trophy','squat','pushup','warmup','jump','stretch','thumb','victory','surprise','ponder'];
+ const fullFrameTracks=Object.fromEntries(trackNames.map(name=>[name,{width:['pushup','warmup'].includes(name)?400:['thumb','victory','surprise','ponder'].includes(name)?320:256,height:400,...(['wave','flex'].includes(name)?{cols:3,rows:2,frames:6,fps:5}:{cols:2,rows:2,frames:4,fps:name==='jump'?5:['stretch','ponder'].includes(name)?3:4})}]));
  for(const name of trackNames){
   const pilot=await readFile(new URL('./character-athlete-'+name+'-v2.webp',import.meta.url));
   await page.route('**/character/poses/h2-o1-'+name+'.webp',route=>route.fulfill({contentType:'image/webp',body:pilot}));
@@ -240,7 +240,7 @@ try{
   assert.equal(new Set(pilotFrames[name]).size,fullFrameTracks[name].frames,'Distinct full frames: '+name);
   for(let i=0;i<fullFrameTracks[name].frames;i++)await writeFile(qaDir+'/athlete-'+name+'-'+i+'.png',Buffer.from(pilotFrames[name][i].split(',')[1],'base64'));
  }
- console.log('CHARACTER_ACTUAL_PILOT_ATLAS_OK',profile,'10 tracks / 44 frames');
+ console.log('CHARACTER_ACTUAL_PILOT_ATLAS_OK',profile,'14 tracks / 60 frames');
 
  const weak=report.filter(x=>x.hero===2&&x.name&&x.scale<.5).map(x=>({name:x.name,scale:x.scale}));
  await writeFile(qaDir+'/art-required.json',JSON.stringify({threshold:.5,weak,approved:false,note:'Geometry-only checks cannot approve visual poses.'},null,2));
