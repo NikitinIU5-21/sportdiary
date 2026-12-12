@@ -57,6 +57,14 @@ function track(hero,name){
   const [fps,sequence]=gestures[name];
   return Object.freeze({...base,cols:3,rows:1,frames:3,fps,sequence:Object.freeze(sequence)});
  }
+ // These existing poses are anatomically ordered neutral → elbows bent →
+ // expressive apex → elbows bent → neutral. Never jump directly down.
+ // Thumb: deliberate approval; victory: two distinct upward fist pumps.
+ const expressive=name==='thumb'||name==='victory';
+ if(expressive){
+  const sequence=name==='thumb'?[0,0,1,1,2,2,2,2,2,2,2,2,1,1,3]:[0,0,1,1,2,2,2,1,1,2,2,2,2,2,1,1,3];
+  return Object.freeze({...base,cols:2,rows:2,frames:4,fps:name==='thumb'?8:10,sequence:Object.freeze(sequence)});
+ }
  const walk=name==='walk',wave=name==='wave';
  return Object.freeze({...base,cols:wave?4:walk?3:2,rows:2,frames:wave?8:walk?5:4,fps:wave?10:walk?walkFps:4,
   playback:walk?'loop':'once',facing:walk?'right':'front',

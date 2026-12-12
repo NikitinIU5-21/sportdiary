@@ -121,3 +121,15 @@ for(const [hero,target] of neutralRegistration.entries()){
  assert.equal(registeredPoseLayout(hero,300,350),null);
 }
 console.log('CHARACTER_V5114_NEUTRAL_AND_ATLAS_REGISTRATION_OK');
+
+// Approval is a single sustained gesture; victory is two fist pumps.
+for(const hero of [0,1,2]){
+ const thumb=lookupPoseTrack(hero,0,'thumb'),victory=lookupPoseTrack(hero,0,'victory');
+ assert.equal(thumb.fps,8);assert.equal(victory.fps,10);
+ assert.deepEqual([0,250,500,1000,1499,1500,1749,1750,9000].map(t=>poseFrame(thumb,t).n),[0,1,2,2,2,1,1,3,3]);
+ assert.deepEqual([0,200,400,700,900,1300,1400,1599,1600,9000].map(t=>poseFrame(victory,t).n),[0,1,2,1,2,2,1,1,3,3]);
+ assert(!poseFinished(thumb,1749));assert(poseFinished(thumb,1750));
+ assert(!poseFinished(victory,1599));assert(poseFinished(victory,1600));
+ for(const t of [thumb,victory])assert.equal(t.sequence.at(-2),1,'Return through bent elbows');
+}
+console.log('CHARACTER_V5116_DISTINCT_APPROVAL_AND_DOUBLE_FIST_PUMP_OK');
