@@ -532,6 +532,12 @@ console.log('CHARACTER_V52_BREATHING_CYCLE_AND_FIXED_REGIONS_OK');
  assert.deepEqual(pose(-100),samples[0]);assert.deepEqual(pose(Infinity),samples[0]);assert.deepEqual(pose(2000),samples[1800]);
  const phases=samples.map(p=>p.frame).filter((f,i,a)=>i===0||f!==a[i-1]);
  assert.deepEqual(phases,[0,1,2,1,3]);
- for(const t of [300,1500])assert.deepEqual(samples[t-1],samples[t+1]);
+ // The preparation-to-raised artwork changes at 300 ms; only joint offsets
+ // are continuous there. Do not mistake timing continuity for image continuity.
+ assert.equal(samples[299].frame,1);assert.equal(samples[300].frame,2);
+ for(const t of [299,300,301,1499,1500,1501]){
+  const {shoulder,elbow,wrist}=samples[t];
+  assert.equal(Math.abs(shoulder)+Math.abs(elbow)+Math.abs(wrist),0);
+ }
  for(const p of samples){assert(Math.abs(p.shoulder)<=3);assert(Math.abs(p.elbow)<=4);assert(Math.abs(p.wrist)<=6);if(p.frame!==2)assert.equal(Math.abs(p.shoulder)+Math.abs(p.elbow)+Math.abs(p.wrist),0);}
 }
