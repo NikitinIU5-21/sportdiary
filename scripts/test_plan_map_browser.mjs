@@ -384,7 +384,7 @@ try{
        if(y>=375)for(let c=0;c<4;c++)if(pixels[k+c]!==source[k+c])throw Error('Swing changed ground-contact band');
       }
       if(p.swing?changed<20:changed!==0)throw Error('Swing intermediate missing');
-      if(Math.abs(alphaCount-sourceAlpha)>sourceAlpha*.02)throw Error('Swing silhouette drift');
+      if(Math.abs(alphaCount-sourceAlpha)>sourceAlpha*.02)throw Error('Swing silhouette drift '+hero+'/'+p.frame+'/'+p.swing+' '+JSON.stringify({alphaCount,sourceAlpha,percent:100*(alphaCount-sourceAlpha)/sourceAlpha}));
       if(p.swing){
        gctx.putImageData(new ImageData(body,320,400),0,0);
        sctx.fillStyle='#eeeeee';sctx.fillRect(swingCol*320,0,320,800);sctx.drawImage(gc,swingCol*320,0);
