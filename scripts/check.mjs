@@ -44,7 +44,7 @@ console.log('PASS: '+catalog.length+' exercises; '+cached.length+' offline entri
 await import('./test_gym.mjs');
 
 await import('./test_motivator.mjs');
-for(const p of ['/motivator.js?v=5.1.41-clap','/motivator-engine.js?v=2.18','/motivator-mascot.js?v=1','/motivator.css?v=5.0.5'])assert(cached.includes(p),'Missing motivator offline resource '+p);
+for(const p of ['/motivator.js?v=5.1.43-clap-timing','/motivator-engine.js?v=2.19','/motivator-mascot.js?v=1','/motivator.css?v=5.0.5'])assert(cached.includes(p),'Missing motivator offline resource '+p);
 
 await import('./test_generator_wizard.mjs');
 for(const p of ['/generator-wizard.js?v=1','/generator-wizard.css?v=1','/workout-generator.js?v=20261212-wizard2','/workout-generator-engine.js?v=20261212-wizard2'])assert(cached.includes(p),'Missing generator offline resource '+p);
