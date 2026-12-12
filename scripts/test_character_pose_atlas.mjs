@@ -92,3 +92,18 @@ for(const hero of [0,1,2]){
  const wave=lookupPoseTrack(hero,0,'wave');assert(posePlaybackSample(wave,1800).finished);
 }
 console.log('CHARACTER_V519_BOUNDED_WALK_STOPS_BEFORE_LOOP_WRAP_OK');
+
+import {travelSourceTime} from '../www/mysportdairy.ru/character/pose-atlas.js';
+for(const hero of [0,1,2]){
+ const walk=lookupPoseTrack(hero,0,'walk');
+ for(const rate of [.8,1,1.3])for(const offset of [0,800]){
+  for(let i=0;i<4;i++){
+   const t=travelSourceTime(offset,rate,(i*200+1)/rate);
+   assert.equal(poseFrame(walk,posePlaybackSample(walk,t,offset+800).ms).n,walk.sequence[offset/200+i]);
+  }
+  assert.equal(poseFrame(walk,posePlaybackSample(walk,travelSourceTime(offset,rate,9999),offset+800).ms).n,2);
+  assert.equal(travelSourceTime(offset,rate,NaN),offset);
+  assert.equal(travelSourceTime(offset,rate,-15),offset);
+ }
+}
+console.log('CHARACTER_V5113_SHARED_TRAVEL_CLOCK_OK');

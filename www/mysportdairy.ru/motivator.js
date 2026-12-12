@@ -1,6 +1,6 @@
 import {normalizeSettings,createMotivation,isWeightRecord,priorities,greetingEvent,reactionScene,reactionPlacement,pendingAfterEvent,visibleReactionAction,walkTravelPlan,smileAfterGestureMs} from './motivator-engine.js?v=2.14';
 import {heroes,fixedOutfits,frequencies,behaviors,idleIntervals} from './character/preferences.js?v=3';
-import {mountSprite,loadCharacter} from './character/renderer.js?v=20';
+import {mountSprite,loadCharacter} from './character/renderer.js?v=21';
 import {motions} from './character/motions.js?v=1';
 import {hasRecordedMetrics} from './set-completion.js?v=1';
 const prefix="lift-diary.motivator.beta.v1.";
@@ -66,21 +66,30 @@ async function showReaction(reaction,settings,{finishHost=null}={}){
  if(document.hidden||inputBlocked(settings)){if(!document.hidden)deferReaction(reaction);removeOverlay();return;}
  const motion=matchMedia("(prefers-reduced-motion: reduce)");
  // Web Animations keep running when CSS motion rules change.
- async function animateTraveller(frames,duration,easing){
+ async function animateTraveller(frames,duration,easing,sync=null){
   const anim=traveller.animate(frames,{duration,easing,fill:"none"});
   animation=anim;
+  let raf=0,ended=false;
+  // Read one time source for the CSS path and the sprite's current pose.
+  // Never accumulate independent elapsed time during browser stalls.
+  function sample(){
+   raf=0;if(ended||id!==generation||motion.matches||document.hidden)return;
+   const t=anim.currentTime;if(typeof t==="number"&&Number.isFinite(t))sync(t);
+   raf=requestAnimationFrame(sample);
+  }
+  if(sync){sync(0);raf=requestAnimationFrame(sample);}
   const finish=()=>{if(motion.matches&&id===generation)anim.finish();};
   motion.addEventListener?.("change",finish);
-  try{await anim.finished;return id===generation;}
+  try{await anim.finished;if(sync&&id===generation&&!motion.matches&&!document.hidden)sync(duration);return id===generation;}
   catch{return false;}
-  finally{motion.removeEventListener?.("change",finish);anim.cancel();if(animation===anim)animation=null;}
+  finally{ended=true;cancelAnimationFrame(raf);motion.removeEventListener?.("change",finish);anim.cancel();if(animation===anim)animation=null;}
  }
  const travel=async(side,phase)=>{
   animation?.cancel();const plan=walkTravelPlan({viewportWidth:w,boxWidth:width,laneX:lane.x,spriteHeight:spriteH,spriteWidth:spriteW,hero:settings.hero,side,behavior:settings.behavior,phase});
   const arrival=phase==="arrival",endOpacity=arrival?1:0;
   const stationary=()=>{traveller.style.transform="translateX("+lane.x+"px)";traveller.style.opacity=String(endOpacity);model.play("idle");return id===generation;}
   if(motion.matches)return stationary();
-  const walking=plan.walking&&(await model.play("walk",{rate:plan.rate,startMs:plan.startMs,segmentMs:plan.segmentMs}));
+  const walking=plan.walking&&(await model.play("walk",{rate:plan.rate,startMs:plan.startMs,segmentMs:plan.segmentMs,externalClock:true}));
   if(id!==generation)return false;
   if(motion.matches)return stationary();
   const a=walking?plan.from:lane.x,b=walking?plan.to:lane.x,duration=walking?plan.duration:240;
@@ -94,7 +103,7 @@ async function showReaction(reaction,settings,{finishHost=null}={}){
   node.dataset.walkProgress=JSON.stringify(progress);
   const keyframes=progress.map((fraction,i)=>({transform:x(fraction),offset:i/4,
    opacity:arrival?(i===0?0:1):(i===4?0:1)}));
-  return animateTraveller(keyframes,duration,"linear");
+  return animateTraveller(keyframes,duration,"linear",walking?ms=>model.syncTravel(ms):null);
  };
  const pop=scene.style==="pop";
  void model.preload(visibleAction);
