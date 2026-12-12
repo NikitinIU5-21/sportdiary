@@ -195,6 +195,33 @@ try{
   assert(neutral&&neutral.visible>1000,'Actual sprite framebuffer is empty');
   const saveFrame=async(name,frame)=>{assert(frame.png.startsWith('data:image/png;base64,'));await writeFile(qaDir+'/hero-'+hero+'-'+name+'.png',Buffer.from(frame.png.split(',')[1],'base64'));};
   await saveFrame('neutral',neutral);
+  // Use the real neutral framebuffer, not generated portraits or fixtures.
+  const expression=await page.evaluate(async({hero,png})=>{
+   const {expressionRegions,expressionMask,surpriseCandidate,surpriseLevel}=await import('/character/expression-pilot.js');
+   const img=new Image();await new Promise((ok,fail)=>{img.onload=ok;img.onerror=fail;img.src=png;});
+   const r=expressionRegions[hero],c=document.createElement('canvas');c.width=r.width;c.height=r.height;
+   if(img.width!==r.width||img.height!==r.height)throw Error('Expression reference dimensions');
+   const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);
+   const original=ctx.getImageData(0,0,r.width,r.height).data;
+   const sheet=document.createElement('canvas');sheet.width=160*3;sheet.height=130;
+   const sc=sheet.getContext('2d'),metrics=[];
+   for(let j=0;j<3;j++){
+    const level=surpriseLevel([0,90,180][j]),candidate=surpriseCandidate(original,r.width,r.height,hero,level);
+    let changed=0;
+    for(let i=0;i<candidate.length;i+=4){
+     if(candidate[i+3]!==original[i+3])throw Error('Expression changed facial silhouette');
+     const x=(i/4)%r.width,y=Math.floor(i/4/r.width),diff=candidate[i]!==original[i]||candidate[i+1]!==original[i+1]||candidate[i+2]!==original[i+2];
+     if(diff){changed++;if(!r.features.some(f=>expressionMask(f,x,y)>0))throw Error('Expression outside protected features');}
+    }
+    if(j===0?changed!==0:changed<40)throw Error('Expression phase not distinct');
+    ctx.putImageData(new ImageData(candidate,r.width,r.height),0,0);
+    sc.fillStyle='#eeeeee';sc.fillRect(j*160,0,160,130);sc.drawImage(c,140,70,160,130,j*160,0,160,130);
+    metrics.push({level,changed});
+   }
+   return {png:sheet.toDataURL('image/png'),metrics};
+  },{hero,png:neutral.png});
+  await saveFrame('expression-pilot',expression);
+  await writeFile(qaDir+'/hero-'+hero+'-expression-pilot.json',JSON.stringify(expression.metrics,null,2));
   const names=hero===2&&profile==='desktop'?await page.evaluate(()=>Object.keys(window.characterQA.motions).filter(n=>n!=='idle')):['wave','squat','water','dance'];
   for(const name of names){
    const frame=await page.evaluate(name=>{const q=window.characterQA,m=q.motions[name];return q.sprite.seek(name,m.period*.4);},name);
