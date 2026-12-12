@@ -65,6 +65,19 @@ export function fullArmTransitionPreviewPose(ms){
  const ease=t<300?200*smooth(t/300):t>1500?1650+150*smooth((t-1500)/300):200+(t-300)*1450/1200;
  return fullArmPreviewPose(ease);
 }
+// Isolated bridge experiment: reserve the one remaining atlas cell for
+// an intermediate arm image. Reuse it on entry and exit without changing
+// total duration. The image must be supplied separately and visually approved.
+export function waveBridgePlan(){
+ const base=liveFullArmFrames();
+ const raised=base.keys.indexOf('a0:0:0'),prep=base.keys.indexOf('f1');
+ if(raised<0||prep<0||base.keys.length>=20)return null;
+ const bridge=base.keys.length,sequence=base.sequence.slice();
+ const enter=sequence.indexOf(raised),leave=sequence.lastIndexOf(raised);
+ if(enter<1||leave+1>=sequence.length||sequence[enter-1]!==prep||sequence[leave+1]!==prep)return null;
+ sequence[enter-1]=bridge;sequence[leave+1]=bridge;
+ return {...base,keys:[...base.keys,'bridge'],poses:[...base.poses,{frame:'bridge'}],sequence};
+}
 export function buildLiveFullArmAtlas(sheet,track,hero){
  if(!fullArmRegion(hero)||!sheet||!track||track.width!==320||track.height!==400||track.cols!==4||track.rows!==2||track.frames!==8||sheet.width!==1280||sheet.height!==800)return null;
  const plan=liveFullArmFrames(),cols=4,rows=Math.ceil(plan.keys.length/cols);
