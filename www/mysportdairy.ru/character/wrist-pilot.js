@@ -28,3 +28,17 @@ export function wristCandidate(data,width,height,hero,angle){
  }
  return out;
 }
+
+// Pilot choreography: preserve the original 1.8 s duration and entry/exit
+// poses. On the raised-hand interval, sample the local wrist angle at 20 Hz.
+// Use an eased envelope so entry and exit meet the unmodified raised pose.
+export const wristPreviewDuration=1800;
+export const wristPreviewFps=20;
+export function wristPreviewPose(ms){
+ const t=Math.max(0,Math.min(wristPreviewDuration,Number.isFinite(ms)?ms:0));
+ if(t<100)return {frame:0,angle:0};
+ if(t<200)return {frame:1,angle:0};
+ if(t>=1700)return {frame:t>=1800?3:1,angle:0};
+ const u=t-200,envelope=Math.min(smooth(u/200),smooth((1500-u)/200));
+ return {frame:2,angle:Math.max(-12,Math.min(12,Math.round(12*envelope*Math.sin(2*Math.PI*u/500))))};
+}

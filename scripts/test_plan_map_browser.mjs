@@ -1,3 +1,4 @@
+import {wristMotionPreview} from './wrist-motion-preview.mjs';
 import assert from 'node:assert/strict';
 import {chromium,webkit,devices} from 'playwright';
 import {mkdir,writeFile,readFile} from 'node:fs/promises';
@@ -290,6 +291,7 @@ try{
  // Actual branch art, not intercepted by a synthetic or old test fixture.
  const candidateHeroes=[{hero:2,pack:'fixed',output:'core'},{hero:0,pack:'classic',output:'classic'},{hero:1,pack:'comic',output:'comic'}];
  const coreNames=['walk','wave','thumb','victory'];
+ const wristMovies=[];
  for(const {hero,pack,output} of candidateHeroes){
   {
    const frames=await page.evaluate(async({hero,names})=>{
@@ -404,6 +406,20 @@ try{
      }
      if(distinct.size!==7)throw Error('Wrist pilot duplicate positions');
      output.wrist={png:comparison.toDataURL('image/png'),metrics};
+     const {wristPreviewPose}=await import('/character/wrist-pilot.js');
+     const before=[],after=[],candidateCache=new Map();
+     for(let t=0;t<=1800;t+=50){
+      player.seek(t);before.push(dest.toDataURL('image/png'));
+      const pose=wristPreviewPose(t);
+      if(pose.frame!==2){after.push(output.wave[pose.frame]);continue;}
+      if(!candidateCache.has(pose.angle)){
+       hc.putImageData(new ImageData(wristCandidate(original.data,320,400,hero,pose.angle),320,400),0,0);
+       candidateCache.set(pose.angle,hand.toDataURL('image/png'));
+      }
+      after.push(candidateCache.get(pose.angle));
+     }
+     if(new Set(after).size<12||after.length!==37||after[0]!==before[0]||after[36]!==before[36])throw Error('Wrist motion preview endpoints or variety');
+     output.wristMovie={before,after};
      output.matte=[];
      if(hero===0){
       const {cleanDetachedPatch,classicWavePatch}=await import('/character/pose-atlas.js?v=21');
@@ -567,6 +583,7 @@ try{
     assert.equal(new Set(frames[name]).size,count);
     for(let i=0;i<count;i++)await writeFile(qaDir+'/v5-'+output+'-'+name+'-'+i+'.png',Buffer.from(frames[name][i].split(',')[1],'base64'));
    }
+   wristMovies.push({name:['Классический','Комикс','Реалистичный атлет'][hero],...frames.wristMovie});
    await writeFile(qaDir+'/wrist-pilot-'+output+'.png',Buffer.from(frames.wrist.png.split(',')[1],'base64'));
    await writeFile(qaDir+'/wrist-pilot-'+output+'.json',JSON.stringify(frames.wrist.metrics,null,2));
    for(const a of frames.matte)await writeFile(qaDir+'/matte-'+output+'-'+a.name+'.png',Buffer.from(a.png.split(',')[1],'base64'));
@@ -575,6 +592,7 @@ try{
   }
  }
 
+ await writeFile(qaDir+'/wrist-motion-comparison.html',wristMotionPreview(wristMovies));
  const weak=report.filter(x=>x.hero===2&&x.name&&x.scale<.5).map(x=>({name:x.name,scale:x.scale}));
  await writeFile(qaDir+'/art-required.json',JSON.stringify({threshold:.5,weak,approved:false,note:'Geometry-only checks cannot approve visual poses.'},null,2));
 

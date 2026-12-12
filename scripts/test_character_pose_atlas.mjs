@@ -174,3 +174,12 @@ for(const hero of [0,1,2]){
  assert.equal(wristCandidate(data,w,h,hero,13),null);
 }
 console.log('CHARACTER_WRIST_PILOT_LOCAL_INTERMEDIATES_OK');
+
+import {wristPreviewPose,wristPreviewDuration,wristPreviewFps} from '../www/mysportdairy.ru/character/wrist-pilot.js';
+assert.equal(wristPreviewDuration,1800);assert.equal(wristPreviewFps,20);
+assert.deepEqual([0,100,200,1700,1800,9000].map(t=>wristPreviewPose(t).frame),[0,1,2,1,3,3]);
+assert.equal(wristPreviewPose(200).angle,0);assert.equal(wristPreviewPose(1700).angle,0);
+const samples=Array.from({length:37},(_,i)=>wristPreviewPose(i*50));
+assert(samples.some(p=>p.angle>=10));assert(samples.some(p=>p.angle<=-10));
+assert(samples.every(p=>Math.abs(p.angle)<=12));assert(new Set(samples.filter(p=>p.frame===2).map(p=>p.angle)).size>=10);
+console.log('CHARACTER_V5124_WRIST_MOTION_TIMELINE_OK');
