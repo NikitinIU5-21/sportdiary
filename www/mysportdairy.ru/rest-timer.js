@@ -5,7 +5,8 @@ export function clock(mode,seconds,now=Date.now()){
 export function elapsed(c,now=Date.now()){return c.elapsed+(c.started===null?0:Math.max(0,now-c.started));}
 export function remaining(c,now=Date.now()){return c.mode==="timer"?Math.max(0,c.duration-elapsed(c,now)):elapsed(c,now);}
 export function adjustTimer(c,delta,now=Date.now()){if(c.mode!=="timer")return;c.duration=Math.max(elapsed(c,now),c.duration+delta*1000);c.done=false;}
-export function formatTime(ms,mode){const s=mode==="timer"?Math.ceil(ms/1000):Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");}
+import {formatTime,restMarkup} from "./rest-ui.js?v=1";
+export {formatTime};
 let config={...defaults}, state, key, host, compact, audio;
 function motivation(event){if(typeof document!=="undefined")document.dispatchEvent(new CustomEvent("lift:rest",{detail:event}));}
 function unlock(){if(!config.sound)return;try{const C=window.AudioContext||window.webkitAudioContext;if(C){audio??=new C();audio.resume().catch(()=>{});}}catch{}}
@@ -15,11 +16,7 @@ function tick(){if(!state||!host?.isConnected)return;const now=Date.now();if(sta
  const status=host.querySelector("[data-rest-status]");if(status)status.textContent=state.done?"Отдых завершён":state.started===null?"Пауза / готов":"Идёт отсчёт";
  const start=host.querySelector("[data-rest='start']");if(start)start.textContent=state.started===null?"Старт":"Пауза";
 }
-function draw(){if(!host)return;host.classList.toggle("rest-compact",compact);host.innerHTML=`<div class="rest-head"><strong>Отдых между подходами</strong><button type="button" data-rest="compact" aria-label="Развернуть или свернуть">${compact?"Развернуть":"Свернуть"}</button></div>
- <div class="rest-modes"><button type="button" data-rest="timer" aria-pressed="${state.mode==="timer"}">Таймер</button><button type="button" data-rest="stopwatch" aria-pressed="${state.mode==="stopwatch"}">Секундомер</button></div>
- <div class="rest-clock" data-rest-clock></div><small data-rest-status role="status"></small>
- <div class="rest-presets">${state.mode==="timer"?[30,60,90,120,180].map(s=>`<button type="button" data-rest="preset" data-seconds="${s}">${s} с</button>`).join("")+'<label>Секунды <input data-rest-duration type="number" min="1" max="3600" inputmode="numeric"></label><button type="button" data-rest="custom">Установить</button>':""}</div>
- <div class="rest-actions"><button class="rest-start" type="button" data-rest="start">Старт</button><button type="button" data-rest="reset">Сброс</button>${state.mode==="timer"?[-30,-15,-5,5,15,30].map(s=>`<button type="button" data-rest="adjust" data-seconds="${s}">${s>0?"+":""}${s} с</button>`).join(""):""}</div>`;tick();}
+function draw(){if(!host)return;host.classList.toggle("rest-compact",compact);host.innerHTML=restMarkup(state,compact);tick();}
 export function mountRest(container,settings,id){config={...defaults,...settings};if(!container||!config.enabled||!id){state=undefined;key=undefined;host=undefined;return;}if(key!==id){key=id;state=clock(config.mode,config.seconds);compact=config.compact;}host=container;draw();}
 export function autoRest(seconds){if(!state||!config.auto)return;unlock();state=clock(state.mode,seconds??state.duration/1000);state.started=Date.now();draw();motivation("rest");}
 if(typeof document!=="undefined"){

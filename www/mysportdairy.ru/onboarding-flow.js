@@ -4,6 +4,8 @@ import {createTutorialGuide} from './onboarding-guide.js?v=1';
 import './onboarding-practice.js?v=1';
 import {setTableHead,setMetricInput} from './workout-set-ui.js?v=1';
 import {setCompletionMark} from './set-completion.js?v=1';
+import {filterPicker,pickerRow,pickerSearch,tutorialPickerAction} from './workout-picker-ui.js?v=1';
+import {restMarkup,formatTime} from './rest-ui.js?v=1';
 const engineAPI=globalThis.LiftOnboarding, practiceAPI=globalThis.LiftOnboardingPractice;
 export const mainSteps=Object.freeze([
  ['create','Начнём тренировку','Нажми «Начать тренировку». Это учебный режим: настоящие результаты не изменятся.'],
@@ -11,7 +13,7 @@ export const mainSteps=Object.freeze([
  ['choose-exercise','Выбери упражнение','Для примера выбери любое из показанных силовых упражнений.'],
  ['record-set','Запиши подход','Укажи вес и повторы, затем поставь отметку выполнения справа.'],
  ['add-set','Второй подход','Нажми «Добавить подход», укажи вес и повторы, затем поставь отметку выполнения.'],
- ['rest','Отдых между подходами','Запусти учебный таймер. Ждать окончания не нужно.'],
+ ['rest','Отдых между подходами','Нажми «Старт» на учебном таймере отдыха. Ждать окончания не нужно.'],
  ['finish','Заверши тренировку','Посмотри, как сохраняются результаты. Учебная тренировка не попадёт в историю.'],
  ['summary','Твои результаты','В настоящем дневнике результаты появятся в истории и прогрессе. Заверши знакомство.']
 ].map(([id,title,text])=>Object.freeze({id,target:'practice-'+id,title,text,advance:'action'})));
@@ -29,7 +31,7 @@ export function selectPracticeExercises(catalog,typeOf){
  const result=[],seen=new Set();
  for(const e of catalog||[]){
   if(!e||e.removed||e.archived||typeof e.id!=='string'||!e.id.trim()||e.id.length>160||typeof e.name!=='string'||!e.name.trim()||e.name.length>200||seen.has(e.id)||typeOf(e)!=='strength')continue;
-  seen.add(e.id);result.push({id:e.id,name:e.name,tracking:'strength'});
+  seen.add(e.id);result.push({id:e.id,name:e.name,tracking:'strength',group:typeof e.group==='string'?e.group:'',personal:!!e.personal});
  }
  return result.sort((a,b)=>a.name.localeCompare(b.name,'ru'));
 }
@@ -87,10 +89,25 @@ function launch(opts){
   if(id==='create')target.append(action('Начать тренировку'));
   if(id==='add-exercise')target.append(action('Выбрать из каталога'));
   if(id==='choose-exercise'){
-   const list=el('div','ld-practice-choices');
-   const shown=item?[{id:item.id,name:item.name,tracking:item.tracking}]:choices;
-   for(const e of shown)list.append(action(e.name,e));
-   target.append(list);
+   const shown=item?[choices.find(e=>e.id===item.id)??item]:choices;
+   const filters=el('div','picker-filters');
+   const search=el('div');search.innerHTML=pickerSearch('tutorial-picker-search');
+   const groupLabel=el('label','','Группа мышц'),group=el('select');
+   group.setAttribute('aria-label','Группа мышц');
+   const all=el('option','','Все группы');all.value='';group.append(all);
+   for(const name of [...new Set(shown.map(e=>e.group).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru'))){const o=el('option','',name);o.value=name;group.append(o);}
+   groupLabel.append(group);filters.append(groupLabel);
+   const count=el('small','muted');count.setAttribute('role','status');
+   const list=el('div','list ld-practice-choices');
+   const input=search.querySelector('input');
+   const redraw=()=>{
+    const found=filterPicker(shown,{search:input.value,group:group.value,sort:'name'});
+    count.textContent='Найдено: '+found.length;
+    list.innerHTML=found.map(e=>pickerRow(e,{action:tutorialPickerAction(e)})).join('')||'<p class="muted">Упражнения не найдены. Попробуй изменить фильтры.</p>';
+   };
+   input.addEventListener('input',redraw);group.addEventListener('change',redraw);
+   list.addEventListener('click',event=>{const b=event.target.closest('[data-tutorial-choice]');if(!b||!list.contains(b))return;const e=shown.find(e=>e.id===b.dataset.tutorialChoice);if(e)complete(id,e);});
+   target.append(search,filters,count,list);redraw();
   }
   if(item&&id!=='choose-exercise')panel.append(el('h2','',item.name));
   if(['add-set','rest','finish','summary'].includes(id)){
@@ -114,9 +131,19 @@ function launch(opts){
     target.append(add);
    }else target.append(form);
   }
-  if(id==='rest')target.append(el('h2','','01:30'),action('Запустить таймер'));
+  if(id==='rest'){
+   const rest=el('section','rest-panel rest-compact');
+   rest.innerHTML=restMarkup({mode:'timer'},true);
+   // Only the confirmed start is taught here; other controls remain for visual familiarity.
+   for(const b of rest.querySelectorAll('button,input'))if(b.dataset.rest!=='start')b.disabled=true;
+   rest.querySelector('[data-rest-clock]').textContent=formatTime(90000,'timer');
+   rest.querySelector('[data-rest-status]').textContent='Учебный таймер · готов';
+   const start=rest.querySelector('[data-rest="start"]');
+   start.addEventListener('click',event=>{event.stopPropagation();complete(id);});
+   target.append(rest);
+  }
   if(id==='finish'){
-   const clock=el('p','muted');const tick=()=>{const s=session.restRemaining();clock.textContent='Отдых: '+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
+   const clock=el('p','muted');const tick=()=>{const s=session.restRemaining();clock.textContent='Отдых: '+formatTime(s*1000,'timer');};
    tick();timer=setInterval(tick,1000);panel.append(clock);target.append(action('Завершить тренировку'));
   }
   if(id==='summary'){

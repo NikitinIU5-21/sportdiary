@@ -26,7 +26,7 @@ jobs:
           node-version: '22'
       - run: node scripts/check.mjs
       - run: node scripts/test_plan_map.mjs
-      - run: node --test scripts/test-onboarding-context.mjs scripts/test-onboarding-engine.cjs scripts/test-onboarding-guide.mjs scripts/test-onboarding-practice.cjs scripts/test-onboarding-report.mjs scripts/test-onboarding-sync.mjs scripts/test-workout-set-ui.mjs
+      - run: node --test scripts/test-onboarding-context.mjs scripts/test-onboarding-engine.cjs scripts/test-onboarding-guide.mjs scripts/test-onboarding-practice.cjs scripts/test-onboarding-report.mjs scripts/test-onboarding-sync.mjs scripts/test-workout-set-ui.mjs scripts/test-workout-shared-ui.mjs
       - run: php scripts/test-onboarding-state.php
       - run: composer validate --no-check-publish
         working-directory: lift-diary-private

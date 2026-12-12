@@ -54,3 +54,5 @@
 .ld-report-row{display:grid;gap:4px;padding:8px 0}.ld-report-row progress{width:100%;accent-color:#c53043}
 
 .ld-practice-entry [hidden]{display:none!important}.ld-practice .sets{width:100%;table-layout:fixed}
+
+.ld-practice .picker-filters{margin:0}.ld-practice .rest-panel{position:static;inset:auto;max-width:100%}.ld-practice .rest-panel :disabled{opacity:.45}

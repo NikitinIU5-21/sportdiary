@@ -1,4 +1,4 @@
-import {mountOnboardingEntry} from '/onboarding-flow.js?v=10';
+import {mountOnboardingEntry} from '/onboarding-flow.js?v=11';
 import {mountContextEntry} from '/onboarding-context.js?v=7';
 import {setOnboardingAccount} from '/onboarding-settings.js?v=4';
 let state={version:1,revision:0,welcome:'accepted',settings:{intro:true,contextual:true,mascot:false},tours:{}};

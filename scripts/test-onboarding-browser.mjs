@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 const root=resolve('www/mysportdairy.ru');
-const html='<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/onboarding.css?v=6"><link rel="stylesheet" href="/motivator.css?v=5.0.5"><body><div id="app"><main id="content"><header class="page-head"><h1>Мой план</h1><button class="button" data-action="new" data-value="plan">Настоящий план</button></header><div class="plan-calendar">Календарь</div><div data-detailed-loadmap>Карта нагрузки</div></main></div><script type="module" src="/fixture.js"></script></body></html>';
+const html='<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/onboarding.css?v=7"><link rel="stylesheet" href="/motivator.css?v=5.0.5"><body><div id="app"><main id="content"><header class="page-head"><h1>Мой план</h1><button class="button" data-action="new" data-value="plan">Настоящий план</button></header><div class="plan-calendar">Календарь</div><div data-detailed-loadmap>Карта нагрузки</div></main></div><script type="module" src="/fixture.js"></script></body></html>';
 const fixture=await readFile(new URL('./onboarding-browser-fixture.mjs',import.meta.url),'utf8');
 const mime={'.js':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.webp':'image/webp','.png':'image/png','.svg':'image/svg','.woff2':'font/woff2'};
 const server=createServer(async(req,res)=>{
@@ -31,14 +31,14 @@ try{
    await page.locator('[data-onboarding-start]').click();
    await step(1);await click('Начать тренировку');
    await step(2);await click('Выбрать из каталога');
-   await step(3);await click('Жим штанги лёжа');
+   await step(3);await practice.getByRole('searchbox').fill('нет такого');assert.match(await practice.innerText(),/Упражнения не найдены/);await practice.getByRole('searchbox').fill('жим');await click('Добавить: Жим штанги лёжа');
    await step(4);
    await card.getByRole('button',{name:'Позже',exact:true}).click();
    await practice.waitFor({state:'detached'});
    await page.locator('[data-onboarding-start]').click();
    await step(4);await practice.getByLabel(/^Вес, кг:/).fill('40');await practice.getByLabel(/^Повторы:/).fill('12');await practice.locator('.set-completion').click();
    await step(5);await click('Добавить подход');await practice.getByLabel(/^Вес, кг:/).fill('42.5');await practice.getByLabel(/^Повторы:/).fill('10');await practice.locator('.set-completion').click();
-   await step(6);await click('Запустить таймер');
+   await step(6);assert.equal(await practice.locator('[data-rest-clock]').innerText(),'01:30');assert.equal(await practice.locator('[data-rest="reset"]').isDisabled(),true);await click('Старт');
    await step(7);await click('Завершить тренировку');
    await step(8);assert.match(await practice.innerText(),/905 кг/);await click('Завершить знакомство');
    await practice.waitFor({state:'detached'});

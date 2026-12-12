@@ -16,18 +16,19 @@ import {mountPlanner} from "./planner.js?v=20261208-loadmap1";
 import {coachBar,mountCoachSummary,mountCoachAdmin,mountCoachConsent} from "./coach.js?v=20261204-training1";
 import { mountBody } from "./body.js?v=20261208-avatar-csp5";
 import { mountWorkoutNames } from "./workout-names.js?v=20261203-names";
-import { defaults as restDefaults, mountRest, autoRest } from "./rest-timer.js?v=20261212-motivator2";
+import { defaults as restDefaults, mountRest, autoRest } from "./rest-timer.js?v=20261213-shared1";
 import { calculateAchievements, categories, levels, metals, defaultThresholds } from './achievements.js?v=20261203-settings';
 import { request, legacyRecords, importLegacy, setAthlete, getAthlete } from "./account.js?v=20261204-video7";
 import { occurrenceDates, recurrenceMaxDays, recurrenceWeekday } from "./recurrence.js";
 import { sortedWorkouts, plannedDates, lastSets, fillMissingSets, workoutStats, exerciseProgress } from "./model.js?v=20261206-smart2";
 import { exerciseVideo, exerciseVideoSearch } from "./exercise-videos.js?v=20261204-video7";
 
-import { mountOnboardingEntry, reconcileOnboarding, pauseOnboarding, isOnboardingActive } from "./onboarding-flow.js?v=10";
+import { mountOnboardingEntry, reconcileOnboarding, pauseOnboarding, isOnboardingActive } from "./onboarding-flow.js?v=11";
 import { mountContextEntry, pauseContextTour, isContextActive } from "./onboarding-context.js?v=7";
 import { setOnboardingAccount, onboardingSettings, onboardingClient, mountLearningSettings, mountWelcome } from "./onboarding-settings.js?v=4";
 
 import {setTableHead,setMetricInput} from "./workout-set-ui.js?v=1";
+import {filterPicker,pickerRow,pickerSearch} from "./workout-picker-ui.js?v=1";
 const root = document.querySelector("#app");
 const dialog = document.querySelector("#dialog");
 const notification = document.querySelector("#notification");
@@ -667,17 +668,11 @@ function pickerMatches(filters=pickerFilters){
  const norm=value=>String(value??"").trim().toLocaleLowerCase("ru").replaceAll("ё","е");
  const recent=new Map();
  if(filters.sort==="recent")for(const workout of sortedWorkouts(diary))for(const item of workout.items)if(!recent.has(item.id))recent.set(item.id,recent.size);
- return pickerCandidates().filter(item=>
-  (!filters.group||item.group===filters.group)&&
-  (!filters.scope||(filters.scope==="personal"?item.personal:!item.personal))&&
-  (!filters.equipment||equipment(item)===filters.equipment)&&matchesExercise(item,filters.search)
- ).sort((a,b)=>(filters.sort==="recent"?(recent.get(a.id)??Infinity)-(recent.get(b.id)??Infinity):0)||a.name.localeCompare(b.name,"ru"));
+ return filterPicker(pickerCandidates(),filters,recent);
 }
 function pickerRows(filters=pickerFilters) {
  const matches=pickerMatches(filters);
- return matches.map(item=>`<div><div><strong>${esc(item.name)}</strong><small>${esc(item.group)} · ${item.personal?"Личное":"Общий каталог"}</small>
-  <details><summary>${techniqueLabel(item)}</summary>${exerciseTechnique(item)}</details></div>
-  ${button("add-exercise","Добавить",{value:item.id,variant:"quiet",aria:"Добавить: "+item.name})}</div>`).join("")||'<p class="muted">Упражнения не найдены. Попробуй изменить фильтры.</p>';
+ return matches.map(item=>pickerRow(item,{details:'<details><summary>'+techniqueLabel(item)+'</summary>'+exerciseTechnique(item)+'</details>',action:button("add-exercise","Добавить",{value:item.id,variant:"quiet",aria:"Добавить: "+item.name})})).join("")||'<p class="muted">Упражнения не найдены. Попробуй изменить фильтры.</p>';
 }
 function refreshPicker(){
  dialog.querySelector("#picker-rows").innerHTML=pickerRows();
@@ -693,7 +688,7 @@ function openPicker(search="",restore=false) {
  const groups=[...new Set(pickerCandidates().map(item=>item.group))].sort((a,b)=>a.localeCompare(b,"ru"));
  if(!groups.includes(pickerFilters.group))pickerFilters.group="";
  if(draft.shared)pickerFilters.scope="";
- openDialog("Выбор упражнения",`<div class="stack">${input("Поиск по названию","picker-search",pickerFilters.search,"search",'placeholder="Например, жим"')}
+ openDialog("Выбор упражнения",`<div class="stack">${pickerSearch("picker-search",pickerFilters.search)}
   <div class="picker-filters">${select("Группа мышц","picker-group",[["","Все группы"],...groups.map(g=>[g,g])],pickerFilters.group)}
   ${draft.shared?"":select("Каталог","picker-scope",[["","Все упражнения"],["common","Общий каталог"],["personal",getAthlete()?"Личные упражнения подопечного":"Мои упражнения"]],pickerFilters.scope)}
   ${select("Оборудование","picker-equipment",[["","Любое"],...["Штанга","Гантели","Гиря","Блок","Тренажёр","Собственный вес","Другое"].map(x=>[x,x])],pickerFilters.equipment)}
