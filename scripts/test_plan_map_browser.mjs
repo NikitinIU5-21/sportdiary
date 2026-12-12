@@ -761,6 +761,32 @@ try{
       }
       if(samples.size!==3||player.seek(3000)!==0)throw Error('Static or unfinished reaction '+name);
      }
+     // A genuinely different rest action: chest expansion from the original
+     // neutral drawing, with no bottle, watch, closed eyes or replacement face.
+     const {breathingRegions,breathingWeight,breathingCandidate,breathingSequence}=await import('/character/breathing-pilot.js');
+     if(!await player.play(hero,0,'nod')||player.seek(0)!==0)throw Error('Breathing neutral unavailable');
+     const breathSource=dest.getContext('2d').getImageData(0,0,320,400).data,br=breathingRegions[hero];
+     const breathCanvas=document.createElement('canvas');breathCanvas.width=320;breathCanvas.height=400;
+     const bc=breathCanvas.getContext('2d'),breathSheet=document.createElement('canvas');breathSheet.width=320*5;breathSheet.height=800;
+     const bsc=breathSheet.getContext('2d'),breathMetrics=[],breathUnique=new Set();
+     for(let j=0;j<=8;j++){
+      const level=j/8,pixels=breathingCandidate(breathSource,320,400,hero,level);
+      let changed=0,sourceAlpha=0,alphaCount=0;
+      for(let i=0;i<pixels.length;i+=4){
+       const x=i/4%320,y=Math.floor(i/4/320);let diff=false;
+       for(let k=0;k<4;k++)if(pixels[i+k]!==breathSource[i+k])diff=true;
+       if(diff){changed++;if(!breathingWeight(br,x,y))throw Error('Breathing altered protected pixels');}
+       sourceAlpha+=breathSource[i+3]>64?1:0;alphaCount+=pixels[i+3]>64?1:0;
+      }
+      if(j?changed<100:changed!==0)throw Error('Breathing indistinct '+hero+'/'+level+'/'+changed);
+      if(Math.abs(alphaCount-sourceAlpha)>sourceAlpha*.03)throw Error('Breathing silhouette drift '+hero+'/'+level+'/'+alphaCount+'/'+sourceAlpha);
+      bc.putImageData(new ImageData(pixels,320,400),0,0);breathUnique.add(breathCanvas.toDataURL());
+      const x=j%5*320,y=Math.floor(j/5)*400;
+      bsc.fillStyle='#eeeeee';bsc.fillRect(x,y,320,400);bsc.drawImage(breathCanvas,x,y);
+      breathMetrics.push({level,changed,sourceAlpha,alphaCount});
+     }
+     if(breathUnique.size!==9||new Set(breathingSequence).size!==9)throw Error('Breathing duplicate poses');
+     output.breathing={png:breathSheet.toDataURL('image/png'),metrics:breathMetrics};
      // Inspect the rest-gesture pilot on actual cleaned player drawings.
      const {restGestureRegions,restGestureWeight,restGestureCandidate,restGestureSequences}=await import('/character/rest-gesture-pilot.js');
      output.restGesture=[];
@@ -1011,6 +1037,8 @@ try{
    await writeFile(qaDir+'/full-arm-frame-compare-'+output+'.json',JSON.stringify(frames.fullArmMovie.comparisons,null,2));
    await writeFile(qaDir+'/arm-pilot-'+output+'.json',JSON.stringify(frames.armMovie.metrics,null,2));
    await writeFile(qaDir+'/arm-frame-compare-'+output+'.json',JSON.stringify(frames.armMovie.comparisons,null,2));
+   await writeFile(qaDir+'/breathing-'+output+'.png',Buffer.from(frames.breathing.png.split(',')[1],'base64'));
+   await writeFile(qaDir+'/breathing-'+output+'.json',JSON.stringify(frames.breathing.metrics,null,2));
    for(const a of frames.restGesture){
     await writeFile(qaDir+'/rest-gesture-'+output+'-'+a.name+'.png',Buffer.from(a.png.split(',')[1],'base64'));
     await writeFile(qaDir+'/rest-gesture-'+output+'-'+a.name+'.json',JSON.stringify(a.metrics,null,2));

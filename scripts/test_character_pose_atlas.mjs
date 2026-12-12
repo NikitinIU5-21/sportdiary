@@ -418,3 +418,21 @@ for(const [name,seq] of Object.entries(restGestureSequences)){
  for(let i=0;i<seq.length;i++)assert.deepEqual(restGesturePose(name,i*100),seq[i]<3?{frame:seq[i],level:0}:{frame:2,level:seq[i]===3?.5:1});
 }
 console.log('CHARACTER_V52_REST_GESTURE_PROTECTED_REGIONS_OK');
+
+import {breathingRegions,breathingWeight,breathingCandidate,breathingSequence,breathingFps,breathingLevel} from '../www/mysportdairy.ru/character/breathing-pilot.js';
+for(const hero of [0,1,2]){
+ const w=320,h=400,r=breathingRegions[hero],data=new Uint8ClampedArray(w*h*4);
+ for(let y=15;y<390;y++)for(let x=70;x<250;x++)data.set([(x*17+y*7)%256,(x*3+y*11)%256,90,253],(y*w+x)*4);
+ const p=breathingCandidate(data,w,h,hero,1);
+ assert.deepEqual(breathingCandidate(data,w,h,hero,0),data);
+ assert.notDeepEqual(p,data);assert.notDeepEqual(p,breathingCandidate(data,w,h,hero,.5));
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  if(breathingWeight(r,x,y)>0)continue;
+  const i=(y*w+x)*4;for(let k=0;k<4;k++)assert.equal(p[i+k],data[i+k]);
+ }
+ assert.equal(breathingCandidate(data,w,h,hero,1.1),null);
+}
+assert.equal(breathingFps,10);assert.equal(new Set(breathingSequence).size,9);
+assert.equal((breathingSequence.length-1)*1000/breathingFps,2400);
+assert.deepEqual([0,800,1200,2400,5000].map(breathingLevel),[0,1,1,0,0]);
+console.log('CHARACTER_V52_BREATHING_CYCLE_AND_FIXED_REGIONS_OK');
