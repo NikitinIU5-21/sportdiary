@@ -947,6 +947,22 @@ try{
        const gesture=sprite.play('wave');
        if(face.dataset.facePhase!=='open'||!await gesture||sprite.blink())throw Error('Face patch leaked into moving atlas');
       }finally{observer.disconnect();}
+
+      // Repeated active-state notifications must not cancel an in-flight blink.
+      const {mountFace}=await import('/character/face.js?v=4');
+      const ns='http://www.w3.org/2000/svg',faceRig=document.createElementNS(ns,'svg');
+      host.append(faceRig);
+      const isolated=mountFace(faceRig,hero,...[[449,657],[450,656],[419,660]][hero]);
+      try{
+       const layer=faceRig.querySelector('.char-face'),until=performance.now()+4000;
+       while(layer.dataset.faceReady!=='true'){if(performance.now()>until)throw Error('Isolated face not ready');await new Promise(r=>setTimeout(r,25));}
+       isolated.setActive(true);
+       if(!isolated.blink())throw Error('Isolated blink did not start');
+       isolated.setActive(true);
+       if(layer.dataset.facePhase!=='half')throw Error('Repeated activation cancelled blink');
+       isolated.setActive(false);
+       if(layer.dataset.facePhase!=='open'||isolated.blink())throw Error('Deactivation did not cancel blink');
+      }finally{isolated.destroy();faceRig.remove();}
       await sprite.play('idle');
       const expression=host.querySelector('.char-expression'),smileDeadline=performance.now()+4000;
       while(expression?.dataset.expressionReady!=='true'){if(performance.now()>smileDeadline)throw Error('Missing smile patch '+hero);await new Promise(r=>setTimeout(r,25));}
