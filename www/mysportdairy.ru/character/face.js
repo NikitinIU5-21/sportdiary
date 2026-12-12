@@ -23,6 +23,13 @@ export function blinkPhaseAt(ms){
  for(const [phase,duration] of blinkPhases){if(t<duration)return phase;t-=duration;}
  return 'open';
 }
+// Advance at most one phase per painted callback. A slow frame must not
+// skip the closed eyelid image; extend the blink rather than dropping it.
+export function advanceBlink(index,since,now){
+ if(index>=blinkPhases.length)return {index,since,phase:'open'};
+ const next=now-since>=blinkPhases[index][1]?index+1:index;
+ return {index:next,since:next===index?since:now,phase:blinkPhases[next]?.[0]??'open'};
+}
 export function mountFace(rig,hero,width,height,{random=Math.random}={}){
  const m=blinkArt[hero];if(!m||m.width!==width||m.height!==height)return null;
  const ns='http://www.w3.org/2000/svg',layer=document.createElementNS(ns,'svg'),image=document.createElementNS(ns,'image');
@@ -31,7 +38,7 @@ export function mountFace(rig,hero,width,height,{random=Math.random}={}){
  layer.setAttribute('class','char-face');layer.dataset.faceHero=String(hero);layer.dataset.faceReady='false';
  image.setAttribute('width',String(m.w*2));image.setAttribute('height',String(m.h));image.setAttribute('preserveAspectRatio','none');
  layer.append(image);rig.append(layer);
- let alive=true,active=false,loaded=false,timer=null,frame=0,start=0;
+ let alive=true,active=false,loaded=false,timer=null,frame=0,start=0,blinkIndex=0;
  let smileLoaded=false,smileFrame=0,smileStart=0;
  const sm=smileArt[hero],smLayer=document.createElementNS(ns,'svg'),smImage=document.createElementNS(ns,'image');
  for(const k of ['x','y','width','height'])smLayer.setAttribute(k,String(k==='width'?sm.w:k==='height'?sm.h:sm[k]));
@@ -46,8 +53,8 @@ export function mountFace(rig,hero,width,height,{random=Math.random}={}){
  }
  function clear(){clearTimeout(timer);timer=null;cancelAnimationFrame(frame);frame=0;show('open');}
  function schedule(first=false){clear();if(allowed())timer=setTimeout(run,(first?1000:2800)+random()*(first?500:2200));}
- function tick(t){frame=0;if(!allowed()){clear();return;}const phase=blinkPhaseAt(t-start);show(phase);if(phase==='open')schedule();else frame=requestAnimationFrame(tick);}
- function run(){if(!allowed())return false;clear();start=performance.now();show('half');frame=requestAnimationFrame(tick);return true;}
+ function tick(t){frame=0;if(!allowed()){clear();return;}const next=advanceBlink(blinkIndex,start,t);blinkIndex=next.index;start=next.since;show(next.phase);if(next.phase==='open')schedule();else frame=requestAnimationFrame(tick);}
+ function run(){if(!allowed())return false;clear();blinkIndex=0;start=performance.now();show('half');frame=requestAnimationFrame(tick);return true;}
  const smileAllowed=()=>alive&&active&&smileLoaded&&!document.hidden&&!media?.matches&&rig.isConnected;
  function showSmile(phase){
   if(smLayer.dataset.expressionPhase!==phase)smLayer.dataset.expressionPhase=phase;
