@@ -321,7 +321,7 @@ try{
  const coreNames=['walk','wave','thumb','victory'];
  const wristMovies=[];
  const armMovies=[];
- const fullArmMovies=[];
+ const fullArmMovies=[],bridgeMovies=[];
  for(const {hero,pack,output} of candidateHeroes){
   {
    const frames=await page.evaluate(async({hero,names})=>{
@@ -653,6 +653,26 @@ try{
      if(fullAfter.length!==37||new Set(fullAfter).size!==19||fullAfter[0]!==before[0]||fullAfter[36]!==before[36])throw Error('Full arm endpoints or variety');
      if(fullAfter.every((png,i)=>png===armAfter[i]))throw Error('Shoulder contribution missing');
      output.fullArmMovie={before:armAfter,after:fullAfter,metrics:fullMetrics};
+     // Experimental bridge: use the original raised-arm texture, displaced
+     // towards the preparation pose around the shoulder attachment.
+     // No crossfade, no changes to the face/body outside the arm region.
+     const bridgePixels=fullArmCandidate(original.data,320,400,hero,-5,-6,-8);
+     if(!bridgePixels)throw Error('Bridge candidate unavailable');
+     hc.putImageData(new ImageData(bridgePixels,320,400),0,0);
+     const bridgePNG=hand.toDataURL('image/png');
+     const {waveBridgePlan}=await import('/character/full-arm-pilot.js');
+     const bridgePlan=waveBridgePlan();if(!bridgePlan)throw Error('Bridge timing unavailable');
+     const bridgeAfter=fullAfter.map((png,i)=>bridgePlan.keys[bridgePlan.sequence[i]]==='bridge'?bridgePNG:png);
+     const bridgeSheet=document.createElement('canvas');bridgeSheet.width=320*3;bridgeSheet.height=400*2;
+     const bc=bridgeSheet.getContext('2d');
+     const prepImage=new Image();prepImage.src=output.wave[1];await prepImage.decode();
+     const raisedImage=new Image();raisedImage.src=output.wave[2];await raisedImage.decode();
+     for(const [row,bg] of [[0,'#ffffff'],[1,'#171717']]){
+      bc.fillStyle=bg;bc.fillRect(0,row*400,960,400);
+      bc.drawImage(prepImage,0,row*400);bc.drawImage(hand,320,row*400);bc.drawImage(raisedImage,640,row*400);
+     }
+     output.waveBridge={png:bridgeSheet.toDataURL('image/png'),before:fullAfter,after:bridgeAfter};
+
      const liveCanvas=document.createElement('canvas');document.body.append(liveCanvas);
      const live=createPoseAtlasPlayer(liveCanvas,{wavePilot:true});
      try{
@@ -1062,6 +1082,8 @@ try{
    wristMovies.push({name:['Классический','Комикс','Реалистичный атлет'][hero],...frames.wristMovie});
    armMovies.push({name:['Классический','Комикс','Реалистичный атлет'][hero],before:frames.armMovie.before,after:frames.armMovie.after});
    fullArmMovies.push({name:['Классический','Комикс','Реалистичный атлет'][hero],before:frames.fullArmMovie.before,after:frames.fullArmMovie.after});
+   bridgeMovies.push({name:['Классический','Комикс','Реалистичный атлет'][hero],before:frames.waveBridge.before,after:frames.waveBridge.after});
+   await writeFile(qaDir+'/wave-bridge-'+output+'.png',Buffer.from(frames.waveBridge.png.split(',')[1],'base64'));
    await writeFile(qaDir+'/full-arm-pilot-'+output+'.json',JSON.stringify(frames.fullArmMovie.metrics,null,2));
    await writeFile(qaDir+'/full-arm-frame-compare-'+output+'.json',JSON.stringify(frames.fullArmMovie.comparisons,null,2));
    await writeFile(qaDir+'/arm-pilot-'+output+'.json',JSON.stringify(frames.armMovie.metrics,null,2));
@@ -1093,6 +1115,7 @@ try{
  await writeFile(qaDir+'/wrist-motion-comparison.html',wristMotionPreview(wristMovies));
  await writeFile(qaDir+'/arm-motion-comparison.html',wristMotionPreview(armMovies).replace('Слева текущие кадры, справа локальный наклон кисти.','Слева рабочая анимация кисти 5.1.26, справа совместное движение предплечья и кисти.'));
  await writeFile(qaDir+'/full-arm-motion-comparison.html',wristMotionPreview(fullArmMovies).replace('Слева текущие кадры, справа локальный наклон кисти.','Слева локоть и кисть 5.1.30, справа добавлено согласованное движение плеча.'));
+ await writeFile(qaDir+'/wave-bridge-comparison.html',wristMotionPreview(bridgeMovies).replace('Слева текущие кадры, справа локальный наклон кисти.','Слева текущий жест, справа экспериментальный промежуточный кадр.'));
  const weak=report.filter(x=>x.hero===2&&x.name&&x.scale<.5).map(x=>({name:x.name,scale:x.scale}));
  await writeFile(qaDir+'/art-required.json',JSON.stringify({threshold:.5,weak,approved:false,note:'Geometry-only checks cannot approve visual poses.'},null,2));
 
