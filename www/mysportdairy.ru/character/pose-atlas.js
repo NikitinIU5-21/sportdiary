@@ -1,7 +1,7 @@
 import {motions} from './motions.js?v=1';
 import {heroes} from './preferences.js?v=3';
 import {poseAtlases,registeredPoseLayout,neutralRegistration} from './pose-atlas-manifest.js?v=9';
-// Full-frame transparent sheets: no per-limb transforms, filters or recoloring.
+// Full-frame transparent sheets: no per-limb transforms or recoloring.
 export function validatePoseTrack(hero,outfit,name,raw){
  if(!Number.isInteger(hero)||hero<0||hero>=heroes.length||!Number.isInteger(outfit)||outfit<0||outfit>6||!Object.hasOwn(motions,name)||!raw||raw.approved!==true)return null;
  if(raw.src!=='/character/poses/h'+hero+'-o'+outfit+'-'+name+'.webp')return null;
@@ -37,6 +37,36 @@ export function posePlaybackSample(track,ms,endAt=null){
 export function travelSourceTime(offset,rate,elapsed){
  return offset+Math.max(0,Number.isFinite(elapsed)?elapsed:0)*rate;
 }
+// Only remove faint matte specks more than four source pixels away from
+// stronger coverage. Preserve opaque art, shadows close to the contour,
+// colours and geometry. Inspect each cell separately to avoid atlas bleed.
+export function cleanIsolatedMatte(data,width,height){
+ const remove=[];
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const i=(y*width+x)*4+3,a=data[i];if(a===0||a>48)continue;
+  let near=false;
+  for(let yy=Math.max(0,y-4);yy<=Math.min(height-1,y+4)&&!near;yy++)
+   for(let xx=Math.max(0,x-4);xx<=Math.min(width-1,x+4);xx++)
+    if(data[(yy*width+xx)*4+3]>64){near=true;break;}
+  if(!near)remove.push(i);
+ }
+ for(const i of remove){data[i-3]=data[i-2]=data[i-1]=data[i]=0;}
+ return remove.length;
+}
+function cleanGestureSheet(sheet,track){
+ if(!/-(clap|watch|water)\.webp$/.test(track.src)||sheet.width!==track.width*track.cols||sheet.height!==track.height*track.rows)return sheet;
+ const copy=document.createElement('canvas');copy.width=sheet.width;copy.height=sheet.height;
+ const ctx=copy.getContext('2d',{willReadFrequently:true});if(!ctx)return sheet;
+ ctx.drawImage(sheet,0,0);
+ let changed=0;
+ for(let n=0;n<track.frames;n++){
+  const x=(n%track.cols)*track.width,y=Math.floor(n/track.cols)*track.height;
+  const pixels=ctx.getImageData(x,y,track.width,track.height);
+  const count=cleanIsolatedMatte(pixels.data,track.width,track.height);
+  if(count){ctx.putImageData(pixels,x,y);changed+=count;}
+ }
+ return changed?copy:sheet;
+}
 const loadSheet=src=>new Promise((resolve,reject)=>{
  const img=new Image();
  const finish=ok=>{
@@ -58,7 +88,7 @@ export function createPoseAtlasPlayer(canvas,{registry=poseAtlases,load=loadShee
  function sheetFor(track){
   let task=cache.get(track.src);
   if(task){cache.delete(track.src);cache.set(track.src,task);return task;}
-  task=Promise.resolve().then(()=>load(track.src));cache.set(track.src,task);
+  task=Promise.resolve().then(()=>load(track.src)).then(sheet=>cleanGestureSheet(sheet,track));cache.set(track.src,task);
   task.catch(()=>{if(cache.get(track.src)===task)cache.delete(track.src);});
   if(cache.size>3)cache.delete(cache.keys().next().value);
   return task;

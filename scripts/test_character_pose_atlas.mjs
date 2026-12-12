@@ -133,3 +133,17 @@ for(const hero of [0,1,2]){
  for(const t of [thumb,victory])assert.equal(t.sequence.at(-2),1,'Return through bent elbows');
 }
 console.log('CHARACTER_V5116_DISTINCT_APPROVAL_AND_DOUBLE_FIST_PUMP_OK');
+
+import {cleanIsolatedMatte} from '../www/mysportdairy.ru/character/pose-atlas.js';
+{
+ const w=20,h=20,data=new Uint8ClampedArray(w*h*4);
+ const pixel=(x,y)=>data.subarray((y*w+x)*4,(y*w+x+1)*4);
+ pixel(10,10).set([233,50,40,255]);pixel(14,14).set([255,40,0,30]);
+ pixel(1,1).set([255,0,0,48]);pixel(2,2).set([255,0,0,49]);
+ pixel(19,19).set([0,255,255,12]);pixel(0,19).set([0,255,255,65]);
+ assert.equal(cleanIsolatedMatte(data,w,h),2);
+ assert.deepEqual([...pixel(1,1)],[0,0,0,0]);assert.deepEqual([...pixel(19,19)],[0,0,0,0]);
+ assert.deepEqual([...pixel(14,14)],[255,40,0,30]);assert.deepEqual([...pixel(10,10)],[233,50,40,255]);
+ assert.equal(pixel(2,2)[3],49);assert.equal(pixel(0,19)[3],65);assert.equal(cleanIsolatedMatte(data,w,h),0);
+}
+console.log('CHARACTER_V5117_ISOLATED_MATTE_PRESERVES_VISIBLE_ART_OK');
