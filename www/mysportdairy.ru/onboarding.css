@@ -52,3 +52,5 @@
 .ld-welcome,.ld-learning-settings{margin-bottom:12px}
 
 .ld-report-row{display:grid;gap:4px;padding:8px 0}.ld-report-row progress{width:100%;accent-color:#c53043}
+
+.ld-practice-entry [hidden]{display:none!important}.ld-practice .sets{width:100%;table-layout:fixed}

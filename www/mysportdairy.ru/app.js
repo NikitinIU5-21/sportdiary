@@ -23,10 +23,11 @@ import { occurrenceDates, recurrenceMaxDays, recurrenceWeekday } from "./recurre
 import { sortedWorkouts, plannedDates, lastSets, fillMissingSets, workoutStats, exerciseProgress } from "./model.js?v=20261206-smart2";
 import { exerciseVideo, exerciseVideoSearch } from "./exercise-videos.js?v=20261204-video7";
 
-import { mountOnboardingEntry, reconcileOnboarding, pauseOnboarding, isOnboardingActive } from "./onboarding-flow.js?v=9";
+import { mountOnboardingEntry, reconcileOnboarding, pauseOnboarding, isOnboardingActive } from "./onboarding-flow.js?v=10";
 import { mountContextEntry, pauseContextTour, isContextActive } from "./onboarding-context.js?v=7";
 import { setOnboardingAccount, onboardingSettings, onboardingClient, mountLearningSettings, mountWelcome } from "./onboarding-settings.js?v=4";
 
+import {setTableHead,setMetricInput} from "./workout-set-ui.js?v=1";
 const root = document.querySelector("#app");
 const dialog = document.querySelector("#dialog");
 const notification = document.querySelector("#notification");
@@ -470,7 +471,7 @@ function refreshSchedule(form,modeChanged) {
 }
 const exerciseExpanded=new WeakMap();
 const trackingOf=item=>Object.hasOwn(trackingFields,item.tracking)?item.tracking:"strength";
-const trackingNames={kg:"Вес, кг",reps:"Повторы",seconds:"Время, с",meters:"Дистанция, м"};
+
 let replacementIndex=-1;
 const replacementFilters={level:"recommended",search:"",group:"",equipment:"",scope:"",type:"",muscle:""};
 function replacementRows(){
@@ -504,12 +505,11 @@ function exerciseCard(item,index) {
   ${item.restSeconds!=null?input("Отдых, с","generator-rest-"+index,item.restSeconds,"number",'min="0" max="360" step="1" required'):""}
   ${previous.length?`<p class="previous">В прошлый раз: ${previous.map(setText).join(" · ")}</p>`:""}
   <div class="special-set-controls"><label>Суперсет <select name="super-${index}"><option value="">Обычное упражнение</option>${Array.from({length:25},(_,i)=>`<option value="${i+1}" ${item.superset===i+1?"selected":""}>Группа ${i+1}</option>`).join("")}</select></label><label>Отдых после круга, с<input name="super-rest-${index}" type="number" min="1" max="3600" step="1" value="${item.supersetRest??90}"></label><small>Одинаковая группа, число обычных подходов и отдых у всех её упражнений.</small></div>
-  <table class="sets${draft.kind==="workout"&&!draft.editing?" active-sets":""}"><thead><tr><th scope="col">Подход</th>${keys.map(k=>"<th scope=col>"+trackingNames[k]+"</th>").join("")}<th scope="col"><span class="sr">Действия</span></th></tr></thead>
+  <table class="sets${draft.kind==="workout"&&!draft.editing?" active-sets":""}">${setTableHead(keys)}
   <tbody>${item.sets.map((set,setIndex)=>{
    const key=index+"-"+setIndex;
-   const aria=esc(name+", подход "+(setIndex+1));
    return `<tr class="${set.drop?"drop-stage":""}"><th scope="row">${set.drop?"↳ Снижение":setIndex+1}</th>
-    ${keys.map(k=>'<td><input aria-label="'+trackingNames[k]+': '+aria+'" name="'+k+'-'+key+'" type="number" step="'+(["kg","meters"].includes(k)?"any":"1")+'" min="'+(k==="kg"?0:1)+'" inputmode="decimal" value="'+esc(set[k])+'" '+(trackingOf(item)==="carry"&&k!=="kg"?"":mandatory)+'>'+(k==="seconds"&&draft.kind==="workout"?button("static-clock",staticTimers.has(set)?"Остановить":"Старт",{value:key,variant:"quiet"})+'<small data-static-time="'+key+'"></small>':"")+'</td>').join("")}
+    ${keys.map(k=>'<td>'+setMetricInput(k,key,set[k],name,setIndex+1,{required:!(trackingOf(item)==="carry"&&k!=="kg")&&!!mandatory})+(k==="seconds"&&draft.kind==="workout"?button("static-clock",staticTimers.has(set)?"Остановить":"Старт",{value:key,variant:"quiet"})+'<small data-static-time="'+key+'"></small>':"")+'</td>').join("")}
     <td class="set-actions"><div class="set-actions-inner">${draft.kind==="workout"&&!draft.editing?setCompletionMark(key,set.completed,name,setIndex+1):""}${item.sets.length>1?`<button type="button" class="button quiet remove-set" data-action="drop-set" data-value="${key}" aria-label="Убрать подход ${setIndex+1}">×</button>`:""}</div></td></tr>`;
   }).join("")}</tbody></table>${feedback}
   <div class="actions">${button("add-set","Добавить подход",{value:index,symbol:"plus"})+(trackingOf(item)==="strength"?button("add-drop","Добавить ступень дроп-сета",{value:index}):"")}${draft.kind==="workout"&&!draft.editing&&restSettings.enabled&&restSettings.auto?button("rest-after-set","Начать отдых",{value:index,variant:"quiet",symbol:"check"}):""}</div></div></section>`;
@@ -744,7 +744,7 @@ function render(focus=false) {
  if(!draft&&!getAthlete()&&["overview","settings"].includes(current))mountOnboardingEntry(root.querySelector("#content"),{accountId:offlineOwner??account.login,characterOwner:offlineOwner??account.login,catalog,typeOf,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isContextActive(),appRoot:root,startReal:()=>{if(account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()&&!isContextActive())openEditor('workout');}});
  if(!draft&&!getAthlete()&&onboardingSettings().contextual)mountContextEntry(root.querySelector("#content"),{page:current,owner:offlineOwner??account.login,characterOwner:offlineOwner??account.login,own:true,coach:!!coachInfo.role,editing:false,appRoot:root,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()});
  if(!draft&&!getAthlete()&&current==="settings")mountLearningSettings(root.querySelector("#content"),{refresh:()=>render()});
- if(!draft&&!getAthlete()&&current==="overview")mountWelcome(root.querySelector("#content"),{canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()&&!isContextActive(),start:()=>root.querySelector(".ld-practice-entry button")?.click()});
+ if(!draft&&!getAthlete()&&current==="overview")mountWelcome(root.querySelector("#content"),{canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()&&!isContextActive(),start:()=>root.querySelector("[data-onboarding-start]")?.click()});
  if(account.admin&&!getAthlete()&&current==="onboarding-report"&&!draft){const host=root.querySelector("#onboarding-report");import("./onboarding-report.js?v=3").then(m=>{if(host?.isConnected)m.mountOnboardingReport(host,request);}).catch(()=>{if(host?.isConnected)host.textContent="Не удалось загрузить отчёт.";});}
  root.querySelector("[data-help-topic]")?.addEventListener("click",e=>setHelpTopic(e.currentTarget.dataset.helpTopic));
  mountWorkoutGenerator();

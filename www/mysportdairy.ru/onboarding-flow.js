@@ -2,13 +2,15 @@ import './onboarding-engine.js?v=5';
 import {onboardingSettings,onboardingClient} from './onboarding-settings.js?v=4';
 import {createTutorialGuide} from './onboarding-guide.js?v=1';
 import './onboarding-practice.js?v=1';
+import {setTableHead,setMetricInput} from './workout-set-ui.js?v=1';
+import {setCompletionMark} from './set-completion.js?v=1';
 const engineAPI=globalThis.LiftOnboarding, practiceAPI=globalThis.LiftOnboardingPractice;
 export const mainSteps=Object.freeze([
  ['create','Начнём тренировку','Нажми «Начать тренировку». Это учебный режим: настоящие результаты не изменятся.'],
- ['add-exercise','Добавим упражнение','Открой каталог, чтобы выбрать упражнение.'],
+ ['add-exercise','Добавим упражнение','Нажми «Выбрать из каталога».'],
  ['choose-exercise','Выбери упражнение','Для примера выбери любое из показанных силовых упражнений.'],
- ['record-set','Запиши подход','Укажи пример веса и повторений, затем сохрани подход.'],
- ['add-set','Второй подход','Запиши ещё один подход. Можешь изменить вес и повторения.'],
+ ['record-set','Запиши подход','Укажи вес и повторы, затем поставь отметку выполнения справа.'],
+ ['add-set','Второй подход','Нажми «Добавить подход», укажи вес и повторы, затем поставь отметку выполнения.'],
  ['rest','Отдых между подходами','Запусти учебный таймер. Ждать окончания не нужно.'],
  ['finish','Заверши тренировку','Посмотри, как сохраняются результаты. Учебная тренировка не попадёт в историю.'],
  ['summary','Твои результаты','В настоящем дневнике результаты появятся в истории и прогрессе. Заверши знакомство.']
@@ -17,7 +19,6 @@ let active=null;
 export const isOnboardingActive=()=>!!active;
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const button=(text,action,cls='button primary')=>{const b=el('button',cls,text);b.type='button';b.addEventListener('click',action);return b;};
-const label=(name,input)=>{const l=el('label','',name);l.append(input);return l;};
 function getStore(accountId){try{return practiceAPI.createDraftStore(window.localStorage,accountId);}catch{return null;}}
 function initial(store){
  const remote=onboardingClient()?.progress.read('main');
@@ -84,7 +85,7 @@ function launch(opts){
   const target=el('div','ld-practice-target stack');target.dataset.tourId='practice-'+id;
   const action=(text,payload)=>button(text,()=>complete(id,payload));
   if(id==='create')target.append(action('Начать тренировку'));
-  if(id==='add-exercise')target.append(action('Добавить упражнение'));
+  if(id==='add-exercise')target.append(action('Выбрать из каталога'));
   if(id==='choose-exercise'){
    const list=el('div','ld-practice-choices');
    const shown=item?[{id:item.id,name:item.name,tracking:item.tracking}]:choices;
@@ -98,13 +99,20 @@ function launch(opts){
   }
   if(id==='record-set'||id==='add-set'){
    const previousSet=sets[id==='record-set'?0:1]||sets[0];
-   const form=el('form','stack');const fields=el('div','ld-practice-fields');
-   const kg=el('input'),reps=el('input');
-   Object.assign(kg,{type:'number',inputMode:'decimal',min:'0',max:'1000',step:'any',required:true,value:String(previousSet?.kg??'')});
-   Object.assign(reps,{type:'number',inputMode:'numeric',min:'1',max:'1000',step:'1',required:true,value:String(previousSet?.reps??'')});
-   fields.append(label('Вес, кг',kg),label('Повторения',reps));
-   const submit=el('button','button primary','Сохранить подход');submit.type='submit';
-   form.append(fields,submit);form.addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();complete(id,{kg:kg.value,reps:reps.value});});target.append(form);
+   const form=el('form','stack'),table=el('table','sets active-sets');
+   const ordinal=id==='record-set'?1:2,key='tutorial-'+ordinal;
+   const name=item?.name??'Учебное упражнение';
+   // Same table, numeric inputs and completion mark as the production editor.
+   // No production form ID, data-action, or event delegation.
+   table.innerHTML=setTableHead(['kg','reps'])+'<tbody><tr><th scope="row">'+ordinal+'</th><td>'+setMetricInput('kg',key,previousSet?.kg,name,ordinal,{required:true,max:1000})+'</td><td>'+setMetricInput('reps',key,previousSet?.reps,name,ordinal,{required:true,max:1000})+'</td><td class="set-actions"><div class="set-actions-inner">'+setCompletionMark(key,false,name,ordinal)+'</div></td></tr></tbody>';
+   const kg=table.querySelector('[name="kg-'+key+'"]'),reps=table.querySelector('[name="reps-'+key+'"]'),mark=table.querySelector('[name="done-'+key+'"]');
+   const confirm=()=>{if(!form.reportValidity()){mark.checked=false;return;}complete(id,{kg:kg.value,reps:reps.value});};
+   mark.addEventListener('change',()=>{if(mark.checked)confirm();});
+   form.append(table);form.addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();confirm();});
+   if(id==='add-set'){
+    const add=button('Добавить подход',()=>{add.remove();target.append(form);kg.focus({preventScroll:true});},'button');
+    target.append(add);
+   }else target.append(form);
   }
   if(id==='rest')target.append(el('h2','','01:30'),action('Запустить таймер'));
   if(id==='finish'){
@@ -153,6 +161,7 @@ export function mountOnboardingEntry(container,opts){
   if(onboardingClient()?.progress.conflicted('main'))error.textContent='Использовано состояние с другого устройства.';
  }
  const start=button('Начать знакомство',()=>{error.textContent='';launch({...opts,refresh,onError:message=>{error.textContent=message;},onComplete:()=>{error.textContent='Отлично! Знакомство завершено. Теперь можно начать настоящую тренировку.';}});});
+ start.dataset.onboardingStart='';
  refresh();
  section.append(el('h2','','Интерактивное обучение'),el('p','muted','8 шагов · учебная тренировка без изменения статистики.'),start,real,error);
  container.prepend(section);
