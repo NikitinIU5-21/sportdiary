@@ -1,4 +1,4 @@
-import {normalizeSettings,createMotivation,isWeightRecord,priorities,greetingEvent} from './motivator-engine.js?v=2.3';
+import {normalizeSettings,createMotivation,isWeightRecord,priorities,greetingEvent,reactionScene,reactionPlacement,pendingAfterEvent} from './motivator-engine.js?v=2.4';
 import {heroes,outfits,frequencies,behaviors,idleIntervals} from './character/preferences.js?v=1';
 import {mountSprite,loadCharacter} from './character/renderer.js?v=4';
 import {motions,motionGroups} from './character/motions.js?v=1';
@@ -50,27 +50,34 @@ async function showReaction(reaction,settings,{finishHost=null}={}){
  removeOverlay();const id=generation;
  if(document.hidden||inputBlocked(settings)||(!finishHost&&document.querySelector("dialog[open]")))return;
  const {w,h}=bounds(),spriteH=Math.round(Math.min(h*.33,140*settings.size/100)),spriteW=Math.round(spriteH*.78),width=Math.min(w-16,Math.max(spriteW,reaction.phrase?132:80)),height=spriteH+(reaction.phrase?62:0);
- const lane=foregroundLane(w,h,{w:width,h:height},session?.side||"right");
+ const scene=reactionScene(reaction.event,settings.behavior,reaction.action);
+ const target=scene.anchor==="timer"?document.querySelector("#editor .rest-panel"):scene.anchor==="editor"?document.querySelector("#editor"):null;
+ const lane=reactionPlacement(w,h,{w:width,h:height},scene,session?.side||"right",target?.getBoundingClientRect());
  activeReaction=reaction;
  if(session)session.side=lane.side==="left"?"right":"left";
- const node=document.createElement("aside");node.className="character-overlay";node.setAttribute("aria-label",settings.name);node.dataset.hideInput=String(settings.hideOnInput);node.dataset.event=reaction.event;node.dataset.mood=reaction.mood||"calm";node.dataset.phase="arrival";
- node.innerHTML='<div class="character-traveller"><p class="character-bubble" role="status" aria-live="polite" hidden></p><div class="character-visual"></div></div>';
+ const node=document.createElement("aside");node.className="character-overlay";node.setAttribute("aria-label",settings.name);node.dataset.hideInput=String(settings.hideOnInput);node.dataset.event=reaction.event;node.dataset.mood=reaction.mood||"calm";node.dataset.phase="arrival";node.dataset.scene=scene.style;node.dataset.accent=scene.accent;
+ node.innerHTML='<div class="character-traveller"><p class="character-bubble" role="status" aria-live="polite" hidden></p><div class="character-visual"></div><span class="character-accent" aria-hidden="true"></span></div>';
  (finishHost||document.body).append(node);overlay=node;
  const traveller=node.querySelector(".character-traveller"),bubble=node.querySelector(".character-bubble"),visual=node.querySelector(".character-visual");
  traveller.style.width=width+"px";traveller.style.height=height+"px";traveller.style.top=lane.y+"px";visual.style.height=spriteH+"px";visual.style.width=spriteW+"px";
  bubble.textContent=reaction.phrase||"";
  avatar=mountSprite(visual,settings);const model=avatar;
- if(!await model.ready||id!==generation){if(id===generation)removeOverlay();return;}
- if(document.hidden||inputBlocked(settings)){removeOverlay();return;}
+ if(!await model.ready||id!==generation){if(id===generation){removeOverlay();flushPending();}return;}
+ if(document.hidden||inputBlocked(settings)){if(!document.hidden)deferReaction(reaction);removeOverlay();return;}
  const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches,from=lane.side==="left"?-width-12:w+12;
  const move=async(a,b,duration)=>{animation?.cancel();traveller.style.transform="translateX("+b+"px)";if(reduced)return true;const anim=traveller.animate([{transform:"translateX("+a+"px)"},{transform:"translateX("+b+"px)"}],{duration,easing:"linear",fill:"none"});animation=anim;try{await anim.finished;return id===generation;}catch{return false;}};
- const arrivals=settings.behavior==="calm"?["walk"]:settings.behavior==="funny"&&reaction.event==="idle"?["walk","sneak"]:["walk","run"];
- const arrival=arrivals[Math.floor(Math.random()*arrivals.length)];
- const pace=arrival==="run"||arrival==="jog"?3.2:arrival==="sneak"?6.5:5;
- model.play(arrival);
- if(!await move(from,lane.x,Math.min(2200,Math.max(650,Math.abs(from-lane.x)*pace)))||id!==generation)return;
+ const pop=scene.style==="pop";
+ model.play(pop?reaction.action:scene.arrival);
+ if(pop){
+  traveller.style.transform="translateX("+lane.x+"px)";
+  if(!reduced){const anim=traveller.animate([{opacity:0,translate:"0 10px",scale:".92"},{opacity:1,translate:"0 0",scale:"1"}],{duration:scene.enterMs,easing:"ease-out"});animation=anim;try{await anim.finished;}catch{return;}}
+ }else if(!await move(scene.style==="peek"?(lane.side==="left"?-width:w):from,lane.x,scene.enterMs))return;
+ if(id!==generation)return;
  model.play(reaction.action);bubble.hidden=!reaction.phrase;node.dataset.event=reaction.event;node.dataset.phase="reaction";
- exitTimer=setTimeout(async()=>{if(id!==generation)return;node.dataset.phase="departure";bubble.hidden=true;model.play(settings.behavior!=="calm"&&Math.random()<.3?"run":"walk");const to=Math.random()<.5?-width-12:w+12;if(await move(lane.x,to,Math.min(2000,Math.max(600,Math.abs(lane.x-to)*5)))&&id===generation){removeOverlay();flushPending();}},reaction.holdMs??3300);
+ exitTimer=setTimeout(async()=>{if(id!==generation)return;node.dataset.phase="departure";bubble.hidden=true;
+ if(pop){if(!reduced){const anim=traveller.animate([{opacity:1},{opacity:0}],{duration:scene.exitMs,easing:"ease-in"});animation=anim;try{await anim.finished;}catch{return;}}}
+ else{model.play(settings.behavior==="calm"?"walk":scene.arrival);const to=scene.style==="peek"?from:Math.random()<.5?-width-12:w+12;if(!await move(lane.x,to,scene.exitMs))return;}
+ if(id===generation){removeOverlay();flushPending();}},reaction.holdMs??3300);
 }
 function deferReaction(reaction){
  if(!session||reaction.event==="idle")return;
@@ -83,6 +90,7 @@ function flushPending(){
 }
 export function emitMotivator(event,options={}){
  if(!session||!session.settings.enabled||document.hidden||document.querySelector("dialog[open]"))return null;
+ pending=pendingAfterEvent(pending,event);
  const reaction=session.engine.next(event,session.settings,options);if(!reaction)return null;
  if(inputBlocked(session.settings)){
   deferReaction(reaction);removeOverlay();return reaction;

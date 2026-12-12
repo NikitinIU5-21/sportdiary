@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {actions,phrases,defaults,normalizeSettings,createMotivation,isWeightRecord,greetingEvent,returnGapDays,weeklyPlanComplete,completionEvent,priorities,reactionMood} from '../www/mysportdairy.ru/motivator-engine.js';
+import {actions,phrases,defaults,normalizeSettings,createMotivation,isWeightRecord,greetingEvent,returnGapDays,weeklyPlanComplete,completionEvent,priorities,reactionMood,reactionScene,reactionPlacement,pendingAfterEvent} from '../www/mysportdairy.ru/motivator-engine.js';
 assert.equal(Object.keys(actions).length,12);
 assert.equal(Object.keys(phrases).length,12);
 assert(Object.values(phrases).flat().length>=100);
@@ -22,3 +22,8 @@ const previous={level:{number:1},medals:[{key:'a',earned:false}]},earned={level:
 assert.equal(completionEvent(previous,level,{weekAfter:true}),'level');assert.equal(completionEvent(previous,earned,{weekAfter:true}),'medal');assert.equal(completionEvent(previous,previous,{weekAfter:true}),'week');assert.equal(completionEvent(previous,previous,{weekBefore:true,weekAfter:true}),'finish');assert.equal(completionEvent(previous,level,{offline:true}),'finish');
 assert(priorities.level>priorities.medal&&priorities.medal>priorities.week&&priorities.record>priorities.ready);for(const event of Object.keys(actions)){const reaction=e.next(event,{...defaults,frequency:'often'});if(reaction)assert.equal(reaction.mood,reactionMood[event]);}
 console.log('CHARACTER_CONTEXT_REACTIONS_OK');
+
+assert.equal(reactionScene('record').style,'pop');assert.equal(reactionScene('ready').anchor,'timer');assert.equal(reactionScene('idle','funny','peek').style,'peek');assert.equal(reactionScene('return','calm').arrival,'walk');assert.equal(reactionScene('rest').arrival,'walk');
+for(const [w,h] of [[320,400],[390,844],[1280,720]])for(const event of Object.keys(actions)){const box={w:132,h:200};const p=reactionPlacement(w,h,box,reactionScene(event,'funny','peek'),'right',{left:-100,right:500,top:60,bottom:300});assert(p.x>=0&&p.x+box.w<=w&&p.y>=0&&p.y+box.h<=h,event);}
+assert.equal(pendingAfterEvent({reaction:{event:'rest'}},'ready'),null);assert.equal(pendingAfterEvent({reaction:{event:'set'}},'ready').reaction.event,'set');
+console.log('CHARACTER_CONTEXT_CHOREOGRAPHY_OK');

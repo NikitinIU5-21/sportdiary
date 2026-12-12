@@ -64,3 +64,32 @@ export function completionEvent(before,after,{weekBefore=false,weekAfter=false,o
  if(!weekBefore&&weekAfter)return "week";
  return "finish";
 }
+
+/** Staging is independent from artwork: no body parts or interface controls are modified. */
+export function reactionScene(event,behavior="lively",action="idle",random=Math.random){
+ const celebration=["record","week","medal","level","finish"].includes(event);
+ const urgent=event==="ready"||celebration;
+ const quiet=behavior==="calm";
+ const playful=behavior==="funny";
+ const style=urgent?"pop":event==="idle"&&playful&&action==="peek"?"peek":event==="rest"?"settle":"walk";
+ return {style,anchor:event==="rest"||event==="ready"?"timer":event==="set"||event==="exercise"?"editor":style==="peek"?"edge":"center",
+  arrival:quiet||event==="rest"?"walk":style==="peek"?"sneak":celebration||event==="return"?"run":"walk",
+  enterMs:urgent?320:style==="peek"?420:quiet?1200:850,exitMs:urgent?420:quiet?1100:750,
+  accent:celebration?"celebrate":event==="set"||event==="exercise"?"approve":event==="ready"?"ready":"none"};
+}
+export function reactionPlacement(w,h,box,scene,side="left",target=null){
+ const maxX=Math.max(0,w-box.w-8),maxY=Math.max(0,h-box.h-8);
+ const bound=(v,max)=>Math.round(Math.max(0,Math.min(max,v)));
+ let x=(w-box.w)/2,y=(h-box.h)*.55;
+ if(scene.anchor==="edge"){x=side==="left"?8:maxX;y=(h-box.h)*.42;}
+ if(target&&["timer","editor"].includes(scene.anchor)&&[target.left,target.right,target.top,target.bottom].every(Number.isFinite)&&target.bottom>0&&target.top<h&&target.right>0&&target.left<w){
+  x=(target.left+target.right-box.w)/2;y=target.top-box.h-8;
+  if(y<8)y=target.bottom+8;
+  if(y>maxY)y=(target.top+target.bottom-box.h)/2;
+ }
+ return {x:bound(x,maxX),y:bound(y,maxY),side};
+}
+export function pendingAfterEvent(pending,event){
+ // An expired rest-start should never follow a ready signal.
+ return event==="ready"&&pending?.reaction?.event==="rest"?null:pending;
+}
