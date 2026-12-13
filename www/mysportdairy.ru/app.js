@@ -18,7 +18,8 @@ import {planEntries} from "./planner.js?v=20261208-loadmap1-tour1";
 import {mountPlanner} from "./planner.js?v=20261208-loadmap1-tour1";
 import {coachBar,mountCoachSummary,mountCoachAdmin,mountCoachConsent} from "./coach.js?v=20261204-training1-tour1";
 import { mountBody } from "./body.js?v=20261213-settings1";
-import {settingsRoutes,settingsMenu,mountTimerSettings,mountLearningPreferences} from "./settings-ui.js?v=2";
+import {settingsRoutes,settingsMenu,mountTimerSettings,mountLearningPreferences} from "./settings-ui.js?v=3";
+import {winterEnabled,isWinterSeason,winterGarland,winterCard,winterAwards,winterPreferenceRow,mountWinterPreference} from "./winter-theme.js?v=1";
 import {bottomNavigation,moreMenu,progressNavigation,desktopNavigation} from "./navigation-ui.js?v=2";
 import { mountWorkoutNames } from "./workout-names.js?v=20261203-names";
 import { defaults as restDefaults, mountRest, autoRest } from "./rest-timer.js?v=20261213-shared1";
@@ -30,7 +31,7 @@ import { exerciseVideo, exerciseVideoSearch } from "./exercise-videos.js?v=20261
 
 import { mountOnboardingEntry, reconcileOnboarding, pauseOnboarding, isOnboardingActive } from "./onboarding-flow.js?v=14";
 import { mountContextEntry, pauseContextTour, isContextActive } from "./onboarding-context.js?v=10";
-import { setOnboardingAccount, onboardingSettings, onboardingClient, mountLearningSettings, mountWelcome } from "./onboarding-settings.js?v=6";
+import { setOnboardingAccount, onboardingSettings, onboardingClient, mountLearningSettings, mountWelcome } from "./onboarding-settings.js?v=7";
 import {mountHintSettings,mountInfoHints} from "./smart-hints-ui.js?v=2";
 import {mountPersonalBackup} from "./personal-backup.js?v=1";
 import {clearSmartHints,queueSmartHint,markSmartFeature} from "./smart-hints-controller.js?v=3";
@@ -61,6 +62,7 @@ let achievementConfig={thresholds:defaultThresholds,revision:0}, achievementHist
 let draftStorageError=false;
 let desktopCollapsed=false;try{desktopCollapsed=localStorage.getItem('lift.nav.desktop.collapsed')==='1';}catch{}
 const paths={
+ snowflake:"M12 2v20 M3.34 7l17.32 10 M3.34 17L20.66 7 M9 4l3 3 3-3 M9 20l3-3 3 3 M4 10l4-1-1-4 M20 14l-4 1 1 4 M4 14l4 1-1 4 M20 10l-4-1 1-4",
  wand:"M4 20L17 7l3 3L7 23z M5 3v6 M2 6h6 M17 1v4 M15 3h4",
  person:"M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M4 21v-2a8 8 0 0 1 16 0v2",
  chevronRight:"M9 5l7 7-7 7",
@@ -107,6 +109,8 @@ const input=(label,name,value="",type="text",attrs="")=>`<label>${label}<input n
 const select=(label,name,options,selected="",tour="")=>`<label>${label}<select name="${name}"${tour?` data-tour-id="${esc(tour)}"`:""}>${options.map(([id,text])=>`<option value="${esc(id)}" ${id===selected?"selected":""}>${esc(text)}</option>`).join("")}</select></label>`;
 const tz="Europe/Moscow";
 const today=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:tz}).format(new Date());
+const winterAllowed=()=>!!account&&!account.temporary&&!getAthlete()&&!draft&&isWinterSeason(today());
+function applyWinter(enabled=winterEnabled(onboardingClient()?.get())){root.classList.toggle("winter-active",winterAllowed()&&enabled);}
 const plus=(date,days)=>new Date(Date.parse(date)+days*86400000).toISOString().slice(0,10);
 const fmt=(date,opts={day:"numeric",month:"short"})=>new Intl.DateTimeFormat("ru",{...opts,timeZone:"UTC"}).format(new Date(date));
 const num=value=>new Intl.NumberFormat("ru",{maximumFractionDigits:2}).format(value);
@@ -208,7 +212,7 @@ function awardTrack(a,c){
 }
 function achievementsPage(){
  const a=achievementState();
- return `<div class="stack">${heading("Достижения")}<section class="award-hero" data-tour-id="award-level">${awardImage("level-"+a.level.number,"Текущий уровень: "+a.level.name)}<div><small>УРОВЕНЬ ${a.level.number}</small><h2>${a.level.name}</h2>${a.next?`<p>До уровня «${a.next.name}»: ${a.values.count} / ${a.next.target}</p>${awardProgress(a.values.count,a.next.target)}<small>Осталось тренировок: ${a.next.target-a.values.count}</small>`:"<p>Максимальный уровень</p>"}</div>${a.next?awardImage("level-"+a.next.number,"Следующий уровень: "+a.next.name):""}</section>${statList([["Текущая серия",a.hasPlan?a.streak+" нед.":"Нет плана"],["Лучшая серия",a.longest+" нед."],["Всего тренировок",a.values.count]])}<section class="panel stack" data-tour-id="award-next"><h2>Ближайшие награды</h2><div data-hint-info="awards"></div>${categories.map(c=>awardTrack(a,c)).join("")}</section><section class="panel stack" data-tour-id="award-collection"><div class="section-head"><h2>Коллекция наград</h2><span>${a.medals.filter(m=>m.earned).length}/12</span></div>${categories.map(c=>`<h3>${c.name}</h3><div class="award-grid">${a.medals.filter(m=>m.id===c.id).map(medalTile).join("")}</div>`).join("")}</section></div>`;
+ return `<div class="stack">${heading("Достижения")}<section class="award-hero" data-tour-id="award-level">${awardImage("level-"+a.level.number,"Текущий уровень: "+a.level.name)}<div><small>УРОВЕНЬ ${a.level.number}</small><h2>${a.level.name}</h2>${a.next?`<p>До уровня «${a.next.name}»: ${a.values.count} / ${a.next.target}</p>${awardProgress(a.values.count,a.next.target)}<small>Осталось тренировок: ${a.next.target-a.values.count}</small>`:"<p>Максимальный уровень</p>"}</div>${a.next?awardImage("level-"+a.next.number,"Следующий уровень: "+a.next.name):""}</section>${statList([["Текущая серия",a.hasPlan?a.streak+" нед.":"Нет плана"],["Лучшая серия",a.longest+" нед."],["Всего тренировок",a.values.count]])}<section class="panel stack" data-tour-id="award-next"><h2>Ближайшие награды</h2><div data-hint-info="awards"></div>${categories.map(c=>awardTrack(a,c)).join("")}</section><section class="panel stack" data-tour-id="award-collection"><div class="section-head"><h2>Коллекция наград</h2><span>${a.medals.filter(m=>m.earned).length}/12</span></div>${categories.map(c=>`<h3>${c.name}</h3><div class="award-grid">${a.medals.filter(m=>m.id===c.id).map(medalTile).join("")}</div>`).join("")}</section>${getAthlete()?"":winterAwards(diary.workouts,today(),icon)}</div>`;
 }
 function showNewAchievements(before,after){
  const earned=after.medals.filter(m=>m.earned&&!before.medals.find(old=>old.key===m.key)?.earned);
@@ -222,6 +226,7 @@ function overview() {
  const next=plans.find(slot=>slot.date>=now);
  return `<div class="stack"><section class="hero"><div><p>${fmt(now,{weekday:"long",day:"numeric",month:"long"})}</p><h1>Обзор тренировок</h1>
    <div class="actions">${newButton("workout","Начать тренировку")}${button("new","Запланировать",{value:"plan",symbol:"calendar"})}</div></div></section>
+  ${getAthlete()?"":winterCard(workouts,now,icon)}
   <div class="overview-quick"><a class="panel overview-shortcut" href="#generator">${icon("wand")}<strong>Генератор</strong><small>Подобрать тренировку</small></a><a class="panel overview-shortcut" href="#templates">${icon("layers")}<strong>Шаблоны</strong><small>Готовые тренировки</small></a></div>
   <div data-tour-id="overview-insight">${achievementOverview()}</div>
   <section id="body-overview" class="panel stack">Моё тело</section>
@@ -652,7 +657,7 @@ async function finishEditor(form,startAfterSave=false,destination=null) {
   const event=completionEvent(before,after,{weekBefore,weekAfter:reactionDay===today()&&weeklyPlanComplete(diary,reactionDay)});
   if(finishHost||event==="week")mountMotivatorFinish(finishHost??document.body,offlineOwner??login,{event});
  }
- notify(entry.shared?"Общий шаблон сохранён":kind==="workout"?"Тренировка сохранена":kind==="plan"?"План сохранён":"Шаблон сохранён");
+ notify(entry.shared?"Общий шаблон сохранён":kind==="workout"?(own&&sameEditor&&!entry.editing&&isWinterSeason(today())&&winterEnabled(onboardingClient()?.get())?"Тренировка сохранена. Держишь ритм даже зимой!":"Тренировка сохранена"):kind==="plan"?"План сохранён":"Шаблон сохранён");
 }
 function details(workout) {
  const stats=workoutStats(workout);
@@ -745,7 +750,8 @@ function render(focus=false) {
  pauseContextTour();
  reconcileOnboarding(!account||account.temporary||getAthlete()||draft||!onboardingSettings().intro?null:(offlineOwner??account.login));
  if(!account||account.temporary||getAthlete())setOnboardingAccount(null);
- if(!account||account.temporary){clearMotivator();mountRest(null,restSettings,null);renderAuth();return;}
+ if(!account||account.temporary){root.classList.remove("winter-active");clearMotivator();mountRest(null,restSettings,null);renderAuth();return;}
+ applyWinter();
  const current=page();
  const pages={more:()=>heading("Ещё")+moreMenu({nav,adminNav,admin:!!account.admin,coach:!!coachInfo.role,own:!getAthlete(),login:account.login,icon,esc,pendingImport:!getAthlete()&&pendingImport.length?button("show-import","Перенести записи",{variant:"quiet"}):""}),"onboarding-report":()=>heading("Аналитика обучения")+'<div id="onboarding-report" class="stack"></div>',character:()=>heading("Персонаж-помощник",navButton("settings","← Настройки"))+'<div id="motivator-settings" class="stack"></div>',generator:()=>heading("Генератор тренировок")+'<div id="workout-generator"></div>',gym:()=>heading("Мой зал")+'<div id="gym-page" class="stack"></div>',"gym-admin":()=>heading("Оборудование залов")+'<div id="gym-admin" class="stack"></div>',"anatomy-extra-admin":()=>heading("Шуточный режим")+'<div id="anatomy-extra-admin"></div>',anatomy:()=>heading("Анатомия")+'<div id="anatomy-page"></div>',"photo-admin":()=>heading("Фотодневник")+'<div id="photo-admin"></div>',help:()=>heading("О приложении")+'<div id="help-page" class="stack"></div>',"help-admin":()=>heading("Редактор справки")+'<div id="help-admin" class="stack"></div>',overview,coach:()=>heading("Мои подопечные")+'<div id="coach-summary" class="stack">Загрузка…</div>',"coach-admin":()=>heading("Тренеры")+'<div id="coach-admin">Загрузка…</div>',body:()=>heading("Моё тело")+(!getAthlete()?'<section class="panel stack"><div class="section-head"><div><h2>Мой персонаж</h2><small>Настрой внешний вид и имя напарника.</small></div>'+navButton("character","Настроить")+'</div></section>':"")+'<div id="body-page" class="stack">Загрузка…</div>',settings:settingsHome,...Object.fromEntries(settingsRoutes.map(id=>[id,()=>settingsPage(id)])),"achievement-settings":achievementSettingsPage,achievements:achievementsPage,plan:planCards,templates,history,progress:progressPanel,catalog:catalogPage,users:accountsPage,common:()=>catalogPage(true),
   "shared-templates":sharedTemplatesAdmin};
@@ -755,7 +761,7 @@ function render(focus=false) {
    <a class="brand" href="#overview" aria-label="На главную"><span class="brand-mark">${icon("dumbbell")}</span><span>Дневник<br>тренировок</span></a>
    ${draft?'<button class="button mobile-editor-exit" type="button" data-action="cancel">Выйти</button>':`<a href="#${profile}" class="mobile-account" aria-label="Мой аккаунт">${icon("person")}</a>`}
    <button type="button" class="button desktop-nav-toggle" data-action="desktop-nav-toggle" aria-controls="sections" aria-expanded="${!desktopCollapsed}" aria-label="${desktopCollapsed?'Развернуть меню':'Свернуть меню'}" title="${desktopCollapsed?'Развернуть меню':'Свернуть меню'}">${icon("menu")}</button>
-  </div>${desktop}
+  </div>${winterAllowed()&&["overview","plan","history","progress","achievements","more","settings"].includes(current)?winterGarland():""}${desktop}
    <div class="sidebar-note"><span>${icon("lock")} ${esc(account.login)}</span>${!getAthlete()?navButton("settings-account","Аккаунт"):""}</div>${!getAthlete()&&pendingImport.length?button("show-import","Перенести записи",{variant:"quiet"}):""}</aside>
   <main id="content" tabindex="-1"><small id="connection-status" class="connection-status" role="status"></small>${coachBar(coachInfo,actorAccount??account)}${!draft?progressNavigation(current,icon):""}${draft?editorPage():pages[current]()} ${draft?'<details class="panel help-inline"><summary>Как записать тренировку?</summary><p>Добавь упражнения и подходы, заполни вес и повторения. Сохрани запись перед выходом. Таймер можно настроить в Настройках.</p></details>':!["help","help-admin","more"].includes(current)?'<a class="help-context" href="#help" data-help-topic="'+(settingsRoutes.includes(current)?"settings":current)+'">? Как пользоваться этим разделом</a>':""}</main>${draft?"":bottomNavigation(current,icon)}</div>`;
  const learningAllowed=!draft&&!getAthlete()&&onboardingSettings().intro;
@@ -763,6 +769,7 @@ function render(focus=false) {
  const content=root.querySelector("#content");
  let openLearning;
  if(!draft&&!getAthlete()){
+  if(current==="settings"){const c=onboardingClient();mountWinterPreference(root.querySelector(".winter-settings"),{client:c,valid:()=>!!account&&!account.temporary&&!getAthlete()&&onboardingClient()===c,apply:enabled=>applyWinter(enabled)});}
   if(current==="settings-learning"){
    const learningClient=onboardingClient();
    const settingsHost=mountLearningPreferences(root.querySelector("#settings-learning"),root.querySelector("#settings-hints"),{client:learningClient,valid:()=>!!account&&!getAthlete()&&page()==="settings-learning"&&onboardingClient()===learningClient,changed:()=>{render();notify("Настройки сохранены");}});
@@ -1275,7 +1282,7 @@ function showImport() {
 function settingsHome(){
  if(getAthlete())return heading("Настройки")+panel("Личные настройки доступны только в собственном дневнике.");
  let last=null;try{last=JSON.parse(localStorage.getItem("lift.personal-backup."+encodeURIComponent(offlineOwner??account.login)))?.last;}catch{}
- return heading("Настройки")+settingsMenu({login:account.login,rest:restSettings,coachCount:coachInfo.coaches?.length??0,learning:onboardingSettings().intro,lastBackup:last,pendingCount:currentScope()?pending(currentScope()).length:0,online:navigator.onLine,icon,esc,logout:button("logout","Выйти из аккаунта",{variant:"danger"})});
+ return heading("Настройки")+settingsMenu({login:account.login,rest:restSettings,coachCount:coachInfo.coaches?.length??0,learning:onboardingSettings().intro,winterRow:winterPreferenceRow(icon,winterEnabled(onboardingClient()?.get()),!!onboardingClient()?.connected()&&navigator.onLine),lastBackup:last,pendingCount:currentScope()?pending(currentScope()).length:0,online:navigator.onLine,icon,esc,logout:button("logout","Выйти из аккаунта",{variant:"danger"})});
 }
 function settingsPage(id){
  const titles={"settings-account":"Мой аккаунт","settings-timer":"Таймер и секундомер","settings-notifications":"Уведомления","settings-body":"Замеры тела","settings-learning":"Обучение и подсказки","settings-coaches":"Мои тренеры","settings-backup":"Резервное копирование","settings-sync":"Синхронизация","settings-extra":"Дополнительные возможности"};

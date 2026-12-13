@@ -622,3 +622,25 @@ textarea { min-width: 0; width: 100%; font: inherit; color: var(--text); backgro
  .app-navigation .sidebar{padding-top:calc(10px + env(safe-area-inset-top,0px));padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
  .bottom-nav{padding-left:max(5px,env(safe-area-inset-left,0px));padding-right:max(5px,env(safe-area-inset-right,0px))}
 }
+
+/* Winter theme: decorative layers never participate in workout forms. */
+.winter-decoration{display:none!important}
+.winter-active .winter-garland{display:block!important;pointer-events:none;margin:0 0 .65rem;overflow:hidden;height:25px}
+.winter-garland svg{display:block;width:100%;height:100%;overflow:visible}
+.winter-wire{stroke:#665c49;stroke-width:1;fill:none}.winter-cap{fill:#827867}
+.winter-light{fill:#ffd18b;animation:winter-lamp 2.8s ease-in-out infinite alternate}
+.winter-light-1{fill:#f66075}.winter-light-2{fill:#8bd5ad}.winter-glow{opacity:.16}
+.winter-phase-1{animation-delay:-.47s}.winter-phase-2{animation-delay:-.93s}.winter-phase-3{animation-delay:-1.4s}.winter-phase-4{animation-delay:-1.87s}.winter-phase-5{animation-delay:-2.33s}
+@keyframes winter-lamp{0%,100%{opacity:.95}50%{opacity:.25}}
+.winter-active .winter-card{display:grid!important;background:linear-gradient(120deg,#292321,#202025 78%);border-color:#68543e;gap:.55rem}
+.winter-card .section-head{margin:0;flex-wrap:nowrap}.winter-card .section-head small,.winter-card .section-head>.icon,.winter-count span{color:#eac48b}
+.winter-card .section-head>.icon{width:32px;height:32px}
+.winter-count{display:flex;justify-content:space-between;align-items:center}
+.winter-card progress{width:100%;height:8px;appearance:none;border:0;border-radius:20px;overflow:hidden;background:#45434a;accent-color:#d92038}
+.winter-card progress::-webkit-progress-bar{background:#45434a}.winter-card progress::-webkit-progress-value{background:#d92038;border-radius:20px}.winter-card progress::-moz-progress-bar{background:#d92038;border-radius:20px}
+.winter-active .brand-mark{position:relative}.winter-active .brand-mark::after{content:"";position:absolute;pointer-events:none;top:-3px;right:-2px;width:13px;height:7px;border-radius:8px 8px 3px 3px;background:#fff2e3;transform:rotate(15deg);border-top:5px solid #d92038}
+.winter-settings{border-top:1px solid var(--line);padding:10px 14px;min-width:0}.winter-settings .settings-switch{gap:12px}.winter-settings .settings-switch .settings-icon{flex:none}.winter-settings [data-winter-status]{display:block;padding-left:46px;font-size:.76rem}
+.winter-earned{display:flex;gap:12px;align-items:center}.winter-earned>.icon{color:#eac48b;width:32px;height:32px}
+@media(min-width:901px){.desktop-collapsed .winter-garland{height:13px}}
+@media(max-width:900px){.winter-active .winter-garland{margin:3px 0 -7px;height:22px}}
+@media(prefers-reduced-motion:reduce){.winter-light{animation:none;opacity:1}}

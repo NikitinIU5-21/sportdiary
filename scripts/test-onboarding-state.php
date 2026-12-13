@@ -55,6 +55,12 @@ $timed->timing->{'plan-create'}->totalMs=1800001;
 check(onboardingApply(onboardingDefaults(),$timed)===null,'elapsed cap');
 $timed->timing->{'plan-create'}->totalMs=0;$timed->timing->{'plan-create'}->samples=2;
 check(onboardingApply(onboardingDefaults(),$timed)===null,'sample count validation');
-echo "28 checks passed\n";
+$winter=onboardingApply($done,(object)['version'=>1,'revision'=>$done['revision'],'kind'=>'winter_theme','enabled'=>false]);
+check($winter['winterTheme']===false&&$winter['tours']===$done['tours']&&$winter['settings']===$done['settings'],'season preference independent');
+check(onboardingRead(json_encode($winter))['winterTheme']===false,'season persisted');
+check(onboardingApply($winter,(object)['version'=>1,'revision'=>$winter['revision'],'kind'=>'winter_theme','enabled'=>'false'])===null,'season strict boolean');
+$winterLearning=onboardingApply($winter,(object)['version'=>1,'revision'=>$winter['revision'],'kind'=>'settings','settings'=>(object)['intro'=>false,'contextual'=>false,'mascot'=>false]]);
+check($winterLearning['winterTheme']===false,'learning preserves opt-out');
+echo "32 checks passed\n";
 
 

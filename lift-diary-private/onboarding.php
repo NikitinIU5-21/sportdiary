@@ -89,6 +89,9 @@ function onboardingApply(array $state, stdClass $body, ?string $hintDay=null): ?
             if (!is_bool($s->$k??null)) return null;
             $state['settings'][$k]=$s->$k;
         }
+    } elseif ($kind==='winter_theme') {
+        if(!is_bool($body->enabled??null))return null;
+        $state['winterTheme']=$body->enabled;
     } elseif (in_array($kind,['hint_mode','hint_claim','hint_outcome','hint_used'],true)) {
         $next=smartHintApply($state,$body,$hintDay);
         if($next===null)return null;

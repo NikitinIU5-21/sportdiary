@@ -5,7 +5,7 @@ export function normalizeSettings(value){
 }
 export function normalizeRemote(value){
  if(!value||value.version!==1||!Number.isSafeInteger(value.revision)||value.revision<0||!['legacy','pending','accepted','skipped'].includes(value.welcome))return null;
- return {version:1,revision:value.revision,welcome:value.welcome,settings:normalizeSettings(value.settings),tours:value.tours&&typeof value.tours==='object'?value.tours:{},hints:{...normalizeHintState(value.hints),mode:normalizeHintMode(value.hints?.mode)}};
+ return {version:1,revision:value.revision,welcome:value.welcome,...(typeof value.winterTheme==="boolean"?{winterTheme:value.winterTheme}:{}),settings:normalizeSettings(value.settings),tours:value.tours&&typeof value.tours==='object'?value.tours:{},hints:{...normalizeHintState(value.hints),mode:normalizeHintMode(value.hints?.mode)}};
 }
 let client=null;
 import {createProgressSync} from './onboarding-sync.js?v=3';
