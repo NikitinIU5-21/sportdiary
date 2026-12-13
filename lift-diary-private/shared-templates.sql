@@ -1,5 +1,0 @@
-CREATE TABLE IF NOT EXISTS shared_templates (
-    id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
-    data JSON NOT NULL,
-    revision INT UNSIGNED NOT NULL DEFAULT 1
-) ENGINE=InnoDB;

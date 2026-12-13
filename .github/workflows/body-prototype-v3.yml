@@ -1,0 +1,23 @@
+name: Body prototype V3 mobile QA
+on:
+  push:
+    branches: [qa/body-prototype-v3]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cd qa-prototype-v3
+          cat part-* | gzip -d > prototype.html
+          npm install playwright
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8767 > server.log 2>&1 &
+          node capture.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: body-prototype-v3-screenshots
+          path: qa-prototype-v3/shots
