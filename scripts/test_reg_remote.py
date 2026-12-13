@@ -38,6 +38,47 @@ class Operations(unittest.TestCase):
             (p/name).write_bytes(b"fixture")
         r.write_json(p/"checksums.json",{n:r.digest(p/n) for n in ("files.tar.gz","database.sql")})
         return p
+    def body_v6_payload(self):
+        p={**self.payload,"operation":"body_v6_release","baseline":dict(self.payload["baseline"]),"target":dict(self.payload["target"]),"blobs":dict(self.payload["blobs"])}
+        for name in sorted(r.BODY_V6_SQL):
+            if name.endswith("/body-photos.sql"):
+                r.safe_path(self.home,name).write_bytes(b"old schema")
+                p["baseline"][name]=h(b"old schema")
+            p["target"][name]=h(b"new schema")
+            p["blobs"][name]=base64.b64encode(b"new schema").decode()
+        return p
+    def test_body_v6_preview_never_applies(self):
+        p=self.body_v6_payload()
+        with patch.object(r,"run_body_v6_migration") as m,patch.object(r,"backup") as b:
+            r.deploy(self.home,self.store,p)
+            m.assert_called_once_with(self.home,self.store,p,False)
+            b.assert_not_called()
+        self.assertEqual(self.path.read_bytes(),b"old")
+    def test_body_v6_backup_before_apply_and_files(self):
+        p=self.body_v6_payload();p["apply"]=True
+        events=[]
+        def migration(home,store,payload,apply):
+            events.append("apply" if apply else "preview")
+            self.assertEqual(self.path.read_bytes(),b"old")
+        def backup(*args):events.append("backup");return self.fake_backup()
+        with patch.object(r,"run_body_v6_migration",side_effect=migration),patch.object(r,"backup",side_effect=backup),patch.object(r,"health"):
+            r.deploy(self.home,self.store,p)
+        self.assertEqual(events,["preview","backup","preview","apply"])
+        self.assertEqual(self.path.read_bytes(),b"new")
+    def test_body_v6_failed_migration_rolls_back_files(self):
+        p=self.body_v6_payload();p["apply"]=True
+        with patch.object(r,"run_body_v6_migration",side_effect=[None,None,RuntimeError("migration failed")]),patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
+            with self.assertRaisesRegex(RuntimeError,"file rollback completed"):r.deploy(self.home,self.store,p)
+        self.assertEqual(self.path.read_bytes(),b"old")
+        self.assertFalse((self.home/self.added).exists())
+    def test_body_v6_unrelated_sql_rejected(self):
+        p=self.body_v6_payload()
+        name=r.ROOTS[1]+"/other.sql";p["target"][name]=h(b"sql");p["blobs"][name]=base64.b64encode(b"sql").decode()
+        with self.assertRaisesRegex(RuntimeError,"Manual review required"):r.plan(self.home,p)
+    def test_body_v6_sql_not_allowed_in_normal_deploy(self):
+        p=self.body_v6_payload();p["operation"]="deploy"
+        with self.assertRaisesRegex(RuntimeError,"Manual review required"):r.plan(self.home,p)
+
     def test_onboarding_preview_does_not_apply(self):
         p={**self.payload,"operation":"onboarding_release"}
         with patch.object(r,"run_onboarding_migration") as m,patch.object(r,"backup") as b:
