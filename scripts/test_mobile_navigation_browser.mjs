@@ -21,6 +21,9 @@ for(const config of [devices['iPhone 13'],devices['Pixel 5'],{viewport:{width:32
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  assert.deepEqual(errors,[]);await page.close();
 }
-const desktop=await browser.newPage({viewport:{width:1280,height:850},serviceWorkers:'block'});await desktop.goto(base+'/#overview');await desktop.locator('#sections').waitFor();assert.equal(await desktop.locator('.bottom-nav').isVisible(),false);assert.equal((await desktop.locator('#sections a[href="#catalog"]').innerText()).trim(),'Каталог упражнений');await desktop.close();
+const desktop=await browser.newPage({viewport:{width:1280,height:850},serviceWorkers:'block'});await desktop.goto(base+'/#overview');await desktop.locator('#sections').waitFor();assert.equal(await desktop.locator('.bottom-nav').isVisible(),false);assert.equal((await desktop.locator('#sections a[href="#catalog"]').innerText()).trim(),'Каталог упражнений');
+const toggle=desktop.locator('[data-action=desktop-nav-toggle]');await toggle.click();assert.equal(await toggle.getAttribute('aria-expanded'),'false');assert.ok(await desktop.locator('.desktop-collapsed').count());assert.equal(await desktop.locator('.sidebar').evaluate(e=>e.getBoundingClientRect().width),78);
+await desktop.locator('#sections a[href="#catalog"]').click();await desktop.getByRole('heading',{name:'Каталог упражнений',exact:true}).waitFor();assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+await desktop.reload();await toggle.waitFor();assert.equal(await toggle.getAttribute('aria-expanded'),'false');await toggle.click();assert.equal(await toggle.getAttribute('aria-expanded'),'true');await desktop.close();
 console.log('MOBILE_NAVIGATION_OK');
 }finally{await browser?.close();server.close();}

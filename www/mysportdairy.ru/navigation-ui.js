@@ -18,7 +18,7 @@ export function moreMenu({nav,adminNav,admin,coach,own,login,icon,esc,pendingImp
  return '<div class="more-menu">'+profile+groups.map(([title,ids])=>group(title,ids.map(id=>row(id,...nav[id])))).join("")+(coach?group("Тренер",[row("coach","Мои подопечные","athletes")]):"")+(admin?group("Администрирование",Object.entries(adminNav).map(([id,[label,symbol]])=>row(id,label,symbol))):"")+pendingImport+'<small class="more-footer">MySportDairy</small></div>';
 }
 export function desktopNavigation({nav,adminNav,current,coach,admin,own,icon}){
- const link=(id,label,symbol)=>'<a href="#'+id+'"'+currentAttr(current===id||id==="settings"&&(current.startsWith("settings-")||current==="character"))+'>'+icon(symbol)+'<span>'+label+'</span></a>';
+ const link=(id,label,symbol)=>'<a href="#'+id+'"'+currentAttr(current===id||id==="settings"&&(current.startsWith("settings-")||current==="character"))+' title="'+label+'">'+icon(symbol)+'<span>'+label+'</span></a>';
  const section=(title,ids)=>'<div class="desktop-nav-group"><small>'+title+'</small>'+ids.map(id=>link(id,...nav[id])).join("")+'</div>';
  return '<nav id="sections" class="desktop-navigation" aria-label="Разделы">'+section("Главное",["overview","plan","history","progress","achievements"])+groups.map(([title,ids])=>section(title,ids)).join("")+(coach?'<div class="desktop-nav-group"><small>Тренер</small>'+link("coach","Мои подопечные","athletes")+'</div>':"")+(admin?'<div class="desktop-nav-group"><small>Администрирование</small>'+Object.entries(adminNav).map(([id,[label,symbol]])=>link(id,label,symbol)).join("")+'</div>':"")+'</nav>';
 }

@@ -19,7 +19,7 @@ import {mountPlanner} from "./planner.js?v=20261208-loadmap1-tour1";
 import {coachBar,mountCoachSummary,mountCoachAdmin,mountCoachConsent} from "./coach.js?v=20261204-training1-tour1";
 import { mountBody } from "./body.js?v=20261213-settings1";
 import {settingsRoutes,settingsMenu,mountTimerSettings,mountLearningPreferences} from "./settings-ui.js?v=2";
-import {bottomNavigation,moreMenu,progressNavigation,desktopNavigation} from "./navigation-ui.js?v=1";
+import {bottomNavigation,moreMenu,progressNavigation,desktopNavigation} from "./navigation-ui.js?v=2";
 import { mountWorkoutNames } from "./workout-names.js?v=20261203-names";
 import { defaults as restDefaults, mountRest, autoRest } from "./rest-timer.js?v=20261213-shared1";
 import { calculateAchievements, categories, levels, metals, defaultThresholds } from './achievements.js?v=20261203-settings';
@@ -59,6 +59,7 @@ const noteBlock = (label,value) => value ? '<p class="workout-note"><strong>'+la
 let progressSearch="";
 let achievementConfig={thresholds:defaultThresholds,revision:0}, achievementHistory=[], diary, draft, weekOffset=0, progressExercise="", progressMetric="weight", toastTimer;
 let draftStorageError=false;
+let desktopCollapsed=false;try{desktopCollapsed=localStorage.getItem('lift.nav.desktop.collapsed')==='1';}catch{}
 const paths={
  wand:"M4 20L17 7l3 3L7 23z M5 3v6 M2 6h6 M17 1v4 M15 3h4",
  person:"M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M4 21v-2a8 8 0 0 1 16 0v2",
@@ -750,9 +751,10 @@ function render(focus=false) {
   "shared-templates":sharedTemplatesAdmin};
  const desktop=desktopNavigation({nav,adminNav,current,coach:!!coachInfo.role,admin:!!account.admin,own:!getAthlete(),icon});
  const profile= getAthlete()?"more":"settings-account";
- root.innerHTML= `<div class="shell app-navigation${draft?' editor-active':''}"><aside class="sidebar"><div class="sidebar-top">
+ root.innerHTML= `<div class="shell app-navigation${draft?' editor-active':''}${desktopCollapsed?' desktop-collapsed':''}"><aside class="sidebar"><div class="sidebar-top">
    <a class="brand" href="#overview" aria-label="На главную"><span class="brand-mark">${icon("dumbbell")}</span><span>Дневник<br>тренировок</span></a>
    ${draft?'<button class="button mobile-editor-exit" type="button" data-action="cancel">Выйти</button>':`<a href="#${profile}" class="mobile-account" aria-label="Мой аккаунт">${icon("person")}</a>`}
+   <button type="button" class="button desktop-nav-toggle" data-action="desktop-nav-toggle" aria-controls="sections" aria-expanded="${!desktopCollapsed}" aria-label="${desktopCollapsed?'Развернуть меню':'Свернуть меню'}" title="${desktopCollapsed?'Развернуть меню':'Свернуть меню'}">${icon("menu")}</button>
   </div>${desktop}
    <div class="sidebar-note"><span>${icon("lock")} ${esc(account.login)}</span>${!getAthlete()?navButton("settings-account","Аккаунт"):""}</div>${!getAthlete()&&pendingImport.length?button("show-import","Перенести записи",{variant:"quiet"}):""}</aside>
   <main id="content" tabindex="-1"><small id="connection-status" class="connection-status" role="status"></small>${coachBar(coachInfo,actorAccount??account)}${!draft?progressNavigation(current,icon):""}${draft?editorPage():pages[current]()} ${draft?'<details class="panel help-inline"><summary>Как записать тренировку?</summary><p>Добавь упражнения и подходы, заполни вес и повторения. Сохрани запись перед выходом. Таймер можно настроить в Настройках.</p></details>':!["help","help-admin","more"].includes(current)?'<a class="help-context" href="#help" data-help-topic="'+(settingsRoutes.includes(current)?"settings":current)+'">? Как пользоваться этим разделом</a>':""}</main>${draft?"":bottomNavigation(current,icon)}</div>`;
@@ -963,6 +965,7 @@ async function onClick(event) {
   if(["expand-exercises","collapse-exercises"].includes(action)&&draft){draft.items.forEach((_,i)=>setExerciseExpanded(i,action==="expand-exercises"));return;}
   if(["expand-history","collapse-history"].includes(action)){dialog.querySelectorAll(".history-exercise").forEach(d=>d.open=action==="expand-history");return;}
   if(action==="play-exercise-video"){playExerciseVideo(control,value);return;}
+  if(action==="desktop-nav-toggle"){desktopCollapsed=!desktopCollapsed;control.closest(".shell").classList.toggle("desktop-collapsed",desktopCollapsed);control.setAttribute("aria-expanded",String(!desktopCollapsed));control.setAttribute("aria-label",desktopCollapsed?"Развернуть меню":"Свернуть меню");control.title=control.getAttribute("aria-label");try{localStorage.setItem("lift.nav.desktop.collapsed",desktopCollapsed?"1":"0");}catch{}return;}
   if(action==="mobile-start"&&!draft){openEditor("workout");return;}
   if(action==="week"){
    weekOffset=value==="today"?0:weekOffset+Number(value);
