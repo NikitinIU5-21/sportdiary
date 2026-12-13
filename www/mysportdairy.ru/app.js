@@ -19,6 +19,7 @@ import {mountPlanner} from "./planner.js?v=20261208-loadmap1-tour1";
 import {coachBar,mountCoachSummary,mountCoachAdmin,mountCoachConsent} from "./coach.js?v=20261204-training1-tour1";
 import { mountBody } from "./body.js?v=20261213-settings1";
 import {settingsRoutes,settingsMenu,mountTimerSettings,mountLearningPreferences} from "./settings-ui.js?v=2";
+import {bottomNavigation,moreMenu,progressNavigation,desktopNavigation} from "./navigation-ui.js?v=1";
 import { mountWorkoutNames } from "./workout-names.js?v=20261203-names";
 import { defaults as restDefaults, mountRest, autoRest } from "./rest-timer.js?v=20261213-shared1";
 import { calculateAchievements, categories, levels, metals, defaultThresholds } from './achievements.js?v=20261203-settings';
@@ -45,8 +46,8 @@ const exercises = new Map();
 const adminNav={"onboarding-report":["Аналитика обучения","chart"],"gym-admin":["Оборудование залов","gymAdmin"],"anatomy-extra-admin":["Шуточный режим","extraAccess"],"photo-admin":["Фотодневник","camera"],"help-admin":["Редактор справки","bookEdit"],"coach-admin":["Тренеры","coach"],"achievement-settings":["Настройки достижений","awardSettings"],users:["Пользователи","users"],common:["Общий каталог","library"],"shared-templates":["Общие шаблоны","shared"]};
 let restSettings={...restDefaults}, coachInfo={role:false,athletes:[],coaches:[]}, actorAccount;
 const nav = {
- overview:["Обзор","home"], plan:["Мой план","calendar"], templates:["Шаблоны","layers"], generator:["Генератор","dumbbell"],
- achievements:["Достижения","award"], history:["История","clock"], progress:["Прогресс","chart"], catalog:["Упражнения","dumbbell"], gym:["Мой зал","gym"], body:["Моё тело","body"],anatomy:["Анатомия","anatomy"], settings:["Настройки","settings"], help:["О приложении","bookOpen"]
+ overview:["Обзор","home"], plan:["Мой план","calendar"], templates:["Шаблоны","layers"], generator:["Генератор","wand"],
+ achievements:["Достижения","award"], history:["История","clock"], progress:["Прогресс","chart"], catalog:["Каталог упражнений","library"], gym:["Мой зал","gym"], body:["Моё тело","body"],anatomy:["Анатомия","anatomy"], settings:["Настройки","settings"], help:["О приложении","bookOpen"]
 };
 const effort = {easy:"Легко",normal:"Нормально",hard:"Сложно"};
 const metrics = {seconds:"Длительность, с",meters:"Дистанция, м",weight:"Максимальный вес, кг",volume:"Объём нагрузки, кг",reps:"Всего повторений",difficulty:"Сложность, 1–5"};
@@ -59,6 +60,10 @@ let progressSearch="";
 let achievementConfig={thresholds:defaultThresholds,revision:0}, achievementHistory=[], diary, draft, weekOffset=0, progressExercise="", progressMetric="weight", toastTimer;
 let draftStorageError=false;
 const paths={
+ wand:"M4 20L17 7l3 3L7 23z M5 3v6 M2 6h6 M17 1v4 M15 3h4",
+ person:"M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M4 21v-2a8 8 0 0 1 16 0v2",
+ chevronRight:"M9 5l7 7-7 7",
+
  gymAdmin:"M4 3h16v18H4z M8 7h8 M8 11h3 M8 15h3 M15 14l2 2-2 2-2-2z",
  gym:"M3 21V4h18v17 M3 8h18 M7 12v5 M17 12v5 M5 14h4 M15 14h4 M9 14h6",
  calculator:"M5 3h14v18H5z M8 6h8v4H8z M8 14h2 M14 14h2 M8 18h2 M14 18h2",
@@ -111,7 +116,7 @@ const collection=kind=>({workout:"workouts",plan:"plans",template:"templates"})[
 const pageFor=kind=>({workout:"history",plan:"plan",template:"templates"})[kind];
 const page=()=>{
  const id=location.hash.slice(1);
- return Object.hasOwn(nav,id)||settingsRoutes.includes(id)&&!getAthlete()||id==="character"&&!getAthlete()||id==="coach"&&coachInfo.role||account?.admin&&Object.hasOwn(adminNav,id)?id:"overview";
+ return id==="more"||Object.hasOwn(nav,id)||settingsRoutes.includes(id)&&!getAthlete()||id==="character"&&!getAthlete()||id==="coach"&&coachInfo.role||account?.admin&&Object.hasOwn(adminNav,id)?id:"overview";
 };
 const getExercise=id=>exercises.get(id);
 const activity=(id,day)=>day?diary.plans.find(item=>item.id===id):diary.templates.find(item=>item.id===id);
@@ -216,7 +221,7 @@ function overview() {
  const next=plans.find(slot=>slot.date>=now);
  return `<div class="stack"><section class="hero"><div><p>${fmt(now,{weekday:"long",day:"numeric",month:"long"})}</p><h1>Обзор тренировок</h1>
    <div class="actions">${newButton("workout","Начать тренировку")}${button("new","Запланировать",{value:"plan",symbol:"calendar"})}</div></div></section>
-  <section class="panel stack"><div class="section-head"><div><h2>Генератор тренировок</h2><small>Подбери тренировку за несколько шагов.</small></div>${navButton("generator","Подобрать")}</div></section>
+  <div class="overview-quick"><a class="panel overview-shortcut" href="#generator">${icon("wand")}<strong>Генератор</strong><small>Подобрать тренировку</small></a><a class="panel overview-shortcut" href="#templates">${icon("layers")}<strong>Шаблоны</strong><small>Готовые тренировки</small></a></div>
   <div data-tour-id="overview-insight">${achievementOverview()}</div>
   <section id="body-overview" class="panel stack">Моё тело</section>
   ${draftCards("workout")}
@@ -274,7 +279,7 @@ const catalogFilters={search:"",group:"",scope:"",equipment:"",subgroup:"",muscl
 const selectedExercises=new Set();
 function catalogPage(common=false) {
  const groups=[...new Set(catalog.filter(x=>!x.removed&&(!common||!x.personal)).map(item=>item.group))];
- return heading(common?"Общий каталог":"Упражнения",button("exercise-form","Добавить упражнение",{value:common?"common":"personal",variant:"primary",symbol:"plus",tour:"catalog-custom"}))+
+ return heading(common?"Общий каталог":"Каталог упражнений",button("exercise-form","Добавить упражнение",{value:common?"common":"personal",variant:"primary",symbol:"plus",tour:"catalog-custom"}))+
   panel(`<div class="stack"><div class="filters" data-tour-id="catalog-filters">
    ${input("Поиск по названию","catalog-search",catalogFilters.search,"search",'placeholder="Например, жим" data-tour-id="catalog-search"')}
    ${select("Группа мышц","catalog-group",[["","Все группы"],...groups.map(group=>[group,group])],catalogFilters.group)}
@@ -741,16 +746,16 @@ function render(focus=false) {
  if(!account||account.temporary||getAthlete())setOnboardingAccount(null);
  if(!account||account.temporary){clearMotivator();mountRest(null,restSettings,null);renderAuth();return;}
  const current=page();
- const pages={"onboarding-report":()=>heading("Аналитика обучения")+'<div id="onboarding-report" class="stack"></div>',character:()=>heading("Персонаж-помощник",navButton("settings","← Настройки"))+'<div id="motivator-settings" class="stack"></div>',generator:()=>heading("Генератор тренировок")+'<div id="workout-generator"></div>',gym:()=>heading("Мой зал")+'<div id="gym-page" class="stack"></div>',"gym-admin":()=>heading("Оборудование залов")+'<div id="gym-admin" class="stack"></div>',"anatomy-extra-admin":()=>heading("Шуточный режим")+'<div id="anatomy-extra-admin"></div>',anatomy:()=>heading("Анатомия")+'<div id="anatomy-page"></div>',"photo-admin":()=>heading("Фотодневник")+'<div id="photo-admin"></div>',help:()=>heading("О приложении")+'<div id="help-page" class="stack"></div>',"help-admin":()=>heading("Редактор справки")+'<div id="help-admin" class="stack"></div>',overview,coach:()=>heading("Мои подопечные")+'<div id="coach-summary" class="stack">Загрузка…</div>',"coach-admin":()=>heading("Тренеры")+'<div id="coach-admin">Загрузка…</div>',body:()=>heading("Моё тело")+(!getAthlete()?'<section class="panel stack"><div class="section-head"><div><h2>Мой персонаж</h2><small>Настрой внешний вид и имя напарника.</small></div>'+navButton("character","Настроить")+'</div></section>':"")+'<div id="body-page" class="stack">Загрузка…</div>',settings:settingsHome,...Object.fromEntries(settingsRoutes.map(id=>[id,()=>settingsPage(id)])),"achievement-settings":achievementSettingsPage,achievements:achievementsPage,plan:planCards,templates,history,progress:progressPanel,catalog:catalogPage,users:accountsPage,common:()=>catalogPage(true),
+ const pages={more:()=>heading("Ещё")+moreMenu({nav,adminNav,admin:!!account.admin,coach:!!coachInfo.role,own:!getAthlete(),login:account.login,icon,esc,pendingImport:!getAthlete()&&pendingImport.length?button("show-import","Перенести записи",{variant:"quiet"}):""}),"onboarding-report":()=>heading("Аналитика обучения")+'<div id="onboarding-report" class="stack"></div>',character:()=>heading("Персонаж-помощник",navButton("settings","← Настройки"))+'<div id="motivator-settings" class="stack"></div>',generator:()=>heading("Генератор тренировок")+'<div id="workout-generator"></div>',gym:()=>heading("Мой зал")+'<div id="gym-page" class="stack"></div>',"gym-admin":()=>heading("Оборудование залов")+'<div id="gym-admin" class="stack"></div>',"anatomy-extra-admin":()=>heading("Шуточный режим")+'<div id="anatomy-extra-admin"></div>',anatomy:()=>heading("Анатомия")+'<div id="anatomy-page"></div>',"photo-admin":()=>heading("Фотодневник")+'<div id="photo-admin"></div>',help:()=>heading("О приложении")+'<div id="help-page" class="stack"></div>',"help-admin":()=>heading("Редактор справки")+'<div id="help-admin" class="stack"></div>',overview,coach:()=>heading("Мои подопечные")+'<div id="coach-summary" class="stack">Загрузка…</div>',"coach-admin":()=>heading("Тренеры")+'<div id="coach-admin">Загрузка…</div>',body:()=>heading("Моё тело")+(!getAthlete()?'<section class="panel stack"><div class="section-head"><div><h2>Мой персонаж</h2><small>Настрой внешний вид и имя напарника.</small></div>'+navButton("character","Настроить")+'</div></section>':"")+'<div id="body-page" class="stack">Загрузка…</div>',settings:settingsHome,...Object.fromEntries(settingsRoutes.map(id=>[id,()=>settingsPage(id)])),"achievement-settings":achievementSettingsPage,achievements:achievementsPage,plan:planCards,templates,history,progress:progressPanel,catalog:catalogPage,users:accountsPage,common:()=>catalogPage(true),
   "shared-templates":sharedTemplatesAdmin};
- const links=items=>Object.entries(items).map(([id,[label,symbol]])=>`<a href="#${id}"${current===id||id==="settings"&&(settingsRoutes.includes(current)||current==="character")?' aria-current="page"':""}>${icon(symbol)}${label}</a>`).join("");
- root.innerHTML=`<div class="shell"><aside class="sidebar"><div class="sidebar-top">
-   <div class="brand"><span class="brand-mark">${icon("dumbbell")}</span><span>Дневник<br>тренировок</span></div>
-   <button class="button menu-toggle" type="button" data-action="menu" aria-expanded="false" aria-controls="sections">${icon("menu")}Меню</button>
-  </div><nav id="sections" aria-label="Разделы">${links(nav)}${coachInfo.role?links({coach:["Мои подопечные","athletes"]}):""}</nav>
-   ${account.admin?`<nav class="admin-links" aria-label="Администрирование"><small>Администрирование</small>${links(adminNav)}</nav>`:""}
-   <div class="sidebar-note"><span>${icon("lock")} ${esc(account.login)}</span>${button("logout","Выйти",{variant:"quiet"})}</div>${!getAthlete()&&pendingImport.length?button("show-import","Перенести записи",{variant:"quiet"}):""}</aside>
-  <main id="content" tabindex="-1"><small id="connection-status" class="connection-status" role="status"></small>${coachBar(coachInfo,actorAccount??account)}${draft?editorPage():pages[current]()}${draft?'<details class="panel help-inline"><summary>Как записать тренировку?</summary><p>Добавь упражнения и подходы, заполни вес и повторения. Сохрани запись перед выходом. Таймер можно настроить в Настройках.</p></details>':current!=="help"&&current!=="help-admin"?'<a class="help-context" href="#help" data-help-topic="'+(settingsRoutes.includes(current)?"settings":current)+'">? Как пользоваться этим разделом</a>':""}</main></div>`;
+ const desktop=desktopNavigation({nav,adminNav,current,coach:!!coachInfo.role,admin:!!account.admin,own:!getAthlete(),icon});
+ const profile= getAthlete()?"more":"settings-account";
+ root.innerHTML= `<div class="shell app-navigation${draft?' editor-active':''}"><aside class="sidebar"><div class="sidebar-top">
+   <a class="brand" href="#overview" aria-label="На главную"><span class="brand-mark">${icon("dumbbell")}</span><span>Дневник<br>тренировок</span></a>
+   ${draft?'<button class="button mobile-editor-exit" type="button" data-action="cancel">Выйти</button>':`<a href="#${profile}" class="mobile-account" aria-label="Мой аккаунт">${icon("person")}</a>`}
+  </div>${desktop}
+   <div class="sidebar-note"><span>${icon("lock")} ${esc(account.login)}</span>${!getAthlete()?navButton("settings-account","Аккаунт"):""}</div>${!getAthlete()&&pendingImport.length?button("show-import","Перенести записи",{variant:"quiet"}):""}</aside>
+  <main id="content" tabindex="-1"><small id="connection-status" class="connection-status" role="status"></small>${coachBar(coachInfo,actorAccount??account)}${!draft?progressNavigation(current,icon):""}${draft?editorPage():pages[current]()} ${draft?'<details class="panel help-inline"><summary>Как записать тренировку?</summary><p>Добавь упражнения и подходы, заполни вес и повторения. Сохрани запись перед выходом. Таймер можно настроить в Настройках.</p></details>':!["help","help-admin","more"].includes(current)?'<a class="help-context" href="#help" data-help-topic="'+(settingsRoutes.includes(current)?"settings":current)+'">? Как пользоваться этим разделом</a>':""}</main>${draft?"":bottomNavigation(current,icon)}</div>`;
  const learningAllowed=!draft&&!getAthlete()&&onboardingSettings().intro;
  const learningOptions={accountId:offlineOwner??account.login,characterOwner:offlineOwner??account.login,catalog,typeOf,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isContextActive(),appRoot:root,startReal:()=>{if(account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()&&!isContextActive())openEditor('workout');}};
  const content=root.querySelector("#content");
@@ -948,7 +953,7 @@ async function onClick(event) {
  }
  const control=event.target.closest("[data-action]");
  if(!control){
-  const link=event.target.closest('nav a,.button[href^="#"]');
+  const link=event.target.closest('nav a,.button[href^="#"],.brand[href^="#"],.mobile-account[href^="#"],.overview-shortcut[href^="#"]');
   if(link&&draft&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();await navigateFromEditor(link.hash.slice(1));}
   return;
  }
@@ -958,11 +963,7 @@ async function onClick(event) {
   if(["expand-exercises","collapse-exercises"].includes(action)&&draft){draft.items.forEach((_,i)=>setExerciseExpanded(i,action==="expand-exercises"));return;}
   if(["expand-history","collapse-history"].includes(action)){dialog.querySelectorAll(".history-exercise").forEach(d=>d.open=action==="expand-history");return;}
   if(action==="play-exercise-video"){playExerciseVideo(control,value);return;}
-  if(action==="menu"){
-   const expanded=control.getAttribute("aria-expanded")==="true";
-   control.setAttribute("aria-expanded",String(!expanded));
-   control.closest(".sidebar").classList.toggle("open",!expanded);
-  }
+  if(action==="mobile-start"&&!draft){openEditor("workout");return;}
   if(action==="week"){
    weekOffset=value==="today"?0:weekOffset+Number(value);
    const area=root.querySelector("#personal-calendar");
@@ -1277,7 +1278,7 @@ function settingsPage(id){
  const titles={"settings-account":"Мой аккаунт","settings-timer":"Таймер и секундомер","settings-notifications":"Уведомления","settings-body":"Замеры тела","settings-learning":"Обучение и подсказки","settings-coaches":"Мои тренеры","settings-backup":"Резервное копирование","settings-sync":"Синхронизация","settings-extra":"Дополнительные возможности"};
  const head=heading(titles[id],navButton("settings","← Настройки"));
  if(getAthlete())return head+panel("Доступно только в собственном дневнике.");
- if(id==="settings-account")return head+panel('<div class="stack"><h2>'+esc(account.login)+'</h2><p class="muted">Управление паролем</p><form id="personal-password-form" class="stack">'+passwordInput("Текущий пароль","current","current-password")+passwordInput("Новый пароль","password","new-password")+passwordInput("Повтори пароль","confirm","new-password")+saveButton("Изменить пароль")+'<p class="error" role="alert"></p></form></div>');
+ if(id==="settings-account")return head+panel('<div class="stack"><h2>'+esc(account.login)+'</h2><p class="muted">Управление паролем</p><form id="personal-password-form" class="stack">'+passwordInput("Текущий пароль","current","current-password")+passwordInput("Новый пароль","password","new-password")+passwordInput("Повтори пароль","confirm","new-password")+saveButton("Изменить пароль")+'<p class="error" role="alert"></p></form>'+button("logout","Выйти из аккаунта",{variant:"danger"})+'</div>');
  if(id==="settings-notifications")return head+'<section id="push-settings" class="panel stack settings-detail">Загрузка…</section>';
  if(id==="settings-coaches")return head+'<section id="coach-consent" class="panel stack settings-detail"></section>';
  if(id==="settings-backup")return head+'<div id="settings-backup" class="stack"></div>';
