@@ -186,7 +186,7 @@ def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
     operation = os.environ["OPERATION"]
-    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","migration_preview","gym_release","gym_links","onboarding_release","body_v6_release"}:
+    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","body_v6_release"}:
         raise RuntimeError("Invalid operation")
     # Temporary removal of manual support-confirmation gate; pinned host verification remains mandatory.
     print("NOTICE: external SSH fingerprint not independently confirmed; strict pinned host verification remains enabled", flush=True)
@@ -220,6 +220,17 @@ def main():
             payload["preview_files"] = {name:Path("scripts",name).read_text(encoding="utf-8") for name in ("migration_engine.php","mysql_schema_metadata.php","migration_preview.php","migrations.json")}
             if operation == "onboarding_release":
                 payload["preview_files"]["onboarding_migration_apply.php"] = Path("scripts/onboarding_migration_apply.php").read_text(encoding="utf-8")
+    elif operation == "gym_inventory":
+        baseline = os.environ["BASELINE"]
+        target = git("rev-parse","HEAD").decode().strip()
+        if not re.fullmatch("[0-9a-f]{40}",baseline) or target != os.environ["GITHUB_SHA"]:
+            raise RuntimeError("Exact baseline and main checkout required")
+        subprocess.run(["git","merge-base","--is-ancestor",baseline,target],check=True)
+        if tree(baseline) != tree(target):
+            raise RuntimeError("Gym link update must not change installed files")
+        payload.update(baseline=manifest(tree(baseline)),
+                       code=Path("scripts/gym-inventory-import.php").read_text(),
+                       plan=Path("scripts/gym-inventory-005-028.json").read_text())
     elif operation == "gym_links":
         baseline = os.environ["BASELINE"]
         target = git("rev-parse","HEAD").decode().strip()

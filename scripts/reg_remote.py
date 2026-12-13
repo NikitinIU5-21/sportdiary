@@ -837,6 +837,54 @@ def gym_links(home,store,payload):
     health()
     print("GYM_LINKS_VERIFIED",flush=True)
 
+def gym_inventory(home,store,payload):
+    import zipfile
+    prior=active(store)
+    require(prior and read_json(prior/"journal.json")["state"]=="deployed","Expected active deployment")
+    baseline=manifest(payload["baseline"])
+    def check():
+        require(all(current(safe_path(home,n))==h for n,h in baseline.items()),"Installed files differ from workout release")
+    check()
+    archive=store/"gym-media-005-028.zip"
+    require(not archive.is_symlink() and archive.is_file() and archive.stat().st_size<4000000,"Missing private media")
+    raw=archive.read_bytes()
+    require(hashlib.sha256(raw).hexdigest()=="ba009af19f1afd4b439f234f9777e83b39ac30d8b495fd5750297d24bc7969a2","Media checksum mismatch")
+    import io
+    with tempfile.TemporaryDirectory(dir=store) as tmp:
+        folder=Path(tmp)
+        with zipfile.ZipFile(io.BytesIO(raw)) as z:
+            rows=json.loads(z.read("manifest.json"))
+            require(len(rows)==41,"Incomplete media")
+            for row in rows:
+                name=row["file"]
+                require(re.fullmatch(r"boomerang-0[0-2][0-9]-[1-5]\.webp",name),"Invalid filename")
+                data=z.read(name)
+                require(hashlib.sha256(data).hexdigest()==row["sha256"],"Photo mismatch")
+                atomic_write(folder/name,data)
+        print("MEDIA_VERIFIED=41",flush=True)
+        atomic_write(folder/"import.php",payload["code"].encode())
+        atomic_write(folder/"gym-inventory-005-028.json",payload["plan"].encode())
+        def run(mode):
+            proc=subprocess.run(["php","-d","log_errors=0",str(folder/"import.php"),mode,str(home/ROOTS[1]),tmp],capture_output=True,timeout=120)
+            require(proc.returncode==0,"Inventory refused at "+mode)
+            r=json.loads(proc.stdout)
+            counts=(r["pending"],r["existing"],r["newExercises"])
+            print(mode,counts,flush=True)
+            return counts
+        pending=run("--preview")
+        require(pending in [(24,0,9),(0,24,0)],"Unexpected partial inventory")
+        health()
+        if not payload.get("apply"):
+            return
+        if pending[0]:
+            dest=backup(home,store)
+            verify_backup(dest)
+            check()
+            require(run("--apply")==pending,"Unexpected applied counts")
+        require(run("--preview")== (0,24,0),"Inventory verification failed")
+        health()
+        print("GYM_INVENTORY_VERIFIED",flush=True)
+
 def dispatch(home,store,payload):
     mode = payload["operation"]
     if mode == "backup":
@@ -849,6 +897,8 @@ def dispatch(home,store,payload):
         verify_restore(home,store,payload)
     elif mode == "schema_audit":
         schema_audit(home,payload)
+    elif mode == "gym_inventory":
+        gym_inventory(home,store,payload)
     elif mode == "gym_links":
         gym_links(home,store,payload)
     elif mode == "migration_preview":
