@@ -1,4 +1,5 @@
 name: REG.RU Body V6 release
+run-name: Body V6 ${{ inputs.apply && 'apply' || 'preview' }} ${{ inputs.baseline }}
 on:
   workflow_dispatch:
     inputs:
@@ -46,7 +47,7 @@ jobs:
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$TARGET"
           gh api "repos/$GITHUB_REPOSITORY/actions/workflows/body-v6-integration.yml/runs?head_sha=$TARGET&status=success" | jq -e '.workflow_runs | any(.head_branch == "feature/body-v6-integration" or .head_branch == "main")' >/dev/null
           if [ "$APPLY" = true ]; then
-            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/reg-body-v6-release.yml/runs?head_sha=$TARGET&status=success" | jq -e '.workflow_runs | any(.event == "workflow_dispatch" and .head_branch == "main")' >/dev/null
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/reg-body-v6-release.yml/runs?head_sha=$TARGET&status=success" | jq -e --arg title "Body V6 preview $BASELINE" '.workflow_runs | any(.event == "workflow_dispatch" and .head_branch == "main" and .display_title == $title)' >/dev/null
           fi
       - uses: shivammathur/setup-php@v2
         with:
