@@ -483,7 +483,7 @@ function handleRequest(array $config): void
             fail('Недопустимый источник запроса.', 403);
             return;
         }
-        $requestLimit=$path==='/api/body/wardrobe'?131072:(in_array($path,['/api/body/measurement','/api/body/draft'],true)?8500000:1500000);
+        $requestLimit=$path==='/api/body/wardrobe'?131072:(in_array($path,['/api/body/measurement','/api/body/draft'],true)?13000000:1500000);
         $raw = file_get_contents('php://input', false, null, 0, $requestLimit+1);
         if (strlen($raw) > $requestLimit) {
             fail('Запрос слишком большой.', 413);
