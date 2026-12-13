@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const root='www/mysportdairy.ru/';
-const anatomy=await import('data:text/javascript;base64,'+Buffer.from(fs.readFileSync(root+'anatomy.js')).toString('base64'));
-const source=fs.readFileSync(root+'body-guide.js','utf8').replace(/^import .*;$/m,'const {silhouette,hints}=globalThis.__bodyAnatomy;');
-globalThis.__bodyAnatomy=anatomy;
-const {illustration,previousValue}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const anatomy=await import("../www/mysportdairy.ru/anatomy.js");
+const {illustration,previousValue}=await import("../www/mysportdairy.ru/body-guide.js");
 assert.equal(Object.keys(anatomy.hints).length,18);
 for(const sex of ['male','female',''])for(const key of Object.keys(anatomy.hints)){
  const svg=illustration(key,sex);
