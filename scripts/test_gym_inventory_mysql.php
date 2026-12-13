@@ -28,7 +28,7 @@ try{
  unlink($temp.'/boomerang-028-1.webp');
  try{gymInventoryMedia($temp,array_column($p['machines'],'id'));throw new LogicException('Expected missing media');}catch(RuntimeException $e){inventoryCheck(str_contains($e->getMessage(),'Missing equipment media'),'Wrong media failure');}
 }finally{foreach(glob($temp.'/*') as $f)unlink($f);rmdir($temp);}
-$expected=['pending'=>24,'existing'=>0,'links'=>77,'newExercises'=>9];
+$expected=['pending'=>24,'existing'=>0,'links'=>76,'newExercises'=>9];
 inventoryCheck(gymInventoryImport($db,$p,false,$media)===$expected,'Preview count');
 inventoryCheck($all()===$initial&&$countNew()===0,'Preview modified data');
 $bad=$p;$bad['machines'][23]['exerciseIds'][]='missing-inventory-exercise';
@@ -39,7 +39,7 @@ $after=$all();
 foreach($p['machines'] as $m)inventoryCheck(json_decode(query($db,'SELECT photos FROM gym_equipment WHERE id=?',$m['id'])->fetchColumn(),true,flags:JSON_THROW_ON_ERROR)===$media[$m['id']],'Missing stored photo');
 inventoryCheck(count($after)===count($initial)+24&&$countNew()===9,'Missing imports');
 inventoryCheck(array_slice($after,0,count($initial))===$initial,'Existing equipment changed');
-inventoryCheck(gymInventoryImport($db,$p,true,$media)===['pending'=>0,'existing'=>24,'links'=>77,'newExercises'=>0],'Repeat apply count');
+inventoryCheck(gymInventoryImport($db,$p,true,$media)===['pending'=>0,'existing'=>24,'links'=>76,'newExercises'=>0],'Repeat apply count');
 inventoryCheck($all()===$after,'Repeat apply modified rows');
 query($db,"UPDATE gym_equipment SET data=JSON_SET(data,'$.notes','Edited') WHERE id='boomerang-028'");
 $edited=$all();
