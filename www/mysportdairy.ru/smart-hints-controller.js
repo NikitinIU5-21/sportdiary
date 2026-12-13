@@ -3,9 +3,12 @@ import {selectHint,localDay} from './smart-hints-engine.js?v=1';
 import {onboardingClient} from './onboarding-settings.js?v=6';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 let pending=false,scheduled=null;
+const guides=new Map();
+function removeTip(tip){guides.get(tip)?.destroy();guides.delete(tip);tip.remove();}
 export function clearSmartHints(){
  if(scheduled!==null){clearTimeout(scheduled);scheduled=null;}
- document.querySelectorAll('.ld-smart-tip').forEach(n=>n.remove());
+ document.querySelectorAll('.ld-smart-tip').forEach(removeTip);
+ for(const [tip,guide] of guides){if(!tip.isConnected){guide.destroy();guides.delete(tip);}}
 }
 export function markSmartFeature(feature){
  const c=onboardingClient();
@@ -42,7 +45,7 @@ export async function offerSmartHint(container,{context,actions={}}){
   if(typeof copy!=='string'||!copy.trim())return false;
   const message=el('span','ld-smart-tip-text',copy);
   const close=el('button','ld-smart-tip-close','×');close.type='button';close.setAttribute('aria-label','Закрыть подсказку');
-  function outcome(value){tip.remove();if(c===onboardingClient()&&c.connected())void c.send({kind:'hint_outcome',id:hint.id,outcome:value}).catch(()=>{});}
+  function outcome(value){removeTip(tip);if(c===onboardingClient()&&c.connected())void c.send({kind:'hint_outcome',id:hint.id,outcome:value}).catch(()=>{});}
   close.addEventListener('click',()=>outcome('dismissed'));
   tip.append(message);
   if(typeof actions[hint.id]==='function'){
@@ -50,6 +53,16 @@ export async function offerSmartHint(container,{context,actions={}}){
    action.addEventListener('click',()=>{if(c!==onboardingClient()||!container.isConnected)return;outcome('acted');actions[hint.id]();});
    tip.append(action);
   }
-  tip.append(close);target.before(tip);return true;
+  tip.append(close);target.before(tip);
+  if(hint.kind==='insight'&&c.settings().mascot&&now.mode==='full'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+   void import('./onboarding-guide.js?v=2').then(({createTutorialGuide})=>{
+    if(!tip.isConnected||c!==onboardingClient()||!c.settings().intro||!c.settings().mascot||c.get()?.hints?.mode!=='full'||context().tourActive||context().busy||context().dialogOpen)return;
+    const host=el('span','ld-smart-guide');host.setAttribute('aria-hidden','true');tip.prepend(host);
+    const guide=createTutorialGuide(host,{owner:c.owner,allowCharacter:true});guides.set(tip,guide);
+    guide.showStep(hint.id==='insight-level'?'summary':hint.id==='insight-weight'?'add-set':'record-set');
+    void guide.ready.then(ok=>{if(!ok||!tip.isConnected){guide.destroy();guides.delete(tip);host.remove();}});
+   }).catch(()=>{});
+  }
+  return true;
  }catch{return false;}finally{pending=false;}
 }

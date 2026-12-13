@@ -29,7 +29,7 @@ import { mountOnboardingEntry, reconcileOnboarding, pauseOnboarding, isOnboardin
 import { mountContextEntry, pauseContextTour, isContextActive } from "./onboarding-context.js?v=10";
 import { setOnboardingAccount, onboardingSettings, onboardingClient, mountLearningSettings, mountWelcome } from "./onboarding-settings.js?v=6";
 import {mountHintSettings,mountInfoHints} from "./smart-hints-ui.js?v=2";
-import {clearSmartHints,queueSmartHint,markSmartFeature} from "./smart-hints-controller.js?v=2";
+import {clearSmartHints,queueSmartHint,markSmartFeature} from "./smart-hints-controller.js?v=3";
 import {hasRepeatedWorkout} from "./smart-hints-engine.js?v=2";
 
 import {setTableHead,setMetricInput} from "./workout-set-ui.js?v=1";

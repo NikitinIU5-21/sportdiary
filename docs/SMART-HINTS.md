@@ -7,3 +7,5 @@ Phase 3: account mode setting and four explicit native details info controls. Ph
 Phase 5: explicit on-demand superset, drop-set and award explanations; map suggestion requires nonempty plan; history suggestion requires three matching exercise sequences without equivalent personal template. History advice points to existing Templates section (no direct save action exists). Mouse and keyboard muscle map use suppresses future tip. Editor has no automatic suggestions. Browser acceptance pending.
 
 Phase 6: four descriptive overview insights, two 30-day weight windows with two distinct recorded dates each, previous full calendar week plan completion, seven-day ordinary set distribution, 1–3 sessions to next level. All use one-time account claims and daily cap; no metric values submitted to server. No training recommendations. Tests pending.
+
+Phase 7: optional existing tutorial character renderer inside statistical tips only in full mode, respecting mascot settings, hero enabled state and reduced motion. No speech or duplicate notification. Destroy on dismiss and normal rerender, fallback to text on load failure. Physical device and visual verification pending.
