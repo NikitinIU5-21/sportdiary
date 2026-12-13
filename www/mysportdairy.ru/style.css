@@ -644,3 +644,7 @@ textarea { min-width: 0; width: 100%; font: inherit; color: var(--text); backgro
 @media(min-width:901px){.desktop-collapsed .winter-garland{height:13px}}
 @media(max-width:900px){.winter-active .winter-garland{margin:3px 0 -7px;height:22px}}
 @media(prefers-reduced-motion:reduce){.winter-light{animation:none;opacity:1}}
+
+.winter-portrait{display:grid;place-items:center;flex:0 0 76px;width:76px;height:87px;overflow:hidden;border-radius:12px;background:radial-gradient(ellipse,#49342c,#282423);color:#eac48b}
+.winter-portrait>.icon{width:32px;height:32px}.winter-portrait-art{display:block;width:100%;height:100%}
+.winter-card .section-head>div{flex:1;min-width:0}.winter-finish{display:flex;align-items:center;gap:12px;margin-top:12px;border-color:#68543e;background:#292321}.winter-finish>div{min-width:0}.winter-finish h3{margin-bottom:4px}

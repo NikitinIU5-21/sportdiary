@@ -1,4 +1,4 @@
-import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings} from './motivator.js?v=5.1.48-breath-tour1';
+import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings,loadMotivatorSettings} from './motivator.js?v=5.1.48-breath-tour1';
 import {weeklyPlanComplete,completionEvent} from './motivator-engine.js?v=2.20';
 import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
 import {mountGym,mountGymExercise} from './gym.js?v=1';
@@ -19,7 +19,7 @@ import {mountPlanner} from "./planner.js?v=20261208-loadmap1-tour1";
 import {coachBar,mountCoachSummary,mountCoachAdmin,mountCoachConsent} from "./coach.js?v=20261204-training1-tour1";
 import { mountBody } from "./body.js?v=20261213-settings1";
 import {settingsRoutes,settingsMenu,mountTimerSettings,mountLearningPreferences} from "./settings-ui.js?v=3";
-import {winterEnabled,isWinterSeason,winterGarland,winterCard,winterAwards,winterPreferenceRow,mountWinterPreference} from "./winter-theme.js?v=1";
+import {winterEnabled,isWinterSeason,winterGarland,winterCard,winterAwards,winterPreferenceRow,mountWinterPreference,mountWinterPortrait,winterFinishGreeting} from "./winter-theme.js?v=2";
 import {bottomNavigation,moreMenu,progressNavigation,desktopNavigation} from "./navigation-ui.js?v=2";
 import { mountWorkoutNames } from "./workout-names.js?v=20261203-names";
 import { defaults as restDefaults, mountRest, autoRest } from "./rest-timer.js?v=20261213-shared1";
@@ -29,12 +29,12 @@ import { occurrenceDates, recurrenceMaxDays, recurrenceWeekday } from "./recurre
 import { sortedWorkouts, plannedDates, lastSets, lastExercise, fillMissingSets, workoutStats, exerciseProgress } from "./model.js?v=20261213-workout1";
 import { exerciseVideo, exerciseVideoSearch } from "./exercise-videos.js?v=20261204-video7";
 
-import { mountOnboardingEntry, reconcileOnboarding, pauseOnboarding, isOnboardingActive } from "./onboarding-flow.js?v=14";
-import { mountContextEntry, pauseContextTour, isContextActive } from "./onboarding-context.js?v=10";
+import { mountOnboardingEntry, reconcileOnboarding, pauseOnboarding, isOnboardingActive } from "./onboarding-flow.js?v=15";
+import { mountContextEntry, pauseContextTour, isContextActive } from "./onboarding-context.js?v=11";
 import { setOnboardingAccount, onboardingSettings, onboardingClient, mountLearningSettings, mountWelcome } from "./onboarding-settings.js?v=7";
-import {mountHintSettings,mountInfoHints} from "./smart-hints-ui.js?v=2";
+import {mountHintSettings,mountInfoHints} from "./smart-hints-ui.js?v=3";
 import {mountPersonalBackup} from "./personal-backup.js?v=1";
-import {clearSmartHints,queueSmartHint,markSmartFeature} from "./smart-hints-controller.js?v=3";
+import {clearSmartHints,queueSmartHint,markSmartFeature} from "./smart-hints-controller.js?v=4";
 import {hasRepeatedWorkout} from "./smart-hints-engine.js?v=2";
 
 import {setTableHead,setMetricInput} from "./workout-set-ui.js?v=1";
@@ -655,6 +655,10 @@ async function finishEditor(form,startAfterSave=false,destination=null) {
  // One reaction after the final dialog is mounted. No achievement celebration for edits or offline guesses.
  if(own&&sameEditor&&kind==="workout"&&!entry.editing&&diary?.workouts.some(w=>w.id===id)){
   const event=completionEvent(before,after,{weekBefore,weekAfter:reactionDay===today()&&weeklyPlanComplete(diary,reactionDay)});
+  if(finishHost&&isWinterSeason(today())&&winterEnabled(onboardingClient()?.get())){
+   const settings=loadMotivatorSettings(offlineOwner??login);
+   if(settings.enabled){finishHost.insertAdjacentHTML("beforeend",winterFinishGreeting(icon));void mountWinterPortrait(finishHost.querySelector("[data-winter-portrait]"),settings);}
+  }
   if(finishHost||event==="week")mountMotivatorFinish(finishHost??document.body,offlineOwner??login,{event});
  }
  notify(entry.shared?"Общий шаблон сохранён":kind==="workout"?(own&&sameEditor&&!entry.editing&&isWinterSeason(today())&&winterEnabled(onboardingClient()?.get())?"Тренировка сохранена. Держишь ритм даже зимой!":"Тренировка сохранена"):kind==="plan"?"План сохранён":"Шаблон сохранён");
@@ -767,6 +771,7 @@ function render(focus=false) {
  const learningAllowed=!draft&&!getAthlete()&&onboardingSettings().intro;
  const learningOptions={accountId:offlineOwner??account.login,characterOwner:offlineOwner??account.login,catalog,typeOf,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isContextActive(),appRoot:root,startReal:()=>{if(account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()&&!isContextActive())openEditor('workout');}};
  const content=root.querySelector("#content");
+ if(winterAllowed()&&winterEnabled(onboardingClient()?.get())&&current==="overview")void mountWinterPortrait(content.querySelector("[data-winter-portrait]"),loadMotivatorSettings(offlineOwner??account.login));
  let openLearning;
  if(!draft&&!getAthlete()){
   if(current==="settings"){const c=onboardingClient();mountWinterPreference(root.querySelector(".winter-settings"),{client:c,valid:()=>!!account&&!account.temporary&&!getAthlete()&&onboardingClient()===c,apply:enabled=>applyWinter(enabled)});}

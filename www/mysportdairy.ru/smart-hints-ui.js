@@ -1,6 +1,6 @@
 /* Small, explicit help controls. No overlay or automatic prompt in this module. */
 import {normalizeHintMode} from './smart-hints-engine.js?v=1';
-import {onboardingClient} from './onboarding-settings.js?v=6';
+import {onboardingClient} from './onboarding-settings.js?v=7';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const explanations=Object.freeze({
  'superset':['Суперсет','Назначь двум или более упражнениям одну группу, одинаковое число обычных подходов и отдых после круга.'],

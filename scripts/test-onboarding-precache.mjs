@@ -26,6 +26,7 @@ test('all static module imports reachable from app entry are in the exact PWA ca
  }
  assert.ok(visited.size>20,'must check the actual graph, not just the entry');
  assert.deepEqual(missing.sort(),[],'module URLs missing from precache (including query versions)');
+ assert.equal([...visited].filter(path=>path.startsWith('/onboarding-settings.js?')).length,1,'one shared account preference client');
  for(const match of html.matchAll(/<link\s+rel="stylesheet"\s+href="([^"]+)"/g))assert.ok(assets.has(pathOf(new URL(match[1],origin+'/'))),'missing stylesheet '+match[1]);
 });
 
