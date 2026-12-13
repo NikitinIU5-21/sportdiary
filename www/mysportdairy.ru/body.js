@@ -1,3 +1,4 @@
+import {mountPhotoCamera} from "./body-photo-camera.js?v=6";
 import {mountGuide} from "./body-guide.js?v=6";
 import {loadMotivatorSettings} from "./motivator.js?v=5.1.48-breath-tour1";
 import {photoForm,photoPayload,photoPair,mountPhotoProgress} from "./body-photos.js?v=20261213-guide6";
@@ -84,6 +85,7 @@ export function mountBody(host,overview=false,readonly=false,avatarContext={}){
   if(tab==="avatar")html+=(readonly||offlineBody?"":'<div data-wardrobe-host></div>')+'<div data-avatar-host></div>';
   host.innerHTML=html+'<p class="error" role="alert" data-body-error></p>';
   if(tab==="measure"&&!readonly)mountGuide(host.querySelector('[data-body-form="measure"]'),rows,p.sex,editing?"quick":"guided",loadMotivatorSettings(avatarContext.owner).hero);
+  if(tab==="measure"&&!readonly)mountPhotoCamera(host.querySelector('[data-body-form="measure"]'));
   if(tab==="measure"&&chosen)preview(host.querySelector('[data-body-form="measure"]'),drafts[chosen]);
   mountPhotoProgress(host.querySelector("[data-photo-progress]"),photos);
   if(tab==="avatar"){
