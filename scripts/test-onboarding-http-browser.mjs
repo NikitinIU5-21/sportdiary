@@ -43,7 +43,7 @@ function controls(page){
 try{
  const admin=await newPage();
  await login(admin.page,'admin','fixture-admin-only-123');
- await admin.page.locator('.ld-practice-entry').waitFor();
+ await admin.page.locator('#content').waitFor();
  for(const login of ['learner-one','learner-two'])await api(admin.page,'accounts',{action:'create',login,password:'fixture-first-123'});
  const first=await newPage(),p=first.page;
  await api(p,'onboarding',undefined,401);
@@ -83,6 +83,11 @@ try{
  assert.equal(state.tours.main.draft,undefined);assert.equal(state.cohort.firstWorkoutAt,undefined);
  assert.ok(state.analytics.main.summary.step_complete>=1);
  assert.equal(recordWrites,0);assert.equal((await api(q,'state')).diary.workouts.length,0);
+ await q.locator('.ld-practice-entry').getByRole('button',{name:'Начать настоящую тренировку',exact:true}).waitFor();
+ await q.locator('.ld-practice-entry').getByRole('button',{name:'Закрыть',exact:true}).click();
+ assert.equal(await q.locator('.ld-practice-entry').count(),0);
+ await q.reload();await q.locator('#content').waitFor();
+ assert.equal(await q.locator('.ld-practice-entry').count(),0);
  await api(q,'onboarding/report',undefined,403);
  await api(q,'onboarding?athlete=learner-two',undefined,403);
  await q.locator('nav a[href="#plan"]').click();
@@ -92,7 +97,8 @@ try{
  await q.locator('.ld-tour-card').waitFor({state:'detached'});
  await waitState(q,s=>s.tours.plan?.status==='completed','context progress not saved');
  await q.locator('nav a[href="#overview"]').click();
- await q.getByRole('button',{name:'Начать настоящую тренировку',exact:true}).click();
+ assert.equal(await q.locator('.ld-practice-entry').count(),0);
+ await q.locator('#content [data-action=new][data-value=workout]').first().click();
  await q.locator('#editor').waitFor();
  await q.locator('#editor [name=name]').fill('Настоящая тестовая тренировка');
  await q.locator('#editor [data-action=picker]').click();
@@ -105,6 +111,31 @@ try{
  const diary=(await api(q,'state')).diary;
  assert.equal(recordWrites,1);assert.equal(diary.workouts.length,1);assert.equal(diary.workouts[0].items[0].sets[0].kg,30);
  await waitState(q,s=>Number.isSafeInteger(s.cohort?.firstWorkoutAt),'activation not recorded');
+ await q.goto('http://localhost:8765/#settings');await q.locator('.ld-learning-settings').waitFor();
+ await q.locator('.ld-learning-settings').getByRole('button',{name:'Пройти обучение заново'}).waitFor();
+ await q.locator('.ld-learning-settings').getByLabel('Включить интерактивное обучение').uncheck();
+ await q.locator('.ld-learning-settings').getByRole('button',{name:'Сохранить настройки'}).click();
+ await waitState(q,s=>s.settings.intro===false,'disable setting not saved');
+ await q.locator('.ld-learning-settings [data-onboarding-start]').waitFor({state:'detached'});
+ for(const route of ['overview','plan','catalog','history','progress','achievements','body','templates','character']){
+  await q.goto('http://localhost:8765/#'+route);
+  await q.locator('#content').waitFor();
+  assert.equal(await q.locator('.ld-practice-entry,.ld-context-entry,.ld-welcome,.ld-tour-card').count(),0,'disabled learning on '+route);
+ }
+ await q.reload();await q.locator('#content').waitFor();
+ assert.equal(await q.locator('.ld-practice-entry,.ld-context-entry,.ld-welcome').count(),0);
+ const disabled=await newPage();await login(disabled.page,'learner-one','fixture-second-123');
+ await disabled.page.locator('#content').waitFor();
+ assert.equal(await disabled.page.locator('.ld-practice-entry,.ld-context-entry,.ld-welcome').count(),0);
+ await disabled.context.close();
+ await q.goto('http://localhost:8765/#settings');await q.locator('.ld-learning-settings').waitFor();
+ await q.locator('.ld-learning-settings').getByLabel('Включить интерактивное обучение').check();
+ await q.locator('.ld-learning-settings').getByRole('button',{name:'Сохранить настройки'}).click();
+ await waitState(q,s=>s.settings.intro===true,'enable setting not saved');
+ await q.locator('.ld-learning-settings').getByRole('button',{name:'Пройти обучение заново'}).waitFor();
+ await q.goto('http://localhost:8765/#plan');await q.locator('[data-tour-id=plan-calendar]').waitFor();
+ assert.equal(await q.locator('.ld-context-entry').count(),0,'completed context should not return after enabling');
+ console.log('ONBOARDING_NO_REPEAT_PROMPTS_GLOBAL_DISABLE_CROSS_DEVICE_OK');
  const other=await newPage();
  await login(other.page,'learner-two','fixture-first-123');
  await changePassword(other.page,'fixture-other-123');

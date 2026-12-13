@@ -48,16 +48,18 @@ export function mountLearningSettings(container,{refresh}={}){
  if(!container||!client||container.querySelector('.ld-learning-settings'))return;
  const c=client,section=el('section','panel stack ld-learning-settings'),status=el('p','muted');
  const fields={};section.append(el('h2','','Интерактивное обучение'));
- for(const [key,text] of [['intro','Предлагать основное знакомство'],['contextual','Подсказки в разделах'],['mascot','Помощь Подходыча']]){
+ for(const [key,text] of [['intro','Включить интерактивное обучение'],['contextual','Подсказки в разделах'],['mascot','Помощь Подходыча']]){
   const label=el('label','body-check'),input=el('input');input.type='checkbox';input.checked=c.settings()[key];fields[key]=input;label.append(input,document.createTextNode(text));section.append(label);
  }
+ const updateFields=()=>{fields.contextual.disabled=fields.mascot.disabled=!fields.intro.checked;};
+ fields.intro.addEventListener('change',updateFields);updateFields();
  const save=btn('Сохранить настройки',async()=>{
   save.disabled=true;status.textContent='';
   try{await c.send({kind:'settings',settings:Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.checked]))});status.textContent='Сохранено в аккаунте.';refresh?.();}
-  catch(e){status.textContent=e.message||'Не удалось сохранить.';for(const [k,v] of Object.entries(fields))v.checked=c.settings()[k];}
+  catch(e){status.textContent=e.message||'Не удалось сохранить.';for(const [k,v] of Object.entries(fields))v.checked=c.settings()[k];updateFields();}
   finally{save.disabled=false;}
  });
- section.append(save,status);container.prepend(section);
+ section.append(el('small','muted','При выключении предложения и подсказки скрываются во всех разделах. Прогресс обучения сохраняется.'),save,status);container.prepend(section);return section;
 }
 export function mountWelcome(container,{canStart,start,refresh}={}){
  const c=client,state=c?.get();

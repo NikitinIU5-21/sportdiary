@@ -1,7 +1,7 @@
 name: Onboarding browser acceptance
 on:
   push:
-    branches: ['feature/onboarding-acceptance']
+    branches: ['feature/onboarding-acceptance', 'feature/onboarding-ux']
     paths: ['www/mysportdairy.ru/**', 'scripts/*onboarding*', '.github/workflows/onboarding-browser.yml']
   workflow_dispatch:
 permissions:

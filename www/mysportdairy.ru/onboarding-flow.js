@@ -1,5 +1,5 @@
 import './onboarding-engine.js?v=5';
-import {onboardingSettings,onboardingClient} from './onboarding-settings.js?v=4';
+import {onboardingSettings,onboardingClient} from './onboarding-settings.js?v=5';
 import {createTutorialGuide} from './onboarding-guide.js?v=2';
 import './onboarding-practice.js?v=1';
 import {setTableHead,setMetricInput} from './workout-set-ui.js?v=1';
@@ -38,7 +38,7 @@ export function selectPracticeExercises(catalog,typeOf){
 export function reconcileOnboarding(accountId){if(active&&active.accountId!==accountId)active.close();}
 export function pauseOnboarding(){active?.pause();}
 function launch(opts){
- if(active||!opts.canStart())return false;
+ if(active||!onboardingSettings().intro||!opts.canStart())return false;
  const store=getStore(opts.accountId),progress=onboardingClient()?.progress;
  let saved=initial(store);
  if(saved?.stage===mainSteps.length)saved=undefined;
@@ -173,23 +173,37 @@ function launch(opts){
  }catch(error){close();opts.onError('Не удалось открыть обучение. Попробуй ещё раз.');return false;}
 }
 export function mountOnboardingEntry(container,opts){
- if(!container||!opts.canStart()||container.querySelector('.ld-practice-entry'))return;
- const section=el('section','panel stack ld-practice-entry');
+ if(!container||!onboardingSettings().intro||!opts.canStart()||container.querySelector('.ld-practice-entry'))return;
+ const settingsSurface=opts.surface==='settings',section=el('div',settingsSurface?'ld-practice-entry actions':'panel stack ld-practice-entry');
  const error=el('p','ld-practice-error');error.setAttribute('role','status');
  const store=getStore(opts.accountId);
- const real=button('Начать настоящую тренировку',()=>{if(opts.canStart())opts.startReal?.();});
- real.hidden=true;
+ function attach(){if(!section.isConnected){if(settingsSurface)container.append(section);else container.prepend(section);}}
  function refresh(){
-  const snap=initial(store);
-  const remote=onboardingClient()?.progress.read('main');
-  const completed=remote?.status==='completed'||snap?.stage===mainSteps.length;
-  start.textContent=completed?'Пройти обучение заново':snap?'Продолжить обучение':'Начать знакомство';
-  real.hidden=!completed||typeof opts.startReal!=='function';
-  if(onboardingClient()?.progress.conflicted('main'))error.textContent='Использовано состояние с другого устройства.';
+  if(!onboardingSettings().intro){section.remove();return;}
+  const snap=initial(store),client=onboardingClient(),remote=client?.progress.read('main');
+  const completed=remote?.status==='completed'||snap?.stage===mainSteps.length,skipped=remote?.status==='skipped';
+  const paused=remote?.status==='in_progress'||!!(snap&&snap.stage<mainSteps.length);
+  const accepted=client?.get()?.welcome==='accepted';
+  start.textContent=paused?'Продолжить обучение':completed||skipped?'Пройти обучение заново':'Начать знакомство';
+  if(settingsSurface||paused||(!completed&&!skipped&&accepted)){attach();}
+  else section.remove();
+  if(client?.progress.conflicted('main'))error.textContent='Использовано состояние с другого устройства.';
  }
- const start=button('Начать знакомство',()=>{error.textContent='';launch({...opts,refresh,onError:message=>{error.textContent=message;},onComplete:()=>{error.textContent='Отлично! Знакомство завершено. Теперь можно начать настоящую тренировку.';}});});
- start.dataset.onboardingStart='';
- refresh();
- section.append(el('h2','','Интерактивное обучение'),el('p','muted','8 шагов · учебная тренировка без изменения статистики.'),start,real,error);
- container.prepend(section);
+ function open(){
+  if(!onboardingSettings().intro||!opts.canStart())return false;
+  error.textContent='';
+  return launch({...opts,refresh,onError:message=>{error.textContent=message;attach();},onComplete:()=>{
+   // A one-time success action, never a recurring repeat-learning prompt.
+   if(!onboardingSettings().intro)return;
+   if(settingsSurface){refresh();error.textContent='Обучение завершено.';return;}
+   section.replaceChildren(el('p','','Обучение завершено!'));
+   if(typeof opts.startReal==='function')section.append(button('Начать настоящую тренировку',()=>{if(opts.canStart()){section.remove();opts.startReal();}}));
+   section.append(button('Закрыть',()=>section.remove(),'button quiet'));
+   attach();
+  }});
+ }
+ const start=button('Начать знакомство',open);start.dataset.onboardingStart='';
+ if(settingsSurface)section.append(start,error);
+ else section.append(el('h2','','Интерактивное обучение'),el('p','muted','8 шагов · учебная тренировка без изменения статистики.'),start,error);
+ refresh();return open;
 }

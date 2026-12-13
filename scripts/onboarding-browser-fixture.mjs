@@ -1,6 +1,6 @@
-import {mountOnboardingEntry} from '/onboarding-flow.js?v=12';
-import {mountContextEntry} from '/onboarding-context.js?v=8';
-import {setOnboardingAccount} from '/onboarding-settings.js?v=4';
+import {mountOnboardingEntry} from '/onboarding-flow.js?v=13';
+import {mountContextEntry} from '/onboarding-context.js?v=9';
+import {setOnboardingAccount} from '/onboarding-settings.js?v=5';
 let state={version:1,revision:0,welcome:'accepted',settings:{intro:true,contextual:true,mascot:false},tours:{}};
 const copy=v=>JSON.parse(JSON.stringify(v));
 const root=document.querySelector('#app'),container=document.querySelector('#content');
