@@ -1,0 +1,87 @@
+name: REG.RU Body V6 release
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: 'Full SHA of installed release'
+        required: true
+        type: string
+      target:
+        description: 'Exact reviewed main commit SHA'
+        required: true
+        type: string
+      apply:
+        description: 'Apply schema and publish (unchecked = preview only)'
+        type: boolean
+        default: false
+        required: true
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  operation:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require exact reviewed commit and successful V6 QA
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ inputs.target }}
+          BASELINE: ${{ inputs.baseline }}
+          APPLY: ${{ inputs.apply }}
+        run: |
+          set -euo pipefail
+          test "$TARGET" = "$GITHUB_SHA"
+          [[ "$BASELINE" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$BASELINE" "$TARGET"
+          test "$(git rev-parse HEAD)" = "$TARGET"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$TARGET"
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/body-v6-integration.yml/runs?head_sha=$TARGET&status=success" | jq -e '.workflow_runs | any(.head_branch == "feature/body-v6-integration" or .head_branch == "main")' >/dev/null
+          if [ "$APPLY" = true ]; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/reg-body-v6-release.yml/runs?head_sha=$TARGET&status=success" | jq -e '.workflow_runs | any(.event == "workflow_dispatch" and .head_branch == "main")' >/dev/null
+          fi
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/check.mjs
+      - run: php -l scripts/body_v6_migration.php
+      - run: python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
+      - name: Reconfirm main before touching production
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+      - name: Preview or apply exact Body V6 release
+        env:
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: body_v6_release
+          BASELINE: ${{ inputs.baseline }}
+          APPLY: ${{ inputs.apply }}
+        run: |
+          set -euo pipefail
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/body-v6-release.log"
+          if [ "$APPLY" = true ]; then
+            grep -Fxq BODY_V6_MIGRATION_READY "$RUNNER_TEMP/body-v6-release.log"
+            grep -Fxq "DEPLOYED_COMMIT=$GITHUB_SHA" "$RUNNER_TEMP/body-v6-release.log"
+          else
+            grep -Fxq PREVIEW_ONLY "$RUNNER_TEMP/body-v6-release.log"
+            grep -Fxq BODY_V6_MIGRATION_PREVIEW_OK "$RUNNER_TEMP/body-v6-release.log"
+          fi
+          grep -Fxq STAGE_FINISH_OK "$RUNNER_TEMP/body-v6-release.log"
+          grep -Fxq SSH_REMOTE_OPERATION_OK "$RUNNER_TEMP/body-v6-release.log"
