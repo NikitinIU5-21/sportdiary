@@ -1,0 +1,447 @@
+[
+  {
+    "id": "boomerang-005",
+    "name": "Многофункциональный жим",
+    "brand": "HOIST",
+    "model": "HD-1500 Multi-Press",
+    "groups": [
+      "Грудь",
+      "Плечи",
+      "Руки"
+    ],
+    "resistance": "Весовой стек",
+    "notes": "Горизонтальный и наклонный жим от груди, жим на плечи; горизонтальный и нейтральный хват. 21 ступень стека; пересчёт по хвату требует отдельной таблицы.",
+    "setup": "Настроить положение сиденья и рычагов под выбранное движение.",
+    "zone": "Силовая зона",
+    "quantity": 1,
+    "verified": false,
+    "exerciseIds": [],
+    "photos": []
+  },
+  {
+    "id": "boomerang-006",
+    "name": "Наклонная линейная тяга",
+    "brand": "",
+    "model": "Incline Linear Row",
+    "groups": [
+      "Спина",
+      "Руки"
+    ],
+    "resistance": "Свободные диски",
+    "notes": "Тяга с упором грудью, нейтральный или широкий хват.",
+    "setup": "Настроить опору груди и положение сиденья.",
+    "zone": "Силовая зона",
+    "quantity": 1,
+    "verified": false,
+    "exerciseIds": [],
+    "photos": []
+  },
+  {
+    "id": "boomerang-007",
+    "name": "Горизонтальный жим от груди",
+    "brand": "Life Fitness",
+    "model": "Chest Press",
+    "groups": [
+      "Грудь",
+      "Руки",
+      "Плечи"
+    ],
+    "resistance": "Весовой стек",
+    "notes": "Жим от груди сидя.",
+    "setup": "Рукояти на уровне груди.",
+    "zone": "Силовая зона",
+    "quantity": 1,
+    "verified": false,
+    "exerciseIds": [],
+    "photos": []
+  },
+  {
+    "id": "boomerang-008",
+    "name": "Пуловер сидя",
+    "brand": "Hammer Strength",
+    "model": "PL-PO Plate Loaded Pullover",
+    "groups": [
+      "Спина"
+    ],
+    "resistance": "Свободные диски",
+    "notes": "Рычажный пуловер сидя.",
+    "setup": "Настроить сиденье и положение локтевых опор.",
+    "zone": "Силовая зона",
+    "quantity": 1,
+    "verified": false,
+    "exerciseIds": [],
+    "photos": []
+  },
+  {
+    "id": "boomerang-009",
+    "name": "Рычажная тяга сидя",
+    "brand": "",
+    "model": "Plate Loaded Seated Row",
+    "groups": [
+      "Спина",
+      "Руки"
+    ],
+    "resistance": "Свободные диски",
+    "notes": "Тяга сидя нейтральным или прямым хватом.",
+    "setup": "Настроить упор груди.",
+    "zone": "Силовая зона",
+    "quantity": 1,
+    "verified": false,
+    "exerciseIds": [],
+    "photos": []
+  },
+  {
+    "id": "boomerang-010",
+    "name": "Бабочка и обратная бабочка",
+    "brand": "",
+    "model": "Pec Fly / Rear Delt Combo",
+    "groups": [
+      "Грудь",
+      "Плечи"
+    ],
+    "resistance": "Весовой стек",
+    "notes": "Сведение рук и разведение на заднюю дельту.",
+    "setup": "Выбрать положение рычагов и сиденья.",
+    "zone": "Силовая зона",
+    "quantity": 1,
+    "verified": false,
+    "exerciseIds": [],
+    "photos": []
+  },
+  {
+    "id": "boomerang-011",
+    "name": "Комплект фиксированных штанг",
+    "brand": "FOREMAN",
+    "model": "",
+    "groups": [
+      "Руки",
+      "Грудь",
+      "Спина",
+      "Ноги",
+      "Плечи"
+    ],
+    "resistance": "Свободные веса",
+    "notes": "Комплект штанг фиксированной массы; отдельные веса не подтверждены.",
+    "setup": "Проверить маркировку веса.",
+    "zone": "Силовая зона",
+    "quantity": 1,
+    "verified": false,
+    "exerciseIds": [],
+    "photos": []
+  },
+  {
+    "id": "boomerang-012",
+    "name": "Гравитрон",
+    "brand": "",
+    "model": "Assisted Pull-Up / Dip",
+    "groups": [
+      "Спина",
+      "Грудь",
+      "Руки"
+    ],
+    "resistance": "Весовой стек",
+    "notes": "Подтягивания и отжимания с противовесом; вес стека является помощью, а не рабочим отягощением.",
+    "setup": "Выбрать противовес.",
+    "zone": "Силовая зона",
+    "quantity": 1,
+    "verified": false,
+    "exerciseIds": [],
+    "photos": []
+  },
+  {
+    "id": "boomerang-013",
+    "name": "Скамья Скотта",
+    "brand": "",
+    "model": "Preacher Curl Bench",
+    "groups": [
+      "Руки"
+    ],
+    "resistance": "Свободные веса",
+    "notes": "Сгибание рук на бицепс с опорой.",
+    "setup": "Настроить высоту опоры.",
+    "zone": "Силовая зона",
+    "quantity": 1,
+    "verified": false,
+    "exerciseIds": [],
+    "photos": []
+  },
+  {
+    "id": "boomerang-014",
+    "name": "Гакк-приседания",
+    "brand": "HOIST",
+    "model": "Hack Squat",
+    "groups": [
+      "Ноги"
+    ],
+    "resistance": "Свободные диски",
+    "notes": "Приседания в гакк-тренажёре.",
+    "setup": "Проверить фиксаторы и положение стоп.",
+    "zone": "Силовая зона",
+    "quantity": 1,
+    "verified": false,
+    "exerciseIds": [],
+    "photos": []
+  },
+  {
+    "id": "boomerang-015",
+    "name": "Комплект съёмных грифов",
+    "brand": "",
+    "model": "",
+    "groups": [
+      "Руки",
+      "Грудь",
+      "Спина",
+      "Плечи",
+      "Ноги"
+    ],
+    "resistance": "Свободные веса",
+    "notes": "Съёмные грифы; разновидности и масса требуют уточнения.",
+    "setup": "Проверить тип грифа и фиксаторы.",
+    "zone": "Силовая зона",
+    "quantity": 1,
+    "verified": false,
+    "exerciseIds": [],
+    "photos": []
+  },
+  {
+    "id": "boomerang-016",
+    "name": "Верхний блок",
+    "brand": "",
+    "model": "",
+    "groups": [
+      "Спина",
+      "Руки"
+    ],
+    "resistance": "Весовой стек",
+    "notes": "Вертикальная тяга верхнего блока.",
+    "setup": "Настроить фиксацию бёдер.",
+    "zone": "Силовая зона",
+    "quantity": 1,
+    "verified": false,
+    "exerciseIds": [],
+    "photos": []
+  },
+  {
+    "id": "boomerang-017",
+    "name": "Регулируемая универсальная скамья",
+    "brand": "",
+    "model": "",
+    "groups": [
+      "Грудь",
+      "Плечи",
+      "Руки",
+      "Спина",
+      "Ноги"
+    ],
+    "resistance": "Свободные веса",
+    "notes": "Регулируемая скамья для упражнений со свободными весами.",
+    "setup": "Проверить фиксацию спинки.",
+    "zone": "Силовая зона",
+    "quantity": 1,
+    "verified": false,
+    "exerciseIds": [],
+    "photos": []
+  },
+  {
+    "id": "boomerang-018",
+    "name": "Двухосевая тяга и задняя дельта",
+    "brand": "CYBEX",
+    "model": "VR2 Dual Axis Row / Rear Delt",
+    "groups": [
+      "Спина",
+      "Плечи",
+      "Руки"
+    ],
+    "resistance": "Весовой стек",
+    "notes": "Тяга и работа задней дельты; точная настройка траектории требует проверки.",
+    "setup": "Настроить опору и рукояти.",
+    "zone": "Силовая зона",
+    "quantity": 1,
+    "verified": false,
+    "exerciseIds": [],
+    "photos": []
+  },
+  {
+    "id": "boomerang-019",
+    "name": "Машина Смита",
+    "brand": "",
+    "model": "",
+    "groups": [
+      "Ноги",
+      "Грудь",
+      "Плечи",
+      "Спина"
+    ],
+    "resistance": "Свободные диски",
+    "notes": "Жимы и приседания с направляемым грифом.",
+    "setup": "Настроить страховочные ограничители.",
+    "zone": "Силовая зона",
+    "quantity": 1,
+    "verified": false,
+    "exerciseIds": [],
+    "photos": []
+  },
+  {
+    "id": "boomerang-020",
+    "name": "Турник, брусья и пресс",
+    "brand": "",
+    "model": "Power Tower",
+    "groups": [
+      "Спина",
+      "Грудь",
+      "Руки",
+      "Корпус"
+    ],
+    "resistance": "Собственный вес",
+    "notes": "Подтягивания, отжимания на брусьях и подъёмы ног.",
+    "setup": "Проверить устойчивость опор.",
+    "zone": "Силовая зона",
+    "quantity": 1,
+    "verified": false,
+    "exerciseIds": [],
+    "photos": []
+  },
+  {
+    "id": "boomerang-021",
+    "name": "Сгибание ног лёжа",
+    "brand": "",
+    "model": "Lying Leg Curl",
+    "groups": [
+      "Ноги"
+    ],
+    "resistance": "Весовой стек",
+    "notes": "Сгибание ног лёжа на животе.",
+    "setup": "Настроить валик и положение коленей.",
+    "zone": "Силовая зона",
+    "quantity": 1,
+    "verified": false,
+    "exerciseIds": [],
+    "photos": []
+  },
+  {
+    "id": "boomerang-022",
+    "name": "Горизонтальная скамья для жима",
+    "brand": "",
+    "model": "Flat Bench Press",
+    "groups": [
+      "Грудь",
+      "Руки",
+      "Плечи"
+    ],
+    "resistance": "Свободные веса",
+    "notes": "Горизонтальный жим со свободными весами.",
+    "setup": "Проверить стойки и страховку.",
+    "zone": "Силовая зона",
+    "quantity": 1,
+    "verified": false,
+    "exerciseIds": [],
+    "photos": []
+  },
+  {
+    "id": "boomerang-023",
+    "name": "Рычажное сгибание рук сидя",
+    "brand": "Hammer Strength",
+    "model": "PL-BI Seated Biceps",
+    "groups": [
+      "Руки"
+    ],
+    "resistance": "Свободные диски",
+    "notes": "Сгибание рук на бицепс сидя.",
+    "setup": "Настроить высоту сиденья и опору.",
+    "zone": "Силовая зона",
+    "quantity": 1,
+    "verified": false,
+    "exerciseIds": [],
+    "photos": []
+  },
+  {
+    "id": "boomerang-024",
+    "name": "Дельта-машина",
+    "brand": "",
+    "model": "",
+    "groups": [
+      "Плечи"
+    ],
+    "resistance": "Весовой стек",
+    "notes": "Разведение рук для дельтовидных мышц.",
+    "setup": "Настроить сиденье и опоры.",
+    "zone": "Силовая зона",
+    "quantity": 1,
+    "verified": false,
+    "exerciseIds": [],
+    "photos": []
+  },
+  {
+    "id": "boomerang-025",
+    "name": "Сведение рук стоя",
+    "brand": "Impulse",
+    "model": "Standing Chest Fly",
+    "groups": [
+      "Грудь"
+    ],
+    "resistance": "Весовой стек",
+    "notes": "Сведение рук стоя.",
+    "setup": "Установить комфортное исходное положение.",
+    "zone": "Силовая зона",
+    "quantity": 1,
+    "verified": false,
+    "exerciseIds": [],
+    "photos": []
+  },
+  {
+    "id": "boomerang-026",
+    "name": "Скамья для пресса",
+    "brand": "Nautilus",
+    "model": "",
+    "groups": [
+      "Корпус"
+    ],
+    "resistance": "Другое",
+    "notes": "Упражнения на пресс; механизм нагрузки требует уточнения.",
+    "setup": "Проверить фиксацию ног и положение опоры.",
+    "zone": "Силовая зона",
+    "quantity": 1,
+    "verified": false,
+    "exerciseIds": [],
+    "photos": []
+  },
+  {
+    "id": "boomerang-027",
+    "name": "Наклонный линейный жим ногами",
+    "brand": "HOIST",
+    "model": "CF-3355 Angled Linear Leg Press",
+    "groups": [
+      "Ноги"
+    ],
+    "resistance": "Свободные диски",
+    "notes": "Наклонный линейный жим ногами.",
+    "setup": "Настроить спинку и страховочные фиксаторы.",
+    "zone": "Силовая зона",
+    "quantity": 1,
+    "verified": false,
+    "exerciseIds": [],
+    "photos": []
+  },
+  {
+    "id": "boomerang-028",
+    "name": "Четырёхблочный кроссовер",
+    "brand": "",
+    "model": "",
+    "groups": [
+      "Грудь",
+      "Спина",
+      "Плечи",
+      "Руки",
+      "Ноги",
+      "Корпус"
+    ],
+    "resistance": "Весовой стек",
+    "notes": "Тросовые упражнения на нескольких станциях; одна позиция оборудования.",
+    "setup": "Выбрать блок и подходящую рукоять.",
+    "zone": "Силовая зона",
+    "quantity": 1,
+    "verified": false,
+    "exerciseIds": [],
+    "photos": []
+  }
+]
