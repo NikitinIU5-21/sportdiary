@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS body_photo_access (
 ) ENGINE=InnoDB;
 CREATE TABLE IF NOT EXISTS body_photos (
  owner VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, day DATE NOT NULL,
- pose ENUM('front','side') NOT NULL, content MEDIUMBLOB NOT NULL, bytes INT UNSIGNED NOT NULL,
+ pose ENUM('front','side','back') NOT NULL, content MEDIUMBLOB NOT NULL, bytes INT UNSIGNED NOT NULL,
  PRIMARY KEY(owner,day,pose), FOREIGN KEY(owner,day) REFERENCES body_measurements(owner,day) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 CREATE TABLE IF NOT EXISTS body_photo_audit (
