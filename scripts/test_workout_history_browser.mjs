@@ -39,6 +39,7 @@ try{
  assert.equal(await page.evaluate(()=>document.querySelector('#dialog').scrollWidth<=document.querySelector('#dialog').clientWidth+1),true);
  await fs.mkdir('workout-ux-shots',{recursive:true});await page.screenshot({path:'workout-ux-shots/history.png'});
  await page.locator('[data-action=close-dialog]').click();
+ await page.locator('[data-history-loadmap]').waitFor({state:'detached'});
  await page.goto(base+'/#templates');
  await page.locator('[data-action=start][data-value=template]').click();
  await page.locator('[data-action=toggle-exercise]').click();
