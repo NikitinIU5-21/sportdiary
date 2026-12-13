@@ -757,7 +757,7 @@ function render(focus=false) {
   if(learningAllowed)mountOnboardingEntry(settingsHost,{...learningOptions,surface:"settings"});
   mountHintSettings(content,{refresh:()=>render()});
   const owner=offlineOwner??account.login;
-  mountPersonalBackup(content,{owner,request,valid:()=>!!account&&!getAthlete()&&(offlineOwner??account.login)===owner,pending:()=>currentScope()?pending(currentScope()).length:0,refresh:()=>synchronize(true)});
+  mountPersonalBackup(content,{owner,request,valid:()=>!!account&&!getAthlete()&&(offlineOwner??account.login)===owner,pending:()=>currentScope()?pending(currentScope()).length:0,refresh:()=>synchronize(false)});
  }
  if(learningAllowed&&current==="overview")openLearning=mountOnboardingEntry(content,learningOptions);
  if(learningAllowed&&onboardingSettings().contextual)mountContextEntry(content,{page:current,owner:offlineOwner??account.login,characterOwner:offlineOwner??account.login,own:true,coach:!!coachInfo.role,editing:false,appRoot:root,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()});

@@ -23,5 +23,20 @@ try{
  $conflict=personalBackupRestore($db,$c,$payload,true);checkBackup($conflict['conflict']['measurements']===1,'Date conflict');
  checkBackup(json_decode(query($db,'SELECT data FROM body_measurements WHERE owner=? AND day=?',$c,$day)->fetchColumn(),true)['weight']===99,'Overwrote existing measurement');
  $bad=json_decode(encodeJson($export));$bad->records[]=$bad->records[0];try{personalBackupRestore($db,$b,$bad,true);throw new LogicException('Expected duplicate rejection');}catch(DomainException $e){}
- echo "PERSONAL_BACKUP_ROUNDTRIP_OK\n";
+ $changed=json_decode(encodeJson($export));$changed->records[0]->record->name='Изменённая копия';
+ $diff=personalBackupRestore($db,$b,$changed,true);checkBackup($diff['conflict']['workout']===1,'Changed ID conflict');
+ $raw=photoDecode('UklGRjgAAABXRUJQVlA4ICwAAADwAQCdASoQABAAAUAmJaACdLoB+AAETAAA/vAb3/8btxhvwXf770BvAwAAAA==');
+ query($db,"INSERT INTO body_photo_access(owner,mode) VALUES(?,'full'),(?,'full')",$a,$b);
+ query($db,'INSERT INTO body_photos(owner,day,pose,content,bytes) VALUES(?,?,?,?,?)',$a,$day,'front',$raw,strlen($raw));
+ $withPhotos=json_decode(encodeJson(personalBackupExport($db,$a,true)));
+ checkBackup(count($withPhotos->photos)===1,'Photo export');
+ checkBackup(personalBackupRestore($db,$b,$withPhotos,false)['add']['photos']===1,'Photo preview');
+ checkBackup((int)query($db,'SELECT COUNT(*) FROM body_photos WHERE owner=?',$b)->fetchColumn()===0,'Photo preview wrote');
+ checkBackup(personalBackupRestore($db,$b,$withPhotos,true)['add']['photos']===1,'Photo restore');
+ checkBackup(query($db,'SELECT content FROM body_photos WHERE owner=? AND day=? AND pose=?',$b,$day,'front')->fetchColumn()===$raw,'Photo bytes');
+ checkBackup(personalBackupRestore($db,$b,$withPhotos,true)['skip']['photos']===1,'Duplicate photo');
+ checkBackup(personalBackupRestore($db,$c,$withPhotos,true)['conflict']['photos']===1,'Photo policy/date conflict');
+ checkBackup(personalBackupExport($db,$a,false)['photos']===[],'Opt-out');
+ try{personalBackupExport($db,$c,true);throw new LogicException('Expected blocked photos');}catch(DomainException $e){}
+ echo "PERSONAL_BACKUP_ROUNDTRIP_AND_PHOTOS_OK\n";
 }finally{foreach([$a,$b,$c] as $u){query($db,'DELETE FROM records WHERE owner=?',$u);query($db,'DELETE FROM exercises WHERE owner=?',$u);query($db,'DELETE FROM accounts WHERE login=?',$u);}}

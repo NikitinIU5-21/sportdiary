@@ -44,7 +44,7 @@ function personalBackupRestore(PDO $db,string $owner,stdClass $b,bool $apply): a
     return catalogTransaction($db,function()use($db,$owner,$apply,$exercises,$records,$measurements,$photos){
         $result=['add'=>[],'skip'=>[],'conflict'=>[]];foreach($result as &$counts)foreach(['exercises','workout','plan','template','measurements','photos'] as $k)$counts[$k]=0;unset($counts);
         $visible=[];$names=[];$ids=[];
-        foreach(query($db,"SELECT owner,id,canonical,archived FROM exercises WHERE owner='' OR owner=?",$owner)->fetchAll() as $e){
+        foreach(query($db,"SELECT owner,id,canonical,archived,muscle,tracking,description,muscle_detail FROM exercises WHERE owner='' OR owner=?",$owner)->fetchAll() as $e){
             $visible[$e['id']]=true;if((int)$e['archived']!==2)$names[$e['canonical']]=true;$ids[$e['id']]=$e;
         }
         $newExercises=[];$newRecords=[];$newMeasurements=[];$newPhotos=[];$seen=[];
@@ -54,22 +54,27 @@ function personalBackupRestore(PDO $db,string $owner,stdClass $b,bool $apply): a
             if($key===''||strlen($key)>1200||!textWithin($name,100)||($tracking!==null&&!in_array($tracking,['strength','reps','time','weightedTime','cardio','carry','timedReps'],true)))throw new DomainException('Некорректное личное упражнение.');
             try{$detail=isset($e->muscleDetail)?validateMuscleDetail($e->muscleDetail,$e->group):null;}catch(InvalidArgumentException $x){throw new DomainException($x->getMessage());}
             if(isset($ids[$e->id])){
-                if($ids[$e->id]['owner']===$owner&&(int)$ids[$e->id]['archived']!==2){$result['skip']['exercises']++;continue;}
+                if($ids[$e->id]['owner']===$owner&&(int)$ids[$e->id]['archived']!==2){
+                    $old=$ids[$e->id];
+                    if($old['canonical']!==$key){$result['conflict']['exercises']++;unset($visible[$e->id]);continue;}
+                    $result['skip']['exercises']++;continue;
+                }
                 $result['conflict']['exercises']++;unset($visible[$e->id]);continue;
             }
             if(isset($names[$key])){$result['conflict']['exercises']++;continue;}
             $names[$key]=true;$visible[$e->id]=true;$newExercises[]=[$e->id,$name,$key,trim($e->group),trim($e->description),$detail,$tracking,(int)$e->archived];$result['add']['exercises']++;
         }
         $existing=[];$occurrences=[];
-        foreach(query($db,'SELECT kind,id,deleted,occurrence_plan,occurrence_date FROM records WHERE owner=?',$owner)->fetchAll() as $r){$existing[$r['kind'].':'.$r['id']]=(bool)$r['deleted'];if($r['occurrence_plan']!==null)$occurrences[$r['occurrence_plan'].':'.$r['occurrence_date']]=true;}
+        foreach(query($db,'SELECT kind,id,deleted,data,occurrence_plan,occurrence_date FROM records WHERE owner=?',$owner)->fetchAll() as $r){$existing[$r['kind'].':'.$r['id']]=['deleted'=>(bool)$r['deleted'],'data'=>json_decode($r['data'],true,flags:JSON_THROW_ON_ERROR)];if($r['occurrence_plan']!==null)$occurrences[$r['occurrence_plan'].':'.$r['occurrence_date']]=true;}
         $seen=[];
         foreach($records as $r){
             if(!$r instanceof stdClass||!is_string($r->kind??null)||!isset(COLLECTIONS[$r->kind])||!($r->record??null) instanceof stdClass||!uuid($r->record->id??null))throw new DomainException('Некорректная запись.');
             $kind=$r->kind;$key=$kind.':'.$r->record->id;if(isset($seen[$key]))throw new DomainException('Повтор записи в файле.');$seen[$key]=true;
-            if(array_key_exists($key,$existing)){$result[$existing[$key]?'conflict':'skip'][$kind]++;continue;}
+            if(!is_array($r->record->items??null))throw new DomainException('Некорректный список упражнений.');
             $allVisible=$visible;
             foreach(($r->record->items??[]) as $item)if($item instanceof stdClass&&exerciseId($item->id??null))$allVisible[$item->id]=true;
             $clean=cleanRecord($kind,$r->record,$allVisible);if($clean===null)throw new DomainException('Некорректные данные тренировки, плана или шаблона.');
+            if(isset($existing[$key])){$old=$existing[$key];unset($old['data']['coachAssigned']);$result[!$old['deleted']&&$old['data']==$clean?'skip':'conflict'][$kind]++;continue;}
             $missing=false;foreach($clean['items'] as $item)if(!isset($visible[$item['id']]))$missing=true;
             $occ=isset($clean['planId'])?$clean['planId'].':'.$clean['planDate']:null;
             if($missing||($occ!==null&&isset($occurrences[$occ]))){$result['conflict'][$kind]++;continue;}
