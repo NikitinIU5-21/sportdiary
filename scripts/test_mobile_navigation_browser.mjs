@@ -9,18 +9,18 @@ for(const config of [devices['iPhone 13'],devices['Pixel 5'],{viewport:{width:32
  assert.equal(await bar.locator('a,button').count(),5);assert.equal(await page.locator('#sections').isVisible(),false);assert.equal(await page.locator('.sidebar').evaluate(e=>e.getBoundingClientRect().height<100),true);
  assert.equal(await bar.locator('[aria-current=page]').getAttribute('href'),'#overview');
  await bar.locator('a[href="#more"]').click();await page.locator('.more-menu').waitFor();
- assert.equal(await page.locator('.more-row').count(),8);await page.locator('.more-row[href="#catalog"]').click();assert.equal(await page.locator('main h1').innerText(),'Каталог упражнений');
+ assert.equal(await page.locator('.more-row').count(),8);await page.locator('.more-row[href="#catalog"]').click();await page.getByRole('heading',{name:'Каталог упражнений',exact:true}).waitFor();
  assert.equal(await bar.locator('[aria-current=page]').getAttribute('href'),'#more');
- await bar.locator('a[href="#progress"]').click();await page.locator('.progress-navigation').waitFor();
- await page.locator('.progress-navigation a[href="#history"]').click();assert.equal(await bar.locator('[aria-current=page]').getAttribute('href'),'#progress');await page.locator('.progress-navigation a[href="#achievements"]').click();
- assert.equal(await page.locator('main h1').innerText(),'Достижения');
+ await bar.locator('a[href="#progress"]').click();await page.locator('.progress-navigation a[href="#progress"][aria-current="page"]').waitFor();
+ await page.locator('.progress-navigation a[href="#history"]').click();await page.locator('.progress-navigation a[href="#history"][aria-current="page"]').waitFor();assert.equal(await bar.locator('[aria-current=page]').getAttribute('href'),'#progress');await page.locator('.progress-navigation a[href="#achievements"]').click();
+ await page.getByRole('heading',{name:'Достижения',exact:true}).waitFor();
  await bar.locator('[data-action=mobile-start]').click();await page.locator('#editor').waitFor();assert.equal(await bar.count(),0);await page.locator('#editor [name=name]').fill('Проверка черновика');
- await page.locator('.mobile-editor-exit').click();await page.locator('[data-choice=stay]').click();assert.equal(await page.locator('#editor [name=name]').inputValue(),'Проверка черновика');
+ await page.locator('.mobile-editor-exit').click();await page.locator('[data-choice=stay]').click();await page.locator('dialog[aria-label="Несохранённые изменения"]').waitFor({state:'detached'});assert.equal(await page.locator('#editor [name=name]').inputValue(),'Проверка черновика');
  await page.locator('.mobile-editor-exit').click();await page.locator('[data-choice=draft]').click();await page.locator('.bottom-nav').waitFor();
- await page.locator('.bottom-nav a[href="#overview"]').click();assert.ok(await page.getByText('Проверка черновика',{exact:true}).isVisible());
+ await page.locator('.bottom-nav a[href="#overview"]').click();await page.getByText('Проверка черновика',{exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  assert.deepEqual(errors,[]);await page.close();
 }
-const desktop=await browser.newPage({viewport:{width:1280,height:850},serviceWorkers:'block'});await desktop.goto(base+'/#overview');await desktop.locator('#sections').waitFor();assert.equal(await desktop.locator('.bottom-nav').isVisible(),false);assert.equal(await desktop.locator('#sections a[href="#catalog"]').innerText(),'Каталог упражнений');await desktop.close();
+const desktop=await browser.newPage({viewport:{width:1280,height:850},serviceWorkers:'block'});await desktop.goto(base+'/#overview');await desktop.locator('#sections').waitFor();assert.equal(await desktop.locator('.bottom-nav').isVisible(),false);assert.equal((await desktop.locator('#sections a[href="#catalog"]').innerText()).trim(),'Каталог упражнений');await desktop.close();
 console.log('MOBILE_NAVIGATION_OK');
 }finally{await browser?.close();server.close();}
