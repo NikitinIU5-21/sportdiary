@@ -25,7 +25,7 @@ function bodyDraft(PDO $db,array $u,bool $post,stdClass $b): void {
   $photos=$p['mode']==='full'&&$old&&(int)$old['photo_epoch']===$p['epoch']?json_decode($old['photo_data']??'{}',true):[];
   if(isset($b->photos)){
    if($p['mode']!=='full'||($b->photoEpoch??null)!==$p['epoch']||!$b->photos instanceof stdClass)throw new DomainException('Права фотодневника изменились.');
-   foreach(get_object_vars($b->photos) as $pose=>$v){if(!in_array($pose,['front','side'],true))throw new DomainException('Неизвестный ракурс.');if($v!==null)$v=base64_encode(photoDecode($v));$photos[$pose]=$v;}
+   foreach(get_object_vars($b->photos) as $pose=>$v){if(!in_array($pose,['front','side','back'],true))throw new DomainException('Неизвестный ракурс.');if($v!==null)$v=base64_encode(photoDecode($v));$photos[$pose]=$v;}
   }
   $json=$photos?encodeJson($photos):null;
   $before=isset($b->photos)?photoUsage($db)['usedBytes']:null;
