@@ -24,6 +24,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql
+          coverage: none
       - name: Syntax and backwards-compatible schema migration
         run: |
           set -e
@@ -31,7 +36,14 @@ jobs:
           for f in www/mysportdairy.ru/{body,body-guide,body-guide-static,body-photos,body-photo-camera,app,sw}.js www/mysportdairy.ru/body-guide-media/*.js; do node --input-type=module --check < "$f"; done
           export MYSQL_PWD=test-only-password
           mysql -h127.0.0.1 -ubodyqa bodyqa -e "CREATE TABLE body_photos (owner VARCHAR(48), day DATE, pose ENUM('front','side') NOT NULL, content BLOB, PRIMARY KEY(owner,day,pose)); INSERT INTO body_photos VALUES ('qa','2026-10-10','front','front-data'),('qa','2026-10-10','side','side-data');"
-          mysql -h127.0.0.1 -ubodyqa bodyqa < lift-diary-private/body-photos-back-migration.sql
+          printf '%s\n' "<?php return ['db_host'=>'127.0.0.1','db_name'=>'bodyqa','db_user'=>'bodyqa','db_password'=>'test-only-password'];" > "$RUNNER_TEMP/bodyqa.php"
+          php -l scripts/body_v6_migration.php
+          php scripts/body_v6_migration.php --preview "$RUNNER_TEMP/bodyqa.php" | tee "$RUNNER_TEMP/preview.log"
+          grep -Fxq BODY_V6_SCHEMA_STATE=PENDING "$RUNNER_TEMP/preview.log"
+          test "$(mysql -h127.0.0.1 -ubodyqa bodyqa -N -e 'SELECT COUNT(*) FROM body_photos')" = 2
+          php scripts/body_v6_migration.php --apply "$RUNNER_TEMP/bodyqa.php" | grep -Fx BODY_V6_MIGRATION_READY
+          php scripts/body_v6_migration.php --apply "$RUNNER_TEMP/bodyqa.php" | grep -Fx BODY_V6_MIGRATION_READY
+          php scripts/body_v6_migration.php --preview "$RUNNER_TEMP/bodyqa.php" | grep -Fx BODY_V6_SCHEMA_STATE=READY
           mysql -h127.0.0.1 -ubodyqa bodyqa -e "INSERT INTO body_photos VALUES ('qa','2026-10-10','back','back-data');"
           test "$(mysql -h127.0.0.1 -ubodyqa bodyqa -N -e 'SELECT GROUP_CONCAT(CONCAT(pose,":",content) ORDER BY pose SEPARATOR ",") FROM body_photos')" = "front:front-data,side:side-data,back:back-data"
       - name: Browser integration against mock API
