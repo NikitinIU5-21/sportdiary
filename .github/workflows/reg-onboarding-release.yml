@@ -56,14 +56,14 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$GITHUB_EVENT_NAME" = 'push' ]; then
-            # One-shot preview for the fully tested smart hints release.
-            REVIEWED='f4448905c92bb181993ce2ae9d4e1889e6b348ac'
+            # One-shot apply of the exact previewed smart hints release.
+            REVIEWED='301e09c09d24c054ffa1a5884ec1f8ad477b58de'
             BASELINE='0632ad9c1685bc60dc9adad3777808bf5cc45713'
             test "$GITHUB_RUN_ATTEMPT" = '1'
             test "$(git rev-parse HEAD^1)" = "$REVIEWED"
             git diff --exit-code "$REVIEWED" HEAD -- . ':!.github/workflows/reg-onboarding-release.yml' ':!docs/ONBOARDING-RELEASE.md'
-            gh api "repos/$GITHUB_REPOSITORY/actions/runs/49050328499" | jq -e --arg sha "$BASELINE" '.head_sha == $sha and .status == "completed" and .conclusion == "success"' >/dev/null
-            printf 'RELEASE_BASELINE=%s\nRELEASE_APPLY=false\n' "$BASELINE" >> "$GITHUB_ENV"
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/49054482775" | jq -e --arg sha "$REVIEWED" '.head_sha == $sha and .head_branch == "main" and .event == "push" and .status == "completed" and .conclusion == "success" and .path == ".github/workflows/reg-onboarding-release.yml"' >/dev/null
+            printf 'RELEASE_BASELINE=%s\nRELEASE_APPLY=true\n' "$BASELINE" >> "$GITHUB_ENV"
           else
             test "$TARGET" = "$GITHUB_SHA"
             [[ "$INPUT_BASELINE" =~ ^[0-9a-f]{40}$ ]]
