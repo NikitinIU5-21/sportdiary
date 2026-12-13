@@ -9,3 +9,5 @@ Phase 5: explicit on-demand superset, drop-set and award explanations; map sugge
 Phase 6: four descriptive overview insights, two 30-day weight windows with two distinct recorded dates each, previous full calendar week plan completion, seven-day ordinary set distribution, 1–3 sessions to next level. All use one-time account claims and daily cap; no metric values submitted to server. No training recommendations. Tests pending.
 
 Phase 7: optional existing tutorial character renderer inside statistical tips only in full mode, respecting mascot settings, hero enabled state and reduced motion. No speech or duplicate notification. Destroy on dismiss and normal rerender, fallback to text on load failure. Physical device and visual verification pending.
+
+Phase 8A: admin-only aggregate modes, disabled learning, claims, dismissals, actions and observed use. Counts distinguish reserved slots from actual impressions; no identifiers or workout values. Existing report endpoint reused. Final testing and integration with current main still required.

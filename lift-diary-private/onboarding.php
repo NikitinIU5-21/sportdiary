@@ -268,6 +268,7 @@ function onboardingReport(PDO $db,array $user): void {
     }
     $now=nowMs();$report=onboardingAggregate($documents);
     $report['cohort']=onboardingCohortMetrics($documents,$now);
+    $report['smartHints']=smartHintAggregate($documents);
     $report['asOf']=$now;
     respond(['report'=>$report]);
 }

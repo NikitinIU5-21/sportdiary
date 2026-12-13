@@ -27,6 +27,18 @@ export function mountOnboardingReport(host,request){
   const retention=el('section','panel stack'),days=el('dl','stat-grid');retention.append(el('h2','','Удержание'));
   for(const d of [1,7,30]){const v=cohort.retention?.['d'+d]??{};days.append(metric('D'+d,percent(v.rate),count(v.active)+' / '+count(v.eligible)+' аккаунтов'));}
   retention.append(days,el('small','muted','Посещение личного дневника в целевой день UTC. В знаменателе только аккаунты с полностью прошедшим днём. «—» означает недостаточно данных.'));body.append(retention);
+  if(report.smartHints){
+   const h=report.smartHints,section=el('section','panel stack'),m=el('dl','stat-grid');
+   m.append(metric('Аккаунты с сохранёнными данными',count(h.accounts)),metric('Без подсказок',count(h.modes?.off)),metric('Умный режим',count(h.modes?.smart)),metric('Расширенный режим',count(h.modes?.full)),metric('Обучение выключено',count(h.learningDisabled)));
+   section.append(el('h2','','Умный помощник'),m,el('small','muted','Среди обычных аккаунтов с сохранённым состоянием обучения. Отключение обучения и выбранный режим могут пересекаться. Резервирование слота не гарантирует показ: подсказка может быть отменена при смене страницы.'));
+   const names={'catalog-empty':'Своё упражнение','plan-map':'Карта мышц','template-reuse':'Повторяющиеся тренировки','timer-adjust':'Настройка таймера','superset':'Суперсеты','template-plan':'Шаблон в план','insight-weight':'Динамика веса','insight-plan':'Выполнение плана','insight-load':'Распределение подходов','insight-level':'Следующий уровень'};
+   for(const [id,v] of Object.entries(h.hints??{})){
+    const row=el('div','ld-report-row');
+    row.append(el('strong','',names[id]??id),el('small','muted','Резервировали: '+count(v.claimed)+' · закрыли: '+count(v.dismissed)+' · нажали действие: '+count(v.acted)+' · использовали функцию: '+count(v.used)));
+    section.append(row);
+   }
+   body.append(section);
+  }
   const tour=el('section','panel stack'),select=el('select');select.setAttribute('aria-label','Сценарий обучения');
   for(const [id,title] of Object.entries(labels)){const opt=el('option','',title);opt.value=id;select.append(opt);}
   select.value=selected;select.addEventListener('change',()=>{selected=select.value;render(report);});

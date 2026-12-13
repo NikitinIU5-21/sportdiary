@@ -754,7 +754,7 @@ function render(focus=false) {
  if(learningAllowed&&current==="overview")openLearning=mountOnboardingEntry(content,learningOptions);
  if(learningAllowed&&onboardingSettings().contextual)mountContextEntry(content,{page:current,owner:offlineOwner??account.login,characterOwner:offlineOwner??account.login,own:true,coach:!!coachInfo.role,editing:false,appRoot:root,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()});
  if(learningAllowed&&current==="overview")mountWelcome(content,{canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()&&!isContextActive(),start:openLearning,refresh:()=>render()});
- if(account.admin&&!getAthlete()&&current==="onboarding-report"&&!draft){const host=root.querySelector("#onboarding-report");import("./onboarding-report.js?v=3").then(m=>{if(host?.isConnected)m.mountOnboardingReport(host,request);}).catch(()=>{if(host?.isConnected)host.textContent="Не удалось загрузить отчёт.";});}
+ if(account.admin&&!getAthlete()&&current==="onboarding-report"&&!draft){const host=root.querySelector("#onboarding-report");import("./onboarding-report.js?v=4").then(m=>{if(host?.isConnected)m.mountOnboardingReport(host,request);}).catch(()=>{if(host?.isConnected)host.textContent="Не удалось загрузить отчёт.";});}
  if(!getAthlete())mountInfoHints(content);
  root.querySelector("[data-help-topic]")?.addEventListener("click",e=>setHelpTopic(e.currentTarget.dataset.helpTopic));
  mountWorkoutGenerator();

@@ -45,3 +45,22 @@ function smartHintApply(array $account,stdClass $body,?string $day=null): ?array
     }else return null;
     $account['hints']=$h;return $account;
 }
+
+// Reservations count as claimed, not necessarily visible. No individual account data.
+function smartHintAggregate(iterable $documents): array {
+    $out=['accounts'=>0,'modes'=>['off'=>0,'smart'=>0,'full'=>0],'learningDisabled'=>0,'hints'=>[]];
+    foreach(smartHintCatalog() as $id=>[$feature,$level])$out['hints'][$id]=['claimed'=>0,'dismissed'=>0,'acted'=>0,'used'=>0];
+    foreach($documents as $raw){
+        $s=onboardingRead($raw);$h=smartHintNormalize($s['hints']??null);
+        $out['accounts']++;$out['modes'][$h['mode']]++;
+        if(!$s['settings']['intro'])$out['learningDisabled']++;
+        foreach(smartHintCatalog() as $id=>[$feature,$level]){
+            $seen=$h['seen'][$id]??null;
+            if($seen!==null)$out['hints'][$id]['claimed']++;
+            if($seen==='dismissed')$out['hints'][$id]['dismissed']++;
+            if($seen==='acted')$out['hints'][$id]['acted']++;
+            if(($h['used'][$feature]??false)===true)$out['hints'][$id]['used']++;
+        }
+    }
+    return $out;
+}

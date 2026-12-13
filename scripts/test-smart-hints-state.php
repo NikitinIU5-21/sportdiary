@@ -36,3 +36,10 @@ $loaded=onboardingRead(json_encode($old,JSON_THROW_ON_ERROR));
 verify($loaded['hints']['mode']==='smart'&&$loaded['tours']===$old['tours'],'legacy document preserves progress');
 verify(smartHintNormalize(['count'=>999,'seen'=>['unknown'=>'shown']])['count']===2,'bounded');
 echo "SMART_HINTS_ACCOUNT_POLICY_OK\n";
+
+$agg=smartHintAggregate([json_encode($dismissed),json_encode($used),json_encode($off)]);
+verify($agg['accounts']===3&&$agg['modes']['off']===1,'aggregate modes');
+verify($agg['hints']['catalog-empty']['claimed']===1&&$agg['hints']['catalog-empty']['dismissed']===1,'aggregate outcomes');
+verify($agg['hints']['plan-map']['used']===1,'aggregate feature use');
+verify(!str_contains(json_encode($agg),'owner'),'no account identifiers');
+echo "SMART_HINT_AGGREGATE_OK\n";
