@@ -1,6 +1,6 @@
 /* Read-only contextual tours over real app sections. */
 import './onboarding-engine.js?v=5';
-import {onboardingSettings,onboardingClient} from './onboarding-settings.js?v=5';
+import {onboardingSettings,onboardingClient} from './onboarding-settings.js?v=6';
 import {createTutorialGuide} from './onboarding-guide.js?v=2';
 const make=(id,title,text)=>Object.freeze({id,target:id,selector:'[data-tour-id~="'+id+'"]',title,text,advance:'manual'});
 const tours={

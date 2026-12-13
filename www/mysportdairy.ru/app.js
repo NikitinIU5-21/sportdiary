@@ -23,9 +23,10 @@ import { occurrenceDates, recurrenceMaxDays, recurrenceWeekday } from "./recurre
 import { sortedWorkouts, plannedDates, lastSets, fillMissingSets, workoutStats, exerciseProgress } from "./model.js?v=20261206-smart2";
 import { exerciseVideo, exerciseVideoSearch } from "./exercise-videos.js?v=20261204-video7";
 
-import { mountOnboardingEntry, reconcileOnboarding, pauseOnboarding, isOnboardingActive } from "./onboarding-flow.js?v=13";
-import { mountContextEntry, pauseContextTour, isContextActive } from "./onboarding-context.js?v=9";
-import { setOnboardingAccount, onboardingSettings, onboardingClient, mountLearningSettings, mountWelcome } from "./onboarding-settings.js?v=5";
+import { mountOnboardingEntry, reconcileOnboarding, pauseOnboarding, isOnboardingActive } from "./onboarding-flow.js?v=14";
+import { mountContextEntry, pauseContextTour, isContextActive } from "./onboarding-context.js?v=10";
+import { setOnboardingAccount, onboardingSettings, onboardingClient, mountLearningSettings, mountWelcome } from "./onboarding-settings.js?v=6";
+import {mountHintSettings,mountInfoHints} from "./smart-hints-ui.js?v=1";
 
 import {setTableHead,setMetricInput} from "./workout-set-ui.js?v=1";
 import {filterPicker,pickerRow,pickerSearch} from "./workout-picker-ui.js?v=1";
@@ -351,7 +352,7 @@ function progressPanel() {
  return heading("Прогресс")+panel('<div class="stack"><div class="filters">'+
   input("Поиск упражнения","progress-search",progressSearch,"search",'placeholder="Название или синоним"')+
   select("Упражнение","progress-exercise",shown,progressExercise,"progress-exercise")+
-  select("Показатель","progress-metric",Object.entries(metrics),progressMetric,"progress-metric")+
+  '<div data-hint-info="progress-metric">'+select("Показатель","progress-metric",Object.entries(metrics),progressMetric,"progress-metric")+'</div>'+
   '</div><div class="stack" id="progress-results" data-tour-id="progress-chart">'+chart()+'</div></div>');
 }
 function chart() {
@@ -743,11 +744,13 @@ function render(focus=false) {
  if(!draft&&!getAthlete()&&current==="settings"){
   const settingsHost=mountLearningSettings(content,{refresh:()=>render()});
   if(learningAllowed)mountOnboardingEntry(settingsHost,{...learningOptions,surface:"settings"});
+  mountHintSettings(content,{refresh:()=>render()});
  }
  if(learningAllowed&&current==="overview")openLearning=mountOnboardingEntry(content,learningOptions);
  if(learningAllowed&&onboardingSettings().contextual)mountContextEntry(content,{page:current,owner:offlineOwner??account.login,characterOwner:offlineOwner??account.login,own:true,coach:!!coachInfo.role,editing:false,appRoot:root,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()});
  if(learningAllowed&&current==="overview")mountWelcome(content,{canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()&&!isContextActive(),start:openLearning,refresh:()=>render()});
  if(account.admin&&!getAthlete()&&current==="onboarding-report"&&!draft){const host=root.querySelector("#onboarding-report");import("./onboarding-report.js?v=3").then(m=>{if(host?.isConnected)m.mountOnboardingReport(host,request);}).catch(()=>{if(host?.isConnected)host.textContent="Не удалось загрузить отчёт.";});}
+ if(!getAthlete()&&!draft)mountInfoHints(content);
  root.querySelector("[data-help-topic]")?.addEventListener("click",e=>setHelpTopic(e.currentTarget.dataset.helpTopic));
  mountWorkoutGenerator();
  mountHelp(root.querySelector("#help-page"),{admin:!!(actorAccount??account).admin,coach:!!coachInfo.role});
@@ -1215,12 +1218,12 @@ function restSettingsPage(){
  const check=(key,label)=>`<label class="rest-check"><input type="checkbox" name="${key}" ${restSettings[key]?"checked":""}> ${label}</label>`;
  return heading("Настройки")+(getAthlete()?'<section class="panel">Личные настройки доступны только в собственном дневнике.</section>':'<section id="coach-consent" class="panel stack"></section><section id="push-settings" class="panel stack"></section><section class="panel stack"><div class="section-head"><div><h2>Персонаж-помощник</h2><small>Имя, герой, одежда и поведение.</small></div><a class="button" href="#character">Настроить</a></div></section>'+panel(`<form id="rest-settings-form" class="stack"><h2>Таймер и секундомер</h2>
  ${check("enabled","Использовать во время тренировки")}
- ${select("Режим по умолчанию","mode",[["timer","Таймер"],["stopwatch","Секундомер"]],restSettings.mode)}
+ <div data-hint-info="rest-mode">${select("Режим по умолчанию","mode",[["timer","Таймер"],["stopwatch","Секундомер"]],restSettings.mode)}</div>
  ${input("Продолжительность отдыха (секунды)","seconds",restSettings.seconds,"number",'min="1" max="3600" required step="1"')}
- ${check("auto","Показывать кнопку «Начать отдых» для запуска таймера")}
+ <div data-hint-info="rest-auto">${check("auto","Показывать кнопку «Начать отдых» для запуска таймера")}</div>
  ${check("sound","Звуковой сигнал по окончании отдыха")}
  ${check("vibration","Вибрация (если поддерживается устройством)")}
- ${check("compact","Компактная плавающая панель")}
+ <div data-hint-info="rest-compact">${check("compact","Компактная плавающая панель")}</div>
  <small>Звук и вибрация в фоне зависят от устройства и браузера.</small>
  ${saveButton("Сохранить настройки")}<p role="alert" class="error"></p></form>`));
 }
