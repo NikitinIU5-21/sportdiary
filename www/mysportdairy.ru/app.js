@@ -12,6 +12,8 @@ import {mountExerciseDrag,moveItem} from "./exercise-drag.js?v=20261204-planedit
 import {mountHelp,mountHelpAdmin,setHelpTopic,compressHelpImage} from "./help.js?v=20261212-generator2";
 import {mountPush} from "./push-ui.js?v=20261203-pwa";
 import {scopeKey,enqueue,pending,flush,saveSnapshot,readSnapshot,clearSnapshot,mountStatus} from "./pwa.js?v=20261203-pwa2";
+import {deriveInsights} from "./smart-hints-stats.js?v=1";
+import {planEntries} from "./planner.js?v=20261208-loadmap1-tour1";
 import {mountPlanner} from "./planner.js?v=20261208-loadmap1-tour1";
 import {coachBar,mountCoachSummary,mountCoachAdmin,mountCoachConsent} from "./coach.js?v=20261204-training1-tour1";
 import { mountBody } from "./body.js?v=20261208-avatar-csp5-tour1";
@@ -23,9 +25,12 @@ import { occurrenceDates, recurrenceMaxDays, recurrenceWeekday } from "./recurre
 import { sortedWorkouts, plannedDates, lastSets, fillMissingSets, workoutStats, exerciseProgress } from "./model.js?v=20261206-smart2";
 import { exerciseVideo, exerciseVideoSearch } from "./exercise-videos.js?v=20261204-video7";
 
-import { mountOnboardingEntry, reconcileOnboarding, pauseOnboarding, isOnboardingActive } from "./onboarding-flow.js?v=13";
-import { mountContextEntry, pauseContextTour, isContextActive } from "./onboarding-context.js?v=9";
-import { setOnboardingAccount, onboardingSettings, onboardingClient, mountLearningSettings, mountWelcome } from "./onboarding-settings.js?v=5";
+import { mountOnboardingEntry, reconcileOnboarding, pauseOnboarding, isOnboardingActive } from "./onboarding-flow.js?v=14";
+import { mountContextEntry, pauseContextTour, isContextActive } from "./onboarding-context.js?v=10";
+import { setOnboardingAccount, onboardingSettings, onboardingClient, mountLearningSettings, mountWelcome } from "./onboarding-settings.js?v=6";
+import {mountHintSettings,mountInfoHints} from "./smart-hints-ui.js?v=2";
+import {clearSmartHints,queueSmartHint,markSmartFeature} from "./smart-hints-controller.js?v=3";
+import {hasRepeatedWorkout} from "./smart-hints-engine.js?v=2";
 
 import {setTableHead,setMetricInput} from "./workout-set-ui.js?v=1";
 import {filterPicker,pickerRow,pickerSearch} from "./workout-picker-ui.js?v=1";
@@ -192,7 +197,7 @@ function awardTrack(a,c){
 }
 function achievementsPage(){
  const a=achievementState();
- return `<div class="stack">${heading("Достижения")}<section class="award-hero" data-tour-id="award-level">${awardImage("level-"+a.level.number,"Текущий уровень: "+a.level.name)}<div><small>УРОВЕНЬ ${a.level.number}</small><h2>${a.level.name}</h2>${a.next?`<p>До уровня «${a.next.name}»: ${a.values.count} / ${a.next.target}</p>${awardProgress(a.values.count,a.next.target)}<small>Осталось тренировок: ${a.next.target-a.values.count}</small>`:"<p>Максимальный уровень</p>"}</div>${a.next?awardImage("level-"+a.next.number,"Следующий уровень: "+a.next.name):""}</section>${statList([["Текущая серия",a.hasPlan?a.streak+" нед.":"Нет плана"],["Лучшая серия",a.longest+" нед."],["Всего тренировок",a.values.count]])}<section class="panel stack" data-tour-id="award-next"><h2>Ближайшие награды</h2>${categories.map(c=>awardTrack(a,c)).join("")}</section><section class="panel stack" data-tour-id="award-collection"><div class="section-head"><h2>Коллекция наград</h2><span>${a.medals.filter(m=>m.earned).length}/12</span></div>${categories.map(c=>`<h3>${c.name}</h3><div class="award-grid">${a.medals.filter(m=>m.id===c.id).map(medalTile).join("")}</div>`).join("")}</section></div>`;
+ return `<div class="stack">${heading("Достижения")}<section class="award-hero" data-tour-id="award-level">${awardImage("level-"+a.level.number,"Текущий уровень: "+a.level.name)}<div><small>УРОВЕНЬ ${a.level.number}</small><h2>${a.level.name}</h2>${a.next?`<p>До уровня «${a.next.name}»: ${a.values.count} / ${a.next.target}</p>${awardProgress(a.values.count,a.next.target)}<small>Осталось тренировок: ${a.next.target-a.values.count}</small>`:"<p>Максимальный уровень</p>"}</div>${a.next?awardImage("level-"+a.next.number,"Следующий уровень: "+a.next.name):""}</section>${statList([["Текущая серия",a.hasPlan?a.streak+" нед.":"Нет плана"],["Лучшая серия",a.longest+" нед."],["Всего тренировок",a.values.count]])}<section class="panel stack" data-tour-id="award-next"><h2>Ближайшие награды</h2><div data-hint-info="awards"></div>${categories.map(c=>awardTrack(a,c)).join("")}</section><section class="panel stack" data-tour-id="award-collection"><div class="section-head"><h2>Коллекция наград</h2><span>${a.medals.filter(m=>m.earned).length}/12</span></div>${categories.map(c=>`<h3>${c.name}</h3><div class="award-grid">${a.medals.filter(m=>m.id===c.id).map(medalTile).join("")}</div>`).join("")}</section></div>`;
 }
 function showNewAchievements(before,after){
  const earned=after.medals.filter(m=>m.earned&&!before.medals.find(old=>old.key===m.key)?.earned);
@@ -207,7 +212,7 @@ function overview() {
  return `<div class="stack"><section class="hero"><div><p>${fmt(now,{weekday:"long",day:"numeric",month:"long"})}</p><h1>Обзор тренировок</h1>
    <div class="actions">${newButton("workout","Начать тренировку")}${button("new","Запланировать",{value:"plan",symbol:"calendar"})}</div></div></section>
   <section class="panel stack"><div class="section-head"><div><h2>Генератор тренировок</h2><small>Подбери тренировку за несколько шагов.</small></div>${navButton("generator","Подобрать")}</div></section>
-  ${achievementOverview()}
+  <div data-tour-id="overview-insight">${achievementOverview()}</div>
   <section id="body-overview" class="panel stack">Моё тело</section>
   ${draftCards("workout")}
   <section class="panel" id="personal-calendar">${calendar(now,plans,workouts)}</section>
@@ -351,7 +356,7 @@ function progressPanel() {
  return heading("Прогресс")+panel('<div class="stack"><div class="filters">'+
   input("Поиск упражнения","progress-search",progressSearch,"search",'placeholder="Название или синоним"')+
   select("Упражнение","progress-exercise",shown,progressExercise,"progress-exercise")+
-  select("Показатель","progress-metric",Object.entries(metrics),progressMetric,"progress-metric")+
+  '<div data-hint-info="progress-metric">'+select("Показатель","progress-metric",Object.entries(metrics),progressMetric,"progress-metric")+'</div>'+
   '</div><div class="stack" id="progress-results" data-tour-id="progress-chart">'+chart()+'</div></div>');
 }
 function chart() {
@@ -505,7 +510,7 @@ function exerciseCard(item,index) {
   ${item.cardioMinutes?`<p>Кардио · ${item.cardioMinutes} мин. Записывай фактические показатели выбранного типа учёта.</p>`:""}
   ${item.restSeconds!=null?input("Отдых, с","generator-rest-"+index,item.restSeconds,"number",'min="0" max="360" step="1" required'):""}
   ${previous.length?`<p class="previous">В прошлый раз: ${previous.map(setText).join(" · ")}</p>`:""}
-  <div class="special-set-controls"><label>Суперсет <select name="super-${index}"><option value="">Обычное упражнение</option>${Array.from({length:25},(_,i)=>`<option value="${i+1}" ${item.superset===i+1?"selected":""}>Группа ${i+1}</option>`).join("")}</select></label><label>Отдых после круга, с<input name="super-rest-${index}" type="number" min="1" max="3600" step="1" value="${item.supersetRest??90}"></label><small>Одинаковая группа, число обычных подходов и отдых у всех её упражнений.</small></div>
+  <div class="special-set-controls" data-hint-info="superset"><label>Суперсет <select name="super-${index}"><option value="">Обычное упражнение</option>${Array.from({length:25},(_,i)=>`<option value="${i+1}" ${item.superset===i+1?"selected":""}>Группа ${i+1}</option>`).join("")}</select></label><label>Отдых после круга, с<input name="super-rest-${index}" type="number" min="1" max="3600" step="1" value="${item.supersetRest??90}"></label><small>Одинаковая группа, число обычных подходов и отдых у всех её упражнений.</small></div>
   <table class="sets${draft.kind==="workout"&&!draft.editing?" active-sets":""}">${setTableHead(keys)}
   <tbody>${item.sets.map((set,setIndex)=>{
    const key=index+"-"+setIndex;
@@ -513,7 +518,7 @@ function exerciseCard(item,index) {
     ${keys.map(k=>'<td>'+setMetricInput(k,key,set[k],name,setIndex+1,{required:!(trackingOf(item)==="carry"&&k!=="kg")&&!!mandatory})+(k==="seconds"&&draft.kind==="workout"?button("static-clock",staticTimers.has(set)?"Остановить":"Старт",{value:key,variant:"quiet"})+'<small data-static-time="'+key+'"></small>':"")+'</td>').join("")}
     <td class="set-actions"><div class="set-actions-inner">${draft.kind==="workout"&&!draft.editing?setCompletionMark(key,set.completed,name,setIndex+1):""}${item.sets.length>1?`<button type="button" class="button quiet remove-set" data-action="drop-set" data-value="${key}" aria-label="Убрать подход ${setIndex+1}">×</button>`:""}</div></td></tr>`;
   }).join("")}</tbody></table>${feedback}
-  <div class="actions">${button("add-set","Добавить подход",{value:index,symbol:"plus"})+(trackingOf(item)==="strength"?button("add-drop","Добавить ступень дроп-сета",{value:index}):"")}${draft.kind==="workout"&&!draft.editing&&restSettings.enabled&&restSettings.auto?button("rest-after-set","Начать отдых",{value:index,variant:"quiet",symbol:"check"}):""}</div></div></section>`;
+  <div class="actions" data-hint-info="${trackingOf(item)==="strength"?"drop-set":""}">${button("add-set","Добавить подход",{value:index,symbol:"plus"})+(trackingOf(item)==="strength"?button("add-drop","Добавить ступень дроп-сета",{value:index}):"")}${draft.kind==="workout"&&!draft.editing&&restSettings.enabled&&restSettings.auto?button("rest-after-set","Начать отдых",{value:index,variant:"quiet",symbol:"check"}):""}</div></div></section>`;
 }
 function editorPage() {
  const kind=draft.kind;
@@ -721,6 +726,7 @@ function notify(text) {
  toastTimer=setTimeout(()=>{notification.hidden=true;},4200);
 }
 function render(focus=false) {
+ clearSmartHints();
  pauseContextTour();
  reconcileOnboarding(!account||account.temporary||getAthlete()||draft||!onboardingSettings().intro?null:(offlineOwner??account.login));
  if(!account||account.temporary||getAthlete())setOnboardingAccount(null);
@@ -743,11 +749,13 @@ function render(focus=false) {
  if(!draft&&!getAthlete()&&current==="settings"){
   const settingsHost=mountLearningSettings(content,{refresh:()=>render()});
   if(learningAllowed)mountOnboardingEntry(settingsHost,{...learningOptions,surface:"settings"});
+  mountHintSettings(content,{refresh:()=>render()});
  }
  if(learningAllowed&&current==="overview")openLearning=mountOnboardingEntry(content,learningOptions);
  if(learningAllowed&&onboardingSettings().contextual)mountContextEntry(content,{page:current,owner:offlineOwner??account.login,characterOwner:offlineOwner??account.login,own:true,coach:!!coachInfo.role,editing:false,appRoot:root,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()});
  if(learningAllowed&&current==="overview")mountWelcome(content,{canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()&&!isContextActive(),start:openLearning,refresh:()=>render()});
- if(account.admin&&!getAthlete()&&current==="onboarding-report"&&!draft){const host=root.querySelector("#onboarding-report");import("./onboarding-report.js?v=3").then(m=>{if(host?.isConnected)m.mountOnboardingReport(host,request);}).catch(()=>{if(host?.isConnected)host.textContent="Не удалось загрузить отчёт.";});}
+ if(account.admin&&!getAthlete()&&current==="onboarding-report"&&!draft){const host=root.querySelector("#onboarding-report");import("./onboarding-report.js?v=4").then(m=>{if(host?.isConnected)m.mountOnboardingReport(host,request);}).catch(()=>{if(host?.isConnected)host.textContent="Не удалось загрузить отчёт.";});}
+ if(!getAthlete())mountInfoHints(content);
  root.querySelector("[data-help-topic]")?.addEventListener("click",e=>setHelpTopic(e.currentTarget.dataset.helpTopic));
  mountWorkoutGenerator();
  mountHelp(root.querySelector("#help-page"),{admin:!!(actorAccount??account).admin,coach:!!coachInfo.role});
@@ -774,10 +782,31 @@ function render(focus=false) {
  mountWorkoutNames(root.querySelector(".workout-name-picker"),diary);
  mountRest(root.querySelector("#rest-panel"),restSettings,draft?.kind==="workout"&&!draft.editing?account.login+":"+draft.id:null);
  mountMotivator(!getAthlete()&&draft?.kind==="workout"&&!draft.editing?{owner:offlineOwner??account.login,workout:draft.id,items:draft.items,history:diary.workouts,today:today(),fieldsFor:item=>trackingFields[trackingOf(item)]}:{});
+ schedulePageHints();
  if(focus){
   root.querySelector("main").focus({preventScroll:true});
   root.scrollTop=0;window.scrollTo(0,0);
  }
+}
+function schedulePageHints(){
+ const content=root.querySelector('#content');
+ if(!content||!account||draft||getAthlete()||!['catalog','templates','plan','history','overview'].includes(page()))return;
+ queueSmartHint(content,{context:()=>{
+ const messages=page()==='overview'?deriveInsights({workouts:diary.workouts,entries:planEntries(diary,today()),achievement:achievementState(),today:today(),getExercise}):{};
+ return {messages,
+  page:page(),own:!!account&&!getAthlete()&&!account.temporary,
+  busy:!!draft||root.inert||document.hidden,
+  typing:!!document.activeElement?.matches('input,textarea,select,[contenteditable=true]'),
+  timerRunning:!!draft,tourActive:isOnboardingActive()||isContextActive()||!!content.querySelector('.ld-context-entry,.ld-practice-entry,.ld-welcome'),
+  dialogOpen:dialog.open,
+  triggers:{
+   ...Object.fromEntries(Object.keys(messages).map(id=>[id,true])),
+   'catalog-empty':page()==='catalog'&&catalogFilters.search.trim().length>=2&&!visibleCatalog(false).length&&!catalog.some(e=>e.personal&&!e.removed),
+   'template-plan':page()==='templates'&&diary.templates.length>0,
+   'plan-map':page()==='plan'&&diary.plans.length>0,
+   'template-reuse':page()==='history'&&hasRepeatedWorkout(diary.workouts,diary.templates)
+  }
+ };},actions:{'catalog-empty':()=>exerciseForm('personal',undefined,catalogFilters.search)}});
 }
 async function mountWorkoutGenerator(){
  const host=root.querySelector("#workout-generator");
@@ -890,6 +919,7 @@ function rowAction(action,value) {
  if(inputName)root.querySelector('[name="'+inputName+'"]')?.focus();
 }
 async function onClick(event) {
+ if(event.target.closest("[data-map-focus^=zone-]")&&!getAthlete()&&!draft)markSmartFeature("muscle-map");
  if(event.target.closest(".skip")){
   event.preventDefault();
   root.querySelector("main")?.focus();
@@ -951,7 +981,7 @@ async function onClick(event) {
   }
   if(action==="apply"){
    const source=activity(value,"");
-   if(source)openEditor("plan",source);
+   if(source){markSmartFeature("template-plan");openEditor("plan",source);}
   }
   if(action==="edit"){
    const source=diary[collection(day)].find(record=>record.id===value);
@@ -1073,7 +1103,9 @@ function onField(event) {
   if(catalogField==="scope")selectedExercises.clear();
   catalogFilters[catalogField]=target.value;
   if(catalogField==="group"||catalogField==="subgroup"){updateClassificationFilter(root,catalogFilters,catalogField);}
+  clearSmartHints();
   refreshCatalogSelection(true);
+  schedulePageHints();
  }
  if(event.type==="change"&&target.name==="catalog-select"){
   if(target.checked)selectedExercises.add(target.value);
@@ -1137,6 +1169,8 @@ dialog.addEventListener("cancel",event=>{if(replacementPreview){event.preventDef
 dialog.addEventListener("close",()=>{replacementPreview=null;resetVideoPlayers(dialog);});
 document.addEventListener("input",onField);
 document.addEventListener("change",onField);
+document.addEventListener("keydown",event=>{if(["Enter"," "].includes(event.key)&&event.target.closest?.("[data-map-focus^=zone-]")&&!getAthlete()&&!draft)markSmartFeature("muscle-map");},true);
+document.addEventListener("focusout",event=>{if(event.target.name?.startsWith("catalog-"))schedulePageHints();});
 function passwordInput(label,name,autocomplete) {
  return `<label class="password-field">${label}<span class="password-control"><input name="${name}" type="password" autocomplete="${autocomplete}" maxlength="128" ${autocomplete==="new-password"?'minlength="8"':""} required>
   <button type="button" class="button quiet" data-action="toggle-password" aria-pressed="false">Показать</button></span></label>`;
@@ -1215,12 +1249,12 @@ function restSettingsPage(){
  const check=(key,label)=>`<label class="rest-check"><input type="checkbox" name="${key}" ${restSettings[key]?"checked":""}> ${label}</label>`;
  return heading("Настройки")+(getAthlete()?'<section class="panel">Личные настройки доступны только в собственном дневнике.</section>':'<section id="coach-consent" class="panel stack"></section><section id="push-settings" class="panel stack"></section><section class="panel stack"><div class="section-head"><div><h2>Персонаж-помощник</h2><small>Имя, герой, одежда и поведение.</small></div><a class="button" href="#character">Настроить</a></div></section>'+panel(`<form id="rest-settings-form" class="stack"><h2>Таймер и секундомер</h2>
  ${check("enabled","Использовать во время тренировки")}
- ${select("Режим по умолчанию","mode",[["timer","Таймер"],["stopwatch","Секундомер"]],restSettings.mode)}
+ <div data-hint-info="rest-mode">${select("Режим по умолчанию","mode",[["timer","Таймер"],["stopwatch","Секундомер"]],restSettings.mode)}</div>
  ${input("Продолжительность отдыха (секунды)","seconds",restSettings.seconds,"number",'min="1" max="3600" required step="1"')}
- ${check("auto","Показывать кнопку «Начать отдых» для запуска таймера")}
+ <div data-hint-info="rest-auto">${check("auto","Показывать кнопку «Начать отдых» для запуска таймера")}</div>
  ${check("sound","Звуковой сигнал по окончании отдыха")}
  ${check("vibration","Вибрация (если поддерживается устройством)")}
- ${check("compact","Компактная плавающая панель")}
+ <div data-hint-info="rest-compact">${check("compact","Компактная плавающая панель")}</div>
  <small>Звук и вибрация в фоне зависят от устройства и браузера.</small>
  ${saveButton("Сохранить настройки")}<p role="alert" class="error"></p></form>`));
 }
@@ -1367,6 +1401,7 @@ async function submitExercise(form,allowSimilar) {
    ${duplicate?"":saveButton("Сохранить как отдельное","confirm")}</div>`;
   return;
  }
+ if(form.dataset.scope==="personal")markSmartFeature("custom-exercise");
  await synchronize(!editor);
  if(editor&&editor===draft&&form.isConnected){
   if(!getExercise(form.dataset.id))throw new Error("Упражнение сохранено. Открой каталог заново, чтобы добавить его.");

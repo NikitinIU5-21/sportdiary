@@ -1,10 +1,11 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/smart-hints.php';
 // Separate account-scoped onboarding document, version 1. No diary writes.
 function onboardingDefaults(bool $new = false): array {
     return ['version'=>1,'revision'=>0,'welcome'=>$new?'pending':'legacy',
         'settings'=>['intro'=>true,'contextual'=>true,'mascot'=>true],
-        'tours'=>[]];
+        'tours'=>[],'hints'=>smartHintNormalize(null)];
 }
 function onboardingSteps(): array {
     return [
@@ -27,6 +28,7 @@ function onboardingRead(mixed $raw): array {
         !in_array($state['welcome']??null,['legacy','pending','accepted','skipped'],true)||
         !is_array($state['settings']??null)||!is_array($state['tours']??null)) return onboardingDefaults();
     foreach (onboardingDefaults()['settings'] as $k=>$v) if (!is_bool($state['settings'][$k]??null)) return onboardingDefaults();
+    $state['hints']=smartHintNormalize($state['hints']??null);
     return $state;
 }
 // Tutorial draft is never passed to record validation or diary storage.
@@ -73,7 +75,7 @@ function onboardingEventCounts(mixed $events,array $steps): ?array {
     return $out;
 }
 
-function onboardingApply(array $state, stdClass $body): ?array {
+function onboardingApply(array $state, stdClass $body, ?string $hintDay=null): ?array {
     if (($body->version??null)!==1||!is_int($body->revision??null)||$body->revision!==$state['revision']) return null;
     $kind=$body->kind??null;
     if ($kind==='welcome') {
@@ -87,6 +89,10 @@ function onboardingApply(array $state, stdClass $body): ?array {
             if (!is_bool($s->$k??null)) return null;
             $state['settings'][$k]=$s->$k;
         }
+    } elseif (in_array($kind,['hint_mode','hint_claim','hint_outcome','hint_used'],true)) {
+        $next=smartHintApply($state,$body,$hintDay);
+        if($next===null)return null;
+        $state=$next;
     } elseif ($kind==='tour') {
         $tour=$body->tour??null;$step=$body->stepId??null;$status=$body->status??null;
         $steps=onboardingSteps();
@@ -262,6 +268,7 @@ function onboardingReport(PDO $db,array $user): void {
     }
     $now=nowMs();$report=onboardingAggregate($documents);
     $report['cohort']=onboardingCohortMetrics($documents,$now);
+    $report['smartHints']=smartHintAggregate($documents);
     $report['asOf']=$now;
     respond(['report'=>$report]);
 }

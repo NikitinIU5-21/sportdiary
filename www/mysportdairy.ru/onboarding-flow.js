@@ -1,5 +1,5 @@
 import './onboarding-engine.js?v=5';
-import {onboardingSettings,onboardingClient} from './onboarding-settings.js?v=5';
+import {onboardingSettings,onboardingClient} from './onboarding-settings.js?v=6';
 import {createTutorialGuide} from './onboarding-guide.js?v=2';
 import './onboarding-practice.js?v=1';
 import {setTableHead,setMetricInput} from './workout-set-ui.js?v=1';

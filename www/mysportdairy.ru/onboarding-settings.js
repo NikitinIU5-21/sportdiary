@@ -5,10 +5,11 @@ export function normalizeSettings(value){
 }
 export function normalizeRemote(value){
  if(!value||value.version!==1||!Number.isSafeInteger(value.revision)||value.revision<0||!['legacy','pending','accepted','skipped'].includes(value.welcome))return null;
- return {version:1,revision:value.revision,welcome:value.welcome,settings:normalizeSettings(value.settings),tours:value.tours&&typeof value.tours==='object'?value.tours:{}};
+ return {version:1,revision:value.revision,welcome:value.welcome,settings:normalizeSettings(value.settings),tours:value.tours&&typeof value.tours==='object'?value.tours:{},hints:{...normalizeHintState(value.hints),mode:normalizeHintMode(value.hints?.mode)}};
 }
 let client=null;
 import {createProgressSync} from './onboarding-sync.js?v=3';
+import {normalizeHintState,normalizeHintMode} from './smart-hints-engine.js?v=1';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const btn=(text,handler)=>{const b=el('button','button quiet',text);b.type='button';b.addEventListener('click',handler);return b;};
 export function createOnboardingClient({owner,request,valid=()=>true,storage}){
@@ -29,7 +30,7 @@ export function createOnboardingClient({owner,request,valid=()=>true,storage}){
    if(!connected||!state||!valid())throw Error('Для сохранения на сервере требуется связь.');
    const revision=state.revision;
    try{const r=await request('onboarding',{version:1,revision,...change});return accept(r.onboarding);}
-   catch(e){if(e.status===409&&e.result?.onboarding)accept(e.result.onboarding);else connected=false;throw e;}
+   catch(e){if(e.status===409&&e.result?.onboarding)accept(e.result.onboarding);else if(!e.status||e.status>=500||e.status===401||e.status===403)connected=false;throw e;}
   });
   queue=task.catch(()=>{});return task;
  }

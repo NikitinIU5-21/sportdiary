@@ -39,3 +39,18 @@ onboardingReport($db,['login'=>'fixture','admin'=>true]);
 ensure($responseStatus===200&&$response['report']['tours']['plan']['steps']['plan-create']['viewedAccounts']>=1,'aggregate report');
 ensure(!str_contains(encodeJson($response),'onboard-fixture-a'),'no owner in report');
 echo "ONBOARDING_MYSQL_MIGRATION_CAS_ISOLATION_REPORT_OK\n";
+
+// Claims from two clients sharing one account revision.
+onboardingEndpoint($db,$a,false,new stdClass());$rev=$response['onboarding']['revision'];
+$claim=(object)['version'=>1,'revision'=>$rev,'kind'=>'hint_claim','id'=>'catalog-empty','owner'=>$b['login']];
+onboardingEndpoint($db,$a,true,$claim);
+ensure($responseStatus===200&&$response['onboarding']['hints']['count']===1,'hint claim');
+$claim->id='plan-map';onboardingEndpoint($db,$a,true,$claim);
+ensure($responseStatus===409,'competing claim stale revision');
+$claim->revision=$response['onboarding']['revision'];onboardingEndpoint($db,$a,true,$claim);
+ensure($responseStatus===200&&$response['onboarding']['hints']['count']===2,'second claim');
+$claim->id='template-plan';$claim->revision=$response['onboarding']['revision'];onboardingEndpoint($db,$a,true,$claim);
+ensure($responseStatus===400,'third claim blocked');
+onboardingEndpoint($db,$b,false,new stdClass());
+ensure($responseStatus===200&&$response['onboarding']['hints']['count']===0,'hint account isolation');
+echo "SMART_HINTS_MYSQL_CAS_DAILY_CAP_ISOLATION_OK\n";
