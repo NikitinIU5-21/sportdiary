@@ -1,6 +1,6 @@
 /* Read-only contextual tours over real app sections. */
 import './onboarding-engine.js?v=5';
-import {onboardingSettings,onboardingClient} from './onboarding-settings.js?v=4';
+import {onboardingSettings,onboardingClient} from './onboarding-settings.js?v=5';
 import {createTutorialGuide} from './onboarding-guide.js?v=2';
 const make=(id,title,text)=>Object.freeze({id,target:id,selector:'[data-tour-id~="'+id+'"]',title,text,advance:'manual'});
 const tours={
@@ -38,7 +38,7 @@ export function pauseContextTour(){current?.pause();}
 function storageFor(owner){try{return createContextStore(window.localStorage,owner);}catch{return null;}}
 export function mountContextEntry(container,opts){
  const {page,owner,appRoot}=opts;
- if(!container||!canOfferContext(page,opts)||container.querySelector('.ld-context-entry'))return;
+ if(!container||!onboardingSettings().intro||!onboardingSettings().contextual||!canOfferContext(page,opts)||container.querySelector('.ld-context-entry'))return;
  const store=storageFor(owner),steps=contextTours[page];
  const progress=onboardingClient()?.progress;
  let state=normalizeContextState(progress?.read(page),page)||store?.load(page)||null,storageFailed=false;
@@ -48,15 +48,16 @@ export function mountContextEntry(container,opts){
  const dismiss=el('button','button quiet','Не сейчас');dismiss.type='button';
  function refresh(){
   if(progress?.conflicted(page)){state=normalizeContextState(progress.read(page),page);}
+  if(!onboardingSettings().intro||!onboardingSettings().contextual||['completed','skipped'].includes(state?.status)){section.remove();return;}
   const first=!state,paused=state?.status==='in_progress';
   text.textContent=(first?'Впервые в этом разделе?':paused?'Можно продолжить знакомство.':'Подсказки по разделу')+(storageFailed?' · Статус не сохранён.':'')+(progress?.conflicted(page)?' · Использовано состояние с другого устройства.':'');
-  start.textContent=paused?'Продолжить':first?'Показать возможности':'Пройти заново';
+  start.textContent=paused?'Продолжить':'Показать возможности';
   dismiss.hidden=!first;
  }
  function save(status,stepId,event){state={status,stepId};if(!store?.save(page,state))storageFailed=true;progress?.record(page,state,event);if(status!=='in_progress'||event==='paused'||event==='step_view')void progress?.flush();}
  dismiss.addEventListener('click',()=>{save('skipped',steps[0].id,'skipped');refresh();});
  start.addEventListener('click',()=>{
-  if(current||!opts.canStart())return;
+  if(current||!onboardingSettings().intro||!onboardingSettings().contextual||!opts.canStart())return;
   let engine,guide,closed=false;
   const priorInert=appRoot.inert;
   const close=()=>{if(closed)return;closed=true;guide?.destroy();engine?.destroy();appRoot.inert=priorInert;current=null;refresh();if(start.isConnected)start.focus({preventScroll:true});};
