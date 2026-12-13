@@ -4,3 +4,9 @@
 .ld-info-hint summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .ld-info-text{margin:.25rem 0 .5rem;line-height:1.45;overflow-wrap:anywhere}
 .ld-hint-settings select{width:100%;max-width:28rem}
+
+.ld-smart-tip{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem .65rem;padding:.45rem .6rem;margin-block:.4rem;border-inline-start:2px solid currentColor;color:var(--muted,#92929b);font-size:.875rem;line-height:1.4;max-width:100%;overflow-wrap:anywhere}
+.ld-smart-tip-text{flex:1 1 11rem;min-width:0}
+.ld-smart-tip-close{background:none;border:0;color:inherit;min-width:36px;min-height:36px;font-size:1.25rem;cursor:pointer}
+.ld-smart-tip-close:focus-visible{outline:2px solid currentColor}
+.ld-smart-tip-action{font-size:.85rem}

@@ -27,6 +27,7 @@ import { mountOnboardingEntry, reconcileOnboarding, pauseOnboarding, isOnboardin
 import { mountContextEntry, pauseContextTour, isContextActive } from "./onboarding-context.js?v=10";
 import { setOnboardingAccount, onboardingSettings, onboardingClient, mountLearningSettings, mountWelcome } from "./onboarding-settings.js?v=6";
 import {mountHintSettings,mountInfoHints} from "./smart-hints-ui.js?v=1";
+import {clearSmartHints,queueSmartHint,markSmartFeature} from "./smart-hints-controller.js?v=1";
 
 import {setTableHead,setMetricInput} from "./workout-set-ui.js?v=1";
 import {filterPicker,pickerRow,pickerSearch} from "./workout-picker-ui.js?v=1";
@@ -722,6 +723,7 @@ function notify(text) {
  toastTimer=setTimeout(()=>{notification.hidden=true;},4200);
 }
 function render(focus=false) {
+ clearSmartHints();
  pauseContextTour();
  reconcileOnboarding(!account||account.temporary||getAthlete()||draft||!onboardingSettings().intro?null:(offlineOwner??account.login));
  if(!account||account.temporary||getAthlete())setOnboardingAccount(null);
@@ -777,10 +779,26 @@ function render(focus=false) {
  mountWorkoutNames(root.querySelector(".workout-name-picker"),diary);
  mountRest(root.querySelector("#rest-panel"),restSettings,draft?.kind==="workout"&&!draft.editing?account.login+":"+draft.id:null);
  mountMotivator(!getAthlete()&&draft?.kind==="workout"&&!draft.editing?{owner:offlineOwner??account.login,workout:draft.id,items:draft.items,history:diary.workouts,today:today(),fieldsFor:item=>trackingFields[trackingOf(item)]}:{});
+ schedulePageHints();
  if(focus){
   root.querySelector("main").focus({preventScroll:true});
   root.scrollTop=0;window.scrollTo(0,0);
  }
+}
+function schedulePageHints(){
+ const content=root.querySelector('#content');
+ if(!content||!account||draft||getAthlete()||!['catalog','templates'].includes(page()))return;
+ queueSmartHint(content,{context:()=>({
+  page:page(),own:!!account&&!getAthlete()&&!account.temporary,
+  busy:!!draft||root.inert||document.hidden,
+  typing:!!document.activeElement?.matches('input,textarea,select,[contenteditable=true]'),
+  timerRunning:!!draft,tourActive:isOnboardingActive()||isContextActive()||!!content.querySelector('.ld-context-entry,.ld-practice-entry,.ld-welcome'),
+  dialogOpen:dialog.open,
+  triggers:{
+   'catalog-empty':page()==='catalog'&&catalogFilters.search.trim().length>=2&&!visibleCatalog(false).length&&!catalog.some(e=>e.personal&&!e.removed),
+   'template-plan':page()==='templates'&&diary.templates.length>0
+  }
+ }),actions:{'catalog-empty':()=>exerciseForm('personal',undefined,catalogFilters.search)}});
 }
 async function mountWorkoutGenerator(){
  const host=root.querySelector("#workout-generator");
@@ -954,7 +972,7 @@ async function onClick(event) {
   }
   if(action==="apply"){
    const source=activity(value,"");
-   if(source)openEditor("plan",source);
+   if(source){markSmartFeature("template-plan");openEditor("plan",source);}
   }
   if(action==="edit"){
    const source=diary[collection(day)].find(record=>record.id===value);
@@ -1076,7 +1094,9 @@ function onField(event) {
   if(catalogField==="scope")selectedExercises.clear();
   catalogFilters[catalogField]=target.value;
   if(catalogField==="group"||catalogField==="subgroup"){updateClassificationFilter(root,catalogFilters,catalogField);}
+  clearSmartHints();
   refreshCatalogSelection(true);
+  schedulePageHints();
  }
  if(event.type==="change"&&target.name==="catalog-select"){
   if(target.checked)selectedExercises.add(target.value);
@@ -1140,6 +1160,7 @@ dialog.addEventListener("cancel",event=>{if(replacementPreview){event.preventDef
 dialog.addEventListener("close",()=>{replacementPreview=null;resetVideoPlayers(dialog);});
 document.addEventListener("input",onField);
 document.addEventListener("change",onField);
+document.addEventListener("focusout",event=>{if(event.target.name?.startsWith("catalog-"))schedulePageHints();});
 function passwordInput(label,name,autocomplete) {
  return `<label class="password-field">${label}<span class="password-control"><input name="${name}" type="password" autocomplete="${autocomplete}" maxlength="128" ${autocomplete==="new-password"?'minlength="8"':""} required>
   <button type="button" class="button quiet" data-action="toggle-password" aria-pressed="false">Показать</button></span></label>`;
@@ -1370,6 +1391,7 @@ async function submitExercise(form,allowSimilar) {
    ${duplicate?"":saveButton("Сохранить как отдельное","confirm")}</div>`;
   return;
  }
+ if(form.dataset.scope==="personal")markSmartFeature("custom-exercise");
  await synchronize(!editor);
  if(editor&&editor===draft&&form.isConnected){
   if(!getExercise(form.dataset.id))throw new Error("Упражнение сохранено. Открой каталог заново, чтобы добавить его.");
