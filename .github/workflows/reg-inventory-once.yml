@@ -78,7 +78,7 @@ jobs:
           python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
         env:
           GH_TOKEN: ${{ github.token }}
-      - name: Verify installed files, preview, back up, import and verify
+      - name: Verify installed files, preview with link diagnostics, back up, import and verify
         env:
           SSH_HOST: ${{ secrets.REG_SSH_HOST }}
           SSH_PORT: ${{ secrets.REG_SSH_PORT }}

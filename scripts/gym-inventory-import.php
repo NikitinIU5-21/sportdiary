@@ -47,7 +47,9 @@ function gymInventoryImport(PDO $db,array $p,bool $apply,array $media=[]):array 
    }else $new[]=[$e['id'],$e['name'],$canonical,$e['group'],$e['description'],$muscles,$e['tracking']];
    $active[$e['id']]=true;
   }
-  $current=query($db,"SELECT id,data FROM gym_equipment WHERE gym_id='boomerang'".($apply?' FOR UPDATE':''))->fetchAll();
+  $missing=array_diff(array_unique(array_merge(...array_column($p['machines'],'exerciseIds'))),array_keys($active));
+ if($missing)throw new RuntimeException('Inactive links: '.implode(',',$missing));
+ $current=query($db,"SELECT id,data FROM gym_equipment WHERE gym_id='boomerang'".($apply?' FOR UPDATE':''))->fetchAll();
   foreach($p['machines'] as $m){
    $id=$m['id'];unset($m['id']);$photos=$media[$id]??[];$clean=gymCleanMachine((object)($m+['photos'=>$photos]),$active);
    if($clean===null||$normalize($clean)!==$normalize($m))throw new RuntimeException('Invalid or inactive links: '.$id);
@@ -85,5 +87,7 @@ if(PHP_SAPI==='cli'&&realpath($_SERVER['SCRIPT_FILENAME']??'')===__FILE__){
   $media=gymInventoryMedia($argv[3],array_column($p['machines'],'id'));
   $r=gymInventoryImport(connectDatabase(require $private.'/config.php'),$p,$argv[1]==='--apply',$media);
   echo json_encode($r,JSON_THROW_ON_ERROR)."\n";
- }catch(Throwable $e){fwrite(STDERR,"GYM_INVENTORY_FAILED; review schema, IDs and conflicts\n");exit(1);}
+ }catch(Throwable $e){$reason=basename($e->getFile())===basename(__FILE__)?'L'.$e->getLine():'dependency';
+ if(preg_match('/^Inactive links: [a-z0-9,-]+$/D',$e->getMessage()))$reason.=' '.$e->getMessage();
+ fwrite(STDERR,"GYM_INVENTORY_FAILED ".$reason."\n");exit(1);}
 }

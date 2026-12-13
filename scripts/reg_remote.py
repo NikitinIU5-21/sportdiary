@@ -866,7 +866,11 @@ def gym_inventory(home,store,payload):
         atomic_write(folder/"gym-inventory-005-028.json",payload["plan"].encode())
         def run(mode):
             proc=subprocess.run(["php","-d","log_errors=0",str(folder/"import.php"),mode,str(home/ROOTS[1]),tmp],capture_output=True,timeout=120)
-            require(proc.returncode==0,"Inventory refused at "+mode)
+            if proc.returncode:
+                detail=proc.stderr.decode("ascii","ignore").strip()
+                if re.fullmatch(r"GYM_INVENTORY_FAILED (L[0-9]+|dependency)( Inactive links: [a-z0-9,-]+)?",detail):
+                    print(detail,flush=True)
+                raise RuntimeError("Inventory refused at "+mode)
             r=json.loads(proc.stdout)
             counts=(r["pending"],r["existing"],r["newExercises"])
             print(mode,counts,flush=True)
