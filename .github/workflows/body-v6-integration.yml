@@ -14,24 +14,29 @@ jobs:
         env:
           MYSQL_ROOT_PASSWORD: test-only-password
           MYSQL_DATABASE: bodyqa
+          MYSQL_USER: bodyqa
+          MYSQL_PASSWORD: test-only-password
         ports:
           - 3306:3306
         options: --health-cmd="mysqladmin ping -h localhost" --health-interval=10s --health-timeout=5s --health-retries=10
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - name: Syntax and backwards-compatible schema migration
         run: |
           set -e
           for f in lift-diary-private/{body,body-photos,body-drafts,api}.php; do php -l "$f"; done
-          for f in www/mysportdairy.ru/{body,body-guide,body-guide-static,body-photos,body-photo-camera,app,sw}.js www/mysportdairy.ru/body-guide-media/*.js; do node --experimental-default-type=module --check "$f"; done
+          for f in www/mysportdairy.ru/{body,body-guide,body-guide-static,body-photos,body-photo-camera,app,sw}.js www/mysportdairy.ru/body-guide-media/*.js; do node --input-type=module --check < "$f"; done
           export MYSQL_PWD=test-only-password
-          mysql -h127.0.0.1 -uroot bodyqa -e "CREATE TABLE body_photos (owner VARCHAR(48), day DATE, pose ENUM('front','side') NOT NULL, content BLOB, PRIMARY KEY(owner,day,pose)); INSERT INTO body_photos VALUES ('qa','2026-10-10','front','front-data'),('qa','2026-10-10','side','side-data');"
-          mysql -h127.0.0.1 -uroot bodyqa < lift-diary-private/body-photos-back-migration.sql
-          mysql -h127.0.0.1 -uroot bodyqa -e "INSERT INTO body_photos VALUES ('qa','2026-10-10','back','back-data');"
-          test "$(mysql -h127.0.0.1 -uroot bodyqa -N -e 'SELECT GROUP_CONCAT(CONCAT(pose,":",content) ORDER BY pose SEPARATOR ",") FROM body_photos')" = "front:front-data,side:side-data,back:back-data"
+          mysql -h127.0.0.1 -ubodyqa bodyqa -e "CREATE TABLE body_photos (owner VARCHAR(48), day DATE, pose ENUM('front','side') NOT NULL, content BLOB, PRIMARY KEY(owner,day,pose)); INSERT INTO body_photos VALUES ('qa','2026-10-10','front','front-data'),('qa','2026-10-10','side','side-data');"
+          mysql -h127.0.0.1 -ubodyqa bodyqa < lift-diary-private/body-photos-back-migration.sql
+          mysql -h127.0.0.1 -ubodyqa bodyqa -e "INSERT INTO body_photos VALUES ('qa','2026-10-10','back','back-data');"
+          test "$(mysql -h127.0.0.1 -ubodyqa bodyqa -N -e 'SELECT GROUP_CONCAT(CONCAT(pose,":",content) ORDER BY pose SEPARATOR ",") FROM body_photos')" = "front:front-data,side:side-data,back:back-data"
       - name: Browser integration against mock API
         run: |
-          npm install --no-save playwright
+          npm install --no-save --package-lock=false playwright@1.58.2
           npx playwright install --with-deps chromium
           python3 -m http.server 8767 --directory www/mysportdairy.ru > server.log 2>&1 &
           node qa/body-v6-integration.cjs
