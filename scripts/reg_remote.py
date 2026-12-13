@@ -868,7 +868,7 @@ def gym_inventory(home,store,payload):
             proc=subprocess.run(["php","-d","log_errors=0",str(folder/"import.php"),mode,str(home/ROOTS[1]),tmp],capture_output=True,timeout=120)
             if proc.returncode:
                 detail=proc.stderr.decode("ascii","ignore").strip()
-                if re.fullmatch(r"GYM_INVENTORY_FAILED (L[0-9]+|dependency)( Inactive links: [a-z0-9,-]+)?",detail):
+                if re.fullmatch(r"GYM_INVENTORY_FAILED (L[0-9]+|dependency)( inactive links: [a-z0-9,-]+)?",detail):
                     print(detail,flush=True)
                 raise RuntimeError("Inventory refused at "+mode)
             r=json.loads(proc.stdout)
