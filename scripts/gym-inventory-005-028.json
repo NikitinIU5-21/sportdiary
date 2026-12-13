@@ -1,0 +1,750 @@
+{
+  "gymId": "boomerang",
+  "machines": [
+    {
+      "id": "boomerang-005",
+      "name": "HOIST HD-1500 — мультижим",
+      "brand": "HOIST",
+      "model": "HD-1500 Multi-Press",
+      "groups": [
+        "Грудь",
+        "Плечи"
+      ],
+      "notes": "21 позиция; таблица производителя различает горизонтальный и нейтральный хват. Номинал в фунтах, фактическое усилие зависит от хвата.",
+      "setup": "Настроить сиденье и рычаг под выбранное движение.",
+      "exerciseIds": [
+        "default-chest-press",
+        "gym-lever-incline-press",
+        "ext-cf65d9d6cb775e113868"
+      ],
+      "zone": "Силовая зона",
+      "resistance": "Весовой стек",
+      "quantity": 1,
+      "verified": true
+    },
+    {
+      "id": "boomerang-006",
+      "name": "Наклонная линейная тяга с упором грудью",
+      "brand": "",
+      "model": "Incline Linear Row",
+      "groups": [
+        "Спина"
+      ],
+      "notes": "Масса каретки и угол неизвестны.",
+      "setup": "Стопы на платформе, грудь на опоре; плавно тянуть рукояти.",
+      "exerciseIds": [
+        "gym-linear-chest-supported-row"
+      ],
+      "zone": "Силовая зона",
+      "resistance": "Свободные диски",
+      "quantity": 1,
+      "verified": true
+    },
+    {
+      "id": "boomerang-007",
+      "name": "Life Fitness — жим от груди сидя",
+      "brand": "Life Fitness",
+      "model": "Chest Press",
+      "groups": [
+        "Грудь"
+      ],
+      "notes": "Отметки 5–131, добавочный груз 2.5; единицы уточнить.",
+      "setup": "Рукояти на высоте середины груди, спина на опоре.",
+      "exerciseIds": [
+        "default-chest-press"
+      ],
+      "zone": "Силовая зона",
+      "resistance": "Весовой стек",
+      "quantity": 1,
+      "verified": true
+    },
+    {
+      "id": "boomerang-008",
+      "name": "Hammer Strength — пуловер",
+      "brand": "Hammer Strength",
+      "model": "PL-PO (предварительно)",
+      "groups": [
+        "Спина"
+      ],
+      "notes": "Начальное сопротивление экземпляра неизвестно.",
+      "setup": "Настроить сиденье, пояс и локтевые упоры; плавное движение.",
+      "exerciseIds": [
+        "gym-lever-pullover"
+      ],
+      "zone": "Силовая зона",
+      "resistance": "Свободные диски",
+      "quantity": 1,
+      "verified": true
+    },
+    {
+      "id": "boomerang-009",
+      "name": "Рычажная тяга сидя с упором грудью",
+      "brand": "",
+      "model": "Plate Loaded Seated Row",
+      "groups": [
+        "Спина"
+      ],
+      "notes": "Нейтральный и прямой хват; независимость рычагов не подтверждена.",
+      "setup": "Настроить сиденье и упор, тянуть без раскачивания.",
+      "exerciseIds": [
+        "ext-ad53b953d70798b69014"
+      ],
+      "zone": "Силовая зона",
+      "resistance": "Свободные диски",
+      "quantity": 1,
+      "verified": true
+    },
+    {
+      "id": "boomerang-010",
+      "name": "Бабочка / обратная бабочка",
+      "brand": "Flex Fitness (предварительно)",
+      "model": "Pec Fly / Rear Delt",
+      "groups": [
+        "Грудь",
+        "Плечи"
+      ],
+      "notes": "Локальная шкала 5–100, заводские отметки расходятся.",
+      "setup": "Настроить сиденье и исходное положение рычагов под режим.",
+      "exerciseIds": [
+        "default-pec-deck",
+        "default-reverse-pec-deck"
+      ],
+      "zone": "Силовая зона",
+      "resistance": "Весовой стек",
+      "quantity": 1,
+      "verified": true
+    },
+    {
+      "id": "boomerang-011",
+      "name": "Комплект фиксированных прямых штанг FOREMAN",
+      "brand": "FOREMAN",
+      "model": "10–55 кг",
+      "groups": [
+        "Руки",
+        "Плечи",
+        "Спина",
+        "Ноги"
+      ],
+      "notes": "10 штанг: 10, 15, 20, 25, 30, 35, 40, 45, 50, 55 кг; масса указана целиком.",
+      "setup": "Выбрать готовую штангу; не прибавлять массу грифа.",
+      "exerciseIds": [
+        "default-barbell-curl",
+        "default-overhead-press",
+        "default-barbell-row",
+        "ext-3b9eb4e0b44dfce01041",
+        "ext-40356dc760b80cae37b9",
+        "ext-89ae0ef7d0fb544016cb",
+        "ext-e4b32dc7adcb27e8d670",
+        "ext-695bee99dc90f1be2b38",
+        "ext-79cdfc034d87d087fce8"
+      ],
+      "zone": "Зона свободных весов",
+      "resistance": "Свободные веса",
+      "quantity": 1,
+      "verified": true
+    },
+    {
+      "id": "boomerang-012",
+      "name": "Гравитрон — подтягивания и брусья",
+      "brand": "",
+      "model": "Assisted Pull-Up / Dip",
+      "groups": [
+        "Спина",
+        "Грудь",
+        "Руки",
+        "Плечи"
+      ],
+      "notes": "Противовес 5–90, шаг 5; единицы не подтверждены. Больше помощи — легче.",
+      "setup": "Выбрать помощь, контролировать подвижную платформу при входе и выходе.",
+      "exerciseIds": [
+        "default-assisted-pullup",
+        "gym-assisted-dip"
+      ],
+      "zone": "Силовая зона",
+      "resistance": "Весовой стек",
+      "quantity": 1,
+      "verified": true
+    },
+    {
+      "id": "boomerang-013",
+      "name": "Скамья Скотта",
+      "brand": "",
+      "model": "Preacher Curl Bench",
+      "groups": [
+        "Руки"
+      ],
+      "notes": "Регулируемое сиденье, упор плеч и держатели грифа.",
+      "setup": "Настроить сиденье, не отрывать плечи от подушки.",
+      "exerciseIds": [
+        "default-preacher-curl",
+        "ext-ce146a95c50a0568713f"
+      ],
+      "zone": "Зона свободных весов",
+      "resistance": "Свободные веса",
+      "quantity": 1,
+      "verified": true
+    },
+    {
+      "id": "boomerang-014",
+      "name": "HOIST — гакк-приседания",
+      "brand": "HOIST",
+      "model": "Hack Squat",
+      "groups": [
+        "Ноги"
+      ],
+      "notes": "Артикул и масса пустой каретки не подтверждены.",
+      "setup": "Проверить стопоры; сохранять опору спины и стоп.",
+      "exerciseIds": [
+        "default-hack-squat"
+      ],
+      "zone": "Силовая зона",
+      "resistance": "Свободные диски",
+      "quantity": 1,
+      "verified": true
+    },
+    {
+      "id": "boomerang-015",
+      "name": "Комплект съёмных прямых и EZ/W-грифов",
+      "brand": "",
+      "model": "",
+      "groups": [
+        "Грудь",
+        "Спина",
+        "Плечи",
+        "Руки",
+        "Ноги",
+        "Корпус"
+      ],
+      "notes": "Массы и размеры грифов неизвестны; не подставлять стандартные значения.",
+      "setup": "Проверить совместимость грифа и дисков; использовать замки и необходимые стойки.",
+      "exerciseIds": [
+        "default-barbell-curl",
+        "default-ez-curl",
+        "default-barbell-row",
+        "default-deadlift",
+        "default-overhead-press",
+        "default-preacher-curl",
+        "default-skullcrusher"
+      ],
+      "zone": "Зона свободных весов",
+      "resistance": "Свободные веса",
+      "quantity": 1,
+      "verified": true
+    },
+    {
+      "id": "boomerang-016",
+      "name": "Верхний блок — вертикальная тяга",
+      "brand": "",
+      "model": "Lat Pulldown",
+      "groups": [
+        "Спина"
+      ],
+      "notes": "Шкала до 100, шаг 5, минимум и единицы уточнить.",
+      "setup": "Зафиксировать бёдра, тянуть к груди, плавно возвращать.",
+      "exerciseIds": [
+        "pulldown",
+        "ext-ef53eae2a2b7befb88bd",
+        "default-neutral-pulldown",
+        "ext-692b4f3227975cd9fb26",
+        "ext-04a256e1603d780e64b4"
+      ],
+      "zone": "Силовая зона",
+      "resistance": "Весовой стек",
+      "quantity": 1,
+      "verified": true
+    },
+    {
+      "id": "boomerang-017",
+      "name": "Регулируемая универсальная скамья",
+      "brand": "",
+      "model": "",
+      "groups": [
+        "Грудь",
+        "Спина",
+        "Плечи",
+        "Руки",
+        "Ноги"
+      ],
+      "notes": "7 отверстий спинки и 3 сиденья; углы не подтверждены.",
+      "setup": "Проверить фиксацию штифтов и устойчивость; регулировать без нагрузки.",
+      "exerciseIds": [
+        "default-dumbbell-bench",
+        "default-incline-dumbbell",
+        "default-dumbbell-fly",
+        "default-dumbbell-row",
+        "default-seated-dumbbell-press",
+        "default-incline-dumbbell-curl",
+        "default-skullcrusher"
+      ],
+      "zone": "Зона свободных весов",
+      "resistance": "Свободные веса",
+      "quantity": 1,
+      "verified": true
+    },
+    {
+      "id": "boomerang-018",
+      "name": "CYBEX VR2 — горизонтальная тяга / задние дельты",
+      "brand": "CYBEX",
+      "model": "VR2 Dual Axis Row / Rear Delt",
+      "groups": [
+        "Спина",
+        "Плечи"
+      ],
+      "notes": "10–290, шаг 20; вероятно lb, единицы уточнить. Для задних дельт существенно меньшее сопротивление.",
+      "setup": "Горизонтальные рукояти на уровне плеч; грудь на опоре.",
+      "exerciseIds": [
+        "ext-ad53b953d70798b69014",
+        "gym-dual-axis-rear-delt-row"
+      ],
+      "zone": "Силовая зона",
+      "resistance": "Весовой стек",
+      "quantity": 1,
+      "verified": true
+    },
+    {
+      "id": "boomerang-019",
+      "name": "Машина Смита",
+      "brand": "",
+      "model": "Smith Machine",
+      "groups": [
+        "Ноги",
+        "Грудь",
+        "Плечи"
+      ],
+      "notes": "Маркировка 18 кг; значение начального сопротивления требует проверки.",
+      "setup": "Проверить ограничители и крюки, симметрично установить диски.",
+      "exerciseIds": [
+        "ext-bf79ab56edbe2ead7eb6",
+        "ext-f004d6751cf05b29e7a8",
+        "ext-dfdc79caf76cced79ff6",
+        "ext-e8e7eba9407529011c43",
+        "ext-683a0db86f4ce21390e0",
+        "ext-3891a46dc4129ba35d76"
+      ],
+      "zone": "Силовая зона",
+      "resistance": "Свободные диски",
+      "quantity": 1,
+      "verified": true
+    },
+    {
+      "id": "boomerang-020",
+      "name": "Турник, брусья и пресс",
+      "brand": "",
+      "model": "Power Tower",
+      "groups": [
+        "Спина",
+        "Грудь",
+        "Руки",
+        "Корпус"
+      ],
+      "notes": "Петли STECTER — аксессуары; без противовеса.",
+      "setup": "Проверить крепления и устойчивость, не раскачиваться.",
+      "exerciseIds": [
+        "ext-b64491861d8ad75533b3",
+        "ext-f5ab30e9abf389ed364b",
+        "ext-b3de4054f2055b6a9fb2",
+        "ext-43f76148764efaa39b94",
+        "default-supported-knee-raise",
+        "ext-46c8a914332e7d20d6a3",
+        "ext-5774f88170fd48f35367",
+        "ext-c1e9a4ec064cb9769069",
+        "gym-supported-straight-leg-raise",
+        "gym-ab-strap-knee-raise"
+      ],
+      "zone": "Силовая зона",
+      "resistance": "Собственный вес",
+      "quantity": 1,
+      "verified": true
+    },
+    {
+      "id": "boomerang-021",
+      "name": "Сгибание ног лёжа",
+      "brand": "",
+      "model": "Lying Leg Curl",
+      "groups": [
+        "Ноги"
+      ],
+      "notes": "Отметки 5–100, шаг 5; единицы уточнить.",
+      "setup": "Совместить ось с коленями, валик над пятками, не отрывать таз.",
+      "exerciseIds": [
+        "default-leg-curl"
+      ],
+      "zone": "Силовая зона",
+      "resistance": "Весовой стек",
+      "quantity": 1,
+      "verified": true
+    },
+    {
+      "id": "boomerang-022",
+      "name": "Горизонтальная скамья со стойками",
+      "brand": "",
+      "model": "Flat Barbell Bench Press Station",
+      "groups": [
+        "Грудь",
+        "Руки",
+        "Плечи"
+      ],
+      "notes": "Масса грифа неизвестна; страховочные упоры не подтверждены.",
+      "setup": "Проверить высоту крюков, использовать страховщика или подходящие ограничители.",
+      "exerciseIds": [
+        "bench",
+        "default-close-grip-bench"
+      ],
+      "zone": "Зона свободных весов",
+      "resistance": "Свободные веса",
+      "quantity": 1,
+      "verified": true
+    },
+    {
+      "id": "boomerang-023",
+      "name": "Hammer Strength — сгибание рук на бицепс",
+      "brand": "Hammer Strength",
+      "model": "PL-BI (предварительно)",
+      "groups": [
+        "Руки"
+      ],
+      "notes": "Начальное сопротивление данного экземпляра не подтверждено.",
+      "setup": "Настроить сиденье, опереть плечи, сгибать руки без рывков.",
+      "exerciseIds": [
+        "gym-lever-preacher-curl"
+      ],
+      "zone": "Силовая зона",
+      "resistance": "Свободные диски",
+      "quantity": 1,
+      "verified": true
+    },
+    {
+      "id": "boomerang-024",
+      "name": "Дельта-машина",
+      "brand": "",
+      "model": "Seated Lateral Raise",
+      "groups": [
+        "Плечи"
+      ],
+      "notes": "Отметки 5–80, шаг 5, единицы не подтверждены.",
+      "setup": "Настроить сиденье и рычаги; поднимать локти в стороны без раскачивания.",
+      "exerciseIds": [
+        "gym-machine-lateral-raise"
+      ],
+      "zone": "Силовая зона",
+      "resistance": "Весовой стек",
+      "quantity": 1,
+      "verified": true
+    },
+    {
+      "id": "boomerang-025",
+      "name": "Impulse — сведение рук стоя",
+      "brand": "Impulse",
+      "model": "IFP1206 (предварительно)",
+      "groups": [
+        "Грудь"
+      ],
+      "notes": "Начальное сопротивление не подтверждено.",
+      "setup": "Встать устойчиво, мягко согнуть локти и свести рукояти по дуге.",
+      "exerciseIds": [
+        "gym-standing-lever-chest-fly"
+      ],
+      "zone": "Силовая зона",
+      "resistance": "Свободные диски",
+      "quantity": 1,
+      "verified": true
+    },
+    {
+      "id": "boomerang-026",
+      "name": "Nautilus — регулируемая скамья для пресса",
+      "brand": "Nautilus",
+      "model": "F3 (предварительно)",
+      "groups": [
+        "Корпус"
+      ],
+      "notes": "4 пронумерованных положения; углы неизвестны.",
+      "setup": "Проверить фиксацию, выполнять скручивания без рывков.",
+      "exerciseIds": [
+        "default-decline-crunch"
+      ],
+      "zone": "Силовая зона",
+      "resistance": "Собственный вес",
+      "quantity": 1,
+      "verified": true
+    },
+    {
+      "id": "boomerang-027",
+      "name": "HOIST — наклонный жим ногами",
+      "brand": "HOIST",
+      "model": "CF-3355",
+      "groups": [
+        "Ноги"
+      ],
+      "notes": "Масса пустой каретки не подтверждена.",
+      "setup": "Проверить стопоры, симметрично загрузить диски, сохранять опору таза.",
+      "exerciseIds": [
+        "default-leg-press",
+        "ext-1374fa862034b12b4e3c"
+      ],
+      "zone": "Силовая зона",
+      "resistance": "Свободные диски",
+      "quantity": 1,
+      "verified": true
+    },
+    {
+      "id": "boomerang-028",
+      "name": "Четырёхблочный кроссовер",
+      "brand": "",
+      "model": "Cable Crossover",
+      "groups": [
+        "Грудь",
+        "Спина",
+        "Плечи",
+        "Руки",
+        "Корпус"
+      ],
+      "notes": "Четыре видимые стойки; сфотографированный стек 5–80, шаг 5. Остальные стеки и единицы уточнить.",
+      "setup": "Выбрать верхний/нижний выход и рукоять; проверить карабины. Не суммировать стеки автоматически.",
+      "exerciseIds": [
+        "ext-4e2b5b19485f5b1cecf3",
+        "ext-d7a67524a8bb74b478f0",
+        "default-straight-arm-pulldown",
+        "default-cable-lateral-raise",
+        "default-triceps-pushdown",
+        "default-rope-pushdown",
+        "default-overhead-triceps-rope",
+        "default-cable-crunch"
+      ],
+      "zone": "Силовая зона",
+      "resistance": "Весовой стек",
+      "quantity": 1,
+      "verified": true
+    }
+  ],
+  "exercises": [
+    {
+      "id": "gym-linear-chest-supported-row",
+      "name": "Тяга с упором грудью на линейном тренажёре",
+      "group": "Спина",
+      "description": "Встаньте на платформу, прижмите грудь к опоре. Потяните рукояти к туловищу, плавно верните без рывка.",
+      "tracking": "strength",
+      "muscleDetail": [
+        {
+          "key": "latissimus_dorsi",
+          "role": "primary"
+        },
+        {
+          "key": "trapezius_middle",
+          "role": "primary"
+        },
+        {
+          "key": "rhomboid_major",
+          "role": "primary"
+        },
+        {
+          "key": "deltoid_posterior",
+          "role": "secondary"
+        },
+        {
+          "key": "biceps_brachii_long",
+          "role": "secondary"
+        },
+        {
+          "key": "brachialis",
+          "role": "secondary"
+        }
+      ]
+    },
+    {
+      "id": "gym-lever-pullover",
+      "name": "Пуловер в рычажном тренажёре",
+      "group": "Спина",
+      "description": "Настройте сиденье и пояс, расположите локти на упорах. Опустите рычаг к туловищу по дуге, плавно верните в комфортной амплитуде.",
+      "tracking": "strength",
+      "muscleDetail": [
+        {
+          "key": "latissimus_dorsi",
+          "role": "primary"
+        },
+        {
+          "key": "teres_major",
+          "role": "primary"
+        },
+        {
+          "key": "triceps_long",
+          "role": "secondary"
+        },
+        {
+          "key": "pectoralis_major_sternocostal",
+          "role": "secondary"
+        }
+      ]
+    },
+    {
+      "id": "gym-assisted-dip",
+      "name": "Отжимания на брусьях в гравитроне",
+      "group": "Руки",
+      "description": "Выберите противовес, контролируйте платформу, плавно согните и разогните руки. Записывайте помощь, а не дополнительное отягощение.",
+      "tracking": "strength",
+      "muscleDetail": [
+        {
+          "key": "triceps_long",
+          "role": "primary"
+        },
+        {
+          "key": "triceps_lateral",
+          "role": "primary"
+        },
+        {
+          "key": "triceps_medial",
+          "role": "primary"
+        },
+        {
+          "key": "pectoralis_major_sternocostal",
+          "role": "primary"
+        },
+        {
+          "key": "deltoid_anterior",
+          "role": "secondary"
+        }
+      ]
+    },
+    {
+      "id": "gym-dual-axis-rear-delt-row",
+      "name": "Тяга на задние дельты в рычажном тренажёре",
+      "group": "Плечи",
+      "description": "Прижмите грудь к опоре, возьмитесь за горизонтальные рукояти. Ведите локти наружу и назад на уровне плеч; используйте меньший вес, чем при обычной тяге.",
+      "tracking": "strength",
+      "muscleDetail": [
+        {
+          "key": "deltoid_posterior",
+          "role": "primary"
+        },
+        {
+          "key": "trapezius_middle",
+          "role": "secondary"
+        },
+        {
+          "key": "rhomboid_major",
+          "role": "secondary"
+        }
+      ]
+    },
+    {
+      "id": "gym-supported-straight-leg-raise",
+      "name": "Подъём прямых ног в упоре",
+      "group": "Корпус",
+      "description": "Опритесь предплечьями и спиной. Плавно поднимите ноги с комфортным углом коленей, контролируя таз, затем опустите без раскачивания.",
+      "tracking": "strength",
+      "muscleDetail": [
+        {
+          "key": "rectus_abdominis",
+          "role": "primary"
+        },
+        {
+          "key": "iliacus",
+          "role": "primary"
+        },
+        {
+          "key": "psoas_major",
+          "role": "primary"
+        },
+        {
+          "key": "external_oblique",
+          "role": "secondary"
+        }
+      ]
+    },
+    {
+      "id": "gym-ab-strap-knee-raise",
+      "name": "Подъём коленей в локтевых петлях",
+      "group": "Корпус",
+      "description": "Проверьте крепления петель, разместите в них руки. Поднимите согнутые колени с контролируемым подкручиванием таза и медленно опустите.",
+      "tracking": "strength",
+      "muscleDetail": [
+        {
+          "key": "rectus_abdominis",
+          "role": "primary"
+        },
+        {
+          "key": "iliacus",
+          "role": "primary"
+        },
+        {
+          "key": "psoas_major",
+          "role": "primary"
+        },
+        {
+          "key": "external_oblique",
+          "role": "secondary"
+        }
+      ]
+    },
+    {
+      "id": "gym-lever-preacher-curl",
+      "name": "Сгибание рук на бицепс в рычажном тренажёре",
+      "group": "Руки",
+      "description": "Настройте сиденье, опереть плечи на подушку, совместите локти с осью. Сгибайте руки без отрыва плеч и медленно возвращайте.",
+      "tracking": "strength",
+      "muscleDetail": [
+        {
+          "key": "biceps_brachii_long",
+          "role": "primary"
+        },
+        {
+          "key": "biceps_brachii_short",
+          "role": "primary"
+        },
+        {
+          "key": "brachialis",
+          "role": "primary"
+        },
+        {
+          "key": "brachioradialis_muscle",
+          "role": "secondary"
+        }
+      ]
+    },
+    {
+      "id": "gym-machine-lateral-raise",
+      "name": "Разведение рук в стороны в тренажёре (дельта-машина)",
+      "group": "Плечи",
+      "description": "Настройте сиденье и рычаги, разместите руки на валиках. Поднимите локти в стороны до комфортной высоты, плавно опустите.",
+      "tracking": "strength",
+      "muscleDetail": [
+        {
+          "key": "deltoid_lateral",
+          "role": "primary"
+        },
+        {
+          "key": "supraspinatus",
+          "role": "secondary"
+        },
+        {
+          "key": "trapezius_upper",
+          "role": "secondary"
+        }
+      ]
+    },
+    {
+      "id": "gym-standing-lever-chest-fly",
+      "name": "Сведение рук стоя в рычажном тренажёре",
+      "group": "Грудь",
+      "description": "Встаньте устойчиво на платформу, слегка согните локти. Сведите рукояти по дуге перед грудью, плавно верните.",
+      "tracking": "strength",
+      "muscleDetail": [
+        {
+          "key": "pectoralis_major_sternocostal",
+          "role": "primary"
+        },
+        {
+          "key": "pectoralis_major_clavicular",
+          "role": "primary"
+        },
+        {
+          "key": "pectoralis_major_abdominal",
+          "role": "primary"
+        },
+        {
+          "key": "deltoid_anterior",
+          "role": "secondary"
+        }
+      ]
+    }
+  ]
+}

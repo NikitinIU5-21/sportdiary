@@ -1,0 +1,5 @@
+# Gym inventory 005–028
+
+24 additional equipment cards and 9 proposed exercises, collected in issues #34–57. Original four seed records remain untouched. Existing links use catalog IDs; conditional variants are deliberately omitted until checked. Verified means functional compatibility, not exact manufacturer model. Photos are not included: public repository, original photos require privacy processing. Nominal stack labels live in notes; no load conversion or workout history changes. Assisted dip records assistance in the existing weight field; progress semantics are not changed and require separate work.
+
+Run only after review, verified backup, confirmation of no physical duplicates and successful CI. First `php scripts/gym-inventory-import.php --preview /absolute/private`, then explicit `--apply`. The importer requires an installed gym schema and active linked exercises, aborts on conflicts, inserts only, and leaves existing photos and rows intact. Repeat preview should show zero pending records. No release workflow is enabled by this change; deployment must be reviewed separately.
