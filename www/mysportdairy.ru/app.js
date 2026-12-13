@@ -1173,7 +1173,7 @@ function resetVideoPlayers(container){
 }
 document.addEventListener("toggle",event=>{if(event.target instanceof HTMLDetailsElement&&!event.target.open)resetVideoPlayers(event.target);},true);
 dialog.addEventListener("cancel",event=>{if(replacementPreview){event.preventDefault();returnToReplacement();}});
-dialog.addEventListener("close",()=>{replacementPreview=null;resetVideoPlayers(dialog);});
+dialog.addEventListener("close",()=>{if(dialog.open)return;replacementPreview=null;resetVideoPlayers(dialog);if(dialog.querySelector("[data-history-loadmap]"))dialog.querySelector(".dialog-body").replaceChildren();});
 document.addEventListener("input",onField);
 document.addEventListener("change",onField);
 document.addEventListener("keydown",event=>{if(["Enter"," "].includes(event.key)&&event.target.closest?.("[data-map-focus^=zone-]")&&!getAthlete()&&!draft)markSmartFeature("muscle-map");},true);
