@@ -56,14 +56,14 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$GITHUB_EVENT_NAME" = 'push' ]; then
-            # Exact UX-only apply after successful production preview.
-            REVIEWED='928c3d88c11c6724f7bfe10c40db354afec1b8eb'
-            BASELINE='6a7e7fc8941060389464e94180341a71d0a7165c'
+            # One-shot preview for the fully tested smart hints release.
+            REVIEWED='f4448905c92bb181993ce2ae9d4e1889e6b348ac'
+            BASELINE='0632ad9c1685bc60dc9adad3777808bf5cc45713'
             test "$GITHUB_RUN_ATTEMPT" = '1'
             test "$(git rev-parse HEAD^1)" = "$REVIEWED"
             git diff --exit-code "$REVIEWED" HEAD -- . ':!.github/workflows/reg-onboarding-release.yml' ':!docs/ONBOARDING-RELEASE.md'
-            gh api "repos/$GITHUB_REPOSITORY/actions/runs/49050102988" | jq -e --arg sha "$REVIEWED" '.head_sha == $sha and .head_branch == "main" and .event == "push" and .status == "completed" and .conclusion == "success" and .path == ".github/workflows/reg-onboarding-release.yml"' >/dev/null
-            printf 'RELEASE_BASELINE=%s\nRELEASE_APPLY=true\n' "$BASELINE" >> "$GITHUB_ENV"
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/49050328499" | jq -e --arg sha "$BASELINE" '.head_sha == $sha and .status == "completed" and .conclusion == "success"' >/dev/null
+            printf 'RELEASE_BASELINE=%s\nRELEASE_APPLY=false\n' "$BASELINE" >> "$GITHUB_ENV"
           else
             test "$TARGET" = "$GITHUB_SHA"
             [[ "$INPUT_BASELINE" =~ ^[0-9a-f]{40}$ ]]
@@ -86,6 +86,8 @@ jobs:
         working-directory: lift-diary-private
       - run: python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
       - run: php scripts/test-onboarding-state.php
+      - run: php scripts/test-smart-hints-state.php
+      - run: node --test scripts/test-smart-hints-engine.mjs scripts/test-smart-hints-stats.mjs
       - name: Build expected schema using isolated synthetic MySQL
         run: php scripts/export_fixture_schema.php > "$RUNNER_TEMP/lift-expected-schema.json"
       - name: Reconfirm main before touching production

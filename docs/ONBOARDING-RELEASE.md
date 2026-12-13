@@ -15,3 +15,5 @@ Run 49031728910 passed on cd3ebc83bf1d3dd991cfd4d030c8465118cf75e5: DATABASE_NOT
 All eight runs passed for 3061a4b. Merge 81ad960 is the reviewed candidate; production baseline 6a7e7fc was confirmed deployed in 49032666985. Automatic push now returns to preview-only mode and requires zero pending migrations. No new schema changes. Actual apply remains a separate reviewed action after successful preview.
 
 UX preview run 49050102988 succeeded with zero pending migrations, exact baseline and detailed schema verified. One-shot apply restricted to the exact previewed tree (workflow/docs only allowed to differ) and first run, requires the successful preview in GitHub API and zero pending migrations in release log. Existing migration engine is idempotent and backup/health verification remains mandatory. No new migration.
+
+Smart hints PR #31 merged at f4448905c92bb181993ce2ae9d4e1889e6b348ac. All branch and PR checks passed; preview only from verified deployed UX baseline 0632ad9c1685bc60dc9adad3777808bf5cc45713. Requires zero pending migrations, successful production schema and integrity verification. No new schema migration.
