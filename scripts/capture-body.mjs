@@ -1,0 +1,34 @@
+import {chromium,devices} from 'playwright';
+import fs from 'node:fs/promises';
+const out='body-screenshots';await fs.mkdir(out,{recursive:true});
+const browser=await chromium.launch();
+const context=await browser.newContext({...devices['iPhone 13'],viewport:{width:390,height:844},deviceScaleFactor:1,serviceWorkers:'block'});
+const page=await context.newPage();page.on('pageerror',e=>console.log('PAGE ERROR',String(e)));
+const api=async(path,body)=>{const r=await page.evaluate(async({path,body})=>{const r=await fetch('/api/'+path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return {status:r.status,data:await r.json()}},{path,body});if(r.status>=400)throw Error(path+' '+JSON.stringify(r));return r.data;};
+const shot=async(name)=>{await page.screenshot({path:out+'/'+name+'.png',animations:'disabled'});console.log('CAPTURED',name,await page.title(),page.url());};
+const top=async locator=>{await locator.evaluate(el=>el.scrollIntoView({block:'start'}));};
+try{
+ await page.goto('http://localhost:8765');await page.locator('#access-form').waitFor();
+ await page.locator('#access-form [name=login]').fill('admin');await page.locator('#access-form [name=password]').fill('fixture-admin-only-123');await page.locator('#access-form button[type=submit]').click();
+ await page.locator('.sidebar-note [data-action=logout]').waitFor({state:'attached'});
+ const fields=['weight','neck','shoulderWidth','shoulders','chest','waist','abdomen','hips','bicepsL','bicepsR','forearmL','forearmR','thighL','thighR','calfL','calfR','fat','muscle'];
+ await api('body/profile',{sex:'male',age:30,height:180,activity:1.55,goal:'maintain',reminder:0,fields});
+ await api('body/measurement',{day:'2026-12-01',revision:0,values:{weight:80,neck:38,shoulderWidth:44,shoulders:112,chest:102,waist:83,abdomen:86,hips:98,bicepsL:35,bicepsR:36,forearmL:28,forearmR:29,thighL:56,thighR:57,calfL:37,calfR:37,fat:18,muscle:35},comment:'Тестовая запись'});
+ await page.goto('http://localhost:8765/#body');await page.locator('[data-body=tab][data-value=measure]').waitFor();
+ await page.locator('[data-body=tab][data-value=measure]').click();await page.locator('[data-guide-action=next]').waitFor();
+ const form=page.locator('[data-body-form=measure]'),panel=page.locator('[data-guide-panel]');
+ await top(form);await shot('01-helper-weight');
+ await form.locator('[name=weight]').fill('81');await page.locator('[data-guide-action=next]').click();await top(panel);await shot('02-neck');
+ await form.locator('[name=neck]').fill('38.5');
+ for(let i=0;i<3;i++)await page.locator('[data-guide-action=next]').click();
+ await top(panel);await shot('03-chest');
+ await form.locator('[name=chest]').fill('104');await page.locator('[data-guide-action=next]').click();await top(panel);await shot('04-waist');
+ await form.locator('[name=waist]').fill('84');
+ for(let i=0;i<3;i++)await page.locator('[data-guide-action=next]').click();
+ await top(panel);await shot('05-biceps-left');
+ await page.locator('[data-guide-mode=quick]').click();await top(form);await shot('06-quick-mode');
+ await page.locator('[data-measure-key=neck] summary').click();await top(page.locator('[data-measure-key=neck]'));await shot('07-quick-help');
+ await form.locator('button[type=submit]').click();await page.locator('.body-history').first().waitFor();await page.waitForFunction(()=>document.querySelectorAll('.body-history').length===2);
+ await top(page.locator('.body-history').first());await shot('08-saved-result');
+ await page.locator('[data-body=tab][data-value=progress]').click();await page.locator('.body-compare').waitFor();await top(page.locator('.body-compare'));await shot('09-anatomical-model');
+}finally{await browser.close();}
