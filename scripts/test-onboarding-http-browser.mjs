@@ -119,7 +119,8 @@ try{
  await q.locator('.ld-learning-settings [data-onboarding-start]').waitFor({state:'detached'});
  for(const route of ['overview','plan','catalog','history','progress','achievements','body','templates','character']){
   await q.goto('http://localhost:8765/#'+route);
-  await q.locator('nav a[href="#'+route+'"][aria-current="page"]').waitFor();
+  if(route==='character')await q.locator('#motivator-settings [data-character-form]').waitFor();
+  else await q.locator('nav a[href="#'+route+'"][aria-current="page"]').waitFor();
   assert.equal(await q.locator('.ld-practice-entry,.ld-context-entry,.ld-welcome,.ld-tour-card').count(),0,'disabled learning on '+route);
  }
  await q.reload();await q.locator('.sidebar-note [data-action=logout]').waitFor();
