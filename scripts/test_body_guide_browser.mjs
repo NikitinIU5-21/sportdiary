@@ -23,7 +23,7 @@ try{
  assert.equal(await page.locator('[data-measure-key]:visible').count(),18);
  assert.equal(await page.locator('[name=weight]').inputValue(),'81');
  await page.locator('[data-measure-key=neck] summary').click();
- await page.locator('[data-measure-key=neck] svg').waitFor();
+ await page.locator('[data-measure-key=neck] img.guide-mascot').waitFor();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  console.log('PASS: mobile guided/quick navigation, values, previous comparison, illustration and no horizontal overflow');
 }finally{await browser?.close();server.close();}
