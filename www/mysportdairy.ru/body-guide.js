@@ -24,6 +24,7 @@ export function mountGuide(form,rows,sex,initial="guided",hero=2){
  if(cards.some(c=>c.querySelector("input").value!=="")&&firstEmpty>=0)step=firstEmpty;
  for(const card of cards){
   const help=card.querySelector("details");
+  if(help?.querySelector("small"))help.querySelector("small").textContent=guideInstruction(card.dataset.measureKey,sex);
   if(help)help.addEventListener("toggle",()=>{if(help.open&&!help.querySelector(".guide-illustration")){const diagram=document.createElement("div");diagram.className="guide-illustration";diagram.innerHTML=art(card.dataset.measureKey)+note(card.dataset.measureKey);help.append(diagram);}});
  }
 
@@ -31,6 +32,7 @@ export function mountGuide(form,rows,sex,initial="guided",hero=2){
  function refresh(rebuild=true){
   cards.forEach((card,i)=>{card.hidden=mode==="guided"&&i!==step;const key=card.dataset.measureKey,input=card.querySelector("input"),unit=key==="fat"?"%":key==="weight"||key==="muscle"?"кг":"см",previous=previousValue(rows,key,form.elements.day.value),out=card.querySelector("[data-previous]");out.textContent=previous?`Прошлый: ${fmt(previous.values[key])} ${unit} · ${previous.day}`:"Нет предыдущего замера";if(previous&&input.value!==""&&input.validity.valid){const d=Number(input.value)-previous.values[key];out.textContent+=` · Изменение: ${d>0?"+":""}${fmt(d)} ${unit}`;}}); 
   panel.hidden=nav.hidden=mode!=="guided";
+  const photo=form.querySelector(".photo-fields");if(photo)photo.hidden=mode==="guided";
   const progress=panel.querySelector(".guide-progress");if(progress)progress.textContent=`Шаг ${step+1} из ${cards.length} · заполнено ${cards.filter(c=>c.querySelector("input").value!=="").length}`;
   form.querySelectorAll("[data-guide-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.guideMode===mode)));
   if(!rebuild)return;
@@ -38,7 +40,7 @@ export function mountGuide(form,rows,sex,initial="guided",hero=2){
   panel.innerHTML=`<p class="guide-progress">Шаг ${step+1} из ${cards.length} · заполнено ${cards.filter(c=>c.querySelector("input").value!=="").length}</p><progress max="${cards.length}" value="${step+1}"></progress><h3 tabindex="-1">${esc(current.querySelector("label").firstChild.textContent.trim())}</h3><div class="guide-illustration">${art(key)}</div><p>${esc(guideInstruction(key,sex))}</p>${note(key)}<small>${key.endsWith("L")?"Измеряй свою левую сторону.":key.endsWith("R")?"Измеряй свою правую сторону.":""} ${["weight","fat","muscle"].includes(key)?"Используй один и тот же прибор.":"Лента прилегает без сдавливания. Повторяй замер в той же позе."}</small>`;
   nav.innerHTML=`<button type="button" class="button" data-guide-action="back" ${step===0?"disabled":""}>Назад</button><button type="button" class="button primary" data-guide-action="next">${step===cards.length-1?"К итогам":"Далее"}</button><button type="button" class="button" data-guide-action="skip">${step===cards.length-1?"К списку":"Пропустить"}</button>`;
  }
- form.addEventListener("click",ev=>{const b=ev.target.closest("[data-guide-mode],[data-guide-action]");if(!b)return;if(b.dataset.guideMode)mode=b.dataset.guideMode;else if(b.dataset.guideAction==="back")step=Math.max(0,step-1);else{if(b.dataset.guideAction==="next"&&!cards[step].querySelector("input").reportValidity())return;if(step===cards.length-1)mode="quick";else step++;}refresh();if(mode==="guided"&&b.dataset.guideAction)panel.querySelector("h3")?.focus({preventScroll:true});});
+ form.addEventListener("click",ev=>{const b=ev.target.closest("[data-guide-mode],[data-guide-action]");if(!b)return;if(b.dataset.guideMode)mode=b.dataset.guideMode;else if(b.dataset.guideAction==="back")step=Math.max(0,step-1);else{if(b.dataset.guideAction==="next"&&!cards[step].querySelector("input").reportValidity())return;if(step===cards.length-1)mode="quick";else step++;}refresh();if(mode==="guided"&&b.dataset.guideAction)panel.querySelector("h3")?.focus({preventScroll:true});else if(b.dataset.guideAction==="next"&&step===cards.length-1){const photo=form.querySelector(".photo-fields");if(photo){photo.scrollIntoView({block:"start"});photo.querySelector("legend")?.focus({preventScroll:true});}}});
  form.addEventListener("input",()=>refresh(false));
  form.addEventListener("invalid",ev=>{const i=cards.findIndex(c=>c.contains(ev.target));if(i>=0&&cards[i].hidden){mode="quick";refresh();}},true);
  refresh();
