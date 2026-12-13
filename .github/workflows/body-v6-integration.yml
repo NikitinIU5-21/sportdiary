@@ -1,0 +1,42 @@
+name: Body V6 isolated integration QA
+on:
+  push:
+    branches: [feature/body-v6-integration]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: test-only-password
+          MYSQL_DATABASE: bodyqa
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping -h localhost" --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Syntax and backwards-compatible schema migration
+        run: |
+          set -e
+          for f in lift-diary-private/{body,body-photos,body-drafts,api}.php; do php -l "$f"; done
+          for f in www/mysportdairy.ru/{body,body-guide,body-guide-static,body-photos,body-photo-camera,app,sw}.js www/mysportdairy.ru/body-guide-media/*.js; do node --experimental-default-type=module --check "$f"; done
+          export MYSQL_PWD=test-only-password
+          mysql -h127.0.0.1 -uroot bodyqa -e "CREATE TABLE body_photos (owner VARCHAR(48), day DATE, pose ENUM('front','side') NOT NULL, content BLOB, PRIMARY KEY(owner,day,pose)); INSERT INTO body_photos VALUES ('qa','2026-10-10','front','front-data'),('qa','2026-10-10','side','side-data');"
+          mysql -h127.0.0.1 -uroot bodyqa < lift-diary-private/body-photos-back-migration.sql
+          mysql -h127.0.0.1 -uroot bodyqa -e "INSERT INTO body_photos VALUES ('qa','2026-10-10','back','back-data');"
+          test "$(mysql -h127.0.0.1 -uroot bodyqa -N -e 'SELECT GROUP_CONCAT(CONCAT(pose,":",content) ORDER BY pose SEPARATOR ",") FROM body_photos')" = "front:front-data,side:side-data,back:back-data"
+      - name: Browser integration against mock API
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8767 --directory www/mysportdairy.ru > server.log 2>&1 &
+          node qa/body-v6-integration.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: body-v6-integration-shots
+          path: shots/
