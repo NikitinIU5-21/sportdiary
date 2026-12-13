@@ -33,3 +33,12 @@ test('malformed state is bounded; timezone calendar day',()=>{
  assert.equal(s.count,2);assert.deepEqual(Object.keys(s.seen),['plan-map']);assert.deepEqual(Object.keys(s.used),['muscle-map']);
  assert.equal(localDay(Date.parse('2026-12-12T22:00:00Z')),'2026-12-13');
 });
+
+test('repeated workouts require three matching exercise sequences without matching template',async()=>{
+ const {hasRepeatedWorkout}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+ const w={items:[{id:'bench'},{id:'row'}]};
+ assert.equal(hasRepeatedWorkout([w,w],[]),false);
+ assert.equal(hasRepeatedWorkout([w,w,w],[]),true);
+ assert.equal(hasRepeatedWorkout([w,w,w],[w]),false);
+ assert.equal(hasRepeatedWorkout([w,w,{items:[{id:'row'},{id:'bench'}]}],[]),false);
+});

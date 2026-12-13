@@ -26,8 +26,9 @@ import { exerciseVideo, exerciseVideoSearch } from "./exercise-videos.js?v=20261
 import { mountOnboardingEntry, reconcileOnboarding, pauseOnboarding, isOnboardingActive } from "./onboarding-flow.js?v=14";
 import { mountContextEntry, pauseContextTour, isContextActive } from "./onboarding-context.js?v=10";
 import { setOnboardingAccount, onboardingSettings, onboardingClient, mountLearningSettings, mountWelcome } from "./onboarding-settings.js?v=6";
-import {mountHintSettings,mountInfoHints} from "./smart-hints-ui.js?v=1";
+import {mountHintSettings,mountInfoHints} from "./smart-hints-ui.js?v=2";
 import {clearSmartHints,queueSmartHint,markSmartFeature} from "./smart-hints-controller.js?v=1";
+import {hasRepeatedWorkout} from "./smart-hints-engine.js?v=2";
 
 import {setTableHead,setMetricInput} from "./workout-set-ui.js?v=1";
 import {filterPicker,pickerRow,pickerSearch} from "./workout-picker-ui.js?v=1";
@@ -194,7 +195,7 @@ function awardTrack(a,c){
 }
 function achievementsPage(){
  const a=achievementState();
- return `<div class="stack">${heading("Достижения")}<section class="award-hero" data-tour-id="award-level">${awardImage("level-"+a.level.number,"Текущий уровень: "+a.level.name)}<div><small>УРОВЕНЬ ${a.level.number}</small><h2>${a.level.name}</h2>${a.next?`<p>До уровня «${a.next.name}»: ${a.values.count} / ${a.next.target}</p>${awardProgress(a.values.count,a.next.target)}<small>Осталось тренировок: ${a.next.target-a.values.count}</small>`:"<p>Максимальный уровень</p>"}</div>${a.next?awardImage("level-"+a.next.number,"Следующий уровень: "+a.next.name):""}</section>${statList([["Текущая серия",a.hasPlan?a.streak+" нед.":"Нет плана"],["Лучшая серия",a.longest+" нед."],["Всего тренировок",a.values.count]])}<section class="panel stack" data-tour-id="award-next"><h2>Ближайшие награды</h2>${categories.map(c=>awardTrack(a,c)).join("")}</section><section class="panel stack" data-tour-id="award-collection"><div class="section-head"><h2>Коллекция наград</h2><span>${a.medals.filter(m=>m.earned).length}/12</span></div>${categories.map(c=>`<h3>${c.name}</h3><div class="award-grid">${a.medals.filter(m=>m.id===c.id).map(medalTile).join("")}</div>`).join("")}</section></div>`;
+ return `<div class="stack">${heading("Достижения")}<section class="award-hero" data-tour-id="award-level">${awardImage("level-"+a.level.number,"Текущий уровень: "+a.level.name)}<div><small>УРОВЕНЬ ${a.level.number}</small><h2>${a.level.name}</h2>${a.next?`<p>До уровня «${a.next.name}»: ${a.values.count} / ${a.next.target}</p>${awardProgress(a.values.count,a.next.target)}<small>Осталось тренировок: ${a.next.target-a.values.count}</small>`:"<p>Максимальный уровень</p>"}</div>${a.next?awardImage("level-"+a.next.number,"Следующий уровень: "+a.next.name):""}</section>${statList([["Текущая серия",a.hasPlan?a.streak+" нед.":"Нет плана"],["Лучшая серия",a.longest+" нед."],["Всего тренировок",a.values.count]])}<section class="panel stack" data-tour-id="award-next"><h2>Ближайшие награды</h2><div data-hint-info="awards"></div>${categories.map(c=>awardTrack(a,c)).join("")}</section><section class="panel stack" data-tour-id="award-collection"><div class="section-head"><h2>Коллекция наград</h2><span>${a.medals.filter(m=>m.earned).length}/12</span></div>${categories.map(c=>`<h3>${c.name}</h3><div class="award-grid">${a.medals.filter(m=>m.id===c.id).map(medalTile).join("")}</div>`).join("")}</section></div>`;
 }
 function showNewAchievements(before,after){
  const earned=after.medals.filter(m=>m.earned&&!before.medals.find(old=>old.key===m.key)?.earned);
@@ -507,7 +508,7 @@ function exerciseCard(item,index) {
   ${item.cardioMinutes?`<p>Кардио · ${item.cardioMinutes} мин. Записывай фактические показатели выбранного типа учёта.</p>`:""}
   ${item.restSeconds!=null?input("Отдых, с","generator-rest-"+index,item.restSeconds,"number",'min="0" max="360" step="1" required'):""}
   ${previous.length?`<p class="previous">В прошлый раз: ${previous.map(setText).join(" · ")}</p>`:""}
-  <div class="special-set-controls"><label>Суперсет <select name="super-${index}"><option value="">Обычное упражнение</option>${Array.from({length:25},(_,i)=>`<option value="${i+1}" ${item.superset===i+1?"selected":""}>Группа ${i+1}</option>`).join("")}</select></label><label>Отдых после круга, с<input name="super-rest-${index}" type="number" min="1" max="3600" step="1" value="${item.supersetRest??90}"></label><small>Одинаковая группа, число обычных подходов и отдых у всех её упражнений.</small></div>
+  <div class="special-set-controls" data-hint-info="superset"><label>Суперсет <select name="super-${index}"><option value="">Обычное упражнение</option>${Array.from({length:25},(_,i)=>`<option value="${i+1}" ${item.superset===i+1?"selected":""}>Группа ${i+1}</option>`).join("")}</select></label><label>Отдых после круга, с<input name="super-rest-${index}" type="number" min="1" max="3600" step="1" value="${item.supersetRest??90}"></label><small>Одинаковая группа, число обычных подходов и отдых у всех её упражнений.</small></div>
   <table class="sets${draft.kind==="workout"&&!draft.editing?" active-sets":""}">${setTableHead(keys)}
   <tbody>${item.sets.map((set,setIndex)=>{
    const key=index+"-"+setIndex;
@@ -515,7 +516,7 @@ function exerciseCard(item,index) {
     ${keys.map(k=>'<td>'+setMetricInput(k,key,set[k],name,setIndex+1,{required:!(trackingOf(item)==="carry"&&k!=="kg")&&!!mandatory})+(k==="seconds"&&draft.kind==="workout"?button("static-clock",staticTimers.has(set)?"Остановить":"Старт",{value:key,variant:"quiet"})+'<small data-static-time="'+key+'"></small>':"")+'</td>').join("")}
     <td class="set-actions"><div class="set-actions-inner">${draft.kind==="workout"&&!draft.editing?setCompletionMark(key,set.completed,name,setIndex+1):""}${item.sets.length>1?`<button type="button" class="button quiet remove-set" data-action="drop-set" data-value="${key}" aria-label="Убрать подход ${setIndex+1}">×</button>`:""}</div></td></tr>`;
   }).join("")}</tbody></table>${feedback}
-  <div class="actions">${button("add-set","Добавить подход",{value:index,symbol:"plus"})+(trackingOf(item)==="strength"?button("add-drop","Добавить ступень дроп-сета",{value:index}):"")}${draft.kind==="workout"&&!draft.editing&&restSettings.enabled&&restSettings.auto?button("rest-after-set","Начать отдых",{value:index,variant:"quiet",symbol:"check"}):""}</div></div></section>`;
+  <div class="actions" data-hint-info="${trackingOf(item)==="strength"?"drop-set":""}">${button("add-set","Добавить подход",{value:index,symbol:"plus"})+(trackingOf(item)==="strength"?button("add-drop","Добавить ступень дроп-сета",{value:index}):"")}${draft.kind==="workout"&&!draft.editing&&restSettings.enabled&&restSettings.auto?button("rest-after-set","Начать отдых",{value:index,variant:"quiet",symbol:"check"}):""}</div></div></section>`;
 }
 function editorPage() {
  const kind=draft.kind;
@@ -752,7 +753,7 @@ function render(focus=false) {
  if(learningAllowed&&onboardingSettings().contextual)mountContextEntry(content,{page:current,owner:offlineOwner??account.login,characterOwner:offlineOwner??account.login,own:true,coach:!!coachInfo.role,editing:false,appRoot:root,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()});
  if(learningAllowed&&current==="overview")mountWelcome(content,{canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()&&!isContextActive(),start:openLearning,refresh:()=>render()});
  if(account.admin&&!getAthlete()&&current==="onboarding-report"&&!draft){const host=root.querySelector("#onboarding-report");import("./onboarding-report.js?v=3").then(m=>{if(host?.isConnected)m.mountOnboardingReport(host,request);}).catch(()=>{if(host?.isConnected)host.textContent="Не удалось загрузить отчёт.";});}
- if(!getAthlete()&&!draft)mountInfoHints(content);
+ if(!getAthlete())mountInfoHints(content);
  root.querySelector("[data-help-topic]")?.addEventListener("click",e=>setHelpTopic(e.currentTarget.dataset.helpTopic));
  mountWorkoutGenerator();
  mountHelp(root.querySelector("#help-page"),{admin:!!(actorAccount??account).admin,coach:!!coachInfo.role});
@@ -787,7 +788,7 @@ function render(focus=false) {
 }
 function schedulePageHints(){
  const content=root.querySelector('#content');
- if(!content||!account||draft||getAthlete()||!['catalog','templates'].includes(page()))return;
+ if(!content||!account||draft||getAthlete()||!['catalog','templates','plan','history'].includes(page()))return;
  queueSmartHint(content,{context:()=>({
   page:page(),own:!!account&&!getAthlete()&&!account.temporary,
   busy:!!draft||root.inert||document.hidden,
@@ -796,7 +797,9 @@ function schedulePageHints(){
   dialogOpen:dialog.open,
   triggers:{
    'catalog-empty':page()==='catalog'&&catalogFilters.search.trim().length>=2&&!visibleCatalog(false).length&&!catalog.some(e=>e.personal&&!e.removed),
-   'template-plan':page()==='templates'&&diary.templates.length>0
+   'template-plan':page()==='templates'&&diary.templates.length>0,
+   'plan-map':page()==='plan'&&diary.plans.length>0,
+   'template-reuse':page()==='history'&&hasRepeatedWorkout(diary.workouts,diary.templates)
   }
  }),actions:{'catalog-empty':()=>exerciseForm('personal',undefined,catalogFilters.search)}});
 }
@@ -911,6 +914,7 @@ function rowAction(action,value) {
  if(inputName)root.querySelector('[name="'+inputName+'"]')?.focus();
 }
 async function onClick(event) {
+ if(event.target.closest("[data-map-focus^=zone-]")&&!getAthlete()&&!draft)markSmartFeature("muscle-map");
  if(event.target.closest(".skip")){
   event.preventDefault();
   root.querySelector("main")?.focus();
@@ -1160,6 +1164,7 @@ dialog.addEventListener("cancel",event=>{if(replacementPreview){event.preventDef
 dialog.addEventListener("close",()=>{replacementPreview=null;resetVideoPlayers(dialog);});
 document.addEventListener("input",onField);
 document.addEventListener("change",onField);
+document.addEventListener("keydown",event=>{if(["Enter"," "].includes(event.key)&&event.target.closest?.("[data-map-focus^=zone-]")&&!getAthlete()&&!draft)markSmartFeature("muscle-map");},true);
 document.addEventListener("focusout",event=>{if(event.target.name?.startsWith("catalog-"))schedulePageHints();});
 function passwordInput(label,name,autocomplete) {
  return `<label class="password-field">${label}<span class="password-control"><input name="${name}" type="password" autocomplete="${autocomplete}" maxlength="128" ${autocomplete==="new-password"?'minlength="8"':""} required>

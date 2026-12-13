@@ -3,7 +3,7 @@ export const modes=Object.freeze(['off','smart','full']);
 export const hintCatalog=Object.freeze([
  {id:'catalog-empty',page:'catalog',kind:'learning',level:'smart',priority:90,feature:'custom-exercise',target:'catalog-results',text:'Не нашлось упражнения? Можно добавить своё.',action:'exercise-form'},
  {id:'plan-map',page:'plan',kind:'learning',level:'smart',priority:60,feature:'muscle-map',target:'plan-load',text:'Нажми на мышцу, чтобы увидеть упражнения.'},
- {id:'template-reuse',page:'history',kind:'learning',level:'smart',priority:65,feature:'save-template',target:'history-record',text:'Часто повторяешь эту тренировку? Сохрани её как шаблон.'},
+ {id:'template-reuse',page:'history',kind:'learning',level:'smart',priority:65,feature:'save-template',target:'history-record',text:'Повторяешь один набор упражнений? В разделе «Шаблоны» можно создать его один раз.'},
  {id:'timer-adjust',page:'workout',kind:'learning',level:'full',priority:40,feature:'timer-adjust',target:'rest-controls',text:'Время отдыха можно изменить, не останавливая таймер.'},
  {id:'superset',page:'workout',kind:'learning',level:'full',priority:35,feature:'superset',target:'exercise-actions',text:'Два упражнения можно объединить в суперсет.'},
  {id:'template-plan',page:'templates',kind:'learning',level:'smart',priority:50,feature:'template-plan',target:'template-list',text:'Из шаблона можно запланировать тренировку.'}
@@ -48,4 +48,15 @@ export function markHintOutcome(state,id,outcome){
 }
 export function markFeatureUsed(state,feature){
  const s=normalizeHintState(state);if(features.has(feature))s.used[feature]=true;return s;
+}
+
+// Compare ordered exercise IDs; exclude sessions already represented by a template.
+export function hasRepeatedWorkout(workouts,templates){
+ const signature=w=>Array.isArray(w?.items)&&w.items.length>0&&w.items.every(i=>typeof i?.id==='string'&&i.id.length)?JSON.stringify(w.items.map(i=>i.id)):null;
+ const saved=new Set((templates??[]).map(signature).filter(Boolean)),counts=new Map();
+ for(const w of workouts??[]){
+  const key=signature(w);if(!key||saved.has(key))continue;
+  const n=(counts.get(key)??0)+1;counts.set(key,n);if(n>=3)return true;
+ }
+ return false;
 }
