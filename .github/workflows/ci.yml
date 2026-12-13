@@ -10,7 +10,7 @@ permissions:
 jobs:
   checks:
     name: PHP 8.4 / JS / catalog / offline
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -26,5 +26,9 @@ jobs:
           node-version: '22'
       - run: node scripts/check.mjs
       - run: node scripts/test_plan_map.mjs
+      - run: node scripts/test_body_guide.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/test_body_guide_browser.mjs
       - run: composer validate --no-check-publish
         working-directory: lift-diary-private
