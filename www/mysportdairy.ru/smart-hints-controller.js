@@ -23,7 +23,7 @@ export async function offerSmartHint(container,{context,actions={}}){
  const snapshot=()=>{
   const state=c.get();
   const extra=context();
-  const targets=['catalog-results','template-list','plan-load','history-record','rest-controls','exercise-actions'].filter(id=>isVisible(container.querySelector('[data-tour-id~="'+id+'"]')));
+  const targets=['catalog-results','template-list','plan-load','history-record','rest-controls','exercise-actions','overview-insight'].filter(id=>isVisible(container.querySelector('[data-tour-id~="'+id+'"]')));
   return {...extra,mode:state?.hints?.mode,learningEnabled:state?.settings.intro===true,ready:!!state&&c.connected()&&navigator.onLine,day:localDay(Date.now()),visibleHint:!!container.querySelector('.ld-smart-tip'),availableTargets:targets};
  };
  const info=snapshot(),hint=selectHint(c.get().hints,info);
@@ -38,7 +38,9 @@ export async function offerSmartHint(container,{context,actions={}}){
   if(!now.ready||now.mode==='off'||!now.learningEnabled||!now.own||now.busy||now.typing||now.timerRunning||now.tourActive||now.dialogOpen||now.visibleHint||now.page!==hint.page||now.triggers?.[hint.id]!==true||!isVisible(target))return false;
   const tip=el('aside','ld-smart-tip');
   tip.dataset.hintId=hint.id;tip.setAttribute('aria-label','Совет');
-  const message=el('span','ld-smart-tip-text',hint.text);
+  const copy=hint.kind==='insight'?now.messages?.[hint.id]:hint.text;
+  if(typeof copy!=='string'||!copy.trim())return false;
+  const message=el('span','ld-smart-tip-text',copy);
   const close=el('button','ld-smart-tip-close','×');close.type='button';close.setAttribute('aria-label','Закрыть подсказку');
   function outcome(value){tip.remove();if(c===onboardingClient()&&c.connected())void c.send({kind:'hint_outcome',id:hint.id,outcome:value}).catch(()=>{});}
   close.addEventListener('click',()=>outcome('dismissed'));

@@ -6,7 +6,11 @@ export const hintCatalog=Object.freeze([
  {id:'template-reuse',page:'history',kind:'learning',level:'smart',priority:65,feature:'save-template',target:'history-record',text:'Повторяешь один набор упражнений? В разделе «Шаблоны» можно создать его один раз.'},
  {id:'timer-adjust',page:'workout',kind:'learning',level:'full',priority:40,feature:'timer-adjust',target:'rest-controls',text:'Время отдыха можно изменить, не останавливая таймер.'},
  {id:'superset',page:'workout',kind:'learning',level:'full',priority:35,feature:'superset',target:'exercise-actions',text:'Два упражнения можно объединить в суперсет.'},
- {id:'template-plan',page:'templates',kind:'learning',level:'smart',priority:50,feature:'template-plan',target:'template-list',text:'Из шаблона можно запланировать тренировку.'}
+ {id:'template-plan',page:'templates',kind:'learning',level:'smart',priority:50,feature:'template-plan',target:'template-list',text:'Из шаблона можно запланировать тренировку.'},
+ {id:'insight-weight',page:'overview',kind:'insight',level:'smart',priority:80,feature:'insight-weight',target:'overview-insight',text:''},
+ {id:'insight-plan',page:'overview',kind:'insight',level:'smart',priority:75,feature:'insight-plan',target:'overview-insight',text:''},
+ {id:'insight-load',page:'overview',kind:'insight',level:'smart',priority:70,feature:'insight-load',target:'overview-insight',text:''},
+ {id:'insight-level',page:'overview',kind:'insight',level:'smart',priority:65,feature:'insight-level',target:'overview-insight',text:''}
 ].map(Object.freeze));
 const ids=new Set(hintCatalog.map(h=>h.id)),features=new Set(hintCatalog.map(h=>h.feature));
 export const dailyLimit=2;

@@ -12,6 +12,8 @@ import {mountExerciseDrag,moveItem} from "./exercise-drag.js?v=20261204-planedit
 import {mountHelp,mountHelpAdmin,setHelpTopic,compressHelpImage} from "./help.js?v=20261212-generator2";
 import {mountPush} from "./push-ui.js?v=20261203-pwa";
 import {scopeKey,enqueue,pending,flush,saveSnapshot,readSnapshot,clearSnapshot,mountStatus} from "./pwa.js?v=20261203-pwa2";
+import {deriveInsights} from "./smart-hints-stats.js?v=1";
+import {planEntries} from "./planner.js?v=20261208-loadmap1-tour1";
 import {mountPlanner} from "./planner.js?v=20261208-loadmap1-tour1";
 import {coachBar,mountCoachSummary,mountCoachAdmin,mountCoachConsent} from "./coach.js?v=20261204-training1-tour1";
 import { mountBody } from "./body.js?v=20261208-avatar-csp5-tour1";
@@ -27,7 +29,7 @@ import { mountOnboardingEntry, reconcileOnboarding, pauseOnboarding, isOnboardin
 import { mountContextEntry, pauseContextTour, isContextActive } from "./onboarding-context.js?v=10";
 import { setOnboardingAccount, onboardingSettings, onboardingClient, mountLearningSettings, mountWelcome } from "./onboarding-settings.js?v=6";
 import {mountHintSettings,mountInfoHints} from "./smart-hints-ui.js?v=2";
-import {clearSmartHints,queueSmartHint,markSmartFeature} from "./smart-hints-controller.js?v=1";
+import {clearSmartHints,queueSmartHint,markSmartFeature} from "./smart-hints-controller.js?v=2";
 import {hasRepeatedWorkout} from "./smart-hints-engine.js?v=2";
 
 import {setTableHead,setMetricInput} from "./workout-set-ui.js?v=1";
@@ -210,7 +212,7 @@ function overview() {
  return `<div class="stack"><section class="hero"><div><p>${fmt(now,{weekday:"long",day:"numeric",month:"long"})}</p><h1>Обзор тренировок</h1>
    <div class="actions">${newButton("workout","Начать тренировку")}${button("new","Запланировать",{value:"plan",symbol:"calendar"})}</div></div></section>
   <section class="panel stack"><div class="section-head"><div><h2>Генератор тренировок</h2><small>Подбери тренировку за несколько шагов.</small></div>${navButton("generator","Подобрать")}</div></section>
-  ${achievementOverview()}
+  <div data-tour-id="overview-insight">${achievementOverview()}</div>
   <section id="body-overview" class="panel stack">Моё тело</section>
   ${draftCards("workout")}
   <section class="panel" id="personal-calendar">${calendar(now,plans,workouts)}</section>
@@ -788,20 +790,23 @@ function render(focus=false) {
 }
 function schedulePageHints(){
  const content=root.querySelector('#content');
- if(!content||!account||draft||getAthlete()||!['catalog','templates','plan','history'].includes(page()))return;
- queueSmartHint(content,{context:()=>({
+ if(!content||!account||draft||getAthlete()||!['catalog','templates','plan','history','overview'].includes(page()))return;
+ queueSmartHint(content,{context:()=>{
+ const messages=page()==='overview'?deriveInsights({workouts:diary.workouts,entries:planEntries(diary,today()),achievement:achievementState(),today:today(),getExercise}):{};
+ return {messages,
   page:page(),own:!!account&&!getAthlete()&&!account.temporary,
   busy:!!draft||root.inert||document.hidden,
   typing:!!document.activeElement?.matches('input,textarea,select,[contenteditable=true]'),
   timerRunning:!!draft,tourActive:isOnboardingActive()||isContextActive()||!!content.querySelector('.ld-context-entry,.ld-practice-entry,.ld-welcome'),
   dialogOpen:dialog.open,
   triggers:{
+   ...Object.fromEntries(Object.keys(messages).map(id=>[id,true])),
    'catalog-empty':page()==='catalog'&&catalogFilters.search.trim().length>=2&&!visibleCatalog(false).length&&!catalog.some(e=>e.personal&&!e.removed),
    'template-plan':page()==='templates'&&diary.templates.length>0,
    'plan-map':page()==='plan'&&diary.plans.length>0,
    'template-reuse':page()==='history'&&hasRepeatedWorkout(diary.workouts,diary.templates)
   }
- }),actions:{'catalog-empty':()=>exerciseForm('personal',undefined,catalogFilters.search)}});
+ };},actions:{'catalog-empty':()=>exerciseForm('personal',undefined,catalogFilters.search)}});
 }
 async function mountWorkoutGenerator(){
  const host=root.querySelector("#workout-generator");

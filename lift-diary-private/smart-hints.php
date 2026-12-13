@@ -4,7 +4,8 @@ declare(strict_types=1);
 function smartHintCatalog(): array {
     return ['catalog-empty'=>['custom-exercise','smart'],'plan-map'=>['muscle-map','smart'],
         'template-reuse'=>['save-template','smart'],'timer-adjust'=>['timer-adjust','full'],
-        'superset'=>['superset','full'],'template-plan'=>['template-plan','smart']];
+        'superset'=>['superset','full'],'template-plan'=>['template-plan','smart'],
+        'insight-weight'=>['insight-weight','smart'],'insight-plan'=>['insight-plan','smart'],'insight-load'=>['insight-load','smart'],'insight-level'=>['insight-level','smart']];
 }
 function smartHintNormalize(mixed $raw): array {
     $raw=is_array($raw)?$raw:[];
