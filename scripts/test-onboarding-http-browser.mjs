@@ -43,7 +43,7 @@ function controls(page){
 try{
  const admin=await newPage();
  await login(admin.page,'admin','fixture-admin-only-123');
- await admin.page.locator('#content').waitFor();
+ await admin.page.locator('.sidebar-note [data-action=logout]').waitFor();
  for(const login of ['learner-one','learner-two'])await api(admin.page,'accounts',{action:'create',login,password:'fixture-first-123'});
  const first=await newPage(),p=first.page;
  await api(p,'onboarding',undefined,401);
@@ -86,7 +86,7 @@ try{
  await q.locator('.ld-practice-entry').getByRole('button',{name:'Начать настоящую тренировку',exact:true}).waitFor();
  await q.locator('.ld-practice-entry').getByRole('button',{name:'Закрыть',exact:true}).click();
  assert.equal(await q.locator('.ld-practice-entry').count(),0);
- await q.reload();await q.locator('#content').waitFor();
+ await q.reload();await q.locator('.sidebar-note [data-action=logout]').waitFor();
  assert.equal(await q.locator('.ld-practice-entry').count(),0);
  await api(q,'onboarding/report',undefined,403);
  await api(q,'onboarding?athlete=learner-two',undefined,403);
@@ -119,13 +119,13 @@ try{
  await q.locator('.ld-learning-settings [data-onboarding-start]').waitFor({state:'detached'});
  for(const route of ['overview','plan','catalog','history','progress','achievements','body','templates','character']){
   await q.goto('http://localhost:8765/#'+route);
-  await q.locator('#content').waitFor();
+  await q.locator('nav a[href="#'+route+'"][aria-current="page"]').waitFor();
   assert.equal(await q.locator('.ld-practice-entry,.ld-context-entry,.ld-welcome,.ld-tour-card').count(),0,'disabled learning on '+route);
  }
- await q.reload();await q.locator('#content').waitFor();
+ await q.reload();await q.locator('.sidebar-note [data-action=logout]').waitFor();
  assert.equal(await q.locator('.ld-practice-entry,.ld-context-entry,.ld-welcome').count(),0);
  const disabled=await newPage();await login(disabled.page,'learner-one','fixture-second-123');
- await disabled.page.locator('#content').waitFor();
+ await disabled.page.locator('.sidebar-note [data-action=logout]').waitFor();
  assert.equal(await disabled.page.locator('.ld-practice-entry,.ld-context-entry,.ld-welcome').count(),0);
  await disabled.context.close();
  await q.goto('http://localhost:8765/#settings');await q.locator('.ld-learning-settings').waitFor();
