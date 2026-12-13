@@ -11,9 +11,12 @@ export function plannedDates(diary) {
   .map(date=>({date,plan}))).sort((a,b)=>a.date.localeCompare(b.date));
 }
 
-export function lastSets(diary,id,date,except) {
+export function lastExercise(diary,id,date,except) {
  return sortedWorkouts(diary).filter(row=>row.date<=date&&row.id!==except)
-  .flatMap(row=>row.items).find(item=>item.id===id)?.sets||[];
+  .flatMap(row=>row.items).find(item=>item.id===id)??null;
+}
+export function lastSets(diary,id,date,except) {
+ return lastExercise(diary,id,date,except)?.sets||[];
 }
 
 export function fillMissingSets(diary,items,date) {

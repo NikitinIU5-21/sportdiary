@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {lastExercise,lastSets,fillMissingSets} from '../www/mysportdairy.ru/model.js';
+const item=(difficulty,kg)=>({id:'bench',difficulty,sets:[{kg,reps:10}]});
+const earlier={id:'earlier',date:'2025-01-01',items:[item(2,30)]};
+const previous={id:'previous',date:'2025-01-02',createdAt:'2025-01-02T10:00:00Z',items:[item(4,40)]};
+const current={id:'current',date:'2025-01-03',items:[item(5,50)]};
+const future={id:'future',date:'2025-01-04',items:[item(1,60)]};
+const diary={workouts:[earlier,current,previous,future]};
+assert.equal(lastExercise(diary,'bench',current.date,current.id),previous.items[0]);
+assert.deepEqual(lastSets(diary,'bench',current.date,current.id),[{kg:40,reps:10}]);
+assert.equal(lastExercise(diary,'absent',current.date,current.id),null);
+const unrated={id:'unrated',date:'2025-01-02',createdAt:'2025-01-02T12:00:00Z',items:[item(undefined,45)]};
+diary.workouts.push(unrated);
+assert.equal(lastExercise(diary,'bench',current.date,current.id).difficulty,undefined);
+assert.equal(lastExercise(diary,'bench',current.date,current.id).sets[0].kg,45);
+assert.equal(fillMissingSets({workouts:[previous]},[{id:'bench',sets:[{kg:null,reps:null}]}],current.date)[0].sets[0].kg,40);
+console.log('WORKOUT_PREVIOUS_SAME_RECORD_AND_NO_RATING_FALLBACK_OK');

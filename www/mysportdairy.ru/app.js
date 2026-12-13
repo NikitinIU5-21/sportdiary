@@ -4,6 +4,7 @@ import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
 import {mountGym,mountGymExercise} from './gym.js?v=1';
 import {muscles as smartMuscles} from './muscle-classification-data.js?v=20261204-muscles1';
 import {types as trackingTypes,fields as trackingFields,typeOf,candidates,replaceItem,formatSet,levels as smartLevels} from './smart-editor.js?v=1';
+import {mountLoadMap} from "./plan-map.js?v=2";
 import {mountPlanLoad} from "./plan-load.js?v=20261206-smart2";
 import {mountPhotoAdmin} from "./body-photos.js?v=20261213-guide6";
 import {matchesClassification,muscleLabels,classificationFields,mountClassification,readClassification,classificationFilter,updateClassificationFilter} from "./muscle-classification.js?v=20261204-muscles1";
@@ -22,7 +23,7 @@ import { defaults as restDefaults, mountRest, autoRest } from "./rest-timer.js?v
 import { calculateAchievements, categories, levels, metals, defaultThresholds } from './achievements.js?v=20261203-settings';
 import { request, legacyRecords, importLegacy, setAthlete, getAthlete } from "./account.js?v=20261204-video7";
 import { occurrenceDates, recurrenceMaxDays, recurrenceWeekday } from "./recurrence.js";
-import { sortedWorkouts, plannedDates, lastSets, fillMissingSets, workoutStats, exerciseProgress } from "./model.js?v=20261206-smart2";
+import { sortedWorkouts, plannedDates, lastSets, lastExercise, fillMissingSets, workoutStats, exerciseProgress } from "./model.js?v=20261213-workout1";
 import { exerciseVideo, exerciseVideoSearch } from "./exercise-videos.js?v=20261204-video7";
 
 import { mountOnboardingEntry, reconcileOnboarding, pauseOnboarding, isOnboardingActive } from "./onboarding-flow.js?v=14";
@@ -82,7 +83,7 @@ const paths={
  dumbbell:"M2 12h2 M20 12h2 M4 8h4v8H4z M16 8h4v8h-4z M8 12h8",
  lock:"M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3",
  plus:"M12 5v14 M5 12h14", menu:"M4 6h16 M4 12h16 M4 18h16",
- play:"M8 5l12 7-12 7z", check:"M5 12l4 4L19 6", repeat:"M19 11a7 7 0 1 0-2 6 M19 5v6h-6"
+ up:"M12 19V5 M5 12l7-7 7 7", down:"M12 5v14 M5 12l7 7 7-7", trash:"M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 10v7 M14 10v7", message:"M4 4h16v12H9l-5 4z", star:"M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z", play:"M8 5l12 7-12 7z", check:"M5 12l4 4L19 6", repeat:"M19 11a7 7 0 1 0-2 6 M19 5v6h-6"
 };
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const icon=name=>paths[name]?`<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`:"";
@@ -476,6 +477,7 @@ function refreshSchedule(form,modeChanged) {
  form.querySelector("#repeat-preview").innerHTML=schedulePreview(start,readSchedule(form));
 }
 const exerciseExpanded=new WeakMap();
+const commentExpanded=new WeakMap();
 const trackingOf=item=>Object.hasOwn(trackingFields,item.tracking)?item.tracking:"strength";
 
 let replacementIndex=-1;
@@ -493,23 +495,24 @@ const staticTimers=new WeakMap();
 setInterval(()=>{if(!draft)return;for(const el of root.querySelectorAll("[data-static-time]")){const [i,j]=el.dataset.staticTime.split("-").map(Number);const set=draft.items[i]?.sets[j];const start=set&&staticTimers.get(set);el.textContent=start?Math.floor((Date.now()-start)/1000)+" с":"";}},250);
 function exerciseCard(item,index) {
  const exercise=getExercise(item.id);
- const previous=draft.kind==="workout"?lastSets(diary,item.id,draft.date,draft.id):[];
+ const prior=draft.kind==="workout"?lastExercise(diary,item.id,draft.date,draft.id):null;
+ const previous=prior?.sets??[];
  const mandatory=draft.kind==="workout"?"required":""; const keys=trackingFields[trackingOf(item)];
  const name=exercise?.name||"Упражнение недоступно";
  const expanded=exerciseExpanded.get(item)??false;
  const feedback=draft.kind==="workout" ? '<div class="exercise-feedback stack">'+
-  select("Сложность упражнения","difficulty-"+index,[["","Без оценки"],...difficultyLabels.map((label,i)=>[String(i+1),(i+1)+" · "+label])],String(item.difficulty??""))+
-  '<label>Комментарий к упражнению<textarea name="comment-'+index+'" maxlength="500" rows="2">'+esc(item.comment)+'</textarea></label></div>' : "";
+  select("Оценить упражнение","difficulty-"+index,[["","Без оценки"],...difficultyLabels.map((label,i)=>[String(i+1),(i+1)+" · "+label])],String(item.difficulty??""))+
+  '<details class="exercise-comment" data-exercise-comment="'+index+'" '+(commentExpanded.get(item)?'open':'')+'><summary>'+icon("message")+'<span data-comment-title>'+(item.comment?.trim()?'Комментарий добавлен':'Добавить комментарий')+'</span><span class="comment-preview" data-comment-preview>'+esc(item.comment)+'</span></summary><label class="sr" for="exercise-comment-'+index+'">Комментарий к упражнению</label><textarea id="exercise-comment-'+index+'" name="comment-'+index+'" maxlength="500" rows="2" placeholder="Заметка к упражнению…">'+esc(item.comment)+'</textarea></details></div>' : "";
  return `<section class="panel stack exercise-card" data-exercise-card data-index="${index}"><div class="exercise-card-head"><button type="button" class="drag-handle" data-drag-handle aria-label="Перетащить ${esc(name)}" title="Перетащить">⠿</button><button type="button" class="exercise-toggle" data-action="toggle-exercise" data-value="${index}" aria-expanded="${expanded}" aria-controls="exercise-content-${index}"><span class="exercise-title">${index+1}. ${esc(name)}</span><small>${item.sets.length} подх. ${draft.kind==="workout"?difficultyBadge(item.difficulty):""}</small><span class="exercise-chevron" aria-hidden="true">${expanded?"⌃":"⌄"}</span></button></div>
    <div class="record-head">
-   <div class="actions">${index>0?button("move-up","↑ Вверх",{value:index,variant:"quiet",aria:"Выше: "+name}):""}
-   ${index<draft.items.length-1?button("move-down","↓ Вниз",{value:index,variant:"quiet",aria:"Ниже: "+name}):""}
+   <div class="actions">${index>0?button("move-up","",{value:index,variant:"quiet exercise-move",symbol:"up",aria:"Выше: "+name}):""}
+   ${index<draft.items.length-1?button("move-down","",{value:index,variant:"quiet exercise-move",symbol:"down",aria:"Ниже: "+name}):""}
    </div></div><div class="stack exercise-content" id="exercise-content-${index}" ${expanded?"":"hidden"}>
-  <div class="actions">${exercise?techniqueButton(getExercise(item.id)):'<small>Убери его перед сохранением.</small>'}${exercise?button("smart-replace","Заменить аналогом",{value:index,variant:"quiet"}):""}${button("drop-exercise","Убрать",{value:index,variant:"quiet",aria:"Убрать: "+name})}</div>
+  <div class="exercise-tools">${exercise?button("exercise-info",'<span>Техника<small>'+esc(techniqueLabel(exercise).split(" · ").slice(1).join(" · ")||"Инструкция")+'</small></span>',{value:exercise.id,variant:"exercise-tool technique-tool",symbol:"bookOpen"}):'<small>Убери его перед сохранением.</small>'}${exercise?button("smart-replace",'<span>Заменить<small>Подобрать аналог</small></span>',{value:index,variant:"exercise-tool",symbol:"repeat"}):""}${button("drop-exercise","Удалить упражнение",{value:index,variant:"quiet exercise-remove",symbol:"trash",aria:"Убрать: "+name})}</div>
   ${!draft.editing||draft.kind!=="workout"?select("Тип учёта","smart-tracking-"+index,Object.entries(trackingTypes),trackingOf(item)):""}
   ${item.cardioMinutes?`<p>Кардио · ${item.cardioMinutes} мин. Записывай фактические показатели выбранного типа учёта.</p>`:""}
   ${item.restSeconds!=null?input("Отдых, с","generator-rest-"+index,item.restSeconds,"number",'min="0" max="360" step="1" required'):""}
-  ${previous.length?`<p class="previous">В прошлый раз: ${previous.map(setText).join(" · ")}</p>`:""}
+  ${prior&&(previous.length||difficultyBadge(prior.difficulty))?`<aside class="previous workout-previous"><div class="previous-head"><strong>${icon("clock")}В прошлый раз</strong>${difficultyBadge(prior.difficulty)}</div>${previous.length?`<div class="previous-sets">${previous.map(setText).join(" · ")}</div>`:""}</aside>`:""}
   <div class="special-set-controls" data-hint-info="superset"><label>Суперсет <select name="super-${index}"><option value="">Обычное упражнение</option>${Array.from({length:25},(_,i)=>`<option value="${i+1}" ${item.superset===i+1?"selected":""}>Группа ${i+1}</option>`).join("")}</select></label><label>Отдых после круга, с<input name="super-rest-${index}" type="number" min="1" max="3600" step="1" value="${item.supersetRest??90}"></label><small>Одинаковая группа, число обычных подходов и отдых у всех её упражнений.</small></div>
   <table class="sets${draft.kind==="workout"&&!draft.editing?" active-sets":""}">${setTableHead(keys)}
   <tbody>${item.sets.map((set,setIndex)=>{
@@ -517,8 +520,8 @@ function exerciseCard(item,index) {
    return `<tr class="${set.drop?"drop-stage":""}"><th scope="row">${set.drop?"↳ Снижение":setIndex+1}</th>
     ${keys.map(k=>'<td>'+setMetricInput(k,key,set[k],name,setIndex+1,{required:!(trackingOf(item)==="carry"&&k!=="kg")&&!!mandatory})+(k==="seconds"&&draft.kind==="workout"?button("static-clock",staticTimers.has(set)?"Остановить":"Старт",{value:key,variant:"quiet"})+'<small data-static-time="'+key+'"></small>':"")+'</td>').join("")}
     <td class="set-actions"><div class="set-actions-inner">${draft.kind==="workout"&&!draft.editing?setCompletionMark(key,set.completed,name,setIndex+1):""}${item.sets.length>1?`<button type="button" class="button quiet remove-set" data-action="drop-set" data-value="${key}" aria-label="Убрать подход ${setIndex+1}">×</button>`:""}</div></td></tr>`;
-  }).join("")}</tbody></table>${feedback}
-  <div class="actions" data-hint-info="${trackingOf(item)==="strength"?"drop-set":""}">${button("add-set","Добавить подход",{value:index,symbol:"plus"})+(trackingOf(item)==="strength"?button("add-drop","Добавить ступень дроп-сета",{value:index}):"")}${draft.kind==="workout"&&!draft.editing&&restSettings.enabled&&restSettings.auto?button("rest-after-set","Начать отдых",{value:index,variant:"quiet",symbol:"check"}):""}</div></div></section>`;
+  }).join("")}</tbody></table>
+  <div class="actions exercise-add-actions" data-hint-info="${trackingOf(item)==="strength"?"drop-set":""}">${button("add-set","Добавить подход",{value:index,symbol:"plus"})+(trackingOf(item)==="strength"?button("add-drop","Добавить ступень дроп-сета",{value:index}):"")}${draft.kind==="workout"&&!draft.editing&&restSettings.enabled&&restSettings.auto?button("rest-after-set","Начать отдых",{value:index,variant:"quiet",symbol:"check"}):""}</div>${feedback}</div></section>`;
 }
 function editorPage() {
  const kind=draft.kind;
@@ -543,8 +546,8 @@ function editorPage() {
     ${draft.items.length?`<h2>Упражнения</h2><div class="actions">${button("expand-exercises","Развернуть все",{variant:"quiet"})}${button("collapse-exercises","Свернуть все",{variant:"quiet"})}</div><small>Перетащи за ⠿ или используй стрелки.</small><div class="stack" id="exercise-list">${draft.items.map(exerciseCard).join("")}</div>`:""}
     <section class="panel stack"><h2>Добавить упражнение</h2>
      ${button("picker","Выбрать из каталога",{symbol:"plus",variant:"primary"})}</section>
-    ${kind==="workout"?`<fieldset class="panel"><legend>Как прошла тренировка?</legend><div class="choices">
-     ${Object.entries(effort).map(([id,label])=>`<label><input name="effort" type="radio" value="${id}" ${draft.effort===id?"checked":""}>${label}</label>`).join("")}</div><div class="stack workout-feedback">${input("Длительность, мин","durationMinutes",draft.durationMinutes,"number",'min="1" max="1440" step="1" inputmode="numeric"')}<label>Комментарий к тренировке<textarea name="workout-comment" maxlength="1000" rows="3">${esc(draft.comment)}</textarea></label></div></fieldset>`:""}
+    ${kind==="workout"?`<fieldset class="panel workout-effort"><legend>Как прошла тренировка?</legend><p class="muted effort-help">Оцени уровень нагрузки</p><div class="choices effort-choices">
+     ${Object.entries(effort).map(([id,label],i)=>`<label class="effort-choice effort-${id}"><input class="sr" name="effort" type="radio" value="${id}" ${draft.effort===id?"checked":""}><span class="effort-bars" aria-hidden="true">${[0,1,2].map(j=>`<i class="${j<=i?"filled":""}"></i>`).join("")}</span><strong>${label}</strong><span class="effort-mark" aria-hidden="true"></span></label>`).join("")}</div><div class="stack workout-feedback">${input("Длительность, мин","durationMinutes",draft.durationMinutes,"number",'min="1" max="1440" step="1" inputmode="numeric"')}<label>Комментарий к тренировке<textarea name="workout-comment" maxlength="1000" rows="3">${esc(draft.comment)}</textarea></label></div></fieldset>`:""}
    </div>
   </div>
   <div class="actions save-bar"><button class="button primary" type="submit">${icon("check")}${kind==="workout"&&!draft.editing?"Завершить тренировку":kind==="plan"?(plannedEditor?"Сохранить изменения":"Сохранить в план"):"Сохранить"}</button>
@@ -646,13 +649,15 @@ function details(workout) {
  openDialog(esc(workout.name),`<div class="stack"><div class="record-head">
   <small>${fmt(workout.date,{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</small>${workout.effort?badge(effort[workout.effort]):""}</div>
   ${workout.coachNote?`<p class="coach-warning">Комментарий тренера: ${esc(workout.coachNote)}</p>`:""}
-  ${noteBlock("Комментарий к тренировке",workout.comment)}
   ${statList([["Упражнения",workout.items.length],["Рабочие подходы",workout.items.reduce((sum,item)=>sum+item.sets.filter(set=>!set.drop).length,0)],["Повторения",stats.reps],["Макс. вес",num(stats.weight)+" кг"],["Объём",num(stats.volume)+" кг"],...(workout.durationMinutes?[["Длительность",num(workout.durationMinutes)+" мин"]]:[])])}
   <div class="actions">${button("expand-history","Развернуть все",{variant:"quiet"})}${button("collapse-history","Свернуть все",{variant:"quiet"})}</div>
   ${workout.items.map((item,i)=>`<details class="panel history-exercise"><summary>${i+1}. ${esc(getExercise(item.id)?.name)} · ${item.sets.length} подх. ${item.superset?badge("Суперсет "+item.superset):""} ${difficultyBadge(item.difficulty)}</summary>${noteBlock("Комментарий к упражнению",item.comment)}<table class="results">
    <thead><tr><th scope="col">Подход</th><th scope="col">Результат</th></tr></thead>
    <tbody>${item.sets.map((set,index)=>`<tr><td>${set.drop?"↳ Дроп":index+1}</td><td>${esc(formatSet(set))}</td></tr>`).join("")}</tbody></table></details>`).join("")}
+  <section data-history-loadmap></section>
+  ${noteBlock("Комментарий к тренировке",workout.comment)}
   <div class="actions">${button("edit","Изменить",{value:workout.id,day:"workout"})}</div></div>`);
+ mountLoadMap(dialog.querySelector("[data-history-loadmap]"),{workout,day:workout.date,getExercise});
 }
 let replacementPreview=null;
 function returnToReplacement(){
@@ -1128,6 +1133,7 @@ function onField(event) {
   list.disabled=!options.length;
   root.querySelector("#progress-results").innerHTML=chart();
  }
+ if(/^comment-\d+$/.test(target.name)&&target.form?.id==="editor"){const details=target.closest("[data-exercise-comment]");const value=target.value.trim();if(details){details.querySelector("[data-comment-title]").textContent=value?"Комментарий добавлен":"Добавить комментарий";details.querySelector("[data-comment-preview]").textContent=target.value;}}
  if(event.type==="change"&&/^difficulty-\d+$/.test(target.name)&&target.form?.id==="editor"){
   const header=target.closest("[data-exercise-card]")?.querySelector(".exercise-toggle small");
   if(header){ header.querySelector(".difficulty")?.remove();header.insertAdjacentHTML("beforeend",difficultyBadge(Number(target.value))); }
@@ -1153,6 +1159,7 @@ function onField(event) {
  }
 }
 document.addEventListener("click",onClick);
+document.addEventListener("toggle",event=>{const el=event.target;if(el.matches?.("[data-exercise-comment]")&&el.isConnected&&draft){const item=draft.items[Number(el.dataset.exerciseComment)];if(item)commentExpanded.set(item,el.open);}},true);
 function resetVideoPlayers(container){
  container.querySelectorAll(".exercise-video-frame").forEach(frame=>{
   const id=youtubeId(frame.src);
@@ -1166,7 +1173,7 @@ function resetVideoPlayers(container){
 }
 document.addEventListener("toggle",event=>{if(event.target instanceof HTMLDetailsElement&&!event.target.open)resetVideoPlayers(event.target);},true);
 dialog.addEventListener("cancel",event=>{if(replacementPreview){event.preventDefault();returnToReplacement();}});
-dialog.addEventListener("close",()=>{replacementPreview=null;resetVideoPlayers(dialog);});
+dialog.addEventListener("close",()=>{if(dialog.open)return;replacementPreview=null;resetVideoPlayers(dialog);if(dialog.querySelector("[data-history-loadmap]"))dialog.querySelector(".dialog-body").replaceChildren();});
 document.addEventListener("input",onField);
 document.addEventListener("change",onField);
 document.addEventListener("keydown",event=>{if(["Enter"," "].includes(event.key)&&event.target.closest?.("[data-map-focus^=zone-]")&&!getAthlete()&&!draft)markSmartFeature("muscle-map");},true);

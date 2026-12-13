@@ -14,23 +14,23 @@ function actualMax(map){return Math.max(0,...Array.from(map.values(),r=>r.score)
 const nameOf=(type,key)=>type==='groups'?key:type==='surface'?zones[key]?.[0]:muscles[key]?.name;
 function detailsText(r){return [fmt(r.score)+' усл. подх.',fmt(r.sets)+' рабочих подх.',r.reps?fmt(r.reps)+' повт.':'',r.volume?fmt(r.volume)+' кг·повт.':'',r.seconds?fmt(r.seconds)+' с':'',r.meters?fmt(r.meters)+' м':''].filter(Boolean).join(' · ');}
 export function createMapState(day){return {period:'week',mode:'plan',type:'surface',view:'front',cycle:monthRange(day),selected:null,expanded:false};}
-export function mountLoadMap(host,{diary,day,getExercise,state}){
- if(!host)return;state??=createMapState(day);
+export function mountLoadMap(host,{diary,day,getExercise,state,workout=null}){
+ if(!host)return;state??=createMapState(day);if(workout){state.mode='fact';state.period='day';}
  function update(key,value){state[key]=value;if(key==='type')state.selected=null;draw();}
  function select(type,key){state.selected={type,key};draw();}
  function draw(){
-  const [from,to]=periodRange(day,state.period,state.cycle),plan=calculate(collect(diary,from,to,'plan'),getExercise),fact=calculate(collect(diary,from,to,'fact'),getExercise),data=state.mode==='plan'?plan:fact,source=data[state.type];
+  const [from,to]=periodRange(day,state.period,state.cycle),plan=workout?null:calculate(collect(diary,from,to,'plan'),getExercise),fact=calculate(workout?(workout.items??[]):collect(diary,from,to,'fact'),getExercise),data=state.mode==='plan'?plan:fact,source=data[state.type];
   const max=actualMax(source),focus=document.activeElement?.dataset?.mapFocus;
   host.replaceChildren();host.className='panel stack loadmap';
-  host.append(node('h2','Карта нагрузки'),node('small','Период: '+from+' — '+to));
+  host.append(node('h2',workout?'Нагрузка за тренировку':'Карта нагрузки'),node('small',workout?'Только сохранённые подходы этой тренировки':'Период: '+from+' — '+to));
   const controls=node('div',null,'loadmap-controls');
-  controls.append(toggle('Детализация',[['groups','Группы'],['surface','Мышцы']],state.type,v=>update('type',v)),toggle('Ракурс',[['front','Спереди'],['back','Сзади']],state.view,v=>update('view',v)),toggle('Период',[['day','День'],['week','Неделя'],['cycle','Цикл']],state.period,v=>update('period',v)),toggle('Источник',[['plan','План'],['fact','Факт']],state.mode,v=>update('mode',v)));host.append(controls);
+  controls.append(toggle('Детализация',[['groups','Группы'],['surface','Мышцы']],state.type,v=>update('type',v)),toggle('Ракурс',[['front','Спереди'],['back','Сзади']],state.view,v=>update('view',v)));if(!workout)controls.append(toggle('Период',[['day','День'],['week','Неделя'],['cycle','Цикл']],state.period,v=>update('period',v)),toggle('Источник',[['plan','План'],['fact','Факт']],state.mode,v=>update('mode',v)));host.append(controls);
   if(state.period==='cycle'){
    const range=node('div',null,'loadmap-controls'),error=node('small','Выбери даты цикла (не более 366 дней).');
    const fields=state.cycle.map((v,i)=>{const label=node('label',i?'До':'От'),input=node('input');input.type='date';input.value=v;label.append(input);range.append(label);return input;});
    range.append(button('Применить',()=>{const values=fields.map(f=>f.value);if(!validRange(...values)){error.textContent='Некорректный диапазон: максимум 366 дней.';return;}update('cycle',values);}));host.append(range,error);
   }
-  const stats=node('div',null,'loadmap-stats');for(const [title,r] of [['План',plan],['Факт',fact]]){const el=node('div',null,'loadmap-stat');el.append(node('small',title),node('strong',fmt(r.total.sets)+' подх.'));stats.append(el);}host.append(stats);
+  const stats=node('div',null,'loadmap-stats');for(const [title,r] of (workout?[['Выполнено',fact]]:[['План',plan],['Факт',fact]])){const el=node('div',null,'loadmap-stat');el.append(node('small',title),node('strong',fmt(r.total.sets)+' подх.'));stats.append(el);}host.append(stats);
   const layout=node('div',null,'loadmap-layout'),art=node('div',null,'loadmap-art'),side=node('div',null,'stack loadmap-side');
   const picture=svg('svg',{viewBox:'0 0 260 600',role:'group','aria-label':'Интерактивная карта мышц '+(state.view==='front'?'спереди':'сзади')});
   const base=svg('g',{fill:'#92929b',stroke:'#c3c3ca','stroke-width':'.8','aria-hidden':'true'});base.append(svg('path',{d:outline}),svg('path',{d:outline,transform:'translate(260 0) scale(-1 1)'}),svg('path',{d:'M130 9 C106 9 105 26 107 44 Q110 62 130 69 Q150 62 153 44 C155 26 154 9 130 9Z'}));picture.append(base);
@@ -41,9 +41,9 @@ export function mountLoadMap(host,{diary,day,getExercise,state}){
    const g=svg('g',{class:'loadmap-zone'+(selected?' selected':''),fill:colors[l],role:'button',tabindex:'0','aria-label':title,'aria-pressed':String(selected),'data-map-focus':'zone-'+zone});
    const tip=svg('title',{});tip.textContent=title;g.append(tip,svg('path',{d:path}),svg('path',{d:path,transform:'translate(260 0) scale(-1 1)'}));g.addEventListener('click',()=>select(state.type,key));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(state.type,key);}});picture.append(g);
   }
-  art.append(picture);const legend=node('div',null,'loadmap-legend');labels.forEach((v,i)=>{const n=node('span');const sw=svg('svg',{viewBox:'0 0 12 12','aria-hidden':'true'});sw.append(svg('rect',{width:12,height:12,rx:2,fill:colors[i]}));n.append(sw,node('span',v));legend.append(n);});art.append(legend,node('small','Цвет — относительно максимума в выбранном режиме и периоде. Не оценка перегрузки или восстановления.'));
+  art.append(picture);const legend=node('div',null,'loadmap-legend');labels.forEach((v,i)=>{const n=node('span');const sw=svg('svg',{viewBox:'0 0 12 12','aria-hidden':'true'});sw.append(svg('rect',{width:12,height:12,rx:2,fill:colors[i]}));n.append(sw,node('span',v));legend.append(n);});art.append(legend,node('small','Цвет — относительно максимальной нагрузки на карте. Не оценка перегрузки или восстановления.'));
   const selected=state.selected,info=node('section',null,'loadmap-info stack');info.setAttribute('aria-live','polite');
-  if(selected){const r=data[selected.type].get(selected.key);info.append(node('h3',nameOf(selected.type,selected.key)??'Мышца'),node('p',r?detailsText(r):'Нет учтённой нагрузки за этот период.'));
+  if(selected){const r=data[selected.type].get(selected.key);info.append(node('h3',nameOf(selected.type,selected.key)??'Мышца'),node('p',r?detailsText(r):'Нет учтённой нагрузки в выбранных данных.'));
    if(selected.type==='surface'){const keys=zones[selected.key]?.[2]??[];const list=node('div',null,'loadmap-muscle-links');for(const k of keys)list.append(button(muscles[k].name,()=>select('detail',k)));info.append(list);}
    if(selected.type==='detail'&&!zoneFor.has(selected.key))info.append(node('small','Мышца не выделена на поверхностном силуэте; данные доступны здесь.'));
    if(r){info.append(node('h3','Вклад упражнений'));for(const e of [...r.exercises.values()].sort((a,b)=>b.score-a.score)){const row=node('div',null,'loadmap-contribution');row.append(node('strong',e.name),node('small',roleNames[e.role]+' · '+fmt(e.sets)+' подх. · '+fmt(r.score?e.score/r.score*100:0)+'%'),node('small',detailsText(e)));info.append(row);}}
@@ -60,7 +60,7 @@ export function mountLoadMap(host,{diary,day,getExercise,state}){
    const label=node('label','Все мышцы, включая глубокие'),s=node('select');s.setAttribute('aria-label','Выбрать отдельную мышцу');const empty=node('option','Выбрать мышцу');empty.value='';s.append(empty);
    for(const [key,m] of Object.entries(muscles).sort((a,b)=>a[1].name.localeCompare(b[1].name,'ru'))){const o=node('option',m.name+' · '+fmt(data.detail.get(key)?.score??0));o.value=key;s.append(o);}s.value=selected?.type==='detail'?selected.key:'';s.onchange=()=>{if(s.value)select('detail',s.value);};label.append(s);host.append(label);
   }
-  host.append(node('small','Подробно классифицировано '+data.classifiedSets+' из '+data.total.sets+' рабочих подходов. Основная мышца = 1, вспомогательная = 0,5, стабилизатор = 0,25. Одна зона или группа учитывается один раз на подход по самой сильной роли. Дроп-ступени не увеличивают число подходов; их повторения, вес и время включены в отдельные показатели. План — актуальные сохранённые планы, факт — сохранённые тренировки по фактической дате.'));
+  host.append(node('small','Подробно классифицировано '+data.classifiedSets+' из '+data.total.sets+' рабочих подходов. Основная мышца = 1, вспомогательная = 0,5, стабилизатор = 0,25. Одна зона или группа учитывается один раз на подход по самой сильной роли. Дроп-ступени не увеличивают число подходов; их повторения, вес и время включены в отдельные показатели. '+(workout?'Факт — подходы только этой сохранённой тренировки.':'План — актуальные сохранённые планы, факт — сохранённые тренировки по фактической дате.')));
   if(data.unmapped.length){const d=node('details');d.append(node('summary','Упражнения с неполной классификацией ('+data.unmapped.length+')'));for(const e of data.unmapped)d.append(node('p',e.name+' · '+e.sets+' подх. · '+(e.partial?'частично':'без точных мышц')));host.append(d);}
   if(focus){for(const el of host.querySelectorAll('[data-map-focus]'))if(el.dataset.mapFocus===focus){el.focus({preventScroll:true});break;}}
  }

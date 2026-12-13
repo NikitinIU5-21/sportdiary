@@ -27,9 +27,17 @@ jobs:
       - run: node scripts/check.mjs
       - run: node scripts/test_plan_map.mjs
       - run: node scripts/test_body_guide.mjs
+      - run: node scripts/test_workout_history_ux.mjs
       - run: npm install --no-save --package-lock=false playwright@1.58.2
       - run: npx playwright install --with-deps chromium
       - run: node scripts/test_body_guide_browser.mjs
+      - run: node scripts/test_workout_history_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: workout-history-ux-screenshots
+          path: workout-ux-shots/
+          if-no-files-found: ignore
       - run: node --test scripts/test-onboarding-context.mjs scripts/test-onboarding-engine.cjs scripts/test-onboarding-guide.mjs scripts/test-onboarding-practice.cjs scripts/test-onboarding-report.mjs scripts/test-onboarding-sync.mjs scripts/test-workout-set-ui.mjs scripts/test-workout-shared-ui.mjs scripts/test-onboarding-precache.mjs
       - run: node --test scripts/test-smart-hints-engine.mjs scripts/test-smart-hints-stats.mjs
       - run: php scripts/test-onboarding-state.php
