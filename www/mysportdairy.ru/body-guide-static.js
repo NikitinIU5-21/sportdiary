@@ -25,5 +25,5 @@ export function guideError(k){return errors[kind(k)]??"";}
 export function imageMarkup(media,hero,sex,key){
  const src=media?.[key];if(typeof src!=="string"||!/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(src))return "";
  const mirror=flipped.has(styleOf(hero)+":"+sex+":"+key);
- return '<img alt="Статичная иллюстрация техники замера" decoding="async" style="display:block;width:100%;max-width:320px;max-height:320px;object-fit:contain;margin:auto;border-radius:12px;'+(mirror?'transform:scaleX(-1);':'')+'" src="'+src+'">';
+ return '<img alt="Статичная иллюстрация техники замера" decoding="async" class="guide-mascot'+(mirror?' guide-mascot-mirror':'')+'" src="'+src+'">';
 }
