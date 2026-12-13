@@ -18,7 +18,7 @@ import {planEntries} from "./planner.js?v=20261208-loadmap1-tour1";
 import {mountPlanner} from "./planner.js?v=20261208-loadmap1-tour1";
 import {coachBar,mountCoachSummary,mountCoachAdmin,mountCoachConsent} from "./coach.js?v=20261204-training1-tour1";
 import { mountBody } from "./body.js?v=20261213-settings1";
-import {settingsRoutes,settingsMenu,mountTimerSettings} from "./settings-ui.js?v=1";
+import {settingsRoutes,settingsMenu,mountTimerSettings,mountLearningPreferences} from "./settings-ui.js?v=2";
 import { mountWorkoutNames } from "./workout-names.js?v=20261203-names";
 import { defaults as restDefaults, mountRest, autoRest } from "./rest-timer.js?v=20261213-shared1";
 import { calculateAchievements, categories, levels, metals, defaultThresholds } from './achievements.js?v=20261203-settings';
@@ -83,6 +83,8 @@ const paths={
  clock:"M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18 M12 7v5l3 2",
  chart:"M4 19V5 M4 19h16 M8 14l4-4 3 2 5-6",
  dumbbell:"M2 12h2 M20 12h2 M4 8h4v8H4z M16 8h4v8h-4z M8 12h8",
+ bell:"M5 17h14l-2-3V9a5 5 0 0 0-10 0v5z M10 20h4 M12 2v2",
+ backup:"M4 5c0-4 16-4 16 0s-16 4-16 0z M4 5v13c0 4 16 4 16 0V5 M4 11c0 4 16 4 16 0",
  lock:"M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3",
  plus:"M12 5v14 M5 12h14", menu:"M4 6h16 M4 12h16 M4 18h16",
  up:"M12 19V5 M5 12l7-7 7 7", down:"M12 5v14 M5 12l7 7 7-7", trash:"M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 10v7 M14 10v7", message:"M4 4h16v12H9l-5 4z", star:"M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z", play:"M8 5l12 7-12 7z", check:"M5 12l4 4L19 6", repeat:"M19 11a7 7 0 1 0-2 6 M19 5v6h-6"
@@ -755,9 +757,9 @@ function render(focus=false) {
  let openLearning;
  if(!draft&&!getAthlete()){
   if(current==="settings-learning"){
-   const settingsHost=mountLearningSettings(root.querySelector("#settings-learning"),{refresh:()=>render()});
+   const learningClient=onboardingClient();
+   const settingsHost=mountLearningPreferences(root.querySelector("#settings-learning"),root.querySelector("#settings-hints"),{client:learningClient,valid:()=>!!account&&!getAthlete()&&page()==="settings-learning"&&onboardingClient()===learningClient,changed:()=>{render();notify("Настройки сохранены");}});
    if(learningAllowed)mountOnboardingEntry(settingsHost,{...learningOptions,surface:"settings"});
-   mountHintSettings(root.querySelector("#settings-hints"),{refresh:()=>render()});
   }
   if(current==="settings-backup"){
    const owner=offlineOwner??account.login;
@@ -1276,11 +1278,11 @@ function settingsPage(id){
  const head=heading(titles[id],navButton("settings","← Настройки"));
  if(getAthlete())return head+panel("Доступно только в собственном дневнике.");
  if(id==="settings-account")return head+panel('<div class="stack"><h2>'+esc(account.login)+'</h2><p class="muted">Управление паролем</p><form id="personal-password-form" class="stack">'+passwordInput("Текущий пароль","current","current-password")+passwordInput("Новый пароль","password","new-password")+passwordInput("Повтори пароль","confirm","new-password")+saveButton("Изменить пароль")+'<p class="error" role="alert"></p></form></div>');
- if(id==="settings-notifications")return head+'<section id="push-settings" class="panel stack">Загрузка…</section>';
- if(id==="settings-coaches")return head+'<section id="coach-consent" class="panel stack"></section>';
+ if(id==="settings-notifications")return head+'<section id="push-settings" class="panel stack settings-detail">Загрузка…</section>';
+ if(id==="settings-coaches")return head+'<section id="coach-consent" class="panel stack settings-detail"></section>';
  if(id==="settings-backup")return head+'<div id="settings-backup" class="stack"></div>';
  if(id==="settings-learning")return head+'<div id="settings-learning" class="stack"></div><div id="settings-hints" class="stack"></div>';
- if(id==="settings-body")return head+'<div id="settings-body" class="stack">Загрузка…</div>';
+ if(id==="settings-body")return head+'<div id="settings-body" class="stack settings-detail">Загрузка…</div>';
  if(id==="settings-extra")return head+panel('<p class="muted">Дополнительные режимы доступны при наличии разрешения.</p>');
  if(id==="settings-sync"){const queue=currentScope()?pending(currentScope()):[];return head+panel('<div class="stack"><h2>'+(navigator.onLine?"Подключено":"Нет сети")+'</h2><p>Ожидают отправки: '+queue.length+'</p>'+queue.map(([_,x])=>'<p>'+esc(x.record.name)+' · '+esc(x.record.date)+'</p>').join("")+'<button type="button" class="button primary" id="settings-sync-now" '+(!navigator.onLine||!queue.length?"disabled":"")+'>Синхронизировать</button><small>Записи хранятся на устройстве до успешной отправки.</small></div>');}
  const check=(key,label)=>'<label class="settings-switch"><span>'+label+'</span><input type="checkbox" name="'+key+'" '+(restSettings[key]?"checked":"")+'></label>';
