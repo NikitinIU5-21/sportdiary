@@ -30,6 +30,7 @@ import { mountOnboardingEntry, reconcileOnboarding, pauseOnboarding, isOnboardin
 import { mountContextEntry, pauseContextTour, isContextActive } from "./onboarding-context.js?v=10";
 import { setOnboardingAccount, onboardingSettings, onboardingClient, mountLearningSettings, mountWelcome } from "./onboarding-settings.js?v=6";
 import {mountHintSettings,mountInfoHints} from "./smart-hints-ui.js?v=2";
+import {mountPersonalBackup} from "./personal-backup.js?v=1";
 import {clearSmartHints,queueSmartHint,markSmartFeature} from "./smart-hints-controller.js?v=3";
 import {hasRepeatedWorkout} from "./smart-hints-engine.js?v=2";
 
@@ -755,6 +756,8 @@ function render(focus=false) {
   const settingsHost=mountLearningSettings(content,{refresh:()=>render()});
   if(learningAllowed)mountOnboardingEntry(settingsHost,{...learningOptions,surface:"settings"});
   mountHintSettings(content,{refresh:()=>render()});
+  const owner=offlineOwner??account.login;
+  mountPersonalBackup(content,{owner,request,valid:()=>!!account&&!getAthlete()&&(offlineOwner??account.login)===owner,pending:()=>currentScope()?pending(currentScope()).length:0,refresh:()=>synchronize(true)});
  }
  if(learningAllowed&&current==="overview")openLearning=mountOnboardingEntry(content,learningOptions);
  if(learningAllowed&&onboardingSettings().contextual)mountContextEntry(content,{page:current,owner:offlineOwner??account.login,characterOwner:offlineOwner??account.login,own:true,coach:!!coachInfo.role,editing:false,appRoot:root,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()});

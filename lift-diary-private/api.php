@@ -14,6 +14,8 @@ require_once __DIR__ . '/help.php';
 require_once __DIR__ . '/exercise-media.php';
 require_once __DIR__ . '/onboarding.php';
 
+require_once __DIR__ . '/personal-backup.php';
+
 const SESSION_SECONDS = 604800;
 
 function respond(array $body, int $status = 200): void
@@ -483,7 +485,7 @@ function handleRequest(array $config): void
             fail('Недопустимый источник запроса.', 403);
             return;
         }
-        $requestLimit=$path==='/api/body/wardrobe'?131072:(in_array($path,['/api/body/measurement','/api/body/draft'],true)?13000000:1500000);
+        $requestLimit=$path==='/api/body/wardrobe'?131072:(in_array($path,['/api/body/measurement','/api/body/draft','/api/personal-backup'],true)?13000000:1500000);
         $raw = file_get_contents('php://input', false, null, 0, $requestLimit+1);
         if (strlen($raw) > $requestLimit) {
             fail('Запрос слишком большой.', 413);
@@ -581,6 +583,7 @@ function handleRequest(array $config): void
         $path === '/api/character/settings' => $post ? saveCharacterSettings($db,$user,$body) : respond(['characterSettings'=>characterSettings($db,$user['login'])]),
         $path === '/api/record' && $post => writeRecord($db, $user, $body),
         $path === '/api/templates/shared' && $post => writeSharedTemplate($db, $user, $body),
+        $path === '/api/personal-backup' => personalBackupEndpoint($db,$user,$post,$body),
         $path === '/api/import' && $post => importRecords($db, $user, $body),
         $path === '/api/exercise/media' && $post => exerciseMedia($db,$user,$body),
         $path === '/api/exercise' && $post => writeExercise($db, $user, $body),

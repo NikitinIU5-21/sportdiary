@@ -41,6 +41,7 @@ jobs:
       - run: php scripts/test_gym_links_mysql.php
       - run: php -l scripts/gym-inventory-import.php
       - run: php scripts/test_gym_inventory_mysql.php
+      - run: php scripts/test_personal_backup_mysql.php
       - run: php scripts/test_gym_mysql.php
       - run: php scripts/test_character_mysql.php
       - run: python3 scripts/test_gym_remote_cli.py

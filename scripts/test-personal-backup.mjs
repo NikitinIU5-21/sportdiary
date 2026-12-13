@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {parseBackup} from '../www/mysportdairy.ru/personal-backup.js';
+const b={format:'mysportdairy-personal',version:1,includesPhotos:false,records:[],exercises:[],measurements:[],photos:[]};
+test('backup parser accepts versioned personal records only',()=>{assert.deepEqual(parseBackup(JSON.stringify(b)),b);assert.throws(()=>parseBackup('{}'));assert.throws(()=>parseBackup(JSON.stringify({...b,version:2})));assert.throws(()=>parseBackup(JSON.stringify({...b,records:{}})));assert.throws(()=>parseBackup(' '.repeat(12000001)));});
