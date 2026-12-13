@@ -56,13 +56,14 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$GITHUB_EVENT_NAME" = 'push' ]; then
-            # One-shot preview for the tested UX-only follow-up.
-            REVIEWED='81ad96092315c1c109e74878e49ae83f64823b8b'
+            # Exact UX-only apply after successful production preview.
+            REVIEWED='928c3d88c11c6724f7bfe10c40db354afec1b8eb'
             BASELINE='6a7e7fc8941060389464e94180341a71d0a7165c'
+            test "$GITHUB_RUN_ATTEMPT" = '1'
             test "$(git rev-parse HEAD^1)" = "$REVIEWED"
             git diff --exit-code "$REVIEWED" HEAD -- . ':!.github/workflows/reg-onboarding-release.yml' ':!docs/ONBOARDING-RELEASE.md'
-            gh api "repos/$GITHUB_REPOSITORY/actions/runs/49032666985" | jq -e --arg sha "$BASELINE" '.head_sha == $sha and .status == "completed" and .conclusion == "success"' >/dev/null
-            printf 'RELEASE_BASELINE=%s\nRELEASE_APPLY=false\n' "$BASELINE" >> "$GITHUB_ENV"
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/49050102988" | jq -e --arg sha "$REVIEWED" '.head_sha == $sha and .head_branch == "main" and .event == "push" and .status == "completed" and .conclusion == "success" and .path == ".github/workflows/reg-onboarding-release.yml"' >/dev/null
+            printf 'RELEASE_BASELINE=%s\nRELEASE_APPLY=true\n' "$BASELINE" >> "$GITHUB_ENV"
           else
             test "$TARGET" = "$GITHUB_SHA"
             [[ "$INPUT_BASELINE" =~ ^[0-9a-f]{40}$ ]]
@@ -109,6 +110,7 @@ jobs:
           python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/onboarding-release.log"
           if [ "$APPLY" = 'true' ]; then
             grep -Fxq 'ONBOARDING_MIGRATION_READY' "$RUNNER_TEMP/onboarding-release.log"
+            if [ "$GITHUB_EVENT_NAME" = 'push' ]; then grep -Fxq 'ONBOARDING_MIGRATION_PENDING=0' "$RUNNER_TEMP/onboarding-release.log"; fi
             grep -Fxq "DEPLOYED_COMMIT=$GITHUB_SHA" "$RUNNER_TEMP/onboarding-release.log"
           else
             grep -Fxq 'PREVIEW_ONLY' "$RUNNER_TEMP/onboarding-release.log"
