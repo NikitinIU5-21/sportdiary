@@ -31,7 +31,10 @@ try{
  await map.getByRole('button',{name:'Сзади',exact:true}).click();
  assert.match(await map.locator('svg[role=group]').getAttribute('aria-label'),/сзади/);
  await map.getByRole('button',{name:'Спереди',exact:true}).click();
- await map.locator('[data-map-focus=zone-chest]').click();
+ // A mirrored pair is a single SVG group: its bounding-box centre lies in the gap between the muscles.
+ await map.locator('[data-map-focus=zone-chest] path').first().click();
+ assert.match(await map.locator('.loadmap-info').innerText(),/Жим штанги/);
+ await map.locator('[data-map-focus=zone-chest]').press('Enter');
  assert.match(await map.locator('.loadmap-info').innerText(),/Жим штанги/);
  assert.equal(await page.evaluate(()=>document.querySelector('#dialog').scrollWidth<=document.querySelector('#dialog').clientWidth+1),true);
  await fs.mkdir('workout-ux-shots',{recursive:true});await page.screenshot({path:'workout-ux-shots/history.png'});
