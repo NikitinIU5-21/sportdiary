@@ -50,7 +50,7 @@ function photoChange(PDO $db,string $owner,string $day,stdClass $b,array $policy
     if($policy['mode']!=='full'||($b->photoEpoch??null)!==$policy['epoch'])throw new DomainException('Права фотодневника изменились. Обнови страницу.');
     if(!$b->photos instanceof stdClass)throw new DomainException('Некорректные фото.');
     foreach(get_object_vars($b->photos) as $pose=>$value){
-        if(!in_array($pose,['front','side'],true))throw new DomainException('Неизвестный ракурс.');
+        if(!in_array($pose,['front','side','back'],true))throw new DomainException('Неизвестный ракурс.');
         if($value===null){query($db,'DELETE FROM body_photos WHERE owner=? AND day=? AND pose=?',$owner,$day,$pose);continue;}
         $raw=photoDecode($value);
         query($db,'INSERT INTO body_photos(owner,day,pose,content,bytes) VALUES(?,?,?,?,?) ON DUPLICATE KEY UPDATE content=VALUES(content),bytes=VALUES(bytes)',$owner,$day,$pose,$raw,strlen($raw));
@@ -62,7 +62,7 @@ function photoRead(PDO $db,array $u,bool $coach=false): void {
     $p=photoPolicy($db,$u['login'],$coach);
     if($p['mode']==='none'){fail('Фотодневник закрыт.',403);return;}
     $day=$_GET['day']??'';$pose=$_GET['pose']??'';
-    if(!is_string($day)||!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$day)||!in_array($pose,['front','side'],true)){fail('Некорректный запрос.');return;}
+    if(!is_string($day)||!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$day)||!in_array($pose,['front','side','back'],true)){fail('Некорректный запрос.');return;}
     $raw=query($db,'SELECT content FROM body_photos WHERE owner=? AND day=? AND pose=?',$u['login'],$day,$pose)->fetchColumn();
     if($raw===false){fail('Фото не найдено.',404);return;}
     header('Content-Type: image/webp');header('Cache-Control: private, no-store, max-age=0');header('X-Content-Type-Options: nosniff');echo $raw;
