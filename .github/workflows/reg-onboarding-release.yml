@@ -56,15 +56,13 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$GITHUB_EVENT_NAME" = 'push' ]; then
-            # One-shot authorized apply; the exact candidate already passed preview on REG.RU.
-            REVIEWED='cd3ebc83bf1d3dd991cfd4d030c8465118cf75e5'
-            BASELINE='4a65e2a5bb7cc340e367ed87c8ba4d0df91f23bf'
-            test "$GITHUB_RUN_ATTEMPT" = '1'
+            # One-shot preview for the tested UX-only follow-up.
+            REVIEWED='81ad96092315c1c109e74878e49ae83f64823b8b'
+            BASELINE='6a7e7fc8941060389464e94180341a71d0a7165c'
             test "$(git rev-parse HEAD^1)" = "$REVIEWED"
             git diff --exit-code "$REVIEWED" HEAD -- . ':!.github/workflows/reg-onboarding-release.yml' ':!docs/ONBOARDING-RELEASE.md'
-            gh api "repos/$GITHUB_REPOSITORY/actions/runs/49031728910" | jq -e --arg sha "$REVIEWED" '.head_sha == $sha and .head_branch == "main" and .event == "push" and .status == "completed" and .conclusion == "success" and .path == ".github/workflows/reg-onboarding-release.yml"' >/dev/null
-            test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
-            printf 'RELEASE_BASELINE=%s\nRELEASE_APPLY=true\n' "$BASELINE" >> "$GITHUB_ENV"
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/49032666985" | jq -e --arg sha "$BASELINE" '.head_sha == $sha and .status == "completed" and .conclusion == "success"' >/dev/null
+            printf 'RELEASE_BASELINE=%s\nRELEASE_APPLY=false\n' "$BASELINE" >> "$GITHUB_ENV"
           else
             test "$TARGET" = "$GITHUB_SHA"
             [[ "$INPUT_BASELINE" =~ ^[0-9a-f]{40}$ ]]
@@ -114,6 +112,7 @@ jobs:
             grep -Fxq "DEPLOYED_COMMIT=$GITHUB_SHA" "$RUNNER_TEMP/onboarding-release.log"
           else
             grep -Fxq 'PREVIEW_ONLY' "$RUNNER_TEMP/onboarding-release.log"
+            if [ "$GITHUB_EVENT_NAME" = 'push' ]; then grep -Fxq 'ONBOARDING_MIGRATION_PENDING=0' "$RUNNER_TEMP/onboarding-release.log"; fi
           fi
           grep -Fxq 'STAGE_FINISH_OK' "$RUNNER_TEMP/onboarding-release.log"
           grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/onboarding-release.log"
