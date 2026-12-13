@@ -1,0 +1,23 @@
+name: Prototype v2 mobile screenshots
+on:
+  push:
+    branches: [qa/body-prototype-v2]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cd qa-prototype-v2
+          cat part-* > prototype.html
+          npm install playwright
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8767 > server.log 2>&1 &
+          node capture.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: body-prototype-v2-screenshots
+          path: qa-prototype-v2/shots
