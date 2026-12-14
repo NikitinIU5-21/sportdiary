@@ -63,7 +63,7 @@ function externalLinkAccount(PDO $db,array $identity,string $owner,int $generati
 // Call after explicit registration confirmation and legal consent handling.
 function externalCreateAthlete(PDO $db,array $identity,string $login,string $password,string $firstName,?array $consents=null): array {
     $subject=externalSubject($identity);$provider=$identity['provider'];
-    $name=normalizeFirstName($firstName);
+    $name=normalizeNickname($firstName);
     $display=displayLogin($login);
     $key=loginName($display);
     if($name===null||!validLogin($display)||$key==='admin'||!validPassword($password))
