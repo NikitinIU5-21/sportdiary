@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 3
       - run: |
           php -l www/mysportdairy.ru/api.php
           python3 -m py_compile scripts/domain_*.py

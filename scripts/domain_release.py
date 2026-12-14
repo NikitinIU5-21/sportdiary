@@ -1,4 +1,4 @@
-import os, tempfile, subprocess, sys
+import re, os, tempfile, subprocess, sys
 from pathlib import Path
 from reg_driver import remote_command, remote_input
 def run():
@@ -24,6 +24,6 @@ def run():
               user+"@"+host,remote_command()]
         names=['api.php','.htaccess']
         root='www/mysportdairy.ru/'
-        payload={n:[subprocess.check_output(['git','show','HEAD^:'+root+n]).decode(),Path(root+n).read_text()] for n in names}
+        payload={n:[subprocess.check_output(['git','show','040575d1c76d7772c6fb6d4e87503e68e2819cc8:'+root+n]).decode(),Path(root+n).read_text()] for n in names}
         subprocess.run(args,input=remote_input(Path('scripts/domain_switch.py').read_text(),payload),check=True,timeout=300)
 run()
