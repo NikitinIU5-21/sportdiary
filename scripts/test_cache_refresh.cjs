@@ -4,6 +4,7 @@ const root='www/mysportdairy.ru';
 let old=true;
 const server=http.createServer((req,res)=>{
  const path=new URL(req.url,'http://localhost').pathname;
+ if(path==='/favicon.ico')return res.writeHead(204).end();
  if(path.includes('..')||path.endsWith('.php'))return res.writeHead(404).end();
  const file=root+(path==='/'?'/index.html':path);
  if(!fs.existsSync(file)||!fs.statSync(file).isFile()){console.error('Missing',path);return res.writeHead(404).end();}
@@ -11,7 +12,7 @@ const server=http.createServer((req,res)=>{
  res.setHeader('Cache-Control',path==='/sw.js'?'no-cache':'max-age=3888000');
  if(path==='/index.html')return res.writeHead(200,{'Content-Type':'text/html'}).end('<main>fixture</main>');
  if(old&&path==='/gym.js')return res.end('/* old gym */');
- if(old&&path==='/sw.js')return res.end('self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()))');
+ if(old&&path==='/sw.js')return res.end('self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>e.respondWith(fetch(e.request)))');
  res.end(fs.readFileSync(file));
 });
 (async()=>{
@@ -33,6 +34,8 @@ const server=http.createServer((req,res)=>{
  old=false;
  await p.evaluate(async()=>{const reg=await navigator.serviceWorker.ready;await reg.update()});
  await p.waitForFunction(async()=>!(await caches.has('lift-shell-stale')),null,{timeout:60000});
+ await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
+ console.log('CACHE_REFRESH_CHECK',await p.evaluate(async()=>Promise.all(['/gym.js?v=3','/pwa.js?v=20261203-pwa2'].map(async url=>!!await caches.match(url)))));
  await p.context().setOffline(true);
  const ok=await p.evaluate(async()=>[
   (await (await fetch('/gym.js?v=3')).text()).includes('mountPass'),
