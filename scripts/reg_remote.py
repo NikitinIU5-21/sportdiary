@@ -43,7 +43,7 @@ def allowed(name):
             and any(name.startswith(r + "/") for r in ROOTS), "Invalid release path")
     require(all(re.fullmatch(r"[a-zA-Z0-9_.-]+", x) for x in p.parts), "Unsupported filename")
     deny = {"config.php", "config.local.php", "secrets.php", "push-keys.php",
-            "admin-first-login.txt", ".push-cron.lock", "logs", "sessions", "uploads",
+            "admin-first-login.txt", ".push-cron.lock", ".maintenance-cron.lock", "logs", "sessions", "uploads",
             "user-data", "storage", "cache", "backup", "backups", ".ssh"}
     require(not any(x.lower() in deny or x.lower().startswith(".env") for x in p.parts),
             "Runtime or credential path forbidden")
