@@ -18,8 +18,9 @@ import {deriveInsights} from "./smart-hints-stats.js?v=1";
 import {planEntries} from "./planner.js?v=20261208-loadmap1-tour1";
 import {mountPlanner} from "./planner.js?v=20261208-loadmap1-tour1";
 import {coachBar,mountCoachSummary,mountCoachAdmin,mountCoachConsent} from "./coach.js?v=20261204-training1-tour1";
-import { mountBody } from "./body.js?v=20261213-settings1";
-import {settingsRoutes,settingsMenu,mountTimerSettings,mountLearningPreferences} from "./settings-ui.js?v=3";
+import { mountBody } from "./body.js?v=20261214-privacy1";
+import {settingsRoutes,settingsMenu,mountTimerSettings,mountLearningPreferences} from "./settings-ui.js?v=4";
+import {mountPrivacy} from "./privacy.js?v=3";
 import {winterEnabled,isWinterSeason,winterGarland,winterCard,winterAwards,winterPreferenceRow,mountWinterPreference,mountWinterPortrait,winterFinishGreeting} from "./winter-theme.js?v=2";
 import {bottomNavigation,moreMenu,progressNavigation,desktopNavigation} from "./navigation-ui.js?v=2";
 import { mountWorkoutNames } from "./workout-names.js?v=20261203-names";
@@ -40,6 +41,7 @@ import {hasRepeatedWorkout} from "./smart-hints-engine.js?v=2";
 
 import {setTableHead,setMetricInput} from "./workout-set-ui.js?v=1";
 import {filterPicker,pickerRow,pickerSearch} from "./workout-picker-ui.js?v=1";
+import {mountExternalLogin} from "./yandex-login.js?v=4";
 const root = document.querySelector("#app");
 const dialog = document.querySelector("#dialog");
 const notification = document.querySelector("#notification");
@@ -778,7 +780,7 @@ function render(focus=false) {
  const learningAllowed=!draft&&!getAthlete()&&onboardingSettings().intro;
  const learningOptions={accountId:offlineOwner??account.login,characterOwner:offlineOwner??account.login,catalog,typeOf,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isContextActive(),appRoot:root,startReal:()=>{if(account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()&&!isContextActive())openEditor('workout');}};
  const content=root.querySelector("#content");
- if(!draft&&!getAthlete()&&!account.admin&&["overview","settings-account"].includes(current)){const area=document.createElement("div");content.append(area);analyticsConsentPanel(area,{scope:currentScope(),force:current==="settings-account",onChange:()=>render()});}
+ if(!draft&&!getAthlete()&&!account.admin&&["overview","settings-account","settings-privacy"].includes(current)){const area=document.createElement("div");content.append(area);analyticsConsentPanel(area,{scope:currentScope(),force:current!=="overview",onChange:()=>render()});}
  if(winterAllowed()&&winterEnabled(onboardingClient()?.get())&&current==="overview")void mountWinterPortrait(content.querySelector("[data-winter-portrait]"),loadMotivatorSettings(offlineOwner??account.login));
  let openLearning;
  if(!draft&&!getAthlete()){
@@ -788,6 +790,7 @@ function render(focus=false) {
    const settingsHost=mountLearningPreferences(root.querySelector("#settings-learning"),root.querySelector("#settings-hints"),{client:learningClient,valid:()=>!!account&&!getAthlete()&&page()==="settings-learning"&&onboardingClient()===learningClient,changed:()=>{render();notify("Настройки сохранены");}});
    if(learningAllowed)mountOnboardingEntry(settingsHost,{...learningOptions,surface:"settings"});
   }
+  if(current==="settings-privacy"){const owner=offlineOwner??account.login;void mountPrivacy(root.querySelector("#settings-privacy"),{request,valid:()=>!!account&&!getAthlete()&&(offlineOwner??account.login)===owner,refresh:async()=>{await synchronize(false);render();},pending:()=>syncingQueue||!!draft||!!(currentScope()&&pending(currentScope()).length),onDeletion:()=>{syncVersion++;analyticsOffline();analyticsContext(null);clearSnapshot();try{sessionStorage.removeItem("lift-body-session:"+owner);}catch{}setAthlete("");location.replace(location.pathname);}});}
   if(current==="settings-backup"){
    const owner=offlineOwner??account.login;
    mountPersonalBackup(root.querySelector("#settings-backup"),{owner,request,valid:()=>!!account&&!getAthlete()&&(offlineOwner??account.login)===owner,pending:()=>currentScope()?pending(currentScope()).length:0,refresh:()=>synchronize(false)});
@@ -796,7 +799,8 @@ function render(focus=false) {
    const owner=offlineOwner??account.login;
    mountTimerSettings(root.querySelector("#rest-settings-form"),{save:async settings=>{if(!account||getAthlete()||(offlineOwner??account.login)!==owner)throw Error("Сменился аккаунт.");const result=await request("rest/settings",settings);if(!account||getAthlete()||(offlineOwner??account.login)!==owner)throw Error("Сменился аккаунт.");restSettings=result.restSettings;return restSettings;}});
   }
-  if(current==="settings-body")mountBody(root.querySelector("#settings-body"),false,false,{owner:offlineOwner??account.login,profileOnly:true});
+  if(current==="settings-account"&&!account.admin)for(const provider of ["yandex","vk"])void mountExternalLogin(root.querySelector("[data-"+provider+"-link]"),{provider,mode:"link",refresh:()=>render()});
+ if(current==="settings-body")mountBody(root.querySelector("#settings-body"),false,false,{owner:offlineOwner??account.login,profileOnly:true});
   if(current==="settings-sync")root.querySelector("#settings-sync-now")?.addEventListener("click",async e=>{const b=e.currentTarget;b.disabled=true;try{await syncQueue();if(b.isConnected)render();}finally{b.disabled=false;}});
  }
  if(learningAllowed&&current==="overview")openLearning=mountOnboardingEntry(content,learningOptions);
@@ -1241,14 +1245,15 @@ function renderAuth() {
   <div class="auth-visual"><span class="auth-brand"><i aria-hidden="true"></i>Дневник тренировок</span></div>
   <section class="auth-content"><form id="access-form" class="panel stack" data-auth-mode="${registration?"register":"login"}">
   <h1>${temporary?"Смена временного пароля":registration?"Создать бесплатный аккаунт":"Вход в дневник"}</h1>
-  ${registration?'<p class="muted">Личный дневник спортсмена. Зал и тренер не обязательны.</p>'+input("Как тебя зовут?","firstName","","text",'autocomplete="given-name" maxlength="40" required'):""}
+  ${registration?'<p class="muted">Личный дневник спортсмена. Зал и тренер не обязательны.</p>'+input("Как вас называть? (необязательно)","firstName","","text",'autocomplete="off" maxlength="40" placeholder="Например, Атлет77"')+'<small>Можно придумать никнейм или оставить поле пустым. Настоящее имя не требуется.</small>':""}
   ${temporary?'<p class="muted">Установи новый пароль от 8 символов.</p>'+passwordInput("Новый пароль","password","new-password")+
    passwordInput("Повтори пароль","confirm","new-password"):input("Логин","login","","text",registration?'autocomplete="username" minlength="3" maxlength="48" required':'autocomplete="username" maxlength="48" required')+
    passwordInput("Пароль","password",registration?"new-password":"current-password")+
    (registration?passwordInput("Повтори пароль","confirm","new-password")+'<small>Логин: от 3 до 48 букв, цифр, точек, дефисов или подчёркиваний. Пароль: от 8 символов. Сохрани пароль в надёжном месте.</small>':"")}
   ${saveButton(temporary?"Сохранить пароль":registration?"Создать аккаунт":"Войти")}
   ${temporary?button("logout","Выйти",{variant:"quiet"}):registration?button("login-mode","Уже есть аккаунт? Войти",{variant:"quiet"}):'<div data-registration-entry hidden></div>'}
-  <p class="error" role="alert"></p></form></section></main>`;
+  <p class="error" role="alert"></p></form>${!account&&!registration?'<section class="panel stack" data-yandex-login hidden></section><section class="panel stack" data-vk-login hidden></section>':""}</section></main>`;
+ if(!account&&!registration)for(const provider of ["yandex","vk"])void mountExternalLogin(root.querySelector("[data-"+provider+"-login]"),{provider,mode:"login",refresh:async()=>{try{await synchronize(true);}catch(e){if(e.status!==401)throw e;renderAuth();return;}maybeImport();syncQueue();if(!account)renderAuth();}});
  const entry=root.querySelector("[data-registration-entry]");
  if(entry){
   registrationAvailable=false;
@@ -1330,12 +1335,13 @@ function settingsHome(){
  return heading("Настройки")+settingsMenu({login:account.login,rest:restSettings,coachCount:coachInfo.coaches?.length??0,learning:onboardingSettings().intro,winterRow:winterPreferenceRow(icon,winterEnabled(onboardingClient()?.get()),!!onboardingClient()?.connected()&&navigator.onLine),lastBackup:last,pendingCount:currentScope()?pending(currentScope()).length:0,online:navigator.onLine,icon,esc,logout:button("logout","Выйти из аккаунта",{variant:"danger"})});
 }
 function settingsPage(id){
- const titles={"settings-account":"Мой аккаунт","settings-timer":"Таймер и секундомер","settings-notifications":"Уведомления","settings-body":"Замеры тела","settings-learning":"Обучение и подсказки","settings-coaches":"Мои тренеры","settings-backup":"Резервное копирование","settings-sync":"Синхронизация","settings-extra":"Дополнительные возможности"};
+ const titles={"settings-account":"Мой аккаунт","settings-timer":"Таймер и секундомер","settings-notifications":"Уведомления","settings-body":"Замеры тела","settings-learning":"Обучение и подсказки","settings-coaches":"Мои тренеры","settings-privacy":"Конфиденциальность и мои данные","settings-backup":"Резервное копирование","settings-sync":"Синхронизация","settings-extra":"Дополнительные возможности"};
  const head=heading(titles[id],navButton("settings","← Настройки"));
  if(getAthlete())return head+panel("Доступно только в собственном дневнике.");
- if(id==="settings-account")return head+panel('<div class="stack"><h2>'+esc(account.login)+'</h2><form id="personal-name-form" class="stack">'+input("Как к тебе обращаться?","firstName",personalName(),"text",'autocomplete="given-name" maxlength="40" required')+'<small>Имя используется в личных приветствиях. Логин остаётся прежним.</small>'+saveButton("Сохранить имя")+'<p class="error" role="alert"></p></form><p class="muted">Управление паролем</p><form id="personal-password-form" class="stack">'+passwordInput("Текущий пароль","current","current-password")+passwordInput("Новый пароль","password","new-password")+passwordInput("Повтори пароль","confirm","new-password")+saveButton("Изменить пароль")+'<p class="error" role="alert"></p></form>'+button("logout","Выйти из аккаунта",{variant:"danger"})+'</div>');
+ if(id==="settings-account")return head+panel('<div class="stack"><h2>'+esc(account.login)+'</h2><form id="personal-name-form" class="stack">'+input("Как вас называть? (необязательно)","firstName",personalName(),"text",'autocomplete="off" maxlength="40"')+'<small>Никнейм используется в приветствиях. Можно изменить или удалить его. Логин остаётся прежним.</small>'+saveButton("Сохранить никнейм")+'<p class="error" role="alert"></p></form><p class="muted">Управление паролем</p><form id="personal-password-form" class="stack">'+passwordInput("Текущий пароль","current","current-password")+passwordInput("Новый пароль","password","new-password")+passwordInput("Повтори пароль","confirm","new-password")+saveButton("Изменить пароль")+'<p class="error" role="alert"></p></form>'+button("logout","Выйти из аккаунта",{variant:"danger"})+'</div>')+(!account.admin?'<section class="panel stack" data-yandex-link hidden></section><section class="panel stack" data-vk-link hidden></section>':"");
  if(id==="settings-notifications")return head+'<section id="push-settings" class="panel stack settings-detail">Загрузка…</section>';
  if(id==="settings-coaches")return head+'<section id="coach-consent" class="panel stack settings-detail"></section>';
+ if(id==="settings-privacy")return head+'<section class="panel stack"><h2>Мои данные</h2><p>Настоящее имя, телефон и электронная почта не обязательны для дневника. Управляй только теми данными, которые нужны тебе.</p>'+navButton("settings-account","Изменить или удалить никнейм")+navButton("settings-body","Очистить необязательные параметры тела")+navButton("settings-backup","Скачать копию тренировок и замеров")+navButton("settings-coaches","Управление тренерами")+'<small>Резервная копия не является полной выгрузкой всех персональных данных.</small></section><div id="settings-privacy" class="stack"></div>';
  if(id==="settings-backup")return head+'<div id="settings-backup" class="stack"></div>';
  if(id==="settings-learning")return head+'<div id="settings-learning" class="stack"></div><div id="settings-hints" class="stack"></div>';
  if(id==="settings-body")return head+'<div id="settings-body" class="stack settings-detail">Загрузка…</div>';
@@ -1532,7 +1538,7 @@ document.addEventListener("submit",async event=>{
    if(scope!==currentScope()||!form.isConnected)return;
    account={...account,firstName:result.firstName};actorAccount={...actorAccount,firstName:result.firstName};
    const snapshot=readSnapshot();if(snapshot?.offlineOwner===offlineOwner&&snapshot?.account?.login===account.login)saveSnapshot({...snapshot,account:{...snapshot.account,firstName:result.firstName},actor:{...snapshot.actor,firstName:result.firstName}});
-   render();notify("Имя сохранено");
+   render();notify("Никнейм сохранён");
   }
   if(form.id==="personal-password-form"){if(getAthlete())throw Error("Доступно только в своём аккаунте.");const values=Object.fromEntries(new FormData(form));if(values.password!==values.confirm)throw Error("Пароли не совпадают.");await request("password",{current:values.current,password:values.password});form.reset();notify("Пароль изменён");}
   if(form.id==="achievement-settings-form")await submitAchievementSettings(form);

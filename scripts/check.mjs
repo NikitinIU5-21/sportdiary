@@ -83,3 +83,29 @@ assert(cached.includes('/analytics.js?v=3'));
 
 assert.equal(new Set(cached).size,cached.length,'Duplicate URLs in precache');
 assert(!cached.some(p=>p.startsWith('/metrika/')),'Analytics frame must not be cached');
+
+execFileSync('php',['scripts/test-yandex-oauth.php'],{stdio:'inherit'});
+
+import {trustedYandexUrl} from '../www/mysportdairy.ru/yandex-login.js';
+assert.equal(trustedYandexUrl('https://oauth.yandex.ru/authorize?state=test'),'https://oauth.yandex.ru/authorize?state=test');
+for(const u of ['https://oauth.yandex.ru.example.invalid/authorize','http://oauth.yandex.ru/authorize','https://oauth.yandex.ru/token','https://evil@oauth.yandex.ru/authorize','javascript:alert(1)'])assert.equal(trustedYandexUrl(u),null);
+assert(cached.includes('/yandex-login.js?v=1'),'Missing Yandex UI offline asset');
+console.log('YANDEX_UI_TRUSTED_REDIRECT_OK');
+
+import {trustedVkUrl} from '../www/mysportdairy.ru/yandex-login.js';
+assert.equal(trustedVkUrl('https://id.vk.ru/authorize?state=test'),'https://id.vk.ru/authorize?state=test');
+for(const u of ['https://id.vk.ru.example.invalid/authorize','http://id.vk.ru/authorize','https://oauth.yandex.ru/authorize','https://id.vk.ru/oauth2/auth','javascript:alert(1)'])assert.equal(trustedVkUrl(u),null);
+assert(cached.includes('/yandex-login.js?v=2'),'Missing dual provider UI cache entry');
+console.log('VK_UI_TRUSTED_REDIRECT_OK');
+
+assert(cached.includes('/yandex-login.js?v=3'),'Missing social registration module in PWA cache');
+
+assert(cached.includes('/yandex-login.js?v=4'),'Missing nickname privacy module');
+
+assert(cached.includes('/body.js?v=20261214-privacy1'),'Missing privacy body module');
+
+assert(cached.includes('/settings-ui.js?v=4')&&cached.includes('/privacy.js?v=1'),'Missing privacy settings modules');
+
+assert(cached.includes('/privacy.js?v=2'),'Missing account deletion request UI module');
+
+assert(cached.includes('/privacy.js?v=3'),'Missing account data export UI module');
