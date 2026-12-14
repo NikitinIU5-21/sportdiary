@@ -1,3 +1,6 @@
+import {defaultLayout,cleanLayout,metricMarkup,overviewMarkup,mountOverviewEditor,readOverviewPending,saveOverviewPending,clearOverviewPending} from './overview-builder.js?v=4';
+import {periodStats,exerciseWidget,measurementWidget} from './overview-analytics.js?v=1.2';
+import {periods} from './overview-builder.js?v=4';
 import {weeklySummary,weeklyMarkup} from './training-overview.js?v=1';
 import {analytics,analyticsContext,analyticsConsentPanel,analyticsOffline} from './analytics.js?v=3';
 import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings,loadMotivatorSettings} from './motivator.js?v=5.1.48-breath-tour1';
@@ -19,7 +22,7 @@ import {deriveInsights} from "./smart-hints-stats.js?v=1";
 import {planEntries} from "./planner.js?v=20261208-loadmap1-tour1";
 import {mountPlanner} from "./planner.js?v=20261208-loadmap1-tour1";
 import {coachBar,mountCoachSummary,mountCoachAdmin,mountCoachConsent} from "./coach.js?v=20261204-training1-tour1";
-import { mountBody } from "./body.js?v=20261214-overview2-privacy1-retention1";
+import { mountBody } from "./body.js?v=20261214-overview2-privacy1-retention1-ov3";
 import {settingsRoutes,settingsMenu,mountTimerSettings,mountLearningPreferences} from "./settings-ui.js?v=4";
 import {mountPrivacy} from "./privacy.js?v=3";
 import {winterEnabled,isWinterSeason,winterGarland,winterCard,winterAwards,winterPreferenceRow,mountWinterPreference,mountWinterPortrait,winterFinishGreeting} from "./winter-theme.js?v=2";
@@ -49,6 +52,8 @@ const notification = document.querySelector("#notification");
 let catalog=[], sharedTemplates=[], account, adminAccounts=[], pendingImport=[], importOffered=false, generatorModule;
 const exercises = new Map();
 const adminNav={"onboarding-report":["Аналитика обучения","chart"],"gym-admin":["Оборудование залов","gymAdmin"],"anatomy-extra-admin":["Шуточный режим","extraAccess"],"photo-admin":["Фотодневник","camera"],"help-admin":["Редактор справки","bookEdit"],"coach-admin":["Тренеры","coach"],"achievement-settings":["Настройки достижений","awardSettings"],users:["Пользователи","users"],common:["Общий каталог","library"],"shared-templates":["Общие шаблоны","shared"]};
+let overviewLayout=[...defaultLayout],overviewBase=[...defaultLayout],overviewDraft=null;
+const overviewOwner=()=>!getAthlete()&&account&&!account.temporary?(offlineOwner??account.login):null;
 let restSettings={...restDefaults}, coachInfo={role:false,athletes:[],coaches:[]}, actorAccount;
 const nav = {
  overview:["Обзор","home"], plan:["Мой план","calendar"], templates:["Шаблоны","layers"], generator:["Генератор","wand"],
@@ -230,22 +235,18 @@ function greeting(){const hour=new Date().getHours();return hour<5?"Доброй
 function overview() {
  const now=today(), plans=plannedDates(diary), workouts=sortedWorkouts(diary);
  const next=plans.find(slot=>slot.date>=now);
+ const week=weeklySummary(diary,now),number=new Intl.NumberFormat("ru",{maximumFractionDigits:2});
+ const cache=new Map(),stats=row=>{const p=row.settings.period;if(!cache.has(p))cache.set(p,periodStats(diary,now,p));return cache.get(p);};
+ const widgets={count:row=>metricMarkup("Тренировки",number.format(stats(row).count),periods[row.settings.period]),sets:row=>metricMarkup("Подходы",number.format(stats(row).sets),periods[row.settings.period]),volume:row=>metricMarkup("Тоннаж",number.format(stats(row).volume)+" кг",periods[row.settings.period]),time:row=>{const s=stats(row);return metricMarkup("Время",s.timed?number.format(s.minutes)+" мин":"—",periods[row.settings.period]+" · "+(s.timed?s.timed+" из "+s.count+" с длительностью":"Нет записанной длительности"));},exercise:row=>exerciseWidget(diary,row,now,getExercise),measurement:row=>'<div data-overview-measurement="'+row.id+'"><section class="panel stack"><p>Загрузка замеров…</p></section></div>',week:()=>weeklyMarkup(week),next:()=>`<section class="panel stack"><h2>Ближайшая тренировка</h2>
+   ${next?`<div><h3>${esc(next.plan.name)}</h3><small>${fmt(next.date)}</small></div><div class="actions">${planOpenButton(next.plan.id,next.date)}${startButton(next.plan.id,next.date)}${navButton("plan","Мой план")}</div>`:
+    empty("План пока свободен","Выбери дату для следующей тренировки.",button("new","Добавить в план",{value:"plan"}))}</section>`,last:()=>`<section class="panel stack"><h2>Последняя тренировка</h2>
+   ${workouts.length?`<div><h3>${esc(workouts[0].name)}</h3><small>${fmt(workouts[0].date)}</small></div><div class="actions">${button("detail","Результат",{value:workouts[0].id})}${navButton("history","Вся история")}</div>`:
+    empty("Первый результат","Заверши тренировку, чтобы увидеть её здесь.")}</section>`,calendar:()=>`<section class="panel" id="personal-calendar">${calendar(now,plans,workouts)}</section>`,body:()=>`<section id="body-overview" class="panel stack">Моё тело</section>`,quick:()=>`<div class="overview-quick"><a class="panel overview-shortcut" href="#generator">${icon("wand")}<strong>Генератор</strong><small>Подобрать тренировку</small></a><a class="panel overview-shortcut" href="#templates">${icon("layers")}<strong>Шаблоны</strong><small>Готовые тренировки</small></a></div>`,achievements:()=>`<div data-tour-id="overview-insight">${achievementOverview()}</div>`};
+ const editable=!!overviewOwner(),editing=editable&&overviewDraft?.owner===overviewOwner();
  return `<div class="stack"><section class="hero training-hero"><div><p>${fmt(now,{weekday:"long",day:"numeric",month:"long"})}</p><h1>${personalName()?esc(greeting()+", "+personalName()+"!"):"Обзор тренировок"}</h1>
    <div class="actions">${newButton("workout","Начать тренировку")}${button("new","Запланировать",{value:"plan",symbol:"calendar"})}</div></div></section>
   ${draftCards("workout")}
-  ${weeklyMarkup(weeklySummary(diary,now))}
-  <div class="two training-next">
-  <section class="panel stack"><h2>Ближайшая тренировка</h2>
-   ${next?`<div><h3>${esc(next.plan.name)}</h3><small>${fmt(next.date)}</small></div><div class="actions">${planOpenButton(next.plan.id,next.date)}${startButton(next.plan.id,next.date)}${navButton("plan","Мой план")}</div>`:
-    empty("План пока свободен","Выбери дату для следующей тренировки.",button("new","Добавить в план",{value:"plan"}))}</section>
-  <section class="panel stack"><h2>Последняя тренировка</h2>
-   ${workouts.length?`<div><h3>${esc(workouts[0].name)}</h3><small>${fmt(workouts[0].date)}</small></div><div class="actions">${button("detail","Результат",{value:workouts[0].id})}${navButton("history","Вся история")}</div>`:
-    empty("Первый результат","Заверши тренировку, чтобы увидеть её здесь.")}</section>
-  </div>
-  <section class="panel" id="personal-calendar">${calendar(now,plans,workouts)}</section>
-  <section id="body-overview" class="panel stack">Моё тело</section>
-  <div class="overview-quick"><a class="panel overview-shortcut" href="#generator">${icon("wand")}<strong>Генератор</strong><small>Подобрать тренировку</small></a><a class="panel overview-shortcut" href="#templates">${icon("layers")}<strong>Шаблоны</strong><small>Готовые тренировки</small></a></div>
-  <div data-tour-id="overview-insight">${achievementOverview()}</div>
+  ${overviewMarkup({items:editing?overviewDraft.items:editable?overviewLayout:defaultLayout,editing,editable,widgets})}
   ${getAthlete()?"":winterCard(workouts,now,icon)}
  </div>`;
 }
@@ -769,6 +770,7 @@ function render(focus=false) {
  if(!account||account.temporary){root.classList.remove("winter-active");clearMotivator();mountRest(null,restSettings,null);renderAuth();return;}
  applyWinter();
  const current=page();
+ if(current!=="overview"||draft||overviewDraft?.owner!==overviewOwner())overviewDraft=null;
  analyticsContext(!getAthlete()&&!account.admin?currentScope():null);
  if(!draft&&!getAthlete()&&!account.admin)analytics.page(current);
  const pages={more:()=>heading("Ещё")+moreMenu({nav,adminNav,admin:!!account.admin,coach:!!coachInfo.role,own:!getAthlete(),login:account.login,icon,esc,pendingImport:!getAthlete()&&pendingImport.length?button("show-import","Перенести записи",{variant:"quiet"}):""}),"onboarding-report":()=>heading("Аналитика обучения")+'<div id="onboarding-report" class="stack"></div>',character:()=>heading("Персонаж-помощник",navButton("settings","← Настройки"))+'<div id="motivator-settings" class="stack"></div>',generator:()=>heading("Генератор тренировок")+'<div id="workout-generator"></div>',gym:()=>heading("Мой зал")+'<div id="gym-page" class="stack"></div>',"gym-admin":()=>heading("Оборудование залов")+'<div id="gym-admin" class="stack"></div>',"anatomy-extra-admin":()=>heading("Шуточный режим")+'<div id="anatomy-extra-admin"></div>',anatomy:()=>heading("Анатомия")+'<div id="anatomy-page"></div>',"photo-admin":()=>heading("Фотодневник")+'<div id="photo-admin"></div>',help:()=>heading("О приложении")+'<div id="help-page" class="stack"></div>',"help-admin":()=>heading("Редактор справки")+'<div id="help-admin" class="stack"></div>',overview,coach:()=>heading("Мои подопечные")+'<div id="coach-summary" class="stack">Загрузка…</div>',"coach-admin":()=>heading("Тренеры")+'<div id="coach-admin">Загрузка…</div>',body:()=>heading("Моё тело")+(!getAthlete()?'<section class="panel stack"><div class="section-head"><div><h2>Мой персонаж</h2><small>Настрой внешний вид и имя напарника.</small></div>'+navButton("character","Настроить")+'</div></section>':"")+'<div id="body-page" class="stack">Загрузка…</div>',settings:settingsHome,...Object.fromEntries(settingsRoutes.map(id=>[id,()=>settingsPage(id)])),"achievement-settings":achievementSettingsPage,achievements:achievementsPage,plan:planCards,templates,history,progress:progressPanel,catalog:catalogPage,users:accountsPage,common:()=>catalogPage(true),
@@ -782,9 +784,38 @@ function render(focus=false) {
   </div>${winterAllowed()&&["overview","plan","history","progress","achievements","more","settings"].includes(current)?winterGarland():""}${desktop}
    <div class="sidebar-note"><span>${icon("lock")} ${esc(account.login)}</span>${!getAthlete()?navButton("settings-account","Аккаунт"):""}</div>${!getAthlete()&&pendingImport.length?button("show-import","Перенести записи",{variant:"quiet"}):""}</aside>
   <main id="content" tabindex="-1"><small id="connection-status" class="connection-status" role="status"></small>${coachBar(coachInfo,actorAccount??account)}${!draft?progressNavigation(current,icon):""}${draft?editorPage():pages[current]()} ${draft?'<details class="panel help-inline"><summary>Как записать тренировку?</summary><p>Добавь упражнения и подходы, заполни вес и повторения. Сохрани запись перед выходом. Таймер можно настроить в Настройках.</p></details>':!["help","help-admin","more"].includes(current)?'<a class="help-context" href="#help" data-help-topic="'+(settingsRoutes.includes(current)?"settings":current)+'">? Как пользоваться этим разделом</a>':""}</main>${draft?"":bottomNavigation(current,icon)}</div>`;
- const learningAllowed=!draft&&!getAthlete()&&onboardingSettings().intro;
+ const learningAllowed=!draft&&!getAthlete()&&!overviewDraft&&onboardingSettings().intro;
  const learningOptions={accountId:offlineOwner??account.login,characterOwner:offlineOwner??account.login,catalog,typeOf,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isContextActive(),appRoot:root,startReal:()=>{if(account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()&&!isContextActive())openEditor('workout');}};
  const content=root.querySelector("#content");
+ if(current==="overview"&&!draft&&overviewOwner()){
+  const owner=overviewOwner(),valid=()=>overviewOwner()===owner&&page()==="overview"&&!draft;
+  mountOverviewEditor(content.querySelector("[data-overview-builder]"),{
+   items:overviewDraft?.items??overviewLayout,editing:!!overviewDraft,
+   onEdit:()=>{if(valid()){overviewDraft={owner,items:[...overviewLayout]};render();}},
+   onChange:items=>{if(valid()&&overviewDraft)overviewDraft.items=items;},
+   selectedId:overviewDraft?.selectedId??null,
+   catalogState:overviewDraft?.catalogState??{},
+   onCatalogState:value=>{if(valid()&&overviewDraft)overviewDraft.catalogState=value;},
+   exerciseOptions:catalog.filter(e=>!e.removed).map(e=>[e.id,e.name]).sort((a,b)=>a[1].localeCompare(b[1],"ru")),
+   onAdd:id=>{if(valid()&&overviewDraft){overviewDraft.selectedId=id;render();}},
+   onCancel:()=>{if(valid()){overviewDraft=null;render();}},
+   onSave:async items=>{
+    if(!valid())throw Error("Сменился аккаунт или раздел.");
+    if(navigator.onLine){
+     const result=await request("overview/config",{owner,base:overviewBase,items});
+     if(!valid())return;
+     overviewBase=cleanLayout(result.overviewConfig)??[...defaultLayout];overviewLayout=[...overviewBase];
+     clearOverviewPending(owner,localStorage);
+     const snapshot=readSnapshot();if(snapshot?.offlineOwner===owner)saveSnapshot({...snapshot,overviewConfig:overviewBase});
+     notify("Обзор сохранён в аккаунте.");
+    }else{
+     saveOverviewPending(owner,{base:overviewBase,items},localStorage);
+     overviewLayout=[...items];notify("Обзор сохранён на устройстве. Синхронизация после подключения.");
+    }
+    overviewDraft=null;render();
+   }
+  });
+ }
  if(!draft&&!getAthlete()&&!account.admin&&["overview","settings-account","settings-privacy"].includes(current)){const area=document.createElement("div");content.append(area);analyticsConsentPanel(area,{scope:currentScope(),force:current!=="overview",onChange:()=>render()});}
  if(winterAllowed()&&winterEnabled(onboardingClient()?.get())&&current==="overview")void mountWinterPortrait(content.querySelector("[data-winter-portrait]"),loadMotivatorSettings(offlineOwner??account.login));
  let openLearning;
@@ -812,7 +843,7 @@ function render(focus=false) {
  if(learningAllowed&&onboardingSettings().contextual)mountContextEntry(content,{page:current,owner:offlineOwner??account.login,characterOwner:offlineOwner??account.login,own:true,coach:!!coachInfo.role,editing:false,appRoot:root,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()});
  if(learningAllowed&&current==="overview"){mountWelcome(content,{canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()&&!isContextActive(),start:openLearning,refresh:()=>render()});const welcome=content.querySelector(".ld-welcome h2");if(welcome&&personalName())welcome.textContent=personalName()+", добро пожаловать в MySportDairy!";}
  if(account.admin&&!getAthlete()&&current==="onboarding-report"&&!draft){const host=root.querySelector("#onboarding-report");import("./onboarding-report.js?v=4").then(m=>{if(host?.isConnected)m.mountOnboardingReport(host,request);}).catch(()=>{if(host?.isConnected)host.textContent="Не удалось загрузить отчёт.";});}
- if(!getAthlete())mountInfoHints(content);
+ if(!getAthlete()&&!overviewDraft)mountInfoHints(content);
  root.querySelector("[data-help-topic]")?.addEventListener("click",e=>setHelpTopic(e.currentTarget.dataset.helpTopic));
  mountWorkoutGenerator();
  mountHelp(root.querySelector("#help-page"),{admin:!!(actorAccount??account).admin,coach:!!coachInfo.role});
@@ -825,7 +856,23 @@ function render(focus=false) {
  mountPhotoAdmin(root.querySelector("#photo-admin"));
  if(!getAthlete()&&!draft&&["settings-extra","anatomy","anatomy-extra-admin"].includes(current)){const extraHost=current==="anatomy-extra-admin"?root.querySelector("#anatomy-extra-admin"):root.querySelector("#content"),extraAdmin=!!account?.admin;import("./anatomy-extra/extra.js?v=20261205-extra2").then(m=>{if(extraHost?.isConnected)m.mountExtra({settings:current==="settings-extra"?extraHost:null,atlas:current==="anatomy"?extraHost:null,management:current==="anatomy-extra-admin"&&extraAdmin?extraHost:null});}).catch(()=>{});}
  const atlasHost=root.querySelector("#anatomy-page");if(atlasHost)import("./avatar/panel.js?v=20261205-body2").then(({mountAvatar})=>{if(atlasHost.isConnected)mountAvatar(atlasHost,{anatomyOnly:true,profile:{sex:"male"},rows:[],fields:{},readonly:true,offline:!navigator.onLine,workouts:[],getGroup:()=>null,today:today(),catalog,openExercise:id=>{const e=getExercise(id);if(e)openDialog(esc(e.name),exerciseDescription(e));}});});
- mountBody(root.querySelector("#body-overview"),true,!!getAthlete(),{owner:offlineOwner??account.login});
+ const bodyOverview=root.querySelector("#body-overview"),measurementHosts=[...root.querySelectorAll("[data-overview-measurement]")];
+ const bodyOwner=overviewOwner();
+ const visibleMeasurements=(overviewDraft?.items??overviewLayout).filter(row=>row.type==="measurement");
+ // Shared request for the original body summary and all selected measurement cards.
+ const sharedBody=bodyOwner&&measurementHosts.length?request("body"):null;
+ mountBody(bodyOverview,true,!!getAthlete(),{owner:offlineOwner??account.login,overviewData:sharedBody});
+ if(sharedBody){
+  void sharedBody.then(data=>{
+   if(overviewOwner()!==bodyOwner||getAthlete()||!measurementHosts.some(host=>host.isConnected))return;
+   try{sessionStorage.setItem("lift-body-session:"+bodyOwner,JSON.stringify({at:Date.now(),data:{profile:data.profile,measurements:data.measurements}}));}catch{}
+   for(const host of measurementHosts){if(!host.isConnected)continue;const row=visibleMeasurements.find(x=>x.id===host.dataset.overviewMeasurement);if(row)host.innerHTML=measurementWidget(data,row,today());}
+  }).catch(error=>{
+   let saved=null;try{if(!navigator.onLine&&!error.status){const x=JSON.parse(sessionStorage.getItem("lift-body-session:"+bodyOwner));if(x&&Date.now()-x.at<12*3600000)saved=x.data;}}catch{}
+   if(overviewOwner()!==bodyOwner||getAthlete())return;
+   for(const host of measurementHosts){if(!host.isConnected)continue;const row=visibleMeasurements.find(x=>x.id===host.dataset.overviewMeasurement);if(saved&&row)host.innerHTML=measurementWidget(saved,row,today());else host.textContent="Замеры пока недоступны.";}
+  });
+ }
  mountPlanner(root.querySelector("#planner"),{diary,today:today(),getExercise,templates:[...diary.templates,...sharedTemplates],onTemplate:(id,date)=>{const t=[...diary.templates,...sharedTemplates].find(x=>x.id===id);if(t)openEditor("plan",t,date);},onMove:(id,date)=>{const t=diary.plans.find(x=>x.id===id);if(!t||t.recurrence)return;openEditor("plan",t,"",true);draft.date=date;render(true);}});
  mountCoachSummary(root.querySelector("#coach-summary"),switchAthlete);
  mountCoachAdmin(root.querySelector("#coach-admin"));
@@ -1315,6 +1362,29 @@ async function synchronize(redraw) {
  offlineOwner=state.offlineOwner??null;account=state.account;actorAccount=state.actor??state.account;coachInfo=state.coachInfo??{role:false,athletes:[],coaches:[]};
  if(getAthlete())account={...account,admin:false};
  restSettings={...restDefaults,...state.restSettings};
+ overviewBase=cleanLayout(state.overviewConfig??state.overviewLayout)??[...defaultLayout];overviewLayout=[...overviewBase];
+ const owner=overviewOwner();
+ if(owner){
+  const pendingOverview=readOverviewPending(owner,localStorage);
+  if(pendingOverview){
+   overviewLayout=[...pendingOverview.items];
+   if(fromNetwork&&!overviewDraft){
+    try{
+     if(JSON.stringify(overviewBase)===JSON.stringify(pendingOverview.items)){clearOverviewPending(owner,localStorage);}
+     else{
+      const result=await request("overview/config",{owner,base:pendingOverview.base,items:pendingOverview.items});
+      if(version!==syncVersion||overviewOwner()!==owner)return;
+      overviewBase=cleanLayout(result.overviewConfig)??[...defaultLayout];overviewLayout=[...overviewBase];
+      clearOverviewPending(owner,localStorage);
+      const snapshot=readSnapshot();if(snapshot?.offlineOwner===owner)saveSnapshot({...snapshot,overviewConfig:overviewBase});
+     }
+    }catch(error){
+     if(version!==syncVersion||overviewOwner()!==owner)return;
+     if(error.status===409){clearOverviewPending(owner,localStorage);overviewBase=cleanLayout(error.result?.overviewConfig)??overviewBase;overviewLayout=[...overviewBase];notify("Обзор изменился на другом устройстве. Загружена версия из аккаунта.");}
+    }
+   }
+  }
+ }
  if(!getAthlete()&&fromNetwork)hydrateMotivatorSettings(offlineOwner??account.login,state.characterSettings);
  if(state.diary){
   diary=state.diary;achievementHistory=state.achievementPlanHistory??[];achievementConfig=state.achievementSettings??{thresholds:defaultThresholds,revision:0};catalog=state.exercises;sharedTemplates=state.sharedTemplates??[];exercises.clear();
@@ -1595,13 +1665,13 @@ window.addEventListener("pagehide",()=>{
  }
 });
 window.addEventListener("focus",async()=>{
- if(!account||account.temporary||draft||dialog.open||["achievement-settings","character",...settingsRoutes].includes(page()))return;
+ if(!account||account.temporary||draft||overviewDraft||dialog.open||["achievement-settings","character",...settingsRoutes].includes(page()))return;
  try{await synchronize(page()!=="body");}
  catch(error){
   if(error.status===401){clearSnapshot();setAthlete("");account=undefined;render();}
   else if(error.status===403&&getAthlete()){setAthlete("");account=undefined;render();await synchronize(true);notify("Доступ к подопечному отозван.");}
  }
 });
-window.addEventListener("online",()=>{void onboardingClient()?.refresh();mountStatus(root.querySelector("#connection-status"),currentScope());syncQueue();});
+window.addEventListener("online",()=>{void onboardingClient()?.refresh();mountStatus(root.querySelector("#connection-status"),currentScope());syncQueue();const owner=overviewOwner();if(owner&&!draft&&!overviewDraft&&readOverviewPending(owner,localStorage))void synchronize(true).catch(()=>{});});
 window.addEventListener("offline",()=>{analyticsOffline();mountStatus(root.querySelector("#connection-status"),currentScope());});
 boot();
