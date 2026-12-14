@@ -7,6 +7,10 @@ export async function flush(scope,send){for(const [key,body] of pending(scope)){
 export function saveSnapshot(state){try{sessionStorage.setItem(SNAP,JSON.stringify({at:Date.now(),state}));}catch{}}
 export function readSnapshot(){try{const s=JSON.parse(sessionStorage.getItem(SNAP));return s&&Date.now()-s.at<12*3600000?s.state:null;}catch{return null;}}
 export function clearSnapshot(){try{sessionStorage.removeItem(SNAP);}catch{}}
+export function pwaLaunchMode(nav=globalThis.navigator,match=globalThis.matchMedia?.bind(globalThis)){
+ if(nav?.standalone===true||match?.("(display-mode: standalone)")?.matches||match?.("(display-mode: fullscreen)")?.matches)return "standalone";
+ return "browser";
+}
 export function mountStatus(host,scope){if(!host)return;const n=scope?pending(scope).length:0;host.textContent=(navigator.onLine?"Подключено":"Нет сети · черновики сохраняются на устройстве")+(n?" · ожидают отправки: "+n:"");}
 if(typeof navigator!=="undefined"&&"serviceWorker" in navigator){
  const workers=navigator.serviceWorker;

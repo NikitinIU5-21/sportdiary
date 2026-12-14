@@ -32,6 +32,19 @@ const refreshed=new Set();const sandbox={URL,fetch:async(url,options)=>{assert.e
 vm.runInNewContext(fs.readFileSync(web+'/sw.js','utf8'),sandbox,{timeout:1000});
 let installation; callbacks.install({waitUntil:p=>{installation=p;}}); await installation;
 assert(cached.length>0);
+// A redirected shell must not replace the previous offline cache or activate a new worker.
+const redirectCallbacks={};let redirectedActivated=false;
+const redirectSandbox={...sandbox,fetch:async(url)=>({ok:true,url:url.pathname==='/'?'https://other.invalid/':url.href}),self:{...sandbox.self,skipWaiting:async()=>{redirectedActivated=true;},addEventListener:(name,fn)=>{redirectCallbacks[name]=fn;}},caches:{open:async()=>({put:async()=>{},addAll:async()=>{}})}};
+vm.runInNewContext(fs.readFileSync(web+'/sw.js','utf8'),redirectSandbox,{timeout:1000});
+let redirectedInstall;redirectCallbacks.install({waitUntil:p=>{redirectedInstall=p;}});
+await assert.rejects(redirectedInstall,/Cross-origin shell response/);
+assert.equal(redirectedActivated,false);
+const pwaSource=fs.readFileSync(web+'/pwa.js','utf8').replace(/export /g,'');
+const launchMode=vm.runInNewContext(pwaSource+'\n;pwaLaunchMode');
+assert.equal(launchMode({standalone:true},()=>({matches:false})),'standalone');
+assert.equal(launchMode({},q=>({matches:q==='(display-mode: standalone)'})),'standalone');
+assert.equal(launchMode({},()=>({matches:false})),'browser');
+assert.match(fs.readFileSync(web+'/.htaccess','utf8'),/mysportdiary\[\.\]online[^\n]*\nRewriteRule \^ https:\/\/mysportdiary\.ru/);
 for(const value of cached) {
   const u=new URL(value,'https://example.invalid');
   assert.equal(u.origin,'https://example.invalid');
