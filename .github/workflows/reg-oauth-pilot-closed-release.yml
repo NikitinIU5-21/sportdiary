@@ -1,0 +1,163 @@
+name: REG.RU Closed OAuth pilot release
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/reg-oauth-pilot-closed-release.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && github.event.head_commit.message == 'Deploy reviewed OAuth pilot safeguards with public features closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      REVIEWED: 'dbec7c2a1c079f7608bdf5ebf97dc99377b699a5'
+      BASELINE: 'b88a0496fcbc0b3152b5ef52b4e9877c4f595acc'
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: fixture-root-password
+          MYSQL_DATABASE: lift_fixture
+          MYSQL_USER: lift_fixture
+          MYSQL_PASSWORD: fixture-only-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require exact reviewed package and successful main checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^1)" = "$REVIEWED"
+          git diff --exit-code "$REVIEWED" HEAD -- . ':(exclude).github/workflows/reg-oauth-pilot-closed-release.yml' ':(exclude)docs/OAUTH-NOTICE-DRAFT.md'
+          git merge-base --is-ancestor "$BASELINE" "$REVIEWED"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          for run in 49332706377 49332706352 49332706523; do
+            for i in $(seq 1 90); do
+              status=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .status)
+              if [ "$status" = completed ]; then break; fi
+              sleep 10
+            done
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg sha "$REVIEWED" '.head_sha == $sha and .head_branch == "main" and .event == "push" and .status == "completed" and .conclusion == "success"' >/dev/null
+          done
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Build expected schema using isolated synthetic MySQL
+        run: php scripts/export_fixture_schema.php > "$RUNNER_TEMP/lift-expected-schema.json"
+      - name: Add closed-release guard to temporary runner migration scripts
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          guard = """
+              foreach(['self_registration_enabled','yandex_login_enabled','vk_login_enabled','yandex_oauth_probe_enabled','external_registration_enabled','account_deletion_enabled','external_oauth_notice_enabled','external_login_public_enabled'] as $flag) {
+                  if (($c[$flag]??false)!==false) throw new RuntimeException('Closed release requires disabled public features');
+              }
+          """
+          for name in ('migration_preview.php','onboarding_migration_apply.php'):
+              p=Path('scripts')/name
+              s=p.read_text()
+              anchor='$c=require $argv[1];'
+              if s.count(anchor)!=1: raise SystemExit('Config guard anchor mismatch')
+              s=s.replace(anchor,anchor+guard)
+              if name=='onboarding_migration_apply.php':
+                  anchor='$applied=$engine->apply($manifest);'
+                  if s.count(anchor)!=1: raise SystemExit('Migration guard anchor mismatch')
+                  s=s.replace(anchor,"if($engine->preview($manifest)!==[])throw new RuntimeException('Closed release does not apply schema changes');\n    "+anchor)
+              p.write_text(s)
+          PY
+          php -l scripts/migration_preview.php
+          php -l scripts/onboarding_migration_apply.php
+          git diff --exit-code HEAD -- www/mysportdairy.ru lift-diary-private
+      - name: Reconfirm new identity and consent tables without writes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: auth_schema
+          APPLY: 'false'
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/auth-schema-precheck.log"
+          grep -Fxq 'AUTH_SCHEMA_PENDING=0' "$RUNNER_TEMP/auth-schema-precheck.log"
+          grep -Fxq 'AUTH_SCHEMA_READY' "$RUNNER_TEMP/auth-schema-precheck.log"
+          grep -Fxq 'AUTH_SCHEMA_PREVIEW_ONLY' "$RUNNER_TEMP/auth-schema-precheck.log"
+          grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/auth-schema-precheck.log"
+      - name: Repeat read-only server preview with closed features guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: onboarding_release
+          APPLY: 'false'
+          EXPECTED_SCHEMA_PATH: ${{ runner.temp }}/lift-expected-schema.json
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/oauth-pilot-preview.log"
+          grep -Fxq 'PREVIEW_ONLY' "$RUNNER_TEMP/auth-privacy-preview.log"
+          grep -Fxq 'DETAILED_SCHEMA_CONTRACT_OK' "$RUNNER_TEMP/auth-privacy-preview.log"
+          grep -Fxq 'ONBOARDING_MIGRATION_PENDING=0' "$RUNNER_TEMP/auth-privacy-preview.log"
+          grep -Fxq 'STAGE_FINISH_OK' "$RUNNER_TEMP/auth-privacy-preview.log"
+          grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/auth-privacy-preview.log"
+          echo CLOSED_RELEASE_PREFLIGHT_OK
+      - name: Apply exact reviewed files with verified backup and rollback
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: onboarding_release
+          APPLY: 'true'
+          EXPECTED_SCHEMA_PATH: ${{ runner.temp }}/lift-expected-schema.json
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/oauth-pilot-apply.log"
+          grep -Fxq 'ONBOARDING_MIGRATION_PENDING=0' "$RUNNER_TEMP/auth-privacy-apply.log"
+          grep -Fxq 'ONBOARDING_MIGRATION_READY' "$RUNNER_TEMP/auth-privacy-apply.log"
+          grep -Eq '^BACKUP_ID=.+$' "$RUNNER_TEMP/auth-privacy-apply.log"
+          grep -Fxq "DEPLOYED_COMMIT=$GITHUB_SHA" "$RUNNER_TEMP/auth-privacy-apply.log"
+          grep -Fxq 'STAGE_FINISH_OK' "$RUNNER_TEMP/auth-privacy-apply.log"
+          grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/auth-privacy-apply.log"
+      - name: Confirm public entry points are closed
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, urllib.request, urllib.error, uuid
+          base='https://mysportdiary.ru'
+          for path in ('/api/registration','/api/auth/yandex/status','/api/auth/vk/status'):
+              with urllib.request.urlopen(base+path+'?release_check='+uuid.uuid4().hex, timeout=20) as r:
+                  if r.status!=200 or not r.geturl().startswith(base+'/') or json.load(r).get('enabled') is not False:
+                      raise SystemExit('Public entry point is not disabled: '+path)
+              print('CLOSED '+path)
+          with urllib.request.urlopen(base+'/?release_check='+uuid.uuid4().hex, timeout=20) as r:
+              if r.status!=200 or not r.geturl().startswith(base+'/') or b'trainingoverview1-authprivacy1-consent2-oauthpilot1' not in r.read(200000):
+                  raise SystemExit('Published entrypoint version mismatch')
+          print('OAUTH_PILOT_CLOSED_RELEASE_OK')
+          PY
