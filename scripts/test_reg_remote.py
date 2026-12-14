@@ -175,7 +175,7 @@ class Operations(unittest.TestCase):
         config=self.home/r.ROOTS[1]/"config.php"
         config.write_text("<?php return [];")
         result={"tables":[["accounts","BASE TABLE","InnoDB"]],"columns":[["accounts","login","varchar(80)","NO","PRI",""]],"indexes":[],"foreign_keys":[],"triggers":[]}
-        fake=subprocess.CompletedProcess(args=[],returncode=0,stdout=(json.dumps(result)+"\\n").encode())
+        fake=subprocess.CompletedProcess(args=[],returncode=0,stdout=(json.dumps(result)+"\n").encode())
         with patch.object(r.subprocess,"run",return_value=fake) as run:
             r.schema_inventory(self.home,{"operation":"schema_inventory","apply":False})
         command=run.call_args.args[0]
@@ -187,7 +187,7 @@ class Operations(unittest.TestCase):
         self.assertIn("information_schema.KEY_COLUMN_USAGE",code)
         self.assertIn("information_schema.TRIGGERS",code)
         self.assertIn("ROLLBACK",code)
-        self.assertNotRegex(code,r"(?i)\\b(INSERT|UPDATE|DELETE|ALTER|DROP|CREATE|TRUNCATE)\\b")
+        self.assertNotRegex(code,r"(?i)\b(INSERT|UPDATE|DELETE|ALTER|DROP|CREATE|TRUNCATE)\b")
         self.assertNotIn("FROM accounts",code)
         self.assertNotIn("SELECT *",code)
     def test_schema_inventory_rejects_apply(self):
