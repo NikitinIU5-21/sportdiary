@@ -42,6 +42,7 @@ try{
  await page.getByRole('heading',{name:card.name,exact:true}).waitFor();
  assert.equal(await page.locator('[data-qr-add]').count(),0);
  assert.equal(await page.locator('[data-qr-analytics-consent]').isChecked(),false);
+ assert.match(await page.locator('#public-qr-card').innerText(),/без логинов и идентификаторов аккаунтов/);
  assert.equal(events.length,0);
  const counted=page.waitForResponse(r=>r.url().includes('/api/gym/qr/analytics/event'));
  await page.locator('[data-qr-analytics-consent]').check();await counted;

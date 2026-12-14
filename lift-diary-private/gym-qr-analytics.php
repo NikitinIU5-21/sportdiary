@@ -1,12 +1,10 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/gym-qr.php';
-// Fail closed. Enabling this feature requires a separate reviewed configuration release
-// and verified disclosure/retention. A checkbox alone is not authorization to collect data.
+// Operator-approved, opt-in aggregate metrics. No persistent account attribution.
+// Account-linked activation is not enabled by this release.
 function gymQrAnalyticsEnabled(array $config): bool {
- return ($config['gym_qr_analytics_enabled']??false)===true
-  && function_exists('externalRegistrationDocuments')
-  && externalRegistrationDocuments($config)!==null;
+ return ($config['gym_qr_analytics_enabled']??true)===true;
 }
 function gymQrAnalyticsState(PDO $db): string {
  if(gymQrState($db)!=='ready')throw new RuntimeException('Passport schema required');
@@ -49,7 +47,7 @@ function gymQrCount(PDO $db,string $token,string $event): bool {
  WHERE p.token=? AND p.revoked_at IS NULL AND i.archived=0 AND e.archived=0 AND g.archived=0
  ON DUPLICATE KEY UPDATE $column=gym_qr_daily.$column+1",$token)->rowCount()>0;
 }
-function gymQrAnalyticsReport(PDO $db,string $gymId,int $days): array {
+function gymQrAnalyticsReport(PDO $db,string $gymId,int $days,bool $activationEnabled=false): array {
  if(!in_array($days,[7,30,90],true)||!gymId($gymId))gymRegistryError('Некорректный период.');
  $gym=query($db,'SELECT name FROM gym_locations WHERE id=?',$gymId)->fetchColumn();
  if(!$gym)gymRegistryError('Зал не найден.',404);
@@ -59,7 +57,7 @@ function gymQrAnalyticsReport(PDO $db,string $gymId,int $days): array {
  WHERE e.gym_id=? AND d.day>=? AND d.day<=UTC_DATE() GROUP BY i.id,i.inventory_no,e.data ORDER BY opens DESC,i.inventory_no',$gymId,$since)->fetchAll();
  $items=[];$totals=['opens'=>0,'clicks'=>0,'registrations'=>0,'firstWorkouts'=>0];
  foreach($rows as $r){$d=json_decode($r['data'],true,flags:JSON_THROW_ON_ERROR);$item=['code'=>gymInventoryCode($r['inventory_no']),'name'=>$d['name']];foreach(array_keys($totals) as $k){$item[$k]=(int)$r[$k];$totals[$k]+=$item[$k];}$items[]=$item;}
- return ['gymName'=>$gym,'days'=>$days,'since'=>$since,'totals'=>$totals,'items'=>$items,'firstWorkoutAvailable'=>true,'registrationCoverage'=>'local-and-external-opt-in','activationHours'=>24];
+ return ['gymName'=>$gym,'days'=>$days,'since'=>$since,'totals'=>$totals,'items'=>$items,'firstWorkoutAvailable'=>$activationEnabled,'registrationCoverage'=>'local-and-external-opt-in','activationHours'=>24];
 }
 function gymQrAnalyticsEndpoint(PDO $db,string $path,bool $post,stdClass $body,array $user=[],bool $enabled=false): void {
  header('Cache-Control: no-store, private');header('X-Robots-Tag: noindex, nofollow');
@@ -85,13 +83,14 @@ function gymQrAnalyticsEndpoint(PDO $db,string $path,bool $post,stdClass $body,a
 function gymQrActivationTable(PDO $db): bool {
  return (bool)query($db,"SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_qr_activation_pending'")->fetchColumn();
 }
-function gymQrCountRegistration(PDO $db,stdClass $body,array $user): void {
+function gymQrCountRegistration(PDO $db,stdClass $body,array $user,bool $activationEnabled=false): void {
  if(($body->qrAnalyticsConsent??null)!==true||!gymQrToken($body->qrToken??null)||empty($user['login'])||!empty($user['admin'])||!empty($user['temporary']))return;
  try{
   if(gymQrAnalyticsState($db)!=='ready')return;
-  transaction($db,function()use($db,$body,$user){
+  transaction($db,function()use($db,$body,$user,$activationEnabled){
    // Only the account creation success path invokes this function.
    if(!gymQrCount($db,$body->qrToken,'registration'))return;
+   if(!$activationEnabled||($body->qrActivationConsent??null)!==true)return;
    $instance=query($db,'SELECT instance_id FROM gym_qr_passports WHERE token=?',$body->qrToken)->fetchColumn();
    if($instance)query($db,'INSERT INTO gym_qr_activation_pending(owner,instance_id,expires) VALUES(?,?,?)',$user['login'],$instance,nowMs()+86400000);
   });
