@@ -96,8 +96,7 @@ function externalLiveEndpoint(array $config,string $path,string $provider): void
                         if(!$pending['linked']){
                             $documents=externalRegistrationDocuments($config);
                             if($documents!==null){
-                                $pending['registration']=['version'=>$documents['version'],'revision'=>$documents['revision'],'paths'=>$documents['paths'],
-                                    'firstName'=>normalizeFirstName($p['firstName']??null)??''];
+                                $pending['registration']=['version'=>$documents['version'],'revision'=>$documents['revision'],'paths'=>$documents['paths']];
                             }
                         }
                     }catch(DomainException $e){$pending['linked']=false;}
@@ -128,7 +127,6 @@ function externalLiveEndpoint(array $config,string $path,string $provider): void
             if(($identity['provider']??null)!==$provider)throw new RuntimeException('Provider mismatch');
             $pending=array_intersect_key($attempt,array_flip(['mode','token','owner','generation']));
             $pending['identity']=['provider'=>$provider,'subject'=>externalSubject($identity)];
-            if($pending['mode']==='login')$pending['firstName']=normalizeFirstName($identity['firstName']??null)??'';
             $pending['expires']=time()+300;
         }catch(Throwable $e){error_log('External login exchange failed: '.$e::class);}
         if(!session_start()){fail('Не удалось завершить вход.',503);return;}
