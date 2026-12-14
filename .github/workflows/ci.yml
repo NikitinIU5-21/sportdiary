@@ -36,6 +36,7 @@ jobs:
       - run: node --test scripts/test-personal-backup.mjs
       - run: node scripts/test_personal_backup_browser.mjs
       - run: node scripts/test_settings_redesign_browser.mjs
+      - run: node scripts/test-overview-builder-browser.mjs
       - run: node scripts/test_mobile_navigation_browser.mjs
       - run: node scripts/test_workout_history_browser.mjs
       - uses: actions/upload-artifact@v4
