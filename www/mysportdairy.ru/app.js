@@ -1,4 +1,4 @@
-import {analytics} from './analytics.js?v=1';
+import {analytics,analyticsContext,analyticsConsentPanel,analyticsOffline} from './analytics.js?v=2';
 import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings,loadMotivatorSettings} from './motivator.js?v=5.1.48-breath-tour1';
 import {weeklyPlanComplete,completionEvent} from './motivator-engine.js?v=2.20';
 import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
@@ -760,7 +760,8 @@ function render(focus=false) {
  if(!account||account.temporary){root.classList.remove("winter-active");clearMotivator();mountRest(null,restSettings,null);renderAuth();return;}
  applyWinter();
  const current=page();
- if(!draft&&!getAthlete()&&!account.admin)analytics.page(current);else analytics.reset();
+ analyticsContext(!getAthlete()&&!account.admin?currentScope():null);
+ if(!draft&&!getAthlete()&&!account.admin)analytics.page(current);
  const pages={more:()=>heading("Ещё")+moreMenu({nav,adminNav,admin:!!account.admin,coach:!!coachInfo.role,own:!getAthlete(),login:account.login,icon,esc,pendingImport:!getAthlete()&&pendingImport.length?button("show-import","Перенести записи",{variant:"quiet"}):""}),"onboarding-report":()=>heading("Аналитика обучения")+'<div id="onboarding-report" class="stack"></div>',character:()=>heading("Персонаж-помощник",navButton("settings","← Настройки"))+'<div id="motivator-settings" class="stack"></div>',generator:()=>heading("Генератор тренировок")+'<div id="workout-generator"></div>',gym:()=>heading("Мой зал")+'<div id="gym-page" class="stack"></div>',"gym-admin":()=>heading("Оборудование залов")+'<div id="gym-admin" class="stack"></div>',"anatomy-extra-admin":()=>heading("Шуточный режим")+'<div id="anatomy-extra-admin"></div>',anatomy:()=>heading("Анатомия")+'<div id="anatomy-page"></div>',"photo-admin":()=>heading("Фотодневник")+'<div id="photo-admin"></div>',help:()=>heading("О приложении")+'<div id="help-page" class="stack"></div>',"help-admin":()=>heading("Редактор справки")+'<div id="help-admin" class="stack"></div>',overview,coach:()=>heading("Мои подопечные")+'<div id="coach-summary" class="stack">Загрузка…</div>',"coach-admin":()=>heading("Тренеры")+'<div id="coach-admin">Загрузка…</div>',body:()=>heading("Моё тело")+(!getAthlete()?'<section class="panel stack"><div class="section-head"><div><h2>Мой персонаж</h2><small>Настрой внешний вид и имя напарника.</small></div>'+navButton("character","Настроить")+'</div></section>':"")+'<div id="body-page" class="stack">Загрузка…</div>',settings:settingsHome,...Object.fromEntries(settingsRoutes.map(id=>[id,()=>settingsPage(id)])),"achievement-settings":achievementSettingsPage,achievements:achievementsPage,plan:planCards,templates,history,progress:progressPanel,catalog:catalogPage,users:accountsPage,common:()=>catalogPage(true),
   "shared-templates":sharedTemplatesAdmin};
  const desktop=desktopNavigation({nav,adminNav,current,coach:!!coachInfo.role,admin:!!account.admin,own:!getAthlete(),icon});
@@ -775,6 +776,7 @@ function render(focus=false) {
  const learningAllowed=!draft&&!getAthlete()&&onboardingSettings().intro;
  const learningOptions={accountId:offlineOwner??account.login,characterOwner:offlineOwner??account.login,catalog,typeOf,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isContextActive(),appRoot:root,startReal:()=>{if(account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()&&!isContextActive())openEditor('workout');}};
  const content=root.querySelector("#content");
+ if(!draft&&!getAthlete()&&!account.admin&&["overview","settings-account"].includes(current)){const area=document.createElement("div");content.append(area);analyticsConsentPanel(area,{scope:currentScope(),force:current==="settings-account",onChange:()=>render()});}
  if(winterAllowed()&&winterEnabled(onboardingClient()?.get())&&current==="overview")void mountWinterPortrait(content.querySelector("[data-winter-portrait]"),loadMotivatorSettings(offlineOwner??account.login));
  let openLearning;
  if(!draft&&!getAthlete()){
@@ -1220,7 +1222,7 @@ function passwordInput(label,name,autocomplete) {
 }
 const saveButton=(label,value="")=>`<button type="submit" class="button primary" value="${value}">${label}</button>`;
 function renderAuth() {
- analytics.reset();
+ analyticsContext(null);
  const temporary=account?.temporary;
  root.innerHTML=`<main id="content" class="auth" tabindex="-1">
   <div class="auth-visual"><span class="auth-brand"><i aria-hidden="true"></i>Дневник тренировок</span></div>
@@ -1540,5 +1542,5 @@ window.addEventListener("focus",async()=>{
  }
 });
 window.addEventListener("online",()=>{void onboardingClient()?.refresh();mountStatus(root.querySelector("#connection-status"),currentScope());syncQueue();});
-window.addEventListener("offline",()=>mountStatus(root.querySelector("#connection-status"),currentScope()));
+window.addEventListener("offline",()=>{analyticsOffline();mountStatus(root.querySelector("#connection-status"),currentScope());});
 boot();

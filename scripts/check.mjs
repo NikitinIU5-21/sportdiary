@@ -79,4 +79,7 @@ for(const m of smileArt){assert(cached.includes(m.src));const b=fs.readFileSync(
 console.log('CHARACTER_V5111_SMILE_ART_AND_TIMING_OK');
 
 await import('./test_analytics.mjs');
-assert(cached.includes('/analytics.js?v=1'));
+assert(cached.includes('/analytics.js?v=2'));
+
+assert.equal(new Set(cached).size,cached.length,'Duplicate URLs in precache');
+assert(!cached.some(p=>p.startsWith('/metrika/')),'Analytics frame must not be cached');

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import {createAnalytics,analytics,enabled,pages,goals} from '../www/mysportdairy.ru/analytics.js';
-assert.equal(enabled,false);
+import {createAnalytics,analytics,enabled,pages,goals,counterId,consentValue,setConsent} from '../www/mysportdairy.ru/analytics.js';
+assert.equal(enabled,true);
+assert.equal(counterId,115065761);
 assert.equal(analytics.page('overview'),false);
 assert.equal(analytics.goal('workout_complete'),false);
 const calls=[];let consent=false;
@@ -15,3 +16,6 @@ consent=false;assert.equal(a.goal('login_complete'),false);assert.equal(a.page('
 assert.equal(createAnalytics({active:true,consent:()=>true,send:()=>{throw Error('offline');}}).goal('workout_start'),false);
 assert(pages.includes('templates'));assert(goals.includes('template_create'));
 console.log('ANALYTICS_DISABLED_ALLOWLIST_CONSENT_OK');
+
+const mem=new Map(),storage={getItem:k=>mem.get(k),setItem:(k,v)=>mem.set(k,v)};
+assert.equal(consentValue('alice',storage),null);assert(setConsent('alice',true,storage));assert.equal(consentValue('alice',storage),true);assert.equal(consentValue('bob',storage),null);assert(setConsent('alice',false,storage));assert.equal(consentValue('alice',storage),false);
