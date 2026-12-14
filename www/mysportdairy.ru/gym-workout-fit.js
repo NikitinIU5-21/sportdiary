@@ -3,6 +3,14 @@ import {match,typeOf,fields} from './smart-editor.js?v=1';
 import {gymChoices} from './generator-wizard.js?v=1';
 const noGearIds=new Set(['ext-95f1f26afd87386cf136','ext-b4dbc60ac0a37cfa194c','ext-c75b6403c9c20473d108','ext-7ef989768a47fd38ea16','ext-68cf116a8d4da01e3177','ext-b256e814c5d1eccdc2aa','ext-90ba7b81310203173d66','ext-03a848f33fe191756b57','ext-fe3d2b6e1543aaa9e995','ext-535ee67c3355ab84be77','ext-a1847397377b84544b52','ext-96adfec299a0f8cc1f5c','default-reverse-crunch','ext-b6d65693345902172e81']);
 const active=e=>e&&!e.archived&&!e.removed;
+export function readTrainingGym(scope,storage){
+ if(!scope)return '';
+ try{return (storage??globalThis.localStorage).getItem('lift.workout-gym-fit:'+scope)||'';}catch{return '';}
+}
+export function saveTrainingGym(scope,id,storage){
+ if(!scope)return false;
+ try{const store=storage??globalThis.localStorage,key='lift.workout-gym-fit:'+scope;if(id)store.setItem(key,id);else store.removeItem(key);return true;}catch{return false;}
+}
 export function fitGyms(data,catalog){
  if(!Array.isArray(data?.gyms)||!Array.isArray(data?.machines))throw Error('Некорректный справочник залов.');
  return gymChoices({...data,machines:data.machines.filter(m=>Number.isInteger(m?.quantity)&&m.quantity>0)},catalog);
@@ -54,5 +62,11 @@ export function adaptedWorkout(source,result){
   delete item.comment;delete item.difficulty;
   return item;
  });
+ // A supersetted exercise already present in the draft can be skipped;
+ // never carry an incomplete superset into the existing append machinery.
+ for(const item of items)if(item.superset&&items.filter(i=>i.superset===item.superset).length!==source.items.filter(i=>i.superset===item.superset).length){
+  const group=item.superset;
+  for(const other of items)if(other.superset===group){delete other.superset;delete other.supersetRest;}
+ }
  return {...source,items};
 }

@@ -1,14 +1,12 @@
-import {fitGyms,workoutFit,adaptedWorkout} from './gym-workout-fit.js?v=1';
+import {fitGyms,workoutFit,adaptedWorkout,readTrainingGym,saveTrainingGym} from './gym-workout-fit.js?v=1';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const labels={all:'Все',fit:'Подходящие',adapt:'С заменами',unknown:'Не проверены'};
 export async function mountWorkoutGymFit(host,{scope,catalog,sources,existing=[],load,valid,apply,mode='start'}){
  if(!host||!valid())return;
  const ordinary=host.parentElement.querySelector('[data-gym-fit-ordinary]');
- const key='lift.workout-gym-fit:'+scope;
- let gymId='',filter='all',gyms=[],status='loading',rows=[];
- try{gymId=localStorage.getItem(key)||'';}catch{}
+ let gymId=readTrainingGym(scope),filter='all',gyms=[],status='loading',rows=[];
  function selected(){return gyms.find(g=>g.id===gymId);}
- function save(){try{if(gymId)localStorage.setItem(key,gymId);else localStorage.removeItem(key);}catch{}}
+ function save(){saveTrainingGym(scope,gymId);}
  function render(){
   if(!host.isConnected||!valid())return;
   const gym=selected(),active=!!gym;

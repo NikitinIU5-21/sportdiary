@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {fitGyms,workoutFit,adaptedWorkout} from '../www/mysportdairy.ru/gym-workout-fit.js';
+import {fitGyms,workoutFit,adaptedWorkout,readTrainingGym,saveTrainingGym} from '../www/mysportdairy.ru/gym-workout-fit.js';
 const catalog=['a','b','c','d','e','f'].map(id=>({id,name:id,group:'Грудь'})).concat([{id:'ext-95f1f26afd87386cf136',name:'Отжимания от пола'},{id:'private',name:'Личное',personal:true},{id:'archived',name:'Архив',archived:true}]);
 const gyms=fitGyms({gyms:[{id:'one',name:'Зал'},{id:'old',name:'Архив',archived:true}],machines:[{gymId:'one',name:'A',verified:true,quantity:1,exerciseIds:['a','c','d','private','archived']},{gymId:'one',name:'B',verified:false,quantity:1,exerciseIds:['b']},{gymId:'one',name:'E',verified:true,quantity:0,exerciseIds:['e']},{gymId:'one',name:'F',verified:true,quantity:1,archived:true,exerciseIds:['f']}]},catalog);
 assert.equal(gyms.length,1);const gym=gyms[0];assert.deepEqual([...gym.links.keys()],['a','c','d']);
@@ -21,3 +21,9 @@ assert.equal(workoutFit({items:[{...item('b'),sets:[{kg:50,reps:10},{kg:40,reps:
 assert.equal(workoutFit({items:[item('b')]},catalog,gym,{compare,tracking,existing:['c','d']}).status,'unknown');
 assert.equal(workoutFit({items:[item('b')]},catalog,gym,{compare,tracking:()=> 'cardio'}).status,'unknown');
 console.log('GYM_WORKOUT_FIT_MATCH_AND_IMMUTABILITY_OK');
+
+const memory=new Map(),storage={getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)};
+assert(saveTrainingGym('user-a','one',storage));assert.equal(readTrainingGym('user-a',storage),'one');assert.equal(readTrainingGym('user-b',storage),'');assert(saveTrainingGym('user-a','',storage));assert.equal(readTrainingGym('user-a',storage),'');
+const grouped={items:[{...item('a'),superset:1,supersetRest:60},{...item('b'),superset:1,supersetRest:60}]};
+const split=adaptedWorkout(grouped,workoutFit(grouped,catalog,gym,{existing:['a'],compare,tracking}));
+assert.equal(split.items.length,1);assert.equal(split.items[0].superset,undefined);assert.equal(split.items[0].supersetRest,undefined);
