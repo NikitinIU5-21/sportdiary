@@ -41,6 +41,35 @@ export async function mountExternalLogin(host,{mode,refresh,provider='yandex'}){
    if(state.pending.linked===true){
     message.textContent=labelName+' подтверждён. Продолжить вход в привязанный дневник?';
     host.append(btn('Продолжить вход',async()=>{await call(provider,'finish',{confirm:true});if(host.isConnected)await refresh();}));
+   }else if(state.pending.registration){
+    const reg=state.pending.registration;
+    message.textContent=labelName+' подтверждён. Если у тебя уже есть дневник, войди обычным способом и привяжи аккаунт в настройках. Иначе создай новый.';
+    const field=(title,type,autocomplete,value='',max=128)=>{
+     const label=document.createElement('label');label.textContent=title;
+     const el=document.createElement('input');el.type=type;el.autocomplete=autocomplete;el.maxLength=max;el.value=value;el.required=true;
+     label.append(el);host.append(label);return el;
+    };
+    const name=field('Как тебя зовут?','text','given-name',typeof reg.firstName==='string'?reg.firstName:'',40);
+    const login=field('Придумай логин','text','username','',48);login.minLength=3;
+    const pass=field('Пароль для независимого входа','password','new-password');pass.minLength=8;
+    const confirm=field('Повтори пароль','password','new-password');confirm.minLength=8;
+    const checks={};
+    const documents=[['terms','Принимаю условия использования','/legal/terms.html'],['privacy','Ознакомился с политикой конфиденциальности','/legal/privacy.html'],['consent','Даю согласие на обработку персональных данных','/legal/consent.html']];
+    for(const [key,text,path] of documents){
+     const label=document.createElement('label');label.className='settings-switch';
+     const span=document.createElement('span');const link=document.createElement('a');link.textContent=text;link.href=path;link.target='_blank';link.rel='noopener noreferrer';span.append(link);
+     const cb=document.createElement('input');cb.type='checkbox';cb.required=true;label.append(span,cb);host.append(label);checks[key]=cb;
+    }
+    host.append(btn('Создать бесплатный аккаунт',async()=>{
+     for(const f of [name,login,pass,confirm])if(!f.reportValidity())return;
+     if(!name.value.trim())throw Error('Укажи имя.');
+     if(pass.value!==confirm.value)throw Error('Пароли не совпадают.');
+     if(!Object.values(checks).every(c=>c.checked))throw Error('Ознакомься с документами и подтверди каждый пункт.');
+     const payload={firstName:name.value,login:login.value,password:pass.value,confirm:confirm.value,version:reg.version,revision:reg.revision,terms:true,privacy:true,consent:true};
+     pass.value='';confirm.value='';
+     try{await call(provider,'finish',payload);if(host.isConnected)await refresh();}
+     catch(e){if(host.isConnected){message.textContent=e.message;host.append(btn('Начать заново',async()=>{if(host.isConnected)await refresh();}));} }
+    }));
    }else message.textContent=labelName+' пока не привязан. Войди по логину и паролю, затем привяжи его в настройках аккаунта.';
   }else{
    message.textContent='Подтверди привязку паролем своего дневника.';
