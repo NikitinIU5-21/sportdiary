@@ -101,3 +101,5 @@ console.log('VK_UI_TRUSTED_REDIRECT_OK');
 assert(cached.includes('/yandex-login.js?v=3'),'Missing social registration module in PWA cache');
 
 assert(cached.includes('/yandex-login.js?v=4'),'Missing nickname privacy module');
+
+assert(cached.includes('/body.js?v=20261214-privacy1'),'Missing privacy body module');
