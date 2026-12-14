@@ -70,7 +70,7 @@ assert.equal(await signup.locator('#access-form').count(),0);
 assert.match(await signup.locator('.hero h1').textContent(),/Кирилл/);
 await signup.goto(base+'/#settings-account');
 const nameForm=signup.locator('#personal-name-form');await nameForm.locator('[name=firstName]').fill('Алексей');await nameForm.locator('[type=submit]').click();
-await signup.waitForFunction(()=>document.querySelector('#notification')?.textContent==='Имя сохранено');
+await signup.waitForFunction(()=>document.querySelector('#notification')?.textContent==='Никнейм сохранён');
 await signup.goto(base+'/#overview');await signup.locator('.hero h1').filter({hasText:'Алексей'}).waitFor();
 assert.deepEqual(signupErrors,[]);
 await signup.close();console.log('SELF_REGISTRATION_MOBILE_DISABLED_ERRORS_AND_LOGIN_OK');
