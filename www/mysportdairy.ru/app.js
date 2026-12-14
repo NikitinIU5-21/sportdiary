@@ -1,6 +1,6 @@
-import {defaultLayout,cleanLayout,metricMarkup,overviewMarkup,mountOverviewEditor,readOverviewPending,saveOverviewPending,clearOverviewPending} from './overview-builder.js?v=5';
+import {defaultLayout,cleanLayout,metricMarkup,overviewMarkup,mountOverviewEditor,readOverviewPending,saveOverviewPending,clearOverviewPending} from './overview-builder.js?v=5-catalog4';
 import {periodStats,exerciseWidget,measurementWidget} from './overview-analytics.js?v=1.2';
-import {periods} from './overview-builder.js?v=5';
+import {periods} from './overview-builder.js?v=5-catalog4';
 import {weeklySummary,weeklyMarkup} from './training-overview.js?v=1';
 import {analytics,analyticsContext,analyticsConsentPanel,analyticsOffline} from './analytics.js?v=3';
 import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings,loadMotivatorSettings} from './motivator.js?v=5.1.48-breath-tour1';
@@ -17,19 +17,19 @@ import {mountPhotoAdmin} from "./body-photos.js?v=20261214-retention1";
 import {matchesClassification,muscleLabels,classificationFields,mountClassification,readClassification,classificationFilter,updateClassificationFilter} from "./muscle-classification.js?v=20261204-muscles1";
 import {matchesExercise,equipment,gallery,alternatives} from "./catalog-enhance.js?v=20261209-media1";
 import {mountExerciseDrag,moveItem} from "./exercise-drag.js?v=20261204-planedit";
-import {mountHelp,mountHelpAdmin,setHelpTopic,compressHelpImage} from "./help.js?v=20261214-noavatar1";
+import {mountHelp,mountHelpAdmin,setHelpTopic,compressHelpImage} from "./help.js?v=20261214-noavatar1-catalog5";
 import {mountPush} from "./push-ui.js?v=20261203-pwa";
 import {scopeKey,enqueue,pending,flush,saveSnapshot,readSnapshot,clearSnapshot,mountStatus} from "./pwa.js?v=20261203-pwa2";
 import {deriveInsights} from "./smart-hints-stats.js?v=1";
-import {planEntries} from "./planner.js?v=20261208-loadmap1-tour1";
-import {mountPlanner} from "./planner.js?v=20261208-loadmap1-tour1";
+import {planEntries} from "./planner.js?v=20261208-loadmap1-tour1-catalog4";
+import {mountPlanner} from "./planner.js?v=20261208-loadmap1-tour1-catalog4";
 import {coachBar,mountCoachSummary,mountCoachAdmin,mountCoachConsent} from "./coach.js?v=20261204-training1-tour1";
 import { mountBody } from "./body.js?v=20261214-overview2-privacy1-retention1-ov3";
 import {settingsRoutes,settingsMenu,mountTimerSettings,mountLearningPreferences} from "./settings-ui.js?v=5";
 import {mountPrivacy} from "./privacy.js?v=3";
 import {winterEnabled,isWinterSeason,winterGarland,winterCard,winterAwards,winterPreferenceRow,mountWinterPreference,mountWinterPortrait,winterFinishGreeting} from "./winter-theme.js?v=2";
-import {bottomNavigation,moreMenu,progressNavigation,desktopNavigation,defaultBottomLayout,cleanBottomLayout,readBottomPending,saveBottomPending,clearBottomPending} from "./navigation-ui.js?v=3";
-import {mountBottomBuilder} from "./bottom-navigation-builder.js?v=2";
+import {bottomNavigation,moreMenu,progressNavigation,desktopNavigation,defaultBottomLayout,cleanBottomLayout,readBottomPending,saveBottomPending,clearBottomPending} from "./navigation-ui.js?v=4";
+import {mountBottomBuilder} from "./bottom-navigation-builder.js?v=3-catalog5";
 import {createLayoutAutosave} from "./layout-autosave.js?v=1";
 import { mountWorkoutNames } from "./workout-names.js?v=20261203-names";
 import { defaults as restDefaults, mountRest, autoRest } from "./rest-timer.js?v=20261213-shared1";
@@ -40,12 +40,12 @@ import { sortedWorkouts, plannedDates, lastSets, lastExercise, fillMissingSets, 
 import { exerciseVideo, exerciseVideoSearch } from "./exercise-videos.js?v=20261204-video7";
 
 import { mountOnboardingEntry, reconcileOnboarding, pauseOnboarding, isOnboardingActive } from "./onboarding-flow.js?v=15";
-import { mountContextEntry, pauseContextTour, isContextActive } from "./onboarding-context.js?v=12";
+import { mountContextEntry, pauseContextTour, isContextActive } from "./onboarding-context.js?v=13-catalog5";
 import { setOnboardingAccount, onboardingSettings, onboardingClient, mountLearningSettings, mountWelcome } from "./onboarding-settings.js?v=7";
 import {mountHintSettings,mountInfoHints} from "./smart-hints-ui.js?v=3";
-import {mountPersonalBackup} from "./personal-backup.js?v=1";
-import {clearSmartHints,queueSmartHint,markSmartFeature} from "./smart-hints-controller.js?v=4";
-import {hasRepeatedWorkout} from "./smart-hints-engine.js?v=2";
+import {mountPersonalBackup} from "./personal-backup.js?v=2-catalog5";
+import {clearSmartHints,queueSmartHint,markSmartFeature} from "./smart-hints-controller.js?v=5-catalog5";
+import {hasRepeatedWorkout} from "./smart-hints-engine.js?v=3-catalog5";
 
 import {setTableHead,setMetricInput} from "./workout-set-ui.js?v=1";
 import {filterPicker,pickerRow,pickerSearch} from "./workout-picker-ui.js?v=1";
@@ -55,7 +55,7 @@ const dialog = document.querySelector("#dialog");
 const notification = document.querySelector("#notification");
 let catalog=[], sharedTemplates=[], account, adminAccounts=[], pendingImport=[], importOffered=false, generatorModule;
 const exercises = new Map();
-const adminNav={"onboarding-report":["Аналитика обучения","chart"],"gym-admin":["Оборудование залов","gymAdmin"],"anatomy-extra-admin":["Шуточный режим","extraAccess"],"photo-admin":["Фотодневник","camera"],"help-admin":["Редактор справки","bookEdit"],"coach-admin":["Тренеры","coach"],"achievement-settings":["Настройки достижений","awardSettings"],users:["Пользователи","users"],common:["Общий каталог","library"],"shared-templates":["Общие шаблоны","shared"]};
+const adminNav={"onboarding-report":["Аналитика обучения","chart"],"gym-admin":["Оборудование залов","gymAdmin"],"anatomy-extra-admin":["Шуточный режим","extraAccess"],"photo-admin":["Фотодневник","camera"],"help-admin":["Редактор справки","bookEdit"],"coach-admin":["Тренеры","coach"],"achievement-settings":["Настройки достижений","awardSettings"],users:["Пользователи","users"],common:["Общий каталог","library"],"shared-templates":["Готовые тренировки","shared"]};
 let bottomLayout=[...defaultBottomLayout],bottomBase=[...defaultBottomLayout];
 let overviewLayout=[...defaultLayout],overviewBase=[...defaultLayout],overviewDraft=null;
 const overviewOwner=()=>!getAthlete()&&account&&!account.temporary?(offlineOwner??account.login):null;
@@ -81,7 +81,7 @@ function flushLayouts(owner=overviewOwner()){if(!owner)return Promise.resolve();
 
 let restSettings={...restDefaults}, coachInfo={role:false,athletes:[],coaches:[]}, actorAccount;
 const nav = {
- overview:["Обзор","home"], plan:["Мой план","calendar"], templates:["Шаблоны","layers"], generator:["Генератор","wand"],
+ overview:["Обзор","home"], plan:["Мой план","calendar"], templates:["Каталог тренировок","layers"], generator:["Генератор","wand"],
  achievements:["Достижения","award"], history:["История","clock"], progress:["Прогресс","chart"], catalog:["Каталог упражнений","library"], gym:["Мой зал","gym"], body:["Моё тело","body"],anatomy:["Анатомия","anatomy"], settings:["Настройки","settings"], help:["О приложении","bookOpen"]
 };
 const effort = {easy:"Легко",normal:"Нормально",hard:"Сложно"};
@@ -205,7 +205,7 @@ function draftCards(kind,shared=false) {
  const entries=readDrafts().filter(entry=>entry.kind===kind&&!!entry.shared===shared);
  if(!entries.length)return "";
  return `<section class="stack"><h2>Черновики</h2><div class="cards">${entries.map(entry=>`<article class="record">
-  <div class="record-head"><h3>${esc(entry.name.trim()||(kind==="template"?"Новый шаблон":"Новая тренировка"))}</h3>${badge(icon("clock")+" Черновик")}</div>
+  <div class="record-head"><h3>${esc(entry.name.trim()||(kind==="template"?"Новая тренировка для каталога":"Новая тренировка"))}</h3>${badge(icon("clock")+" Черновик")}</div>
   <small>${kind==="workout"&&Number.isFinite(Date.parse(entry.date))?esc(fmt(entry.date))+" · ":""}Упражнений: ${entry.items.length}</small>
   <div class="actions">${button("resume-draft","Продолжить",{value:entry.id,variant:"primary",symbol:"play"})}
   ${button("discard-draft","Удалить черновик",{value:entry.id,variant:"quiet"})}</div></article>`).join("")}</div></section>`;
@@ -271,7 +271,7 @@ function overview() {
    ${next?`<div><h3>${esc(next.plan.name)}</h3><small>${fmt(next.date)}</small></div><div class="actions">${planOpenButton(next.plan.id,next.date)}${startButton(next.plan.id,next.date)}${navButton("plan","Мой план")}</div>`:
     empty("План пока свободен","Выбери дату для следующей тренировки.",button("new","Добавить в план",{value:"plan"}))}</section>`,last:()=>`<section class="panel stack"><h2>Последняя тренировка</h2>
    ${workouts.length?`<div><h3>${esc(workouts[0].name)}</h3><small>${fmt(workouts[0].date)}</small></div><div class="actions">${button("detail","Результат",{value:workouts[0].id})}${navButton("history","Вся история")}</div>`:
-    empty("Первый результат","Заверши тренировку, чтобы увидеть её здесь.")}</section>`,calendar:()=>`<section class="panel" id="personal-calendar">${calendar(now,plans,workouts)}</section>`,body:()=>`<section id="body-overview" class="panel stack">Моё тело</section>`,quick:()=>`<div class="overview-quick"><a class="panel overview-shortcut" href="#generator">${icon("wand")}<strong>Генератор</strong><small>Подобрать тренировку</small></a><a class="panel overview-shortcut" href="#templates">${icon("layers")}<strong>Шаблоны</strong><small>Готовые тренировки</small></a></div>`,achievements:()=>`<div data-tour-id="overview-insight">${achievementOverview()}</div>`};
+    empty("Первый результат","Заверши тренировку, чтобы увидеть её здесь.")}</section>`,calendar:()=>`<section class="panel" id="personal-calendar">${calendar(now,plans,workouts)}</section>`,body:()=>`<section id="body-overview" class="panel stack">Моё тело</section>`,quick:()=>`<div class="overview-quick"><a class="panel overview-shortcut" href="#generator">${icon("wand")}<strong>Генератор</strong><small>Подобрать тренировку</small></a><a class="panel overview-shortcut" href="#templates">${icon("layers")}<strong>Каталог тренировок</strong><small>Мои и готовые тренировки</small></a></div>`,achievements:()=>`<div data-tour-id="overview-insight">${achievementOverview()}</div>`};
  const editable=!!overviewOwner(),editing=editable&&overviewDraft?.owner===overviewOwner();
  return `<div class="stack"><section class="hero training-hero"><div><p>${fmt(now,{weekday:"long",day:"numeric",month:"long"})}</p><h1>${personalName()?esc(greeting()+", "+personalName()+"!"):"Обзор тренировок"}</h1>
    <div class="actions">${newButton("workout","Начать тренировку")}${button("new","Запланировать",{value:"plan",symbol:"calendar"})}</div></div></section>
@@ -293,16 +293,19 @@ function templateCards(rows,mode) {
    <div class="actions">${actions}</div></article>`;
  }).join("")}</div>`;
 }
+let workoutCatalogTab="all";
 function templates() {
- return heading("Шаблоны",newButton("template","Создать шаблон","","template-new"))+`<div class="stack"><section class="panel stack"><h2>Генератор тренировок 2.0</h2><p class="muted">Пошаговый подбор тренировки или программы.</p><div class="actions">${navButton("generator","Открыть генератор","template-generator")}</div></section>${draftCards("template")}
-  <section class="stack" data-tour-id="template-list"><h2>Мои шаблоны</h2>${diary.templates.length?templateCards(diary.templates,"personal"):
-   panel(empty("Создай первый шаблон","Сохрани набор упражнений. Вес и повторы можно оставить пустыми."))}</section>
-  ${sharedTemplates.length?`<section class="stack"><h2>Общие шаблоны</h2>${templateCards(sharedTemplates,"shared")}</section>`:""}</div>`;
+ const tabs=[["all","Все"],["mine","Мои"],["ready","Готовые"]];
+ return heading("Каталог тренировок",newButton("template","Создать тренировку","","template-new"))+`<div class="stack"><div class="actions workout-catalog-tabs" aria-label="Источник тренировок">${tabs.map(([id,label])=>`<button type="button" class="button ${workoutCatalogTab===id?"primary":""}" data-action="workout-catalog-tab" data-value="${id}" aria-pressed="${workoutCatalogTab===id}">${label}</button>`).join("")}</div>
+ ${workoutCatalogTab!=="ready"?draftCards("template"):""}
+ ${workoutCatalogTab!=="ready"?`<section class="stack" data-tour-id="template-list"><h2>Мои тренировки</h2>${diary.templates.length?templateCards(diary.templates,"personal"):panel(empty("Создай первую тренировку для каталога","Сохрани набор упражнений. Вес и повторы можно оставить пустыми."))}</section>`:""}
+ ${workoutCatalogTab!=="mine"?`<section class="stack"><h2>Готовые тренировки</h2>${sharedTemplates.length?templateCards(sharedTemplates,"shared"):panel(empty("Готовых тренировок пока нет","Можно создать собственную тренировку."))}</section>`:""}
+ <section class="panel stack"><h2>Генератор тренировок 2.0</h2><p class="muted">Пошаговый подбор тренировки или программы.</p><div class="actions">${navButton("generator","Открыть генератор","template-generator")}</div></section></div>`;
 }
 function sharedTemplatesAdmin() {
- return heading("Общие шаблоны",button("shared-new","Создать общий шаблон",{symbol:"plus",variant:"primary"}))+
+ return heading("Готовые тренировки",button("shared-new","Создать готовую тренировку",{symbol:"plus",variant:"primary"}))+
   `<div class="stack">${draftCards("template",true)}${sharedTemplates.length?templateCards(sharedTemplates,"admin"):
-   panel(empty("Общих шаблонов пока нет","Создай шаблон из общего каталога упражнений."))}</div>`;
+   panel(empty("Готовых тренировок пока нет","Создай тренировку из общего каталога упражнений."))}</div>`;
 }
 function history() {
  const workouts=sortedWorkouts(diary), months=new Map();
@@ -452,7 +455,7 @@ function openEditor(kind,source,day,editing=false,shared=false) {
  if(actual&&!editing&&!getAthlete()&&!account?.admin)analytics.goal("workout_start");
  render(true);
 }
-const repeatModes = [["once","Один раз"],["weekly","Каждую неделю"],["custom","Свой интервал"]];
+const repeatModes = [["once","Не повторять"],["weekly","Каждую неделю"],["custom","Свой интервал"]];
 const fullWeekdays = ["Понедельник","Вторник","Среда","Четверг","Пятница","Суббота","Воскресенье"];
 const russianPlural = new Intl.PluralRules("ru");
 const russianList = new Intl.ListFormat("ru");
@@ -477,11 +480,11 @@ function scheduleRule(schedule) {
   weekdays:frequency==="weekly"?schedule.weekdays:[]};
 }
 function schedulePreview(start,schedule) {
- if(!start)return '<p class="muted">Укажи начальную дату, чтобы увидеть расписание.</p>';
+ if(!start)return '<p class="muted">Укажи дату первой тренировки, чтобы увидеть расписание.</p>';
  const rule=scheduleRule(schedule);
  if(rule&&!rule.until)return '<p class="muted">Укажи дату окончания серии.</p>';
  if(rule&&(!Number.isInteger(rule.interval)||rule.interval<1||rule.interval>52))return '<p class="muted">Укажи интервал от 1 до 52.</p>';
- if(rule&&rule.until<start)return '<p class="muted">Дата окончания должна быть не раньше начальной даты.</p>';
+ if(rule&&rule.until<start)return '<p class="muted">Дата окончания должна быть не раньше даты первой тренировки.</p>';
  if(rule&&rule.until>plus(start,recurrenceMaxDays))return '<p class="muted">Серия может длиться до года.</p>';
  const dates=occurrenceDates(start,rule);
  if(!dates.length)return '<p class="muted">В этом периоде нет выбранных дней недели.</p>';
@@ -496,12 +499,31 @@ function schedulePreview(start,schedule) {
   <ul class="repeat-preview-dates">${dates.slice(0,4).map(day=>`<li><time datetime="${day}">${fmt(day,{weekday:"short",day:"numeric",month:"short"})}</time></li>`).join("")}</ul>
   ${dates.length>4?`<small>Ещё ${dates.length-4}</small>`:""}`;
 }
+let planCalendarMonth="";
+function planCalendarMarkup(month,selected){
+ const first=month+"-01",day0=recurrenceWeekday(first),last=new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7)),0)).getUTCDate();
+ const days=Array.from({length:day0+last},(_,i)=>{
+  if(i<day0)return '<span aria-hidden="true"></span>';
+  const date=plus(first,i-day0);
+  return `<button type="button" class="plan-calendar-day" data-action="plan-pick-date" data-value="${date}" aria-label="${esc(fmt(date,{weekday:"long",day:"numeric",month:"long",year:"numeric"}))}" aria-pressed="${date===selected}" ${date===today()?'aria-current="date"':""}>${i-day0+1}</button>`;
+ }).join("");
+ return `<div class="plan-calendar-head">${button("plan-calendar-month","‹",{value:"-1",aria:"Предыдущий месяц"})}<strong aria-live="polite">${fmt(first,{month:"long",year:"numeric"})}</strong>${button("plan-calendar-month","›",{value:"1",aria:"Следующий месяц"})}</div><div class="plan-calendar-grid">${weekdays.map(d=>`<small>${d}</small>`).join("")}${days}</div>`;
+}
+function planDateRow(){
+ return `<button type="button" class="schedule-row" data-action="plan-open-date" aria-haspopup="dialog">${icon("calendar")}<span id="plan-date-label">${draft.schedule.mode==="once"?"Дата тренировки":"Первая тренировка"}</span><strong id="plan-date-value">${fmt(draft.date,{day:"numeric",month:"short",year:"numeric"})}</strong>${icon("chevronRight")}</button><input type="hidden" name="date" value="${esc(draft.date)}"><dialog id="plan-date-sheet" class="schedule-sheet" aria-labelledby="plan-date-title"><div class="schedule-sheet-body stack"><div class="schedule-grip" aria-hidden="true"></div><div class="section-head"><h2 id="plan-date-title">Дата тренировки</h2>${button("plan-close-sheet","Готово",{variant:"quiet",value:"date"})}</div><div class="plan-date-quick actions">${button("plan-pick-date","Сегодня",{value:today()})}${button("plan-pick-date","Завтра",{value:plus(today(),1)})}</div><div id="plan-calendar"></div></div></dialog>`;
+}
+function repeatSummary(schedule){
+ if(schedule.mode==="once")return "Не повторять";
+ if(schedule.mode==="weekly")return schedule.weekdays.length?schedule.weekdays.slice().sort((a,b)=>a-b).map(i=>weekdays[i]).join(", "):"Каждую неделю";
+ const n=Number(schedule.interval);
+ return Number.isInteger(n)&&n>0?"Интервал: "+n+" "+(schedule.frequency==="daily"?"дн.":"нед."):"Свой интервал";
+}
 function recurrenceForm() {
  const schedule=draft.schedule;
  const rule=scheduleRule(schedule);
  const custom=schedule.mode==="custom";
  const next=rule?.frequency==="weekly";
- return `<fieldset class="repeat-form stack"><legend>Повторение</legend>
+ return `<button type="button" class="schedule-row" data-action="plan-open-repeat" aria-haspopup="dialog">${icon("clock")}<span>Повторение</span><strong id="repeat-summary">${repeatSummary(schedule)}</strong>${icon("chevronRight")}</button><dialog id="plan-repeat-sheet" class="schedule-sheet" aria-labelledby="plan-repeat-title"><div class="schedule-sheet-body stack"><div class="schedule-grip" aria-hidden="true"></div><div class="section-head"><h2 id="plan-repeat-title">Повторение</h2>${button("plan-close-sheet","Готово",{variant:"quiet",value:"repeat"})}</div><fieldset class="repeat-form stack">
   <div class="choices repeat-modes">${repeatModes.map(([id,label])=>`<label><input type="radio" name="repeatMode" value="${id}" ${schedule.mode===id?"checked":""}>${label}</label>`).join("")}</div>
   <fieldset class="stack repeat-parameters" id="repeat-options" ${rule?"":"hidden disabled"}>
    <fieldset class="stack repeat-parameters" id="repeat-custom" ${custom?"":"hidden disabled"}>
@@ -510,12 +532,11 @@ function recurrenceForm() {
    </fieldset>
    <fieldset id="repeat-days" ${next?"":"hidden disabled"}><legend>Дни недели</legend>
     <div class="choices">${weekdays.map((label,day)=>`<label><input type="checkbox" name="weekday" value="${day}" aria-label="${fullWeekdays[day]}" ${schedule.weekdays.includes(day)?"checked":""}>${label}</label>`).join("")}</div>
-    <small>Без выбора используется день недели начальной даты.</small>
+    <small>Если дни не выбраны, используется день недели первой тренировки.</small>
    </fieldset>
    ${input("Повторять до","until",schedule.until,"date",`required min="${draft.date}" max="${plus(draft.date,recurrenceMaxDays)}"`)}
   </fieldset>
-  <div class="repeat-preview"><small>Предпросмотр плана</small><div id="repeat-preview" aria-live="polite">${schedulePreview(draft.date,schedule)}</div></div>
- </fieldset>`;
+  <div class="repeat-preview" ${rule?"":"hidden"}><small>Предпросмотр серии</small><div id="repeat-preview" aria-live="polite">${rule?schedulePreview(draft.date,schedule):""}</div></div></fieldset></div></dialog>`;
 }
 function refreshSchedule(form,modeChanged) {
  const schedule=readSchedule(form);
@@ -531,7 +552,7 @@ function refreshSchedule(form,modeChanged) {
  until.min=start;
  until.max=start?plus(start,recurrenceMaxDays):"";
  if(modeChanged&&rule&&start&&!until.value)until.value=plus(start,28);
- form.querySelector("#repeat-preview").innerHTML=schedulePreview(start,readSchedule(form));
+ const current=readSchedule(form); form.querySelector("#repeat-summary").textContent=repeatSummary(current); form.querySelector("#plan-date-label").textContent=rule?"Первая тренировка":"Дата тренировки"; form.querySelector("#plan-date-value").textContent=fmt(start,{day:"numeric",month:"short",year:"numeric"}); const preview=form.querySelector("#repeat-preview");preview.parentElement.hidden=!rule;preview.innerHTML=rule?schedulePreview(start,current):"";
 }
 const exerciseExpanded=new WeakMap();
 const commentExpanded=new WeakMap();
@@ -582,27 +603,26 @@ function exerciseCard(item,index) {
 }
 function editorPage() {
  const kind=draft.kind;
- const titles={workout:draft.editing?"Изменить тренировку":"Запись тренировки",plan:draft.editing?"Изменить план":"План тренировки",template:draft.editing?"Изменить шаблон":"Новый шаблон"};
+ const titles={workout:draft.editing?"Изменить тренировку":"Запись тренировки",plan:draft.editing?"Изменить план":"План тренировки",template:draft.editing?"Изменить тренировку в каталоге":"Новая тренировка для каталога"};
  const plannedEditor=kind==="plan"&&draft.editing;
- const title=draft.shared?(draft.editing?"Изменить общий шаблон":"Новый общий шаблон"):titles[kind];
+ const title=draft.shared?(draft.editing?"Изменить готовую тренировку":"Новая готовая тренировка"):titles[kind];
  return heading(title)+(plannedEditor?'<p class="muted">Запланирована · тренировка ещё не начата.</p>':"")+(kind==="workout"&&!draft.editing&&restSettings.enabled?'<section id="rest-panel" class="rest-panel" aria-label="Таймер отдыха"></section>':"")+ `<form id="editor" autocomplete="off">
   <div class="form-layout">
    <section class="panel stack"><h2>Параметры</h2>
     ${kind==="workout"?`<div class="workout-name-picker"><label for="workout-name">Название тренировки</label><div class="workout-name-row"><input id="workout-name" name="name" type="text" maxlength="120" placeholder="Введите или выберите название" value="${esc(draft.name)}" autocomplete="off"><button class="button workout-name-toggle" type="button" aria-label="Показать ранее использованные названия" aria-expanded="false" aria-controls="workout-name-options">▾</button></div><div id="workout-name-options" class="workout-name-options" hidden></div><small class="sr workout-name-status" role="status"></small><small>Можно ввести новое название или выбрать из истории.</small></div>`:input("Название","name",draft.name,"text",'maxlength="120" placeholder="Например, Верх тела"')}
-    ${kind!=="template"?input(kind==="plan"?"Начальная дата":"Дата","date",draft.date,"date","required"):""}
+    ${kind==="plan"?planDateRow():kind==="workout"?input("Дата тренировки","date",draft.date,"date","required"):""}
     ${draft.warmupMinutes!=null?input("Разминка, мин","warmupMinutes",draft.warmupMinutes,"number",'min="0" max="20" step="1" required'):""}
     ${kind==="plan"?recurrenceForm():""}
     ${kind==="plan"&&!draft.editing&&getAthlete()? `<details><summary>Назначить также другим подопечным</summary>${coachInfo.athletes.filter(a=>a.id!==getAthlete()).map(a=>`<label class="body-check"><input type="checkbox" name="batchAthlete" value="${esc(a.id)}" ${draft.batchAthletes?.includes(a.id)?"checked":""}>${esc(a.login)}</label>`).join("")}</details>`:""}
     ${getAthlete()&&kind!=="template"?`<label>Комментарий тренера<textarea name="coachNote" maxlength="1000">${esc(draft.coachNote)}</textarea></label>`:draft.coachNote?`<p class="coach-warning">Комментарий тренера: ${esc(draft.coachNote)}</p>`:""}
     ${kind!=="workout"?'<small>Вес и повторы можно заполнить во время тренировки.</small>':""}
-    ${draft.shared?'<small>Шаблон увидят все пользователи. Упражнения выбираются из общего каталога.</small>':""}
+    ${draft.shared?'<small>Тренировку увидят все пользователи. Упражнения выбираются из общего каталога.</small>':""}
     ${isAutosaved(draft)?'<small>Черновик сохраняется в этом браузере.</small>':""}
    </section>
    <div class="stack">
     ${kind==="plan"?'<div id="plan-load"></div>':""}
     ${draft.items.length?`<h2>Упражнения</h2><div class="actions">${button("expand-exercises","Развернуть все",{variant:"quiet"})}${button("collapse-exercises","Свернуть все",{variant:"quiet"})}</div><small>Перетащи за ⠿ или используй стрелки.</small><div class="stack" id="exercise-list">${draft.items.map(exerciseCard).join("")}</div>`:""}
-    <section class="panel stack"><h2>Добавить упражнение</h2>
-     ${button("picker","Выбрать из каталога",{symbol:"plus",variant:"primary"})}</section>
+    <section class="panel stack"><h2>Добавить упражнения</h2><div class="workout-add-sources">${button("picker","Из каталога упражнений",{symbol:"plus",variant:"primary"})}${draft.shared?"":button("workout-catalog-picker","Из каталога тренировок",{symbol:"layers"})}</div></section>
     ${kind==="workout"?`<fieldset class="panel workout-effort"><legend>Как прошла тренировка?</legend><p class="muted effort-help">Оцени уровень нагрузки</p><div class="choices effort-choices">
      ${Object.entries(effort).map(([id,label],i)=>`<label class="effort-choice effort-${id}"><input class="sr" name="effort" type="radio" value="${id}" ${draft.effort===id?"checked":""}><span class="effort-bars" aria-hidden="true">${[0,1,2].map(j=>`<i class="${j<=i?"filled":""}"></i>`).join("")}</span><strong>${label}</strong><span class="effort-mark" aria-hidden="true"></span></label>`).join("")}</div><div class="stack workout-feedback">${input("Длительность, мин","durationMinutes",draft.durationMinutes,"number",'min="1" max="1440" step="1" inputmode="numeric"')}<label>Комментарий к тренировке<textarea name="workout-comment" maxlength="1000" rows="3">${esc(draft.comment)}</textarea></label></div></fieldset>`:""}
    </div>
@@ -704,7 +724,7 @@ async function finishEditor(form,startAfterSave=false,destination=null) {
   }
   if(finishHost||event==="week")mountMotivatorFinish(finishHost??document.body,offlineOwner??login,{event});
  }
- notify(entry.shared?"Общий шаблон сохранён":kind==="workout"&&own&&sameEditor&&!entry.editing&&personalName()?personalName()+", отличная работа! Тренировка сохранена.":kind==="workout"?(own&&sameEditor&&!entry.editing&&isWinterSeason(today())&&winterEnabled(onboardingClient()?.get())?"Тренировка сохранена. Держишь ритм даже зимой!":"Тренировка сохранена"):kind==="plan"?"План сохранён":"Шаблон сохранён");
+ notify(entry.shared?"Готовая тренировка сохранена":kind==="workout"&&own&&sameEditor&&!entry.editing&&personalName()?personalName()+", отличная работа! Тренировка сохранена.":kind==="workout"?(own&&sameEditor&&!entry.editing&&isWinterSeason(today())&&winterEnabled(onboardingClient()?.get())?"Тренировка сохранена. Держишь ритм даже зимой!":"Тренировка сохранена"):kind==="plan"?"План сохранён":"Тренировка сохранена в каталог");
 }
 function details(workout) {
  const stats=workoutStats(workout);
@@ -718,7 +738,7 @@ function details(workout) {
    <tbody>${item.sets.map((set,index)=>`<tr><td>${set.drop?"↳ Дроп":index+1}</td><td>${esc(formatSet(set))}</td></tr>`).join("")}</tbody></table></details>`).join("")}
   <section data-history-loadmap></section>
   ${noteBlock("Комментарий к тренировке",workout.comment)}
-  <div class="actions">${button("edit","Изменить",{value:workout.id,day:"workout"})}</div></div>`);
+  <div class="actions">${button("edit","Изменить",{value:workout.id,day:"workout"})}${!getAthlete()?button("history-to-catalog","Сохранить в каталог",{value:workout.id,symbol:"layers"}):""}</div></div>`);
  mountLoadMap(dialog.querySelector("[data-history-loadmap]"),{workout,day:workout.date,getExercise});
 }
 let replacementPreview=null;
@@ -769,6 +789,49 @@ function openPicker(search="",restore=false) {
   ${canCreatePickerExercise()?`<div class="actions">${button("exercise-from-picker","Добавить своё упражнение",{symbol:"plus",variant:"primary"})}</div><small class="muted">Нет нужного упражнения? Создай его и сразу добавь в тренировку.</small>`:""}
   <div class="list" id="picker-rows">${pickerRows()}</div></div>`);
  dialog.querySelector('[name="picker-search"]').focus();
+}
+function availableWorkoutItems(source){
+ const ids=new Set(draft.items.map(item=>item.id));
+ const available=new Set(catalog.filter(e=>!e.archived&&!e.removed&&(!draft.shared||!e.personal)).map(e=>e.id));
+ return source.items.filter(item=>{if(ids.has(item.id)||!available.has(item.id))return false;ids.add(item.id);return true;});
+}
+function openWorkoutCatalogPicker(){
+ if(!draft||draft.shared)return;
+ rememberForm();saveDraft();
+ const section=(title,rows,origin)=>`<section class="stack"><h3>${title}</h3>${rows.length?rows.map(source=>{
+ const count=availableWorkoutItems(source).length;
+ return `<details class="workout-catalog-pick"><summary><strong>${esc(source.name)}</strong><small>${source.items.length} упр.</small></summary><ul>${source.items.map(item=>`<li>${esc(getExercise(item.id)?.name||"Упражнение недоступно")} · ${item.sets.length} подх.</li>`).join("")}</ul>${count?button("workout-catalog-add","Добавить упражнения ("+count+")",{value:source.id,day:origin,variant:"primary",symbol:"plus"}):'<p class="muted">Все упражнения уже добавлены или недоступны.</p>'}${count<source.items.length?'<small>Повторяющиеся и недоступные упражнения пропускаются.</small>':""}</details>`;
+ }).join(""):'<p class="muted">Пока нет тренировок.</p>'}</section>`;
+ openDialog("Каталог тренировок",`<div class="stack"><p class="muted">Выбери набор упражнений для текущей тренировки.</p>${section("Мои тренировки",diary.templates,"personal")}${section("Готовые тренировки",sharedTemplates,"shared")}</div>`);
+}
+function appendWorkoutCatalogItems(id,origin){
+ if(!draft||draft.shared)return;
+ const source=(origin==="shared"?sharedTemplates:diary.templates).find(t=>t.id===id);
+ if(!source)return;
+ rememberForm();
+ const items=structuredClone(availableWorkoutItems(source));
+ if(!items.length){notify("Нет новых доступных упражнений.");return;}
+ if(draft.items.length+items.length>50)throw new Error("В одной тренировке может быть не более 50 упражнений.");
+ const used=new Set(draft.items.map(item=>item.superset).filter(Boolean)), groups=new Map();
+ let split=false;
+ for(const item of items){
+  for(const set of item.sets)delete set.completed;
+  delete item.comment;delete item.difficulty;
+  if(!item.superset)continue;
+  const group=item.superset;
+  if(!groups.has(group)){
+   const full=source.items.filter(x=>x.superset===group).length===items.filter(x=>x.superset===group).length;
+   const next=full?Array.from({length:25},(_,i)=>i+1).find(n=>!used.has(n)):undefined;
+   if(next)used.add(next);else split=true;
+   groups.set(group,next);
+  }
+  const next=groups.get(group);
+  if(next)item.superset=next;else{delete item.superset;delete item.supersetRest;}
+ }
+ draft.items.push(...items);
+ if(!draft.name.trim())draft.name=source.name;
+ saveDraft();dialog.close();render();
+ notify("Добавлено упражнений: "+items.length+(split?". Неполные суперсеты добавлены отдельно.":""));
 }
 function addExerciseToDraft(id) {
  if(!draft||!getExercise(id))return;
@@ -961,7 +1024,7 @@ function schedulePageHints(){
 async function mountWorkoutGenerator(){
  const host=root.querySelector("#workout-generator");
  if(!host)return;
- try{generatorModule??=await import("./workout-generator.js?v=20261212-wizard2");}
+ try{generatorModule??=await import("./workout-generator.js?v=20261212-wizard2-catalog4");}
  catch{host.textContent="Не удалось загрузить генератор тренировок.";return;}
  if(!host.isConnected)return;
  const athlete=getAthlete(), actor=offlineOwner??actorAccount?.login??account.login;
@@ -1234,7 +1297,24 @@ async function onClick(event) {
    openDialog(esc(exercise.name),exerciseDescription(exercise));
   }
   if(action==="exercise-gallery"){const exercise=getExercise(value);if(exercise)await openExerciseGallery(exercise);return;}
-  if(action==="picker")openPicker();
+  if(action==="workout-catalog-tab"&&["all","mine","ready"].includes(value)){workoutCatalogTab=value;render();return;}
+ if(action==="history-to-catalog"&&!getAthlete()){
+  const source=diary.workouts.find(x=>x.id===value);if(!source)return;
+  const items=structuredClone(source.items);
+  for(const item of items){delete item.comment;delete item.difficulty;for(const set of item.sets)delete set.completed;}
+  dialog.close();openEditor("template",{name:source.name,items,warmupMinutes:source.warmupMinutes});markSmartFeature("save-template");return;
+ }
+ if(action==="workout-catalog-picker"){openWorkoutCatalogPicker();return;}
+ if(action==="workout-catalog-add"){appendWorkoutCatalogItems(value,day);return;}
+ if(draft?.kind==="plan"&&action.startsWith("plan-")){
+  const form=root.querySelector("#editor");
+  if(action==="plan-open-date"){planCalendarMonth=form.elements.date.value.slice(0,7);form.querySelector("#plan-date-title").textContent=form.querySelector("#plan-date-label").textContent;form.querySelector("#plan-calendar").innerHTML=planCalendarMarkup(planCalendarMonth,form.elements.date.value);form.querySelector("#plan-date-sheet").showModal();return;}
+  if(action==="plan-calendar-month"){const date=new Date(planCalendarMonth+"-01T00:00:00Z");date.setUTCMonth(date.getUTCMonth()+Number(value));planCalendarMonth=date.toISOString().slice(0,7);form.querySelector("#plan-calendar").innerHTML=planCalendarMarkup(planCalendarMonth,form.elements.date.value);form.querySelector('[data-action="plan-calendar-month"][data-value="'+value+'"]')?.focus();return;}
+  if(action==="plan-pick-date"){form.elements.date.value=value;refreshSchedule(form,false);rememberForm(form);saveDraft();form.querySelector("#plan-date-sheet").close();return;}
+  if(action==="plan-open-repeat"){form.querySelector("#plan-repeat-sheet").showModal();return;}
+  if(action==="plan-close-sheet"&&["date","repeat"].includes(value)){rememberForm(form);saveDraft();form.querySelector("#plan-"+value+"-sheet").close();return;}
+ }
+ if(action==="picker")openPicker();
   if(action==="close-dialog"&&!returnToReplacement())dialog.close();
   if(action==="add-exercise")addExerciseToDraft(value);
   if(action==="rest-after-set"){
@@ -1296,7 +1376,7 @@ function onField(event) {
  }
  if(draft?.kind==="plan"&&target.form?.id==="editor"&&
    (event.type==="change"&&["repeatMode","frequency","weekday","until","date"].includes(target.name)||
-    event.type==="input"&&target.name==="interval"))refreshSchedule(target.form,target.name==="repeatMode");
+    event.type==="input"&&target.name==="interval")){refreshSchedule(target.form,target.name==="repeatMode");rememberForm(target.form);}
  if(event.type==="change"&&draft?.kind==="workout"&&target.form?.id==="editor"&&/^kg-\d+-0$/.test(target.name)&&target.value!==""&&target.validity.valid){
   const prefix=target.name.slice(0,-1);
   for(const field of target.form.querySelectorAll('input[name^="'+prefix+'"]')){
@@ -1310,6 +1390,8 @@ function onField(event) {
  }
 }
 document.addEventListener("click",onClick);
+document.addEventListener("invalid",event=>{const sheet=event.target.closest?.(".schedule-sheet");if(sheet&&!sheet.open)sheet.showModal();},true);
+document.addEventListener("keydown",event=>{if(event.key==="Enter"&&event.target.closest?.(".schedule-sheet")&&event.target.matches("input,select"))event.preventDefault();},true);
 document.addEventListener("toggle",event=>{const el=event.target;if(el.matches?.("[data-exercise-comment]")&&el.isConnected&&draft){const item=draft.items[Number(el.dataset.exerciseComment)];if(item)commentExpanded.set(item,el.open);}},true);
 function resetVideoPlayers(container){
  container.querySelectorAll(".exercise-video-frame").forEach(frame=>{
@@ -1448,7 +1530,7 @@ function showImport() {
  const counts={workout:0,plan:0,template:0};
  for(const entry of pendingImport)counts[entry.kind]++;
  openDialog("Перенести записи из браузера?",`<div class="stack"><p>Записи будут доступны в аккаунте <strong>${esc(account.login)}</strong> с любого устройства.</p>
-  ${statList([["Тренировки",counts.workout],["Планы",counts.plan],["Шаблоны",counts.template]])}
+  ${statList([["Тренировки",counts.workout],["Планы",counts.plan],["В каталоге",counts.template]])}
   <div class="actions">${button("import-now","Перенести записи",{variant:"primary"})}${button("close-dialog","Позже")}</div></div>`);
 }
 function settingsHome(){

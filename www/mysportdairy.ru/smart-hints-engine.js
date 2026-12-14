@@ -3,10 +3,10 @@ export const modes=Object.freeze(['off','smart','full']);
 export const hintCatalog=Object.freeze([
  {id:'catalog-empty',page:'catalog',kind:'learning',level:'smart',priority:90,feature:'custom-exercise',target:'catalog-results',text:'Не нашлось упражнения? Можно добавить своё.',action:'exercise-form'},
  {id:'plan-map',page:'plan',kind:'learning',level:'smart',priority:60,feature:'muscle-map',target:'plan-load',text:'Нажми на мышцу, чтобы увидеть упражнения.'},
- {id:'template-reuse',page:'history',kind:'learning',level:'smart',priority:65,feature:'save-template',target:'history-record',text:'Повторяешь один набор упражнений? В разделе «Шаблоны» можно создать его один раз.'},
+ {id:'template-reuse',page:'history',kind:'learning',level:'smart',priority:65,feature:'save-template',target:'history-record',text:'Повторяешь один набор упражнений? Сохрани его в каталог тренировок и используй снова.'},
  {id:'timer-adjust',page:'workout',kind:'learning',level:'full',priority:40,feature:'timer-adjust',target:'rest-controls',text:'Время отдыха можно изменить, не останавливая таймер.'},
  {id:'superset',page:'workout',kind:'learning',level:'full',priority:35,feature:'superset',target:'exercise-actions',text:'Два упражнения можно объединить в суперсет.'},
- {id:'template-plan',page:'templates',kind:'learning',level:'smart',priority:50,feature:'template-plan',target:'template-list',text:'Из шаблона можно запланировать тренировку.'},
+ {id:'template-plan',page:'templates',kind:'learning',level:'smart',priority:50,feature:'template-plan',target:'template-list',text:'Из каталога тренировок можно добавить готовый набор упражнений в план.'},
  {id:'insight-weight',page:'overview',kind:'insight',level:'smart',priority:80,feature:'insight-weight',target:'overview-insight',text:''},
  {id:'insight-plan',page:'overview',kind:'insight',level:'smart',priority:75,feature:'insight-plan',target:'overview-insight',text:''},
  {id:'insight-load',page:'overview',kind:'insight',level:'smart',priority:70,feature:'insight-load',target:'overview-insight',text:''},

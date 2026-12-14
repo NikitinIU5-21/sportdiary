@@ -3,7 +3,7 @@ const mainIds=["overview","plan",...progressIds];
 const groups=[["Тренировки",["templates","generator","catalog","gym"]],["Физическая форма",["body","anatomy"]],["Приложение",["settings","help"]]];
 export const defaultBottomLayout=Object.freeze(["overview","plan","progress"]);
 export const bottomSections=Object.freeze({
- overview:["Обзор","home","Обзор"],plan:["План","calendar","Мой план"],progress:["Прогресс","chart","Прогресс"],history:["История","clock","История тренировок"],achievements:["Награды","award","Достижения"],templates:["Шаблоны","layers","Каталог тренировок"],generator:["Генератор","wand","Генератор тренировок"],catalog:["Упражнения","library","Каталог упражнений"],gym:["Мой зал","gym","Мой зал"],body:["Моё тело","body","Моё тело"],anatomy:["Анатомия","anatomy","Анатомия"],settings:["Настройки","settings","Настройки"],help:["Справка","bookOpen","О приложении"]
+ overview:["Обзор","home","Обзор"],plan:["План","calendar","Мой план"],progress:["Прогресс","chart","Прогресс"],history:["История","clock","История тренировок"],achievements:["Награды","award","Достижения"],templates:["Тренировки","layers","Каталог тренировок"],generator:["Генератор","wand","Генератор тренировок"],catalog:["Упражнения","library","Каталог упражнений"],gym:["Мой зал","gym","Мой зал"],body:["Моё тело","body","Моё тело"],anatomy:["Анатомия","anatomy","Анатомия"],settings:["Настройки","settings","Настройки"],help:["Справка","bookOpen","О приложении"]
 });
 export function cleanBottomLayout(value){
  return Array.isArray(value)&&value.length>=1&&value.length<=3&&new Set(value).size===value.length&&value.every(id=>typeof id==="string"&&Object.hasOwn(bottomSections,id))?[...value]:null;
