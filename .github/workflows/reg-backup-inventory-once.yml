@@ -11,11 +11,11 @@ concurrency:
   cancel-in-progress: false
 jobs:
   inventory:
-    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && startsWith(github.event.head_commit.message, 'Run read-only REG.RU backup inventory')
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && startsWith(github.event.head_commit.message, 'Run read-only REG.RU backup inventory diagnostics')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      REVIEWED: '34ee3d3d98e93fc5893f83e0bff9fd0272598ff6'
+      REVIEWED: '5711117899b821e99ac1edc22a87229f065c4ada'
       BASELINE: 'c3f83f78b5d465240a41709d5fa7bb2386dc2698'
     steps:
       - uses: actions/checkout@v4
