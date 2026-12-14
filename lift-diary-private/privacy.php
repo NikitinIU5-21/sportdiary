@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/account-deletion.php';
+require_once __DIR__.'/privacy-export.php';
 
 // All owners are derived from the authenticated account, never the request.
 function privacyIdentityTable(PDO $db): bool {
@@ -48,6 +49,14 @@ function privacyEndpoint(PDO $db,array $u,bool $post,stdClass $body,array $confi
     header('Cache-Control: private, no-store, max-age=0');
     if(!$post){respond(privacyState($db,$u)+['canRequestDeletion'=>accountDeletionEnabled($db,$config,$u)]);return;}
     $b=get_object_vars($body);$keys=array_keys($b);sort($keys);
+    if($keys===['action','password']&&$b['action']==='export'&&is_string($b['password'])){
+        if(rateLimited($db,'privacy-export:'.$u['login'],$_SERVER['REMOTE_ADDR']??'unknown')){
+            fail('Слишком много попыток. Попробуй позже.',429);return;
+        }
+        try{respond(['export'=>privacyExport($db,$u,$sessionToken,$b['password'])]);}
+        catch(DomainException $e){fail($e->getMessage(),409);}
+        return;
+    }
     if($keys===['action','confirm','password']&&$b['action']==='request-deletion'&&$b['confirm']==='УДАЛИТЬ'&&is_string($b['password'])){
         if(!accountDeletionEnabled($db,$config,$u)){fail('Удаление аккаунта пока недоступно.',403);return;}
         if(rateLimited($db,'privacy-delete:'.$u['login'],$_SERVER['REMOTE_ADDR']??'unknown')){
