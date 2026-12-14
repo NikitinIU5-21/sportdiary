@@ -94,15 +94,15 @@ export function metricMarkup(label,value,note){
 }
 export function overviewMarkup({items,editing,editable,widgets}){
  const selected=cleanLayout(items)??presetLayout("universal");
- const toolbar=editable?'<div class="section-head overview-builder-toolbar"><h2>Мой обзор</h2>'+(!editing?control("edit","Настроить обзор"):control("save","Готово","Сохранить обзор"))+'</div>':"";
- const tools=editing?'<p class="muted">Перетащи карточку за ручку или выбери её для настройки.</p><div class="actions">'+control("reset","По умолчанию")+control("cancel","Отмена")+'</div><p role="status" data-ov-status></p>':"";
+ const toolbar=editable?'<div class="section-head overview-builder-toolbar"><h2>Мой обзор</h2>'+(!editing?control("edit","Настроить обзор"):control("done","Готово"))+'</div>':"";
+ const tools=editing?'<p class="muted">Перетащи карточку за ручку или выбери её для настройки.</p><div class="actions">'+control("reset","По умолчанию")+'</div><p role="status" data-ov-status></p>':"";
  const renderWidget=row=>'<div class="overview-widget" data-widget="'+row.id+'" data-size="'+row.size+'">'+(editing?'<div class="overview-widget-controls"><button type="button" class="button overview-drag" data-ov="drag" aria-label="Переместить '+widgetNames[row.type]+'">⠿</button><button type="button" class="button overview-select" data-ov="select" aria-pressed="false" aria-label="Настроить '+widgetNames[row.type]+'">'+widgetNames[row.type]+'</button></div>':"")+'<div class="overview-widget-content" '+(editing?"inert":"")+'>'+widgets[row.type](row)+'</div></div>';
  const grid=selected.map(renderWidget).join("");
  // Inactive cards are not rendered or mounted. Adding a card creates it on demand.
  const panel=editing?'<div class="panel stack overview-context" data-ov-context hidden><h3 data-ov-context-title></h3><div class="actions" data-ov-context-actions></div><div class="stack" data-ov-settings></div></div><section class="panel stack overview-catalog-panel"><div class="section-head"><h3>Каталог виджетов</h3><small data-ov-count></small></div><label class="ov-catalog-search">Поиск виджетов<input type="search" data-ov-search placeholder="Например, вес или тоннаж" autocomplete="off"></label><div class="ov-catalog-categories" data-ov-categories></div><small class="muted">Условные примеры карточек, не твои данные.</small><div class="ov-catalog-grid" data-ov-catalog></div><h3>Готовые обзоры</h3><div class="actions" data-ov-presets>'+Object.entries(presets).map(([id,p])=>'<button type="button" class="button" data-ov="preset" data-id="'+id+'">'+p.name+'</button>').join("")+'</div></section>':"";
  return '<section class="stack overview-builder" data-overview-builder '+(editing?'data-editing="true"':'')+'>'+toolbar+tools+'<div class="overview-widget-grid" data-ov-grid>'+grid+'</div><p class="muted" data-ov-empty '+(selected.length?"hidden":"")+'>Пока нет виджетов. Добавь нужные через настройку обзора.</p>'+panel+'</section>';
 }
-export function mountOverviewEditor(host,{items,editing,onEdit,onChange,onSave,onCancel,onAdd,selectedId=null,exerciseOptions=[],catalogState={},onCatalogState=()=>{}}){
+export function mountOverviewEditor(host,{items,editing,onEdit,onChange,onDone,onAdd,status:initialStatus="Изменения сохраняются автоматически",selectedId=null,exerciseOptions=[],catalogState={},onCatalogState=()=>{}}){
  if(!host)return;
  if(!editing){host.querySelector('[data-ov="edit"]')?.addEventListener("click",onEdit);return;}
  let current=cleanLayout(items)??presetLayout("universal"),drag=null,busy=false,active=selectedId;
@@ -158,9 +158,11 @@ export function mountOverviewEditor(host,{items,editing,onEdit,onChange,onSave,o
   renderCatalog();
  }
  function change(next,redraw=false){
-  if(busy)return;current=next;onChange(cleanLayout(current));
+  if(busy)return;const validated=cleanLayout(next);if(!validated||JSON.stringify(validated)===JSON.stringify(current))return;
+  try{onChange(validated);}catch(error){status.textContent=error.message||"Не удалось сохранить изменение.";refresh();return;}
+  current=validated;
   if(redraw||current.some(row=>!nodes.has(row.id))){onAdd?.(active);return;}
-  refresh();status.textContent="Есть несохранённые изменения.";
+  refresh();
  }
  host.addEventListener("click",async e=>{
   const b=e.target.closest("[data-ov]");if(!b||busy)return;
@@ -174,12 +176,7 @@ export function mountOverviewEditor(host,{items,editing,onEdit,onChange,onSave,o
   if(action==="up"&&i>0)change(moveWidget(current,id,current[i-1].id));
   if(action==="down"&&i>=0&&i<current.length-1)change(moveWidget(current,id,current[i+1].id));
   if(action==="reset"){active=null;change(presetLayout("universal"),true);}
-  if(action==="cancel")onCancel();
-  if(action==="save"){
-   busy=true;host.inert=true;status.textContent="Сохранение…";
-   try{await onSave(cleanLayout(current));}catch(error){status.textContent=error.message||"Не удалось сохранить обзор.";}
-   finally{busy=false;host.inert=false;}
-  }
+  if(action==="done")onDone();
  });
  host.addEventListener("change",e=>{const key=e.target.dataset.ovSetting,row=current.find(x=>x.id===active);if(busy||!row||!key||!Object.hasOwn(row.settings,key))return;const next=cleanLayout(current.map(x=>x.id===active?{...x,settings:{...x.settings,[key]:e.target.value}}:x));if(next)change(next,true);});
  const targetAt=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest("[data-widget]");
@@ -203,5 +200,5 @@ export function mountOverviewEditor(host,{items,editing,onEdit,onChange,onSave,o
  });
  host.addEventListener("pointercancel",clearDrag);
  host.addEventListener("lostpointercapture",clearDrag);
- refresh();
+ refresh();status.textContent=initialStatus;
 }

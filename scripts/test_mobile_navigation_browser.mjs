@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';import {chromium,devices} from 'playwright';import fs from 'node:fs/promises';import http from 'node:http';
 const root='www/mysportdairy.ru/';const state={account:{login:'qa'},offlineOwner:'qa',exercises:[],diary:{workouts:[],plans:[],templates:[]},restSettings:{enabled:false},characterSettings:{enabled:false},coachInfo:{role:false,athletes:[],coaches:[]}};
-const server=http.createServer(async(req,res)=>{try{const p=new URL(req.url,'http://localhost').pathname;if(p.startsWith('/api/')){res.setHeader('content-type','application/json');if(p==='/api/navigation/config'){let raw='';for await(const chunk of req)raw+=chunk;const body=JSON.parse(raw);state.bottomNavigation=body.items;res.end(JSON.stringify({bottomNavigation:body.items}));return;}res.end(JSON.stringify(p==='/api/state'?state:p==='/api/onboarding'?{onboarding:{version:1,revision:0,welcome:'legacy',settings:{intro:false,contextual:false,mascot:false},tours:{}}}:p==='/api/body'?{profile:{sex:'male',fields:['weight']},measurements:[],photoPolicy:{mode:'none'},photos:{}}:{}));return;}res.setHeader('content-type',p.endsWith('.js')?'text/javascript':p.endsWith('.css')?'text/css':p.endsWith('.webp')?'image/webp':'text/html');res.end(await fs.readFile(root+(p==='/'?'index.html':p.slice(1))));}catch{res.statusCode=404;res.end();}});
+const server=http.createServer(async(req,res)=>{try{const p=new URL(req.url,'http://localhost').pathname;if(p.startsWith('/api/')){res.setHeader('content-type','application/json');if(p==='/api/navigation/config'){let raw='';for await(const chunk of req)raw+=chunk;const body=JSON.parse(raw);if(state.bottomNavigation&&JSON.stringify(state.bottomNavigation)!==JSON.stringify(body.base)&&JSON.stringify(state.bottomNavigation)!==JSON.stringify(body.items)){res.statusCode=409;res.end(JSON.stringify({error:"Конфликт",bottomNavigation:state.bottomNavigation}));return;}state.bottomNavigation=body.items;res.end(JSON.stringify({bottomNavigation:body.items}));return;}res.end(JSON.stringify(p==='/api/state'?state:p==='/api/onboarding'?{onboarding:{version:1,revision:0,welcome:'legacy',settings:{intro:false,contextual:false,mascot:false},tours:{}}}:p==='/api/body'?{profile:{sex:'male',fields:['weight']},measurements:[],photoPolicy:{mode:'none'},photos:{}}:{}));return;}res.setHeader('content-type',p.endsWith('.js')?'text/javascript':p.endsWith('.css')?'text/css':p.endsWith('.webp')?'image/webp':'text/html');res.end(await fs.readFile(root+(p==='/'?'index.html':p.slice(1))));}catch{res.statusCode=404;res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
 try{browser=await chromium.launch();const base='http://127.0.0.1:'+server.address().port;
 for(const config of [devices['iPhone 13'],devices['Pixel 5'],{viewport:{width:320,height:680},isMobile:true,hasTouch:true}]){
@@ -26,14 +26,28 @@ for(const config of [devices['iPhone 13'],devices['Pixel 5'],{viewport:{width:32
  await page.getByRole('button',{name:'Добавить: Мой зал',exact:true}).click();
  await page.getByRole('button',{name:'Выше: Мой зал',exact:true}).click();
  assert.deepEqual(await page.locator('[data-nb-row]').evaluateAll(nodes=>nodes.map(n=>n.dataset.nbRow)),['overview','gym','progress']);
- await page.getByRole('button',{name:'Сохранить панель',exact:true}).click();
+ await page.locator('.bottom-nav a[href="#gym"]').waitFor();
+ await page.waitForFunction(()=>document.querySelector('[data-nb-status]')?.textContent==='Сохранено автоматически');
+ await page.locator('.bottom-nav a[href="#more"]').click();
+ await page.locator('.more-menu').waitFor();
  await page.locator('.bottom-nav a[href="#gym"]').waitFor();assert.equal(await page.locator('.bottom-nav a[href="#plan"]').count(),0);
  await page.reload();await page.locator('.bottom-nav a[href="#gym"]').waitFor();
  await page.locator('.bottom-nav a[href="#more"]').click();await page.locator('.more-row[href="#plan"]').waitFor();
  await page.locator('.bottom-configure-link').click();await page.getByRole('button',{name:'По умолчанию',exact:true}).click();
- await page.getByRole('button',{name:'Отмена',exact:true}).click();await page.locator('.bottom-nav a[href="#gym"]').waitFor();
+ await page.locator('.bottom-nav a[href="#plan"]').waitFor();await page.waitForFunction(()=>document.querySelector('[data-nb-status]')?.textContent==='Сохранено автоматически');
+ await page.getByRole('button',{name:'Готово',exact:true}).click();await page.locator('.bottom-nav a[href="#plan"]').waitFor();
  assert.deepEqual(errors,[]);await page.close();
 }
+// On initial boot an old offline edit must not render before diary data is loaded.
+state.bottomNavigation=['body','gym','progress'];
+const conflictPage=await browser.newPage({...devices['iPhone 13'],serviceWorkers:'block'}),conflictErrors=[];
+conflictPage.on('pageerror',e=>conflictErrors.push(e.message));
+await conflictPage.addInitScript(()=>{localStorage.setItem('lift.nav.bottom.pending.v1.qa',JSON.stringify({base:['overview','plan','progress'],items:['history','plan','progress']}));});
+await conflictPage.goto(base+'/#overview');
+await conflictPage.locator('.bottom-nav a[href="#body"]').waitFor();
+assert.deepEqual(conflictErrors,[]);
+assert.equal(await conflictPage.evaluate(()=>localStorage.getItem('lift.nav.bottom.pending.v1.qa')),null);
+await conflictPage.close();
 delete state.bottomNavigation;
 const desktop=await browser.newPage({viewport:{width:1280,height:850},serviceWorkers:'block'});await desktop.goto(base+'/#overview');await desktop.locator('#sections').waitFor();assert.equal(await desktop.locator('.bottom-nav').isVisible(),false);assert.equal((await desktop.locator('#sections a[href="#catalog"]').innerText()).trim(),'Каталог упражнений');
 const toggle=desktop.locator('[data-action=desktop-nav-toggle]');await toggle.click();assert.equal(await toggle.getAttribute('aria-expanded'),'false');assert.ok(await desktop.locator('.desktop-collapsed').count());assert.equal(await desktop.locator('.sidebar').evaluate(e=>e.getBoundingClientRect().width),78);

@@ -1,6 +1,6 @@
-import {defaultLayout,cleanLayout,metricMarkup,overviewMarkup,mountOverviewEditor,readOverviewPending,saveOverviewPending,clearOverviewPending} from './overview-builder.js?v=4';
+import {defaultLayout,cleanLayout,metricMarkup,overviewMarkup,mountOverviewEditor,readOverviewPending,saveOverviewPending,clearOverviewPending} from './overview-builder.js?v=5';
 import {periodStats,exerciseWidget,measurementWidget} from './overview-analytics.js?v=1.2';
-import {periods} from './overview-builder.js?v=4';
+import {periods} from './overview-builder.js?v=5';
 import {weeklySummary,weeklyMarkup} from './training-overview.js?v=1';
 import {analytics,analyticsContext,analyticsConsentPanel,analyticsOffline} from './analytics.js?v=3';
 import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings,loadMotivatorSettings} from './motivator.js?v=5.1.48-breath-tour1';
@@ -27,7 +27,8 @@ import {settingsRoutes,settingsMenu,mountTimerSettings,mountLearningPreferences}
 import {mountPrivacy} from "./privacy.js?v=3";
 import {winterEnabled,isWinterSeason,winterGarland,winterCard,winterAwards,winterPreferenceRow,mountWinterPreference,mountWinterPortrait,winterFinishGreeting} from "./winter-theme.js?v=2";
 import {bottomNavigation,moreMenu,progressNavigation,desktopNavigation,defaultBottomLayout,cleanBottomLayout,readBottomPending,saveBottomPending,clearBottomPending} from "./navigation-ui.js?v=3";
-import {mountBottomBuilder} from "./bottom-navigation-builder.js?v=1";
+import {mountBottomBuilder} from "./bottom-navigation-builder.js?v=2";
+import {createLayoutAutosave} from "./layout-autosave.js?v=1";
 import { mountWorkoutNames } from "./workout-names.js?v=20261203-names";
 import { defaults as restDefaults, mountRest, autoRest } from "./rest-timer.js?v=20261213-shared1";
 import { calculateAchievements, categories, levels, metals, defaultThresholds } from './achievements.js?v=20261203-settings';
@@ -56,6 +57,26 @@ const adminNav={"onboarding-report":["Аналитика обучения","char
 let bottomLayout=[...defaultBottomLayout],bottomBase=[...defaultBottomLayout];
 let overviewLayout=[...defaultLayout],overviewBase=[...defaultLayout],overviewDraft=null;
 const overviewOwner=()=>!getAthlete()&&account&&!account.temporary?(offlineOwner??account.login):null;
+const layoutClients={};let layoutSyncDepth=0;
+function buildLayoutClient(kind,{read,write,clear,clean,endpoint,key}){
+ const isOverview=kind==="overview",selector=isOverview?"[data-ov-status]":"[data-nb-status]";
+ return createLayoutAutosave({
+  read:owner=>read(owner,localStorage),write:(owner,value)=>write(owner,value,localStorage),clear:owner=>clear(owner,localStorage),clean,
+  valid:owner=>overviewOwner()===owner,online:()=>navigator.onLine,
+  send:async(owner,pending)=>{try{return (await request(endpoint,{owner,...pending}))[key];}catch(error){if(error.status===409)throw Object.assign(new Error(error.message),{status:409,result:error.result?.[key]});throw error;}},
+  onStatus:(owner,text)=>{const el=root.querySelector(selector);if(el)el.textContent=text;},
+  onUpdate:(owner,base,items,conflict)=>{
+   if(isOverview){overviewBase=base;overviewLayout=items;if(overviewDraft?.owner===owner)overviewDraft.items=items;}
+   else{bottomBase=base;bottomLayout=items;}
+   const snapshot=readSnapshot();if(snapshot?.offlineOwner===owner)saveSnapshot({...snapshot,[key]:base});
+   if(conflict){notify(isOverview?"Обзор изменился на другом устройстве. Загружена версия из аккаунта.":"Нижняя панель изменена на другом устройстве. Загружена версия из аккаунта.");if(!draft&&!layoutSyncDepth&&diary)render();}
+  }
+ });
+}
+layoutClients.overview=buildLayoutClient("overview",{read:readOverviewPending,write:saveOverviewPending,clear:clearOverviewPending,clean:cleanLayout,endpoint:"overview/config",key:"overviewConfig"});
+layoutClients.bottom=buildLayoutClient("bottom",{read:readBottomPending,write:saveBottomPending,clear:clearBottomPending,clean:cleanBottomLayout,endpoint:"navigation/config",key:"bottomNavigation"});
+function flushLayouts(owner=overviewOwner()){if(!owner)return Promise.resolve();return Promise.all(Object.values(layoutClients).map(client=>client.flush(owner)));}
+
 let restSettings={...restDefaults}, coachInfo={role:false,athletes:[],coaches:[]}, actorAccount;
 const nav = {
  overview:["Обзор","home"], plan:["Мой план","calendar"], templates:["Шаблоны","layers"], generator:["Генератор","wand"],
@@ -791,11 +812,10 @@ function render(focus=false) {
  const content=root.querySelector("#content");
  if(current==="settings-navigation"&&!draft&&overviewOwner()){
   const owner=overviewOwner(),valid=()=>overviewOwner()===owner&&page()==="settings-navigation"&&!draft;
-  mountBottomBuilder(content.querySelector("#bottom-navigation-builder"),{items:bottomLayout,icon,onCancel:()=>{if(valid())go("settings");},onSave:async items=>{
+  mountBottomBuilder(content.querySelector("#bottom-navigation-builder"),{items:bottomLayout,icon,status:layoutClients.bottom.message(owner),onDone:()=>{if(valid())go("settings");},onChange:items=>{
    if(!valid())throw Error("Сменился аккаунт или раздел.");
-   if(navigator.onLine){const result=await request("navigation/config",{owner,base:bottomBase,items});if(!valid())return;const saved=cleanBottomLayout(result.bottomNavigation);if(!saved)throw Error("Некорректный ответ сервера.");bottomBase=saved;bottomLayout=[...saved];clearBottomPending(owner,localStorage);const snapshot=readSnapshot();if(snapshot?.offlineOwner===owner)saveSnapshot({...snapshot,bottomNavigation:bottomBase});notify("Панель сохранена в аккаунте.");}
-   else{saveBottomPending(owner,{base:bottomBase,items},localStorage);bottomLayout=[...items];notify("Панель сохранена на устройстве. Синхронизация после подключения.");}
-   if(valid())go("settings");
+   bottomLayout=layoutClients.bottom.stage(owner,bottomBase,items);
+   const bar=root.querySelector(".bottom-nav");if(bar)bar.outerHTML=bottomNavigation(page(),icon,bottomLayout);
   }});
  }
  if(current==="overview"&&!draft&&overviewOwner()){
@@ -803,28 +823,14 @@ function render(focus=false) {
   mountOverviewEditor(content.querySelector("[data-overview-builder]"),{
    items:overviewDraft?.items??overviewLayout,editing:!!overviewDraft,
    onEdit:()=>{if(valid()){overviewDraft={owner,items:[...overviewLayout]};render();}},
-   onChange:items=>{if(valid()&&overviewDraft)overviewDraft.items=items;},
+   status:layoutClients.overview.message(owner),
+   onChange:items=>{if(!valid()||!overviewDraft)throw Error("Сменился аккаунт или раздел.");overviewLayout=layoutClients.overview.stage(owner,overviewBase,items);overviewDraft.items=overviewLayout;},
    selectedId:overviewDraft?.selectedId??null,
    catalogState:overviewDraft?.catalogState??{},
    onCatalogState:value=>{if(valid()&&overviewDraft)overviewDraft.catalogState=value;},
    exerciseOptions:catalog.filter(e=>!e.removed).map(e=>[e.id,e.name]).sort((a,b)=>a[1].localeCompare(b[1],"ru")),
    onAdd:id=>{if(valid()&&overviewDraft){overviewDraft.selectedId=id;render();}},
-   onCancel:()=>{if(valid()){overviewDraft=null;render();}},
-   onSave:async items=>{
-    if(!valid())throw Error("Сменился аккаунт или раздел.");
-    if(navigator.onLine){
-     const result=await request("overview/config",{owner,base:overviewBase,items});
-     if(!valid())return;
-     overviewBase=cleanLayout(result.overviewConfig)??[...defaultLayout];overviewLayout=[...overviewBase];
-     clearOverviewPending(owner,localStorage);
-     const snapshot=readSnapshot();if(snapshot?.offlineOwner===owner)saveSnapshot({...snapshot,overviewConfig:overviewBase});
-     notify("Обзор сохранён в аккаунте.");
-    }else{
-     saveOverviewPending(owner,{base:overviewBase,items},localStorage);
-     overviewLayout=[...items];notify("Обзор сохранён на устройстве. Синхронизация после подключения.");
-    }
-    overviewDraft=null;render();
-   }
+   onDone:()=>{if(valid()){overviewDraft=null;render();}}
   });
  }
  if(!draft&&!getAthlete()&&!account.admin&&["overview","settings-account","settings-privacy"].includes(current)){const area=document.createElement("div");content.append(area);analyticsConsentPanel(area,{scope:currentScope(),force:current!=="overview",onChange:()=>render()});}
@@ -1111,7 +1117,7 @@ async function onClick(event) {
   if(action==="delete")await removeCurrent();
   if(action==="logout"){
    if(isAutosaved(draft)&&!confirmLeave())return;
-   if(syncingQueue){notify("Дождись синхронизации.");return;}await request("logout",{});clearSnapshot();generatorModule?.clearGenerator();
+   if(syncingQueue){notify("Дождись синхронизации.");return;}await flushLayouts();await request("logout",{});clearSnapshot();generatorModule?.clearGenerator();
    try{sessionStorage.removeItem(`lift-body-session:${offlineOwner??actorAccount?.login??account.login}`);}catch{}setAthlete("");coachInfo={role:false,athletes:[],coaches:[]};actorAccount=undefined;
    syncVersion++;selectedExercises.clear();account=undefined;diary=undefined;catalog=[];sharedTemplates=[];exercises.clear();draft=undefined;adminAccounts=[];pendingImport=[];importOffered=false;
    if(dialog.open)dialog.close();
@@ -1366,6 +1372,8 @@ async function switchAthlete(id,next="overview"){
 }
 async function synchronize(redraw) {
  const version=++syncVersion;
+ const previousOwner=overviewOwner();if(previousOwner)await Promise.all(Object.values(layoutClients).map(client=>client.settled(previousOwner)));
+ if(version!==syncVersion)return;
  let state,fromNetwork=false;
  try{state=await request("state");fromNetwork=true;if(!getAthlete()&&!state.account.temporary&&!state.account.admin)saveSnapshot({...state,coachInfo:{role:false,athletes:[],coaches:[]}});}
  catch(error){if(error.status||navigator.onLine||getAthlete())throw error;state=readSnapshot();if(!state)throw error;}
@@ -1377,44 +1385,11 @@ async function synchronize(redraw) {
  overviewBase=cleanLayout(state.overviewConfig??state.overviewLayout)??[...defaultLayout];overviewLayout=[...overviewBase];
  const owner=overviewOwner();
  if(owner){
-  const pendingBottom=readBottomPending(owner,localStorage);
-  if(pendingBottom){
-   bottomLayout=[...pendingBottom.items];
-   if(fromNetwork&&page()!=="settings-navigation"){
-    try{
-     if(JSON.stringify(bottomBase)===JSON.stringify(pendingBottom.items))clearBottomPending(owner,localStorage);
-     else{
-      const result=await request("navigation/config",{owner,base:pendingBottom.base,items:pendingBottom.items});
-      if(version!==syncVersion||overviewOwner()!==owner)return;
-      const saved=cleanBottomLayout(result.bottomNavigation);if(!saved)throw Error("Некорректный ответ сервера.");
-      bottomBase=saved;bottomLayout=[...saved];clearBottomPending(owner,localStorage);
-      const snapshot=readSnapshot();if(snapshot?.offlineOwner===owner)saveSnapshot({...snapshot,bottomNavigation:bottomBase});
-     }
-    }catch(error){
-     if(version!==syncVersion||overviewOwner()!==owner)return;
-     if(error.status===409){clearBottomPending(owner,localStorage);bottomBase=cleanBottomLayout(error.result?.bottomNavigation)??bottomBase;bottomLayout=[...bottomBase];notify("Нижняя панель изменена на другом устройстве. Загружена версия из аккаунта.");}
-    }
-   }
-  }
-  const pendingOverview=readOverviewPending(owner,localStorage);
-  if(pendingOverview){
-   overviewLayout=[...pendingOverview.items];
-   if(fromNetwork&&!overviewDraft){
-    try{
-     if(JSON.stringify(overviewBase)===JSON.stringify(pendingOverview.items)){clearOverviewPending(owner,localStorage);}
-     else{
-      const result=await request("overview/config",{owner,base:pendingOverview.base,items:pendingOverview.items});
-      if(version!==syncVersion||overviewOwner()!==owner)return;
-      overviewBase=cleanLayout(result.overviewConfig)??[...defaultLayout];overviewLayout=[...overviewBase];
-      clearOverviewPending(owner,localStorage);
-      const snapshot=readSnapshot();if(snapshot?.offlineOwner===owner)saveSnapshot({...snapshot,overviewConfig:overviewBase});
-     }
-    }catch(error){
-     if(version!==syncVersion||overviewOwner()!==owner)return;
-     if(error.status===409){clearOverviewPending(owner,localStorage);overviewBase=cleanLayout(error.result?.overviewConfig)??overviewBase;overviewLayout=[...overviewBase];notify("Обзор изменился на другом устройстве. Загружена версия из аккаунта.");}
-    }
-   }
-  }
+  const pendingBottom=readBottomPending(owner,localStorage),pendingOverview=readOverviewPending(owner,localStorage);
+  if(pendingBottom)bottomLayout=pendingBottom.items;
+  if(pendingOverview)overviewLayout=pendingOverview.items;
+  if(overviewDraft?.owner===owner)overviewDraft.items=overviewLayout;
+  if(fromNetwork){layoutSyncDepth++;try{await flushLayouts(owner);}finally{layoutSyncDepth--;}if(version!==syncVersion||overviewOwner()!==owner)return;}
  }
  if(!getAthlete()&&fromNetwork)hydrateMotivatorSettings(offlineOwner??account.login,state.characterSettings);
  if(state.diary){
@@ -1686,6 +1661,7 @@ window.addEventListener("hashchange",async()=>{
  if(dialog.open)dialog.close();
  draft=undefined;
  render(true);
+ void flushLayouts();
  if(page()==="users"&&account?.admin){
   try{await synchronize(true);}catch(error){notify(error.message);}
  }
@@ -1697,6 +1673,7 @@ window.addEventListener("pagehide",()=>{
  }
 });
 window.addEventListener("focus",async()=>{
+ void flushLayouts();
  if(!account||account.temporary||draft||overviewDraft||dialog.open||["achievement-settings","character",...settingsRoutes].includes(page()))return;
  try{await synchronize(page()!=="body");}
  catch(error){
@@ -1704,6 +1681,6 @@ window.addEventListener("focus",async()=>{
   else if(error.status===403&&getAthlete()){setAthlete("");account=undefined;render();await synchronize(true);notify("Доступ к подопечному отозван.");}
  }
 });
-window.addEventListener("online",()=>{void onboardingClient()?.refresh();mountStatus(root.querySelector("#connection-status"),currentScope());syncQueue();const owner=overviewOwner();if(owner&&!draft&&!overviewDraft&&page()!=="settings-navigation"&&(readOverviewPending(owner,localStorage)||readBottomPending(owner,localStorage)))void synchronize(true).catch(()=>{});});
+window.addEventListener("online",()=>{void onboardingClient()?.refresh();mountStatus(root.querySelector("#connection-status"),currentScope());syncQueue();void flushLayouts();});
 window.addEventListener("offline",()=>{analyticsOffline();mountStatus(root.querySelector("#connection-status"),currentScope());});
 boot();
