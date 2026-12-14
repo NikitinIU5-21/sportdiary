@@ -16,16 +16,16 @@ function externalRegistrationDocuments(array $config,?string $webRoot=null): ?ar
         if(!is_string($hash)||!hash_equals($approved[$key],$hash))return null;
         $hashes[$key]=$hash;
     }
-    return ['version'=>$version,'paths'=>$paths,'hashes'=>$hashes];
+    return ['version'=>$version,'paths'=>$paths,'hashes'=>$hashes,'revision'=>hash('sha256',$version.':'.implode(':',$hashes))];
 }
 
 function externalRegistrationProof(array $body,?array $documents): array {
-    $expected=['confirm','consent','firstName','login','password','privacy','terms','version'];
+    $expected=['confirm','consent','firstName','login','password','privacy','revision','terms','version'];
     $keys=array_keys($body);sort($keys);
-    if($documents===null||$keys!==$expected||($body['version']??null)!==$documents['version']
+    if($documents===null||$keys!==$expected||($body['version']??null)!==$documents['version']||($body['revision']??null)!==$documents['revision']
         ||($body['terms']??null)!==true||($body['privacy']??null)!==true||($body['consent']??null)!==true)
         throw new DomainException('Registration documents not accepted or changed');
     foreach(['firstName','login','password','confirm'] as $key)if(!is_string($body[$key]))throw new DomainException('Invalid registration');
     if($body['password']!==$body['confirm'])throw new DomainException('Password confirmation mismatch');
-    return ['version'=>$documents['version'],'hashes'=>$documents['hashes'],'terms'=>true,'privacy'=>true,'consent'=>true];
+    return ['version'=>$documents['version'],'hashes'=>$documents['hashes'],'revision'=>$documents['revision'],'terms'=>true,'privacy'=>true,'consent'=>true];
 }
