@@ -1,0 +1,81 @@
+name: REG.RU Daily technical retention setup
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/reg-retention-cron-once.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  setup:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && github.event.head_commit.message == 'Install reviewed daily retention cron and verify first run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      REVIEWED: '290d13e6338fa8cc4fe0b8872b20a59f38161179'
+      BASELINE: 'a11ca9ac5caf43e295eb91b220252d1fa7be858e'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require exact reviewed package and completed release and checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^1)" = "$REVIEWED"
+          git diff --exit-code "$REVIEWED" HEAD -- . ':(exclude).github/workflows/reg-retention-cron-once.yml'
+          git diff --exit-code "$BASELINE" HEAD -- www/mysportdairy.ru lift-diary-private
+          git diff --exit-code cc20ccbc4060ea59a1c6fb5dc1567b864ad3b1d4 "$REVIEWED"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49349439426" | jq -e --arg sha "$BASELINE" '.head_sha == $sha and .conclusion == "success"' >/dev/null
+          for run in 49350156515 49350156615 49350156290; do
+            for i in $(seq 1 60); do
+              status=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .status)
+              if [ "$status" = completed ]; then break; fi
+              sleep 10
+            done
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg sha "$REVIEWED" '.head_sha == $sha and .head_branch == "main" and .event == "push" and .status == "completed" and .conclusion == "success"' >/dev/null
+          done
+          python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
+      - name: Preview expired technical rows and existing user cron without writes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: retention_cron
+          APPLY: 'false'
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/retention-cron-preview.log"
+          grep -Fxq 'RETENTION_PREVIEW_ONLY' "$RUNNER_TEMP/retention-cron-preview.log"
+          grep -Fxq 'RETENTION_CRON_PREVIEW_ONLY' "$RUNNER_TEMP/retention-cron-preview.log"
+          grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/retention-cron-preview.log"
+      - name: Install only reviewed daily job and run first bounded technical cleanup
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: retention_cron
+          APPLY: 'true'
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/retention-cron-apply.log"
+          grep -Fxq 'RETENTION_CRON_INSTALLED' "$RUNNER_TEMP/retention-cron-apply.log"
+          grep -Fxq 'RETENTION_CRON_SCHEDULE=17 3 * * *' "$RUNNER_TEMP/retention-cron-apply.log"
+          grep -Fxq 'RETENTION_APPLY_OK' "$RUNNER_TEMP/retention-cron-apply.log"
+          grep -Fxq 'RETENTION_CRON_FIRST_RUN_OK' "$RUNNER_TEMP/retention-cron-apply.log"
+          grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/retention-cron-apply.log"
+          echo RETENTION_DAILY_CRON_VERIFIED
