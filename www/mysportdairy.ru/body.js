@@ -58,7 +58,7 @@ export function mountBody(host,overview=false,readonly=false,avatarContext={}){
   let data;
   offlineBody=false;
   try {
-   data=await request("body");
+   data=await (avatarContext.overviewData??request("body"));
    if(snapshot&&active())try{sessionStorage.setItem(snapshot,JSON.stringify({at:Date.now(),data:{profile:data.profile,measurements:data.measurements}}));}catch{}
   } catch(error) {
    if(!snapshot||navigator.onLine||error.status)throw error;

@@ -106,22 +106,43 @@ function saveOverviewLayout(PDO $db,array $user,stdClass $body): void {
 }
 
 function overviewWidgetTypes(): array {
-    return [...defaultOverviewLayout(),'count','sets','volume','time'];
+    return [...defaultOverviewLayout(),'count','sets','volume','time','exercise','measurement'];
 }
 function overviewWidgetSizes(string $type): array {
-    return in_array($type,['count','sets','volume','time'],true)?['compact','wide']:['wide'];
+    return in_array($type,['count','sets','volume','time'],true)?['compact','wide']:(in_array($type,['exercise','measurement'],true)?['wide','expanded']:['wide']);
 }
 function overviewWidget(string $type): array {
-    return ['id'=>$type,'type'=>$type,'size'=>overviewWidgetSizes($type)[0],'settings'=>(object)[]];
+    return ['id'=>$type,'type'=>$type,'size'=>overviewWidgetSizes($type)[0],'settings'=>(object)overviewWidgetDefaults($type)];
+}
+
+function overviewWidgetDefaults(string $type): array {
+    if (in_array($type,['count','sets','volume','time'],true)) return ['period'=>'week'];
+    if ($type==='exercise') return ['period'=>'30','exerciseId'=>'','metric'=>'weight'];
+    if ($type==='measurement') return ['period'=>'30','field'=>'weight'];
+    return [];
+}
+function cleanOverviewWidgetSettings(string $type,mixed $raw): ?object {
+    if (!$raw instanceof stdClass) return null;
+    $defaults=overviewWidgetDefaults($type);
+    if (array_diff_key(get_object_vars($raw),$defaults)) return null;
+    $s=array_replace($defaults,get_object_vars($raw));
+    if (array_key_exists('period',$s)&&!in_array($s['period'],['week','7','30','90','365'],true)) return null;
+    if ($type==='exercise'&&(!is_string($s['exerciseId'])||preg_match('/^(?:[a-z0-9-]{1,100})?$/D',$s['exerciseId'])!==1||!in_array($s['metric'],['weight','volume','reps','seconds','meters','difficulty'],true))) return null;
+    if ($type==='measurement'&&!in_array($s['field'],['weight','neck','shoulderWidth','shoulders','chest','waist','abdomen','hips','bicepsL','bicepsR','forearmL','forearmR','thighL','thighR','calfL','calfR','fat','muscle'],true)) return null;
+    return (object)$s;
 }
 function cleanOverviewConfig(mixed $value): ?array {
-    if (!is_array($value)||!array_is_list($value)||count($value)>count(overviewWidgetTypes())) return null;
+    if (!is_array($value)||!array_is_list($value)||count($value)>24) return null;
     $seen=[];$out=[];
     foreach ($value as $row) {
         if (is_string($row)&&in_array($row,defaultOverviewLayout(),true)) $row=(object)overviewWidget($row);
-        if (!$row instanceof stdClass||!is_string($row->type??null)||!in_array($row->type,overviewWidgetTypes(),true)||($row->id??null)!==$row->type||isset($seen[$row->id])||!in_array($row->size??null,overviewWidgetSizes($row->type),true)||!($row->settings??null) instanceof stdClass||count(get_object_vars($row->settings))!==0) return null;
+        if (!$row instanceof stdClass||!is_string($row->type??null)||!in_array($row->type,overviewWidgetTypes(),true)||!is_string($row->id??null)||isset($seen[$row->id])||!in_array($row->size??null,overviewWidgetSizes($row->type),true)) return null;
+        $repeatable=in_array($row->type,['exercise','measurement'],true);
+        if ($repeatable?preg_match('/^'.$row->type.'-(?:[1-9]|1[0-9]|2[0-4])$/D',$row->id)!==1:$row->id!==$row->type) return null;
+        $settings=cleanOverviewWidgetSettings($row->type,$row->settings??null);
+        if ($settings===null) return null;
         $seen[$row->id]=true;
-        $out[]=['id'=>$row->id,'type'=>$row->type,'size'=>$row->size,'settings'=>(object)[]];
+        $out[]=['id'=>$row->id,'type'=>$row->type,'size'=>$row->size,'settings'=>$settings];
     }
     return $out;
 }

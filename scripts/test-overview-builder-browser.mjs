@@ -44,11 +44,14 @@ try{
   await page.getByRole('button',{name:'Сохранить обзор'}).click();
   assert.deepEqual(await order(),['week','calendar','body']);
   await page.getByRole('button',{name:'Настроить обзор'}).click();
-  await page.getByRole('button',{name:'+ Тоннаж за неделю',exact:true}).click();
-  await page.getByRole('button',{name:'Настроить Тоннаж за неделю',exact:true}).click();
+  await page.getByRole('button',{name:'+ Тоннаж',exact:true}).click();
+  if(await page.getByRole('button',{name:'Настроить Тоннаж',exact:true}).getAttribute("aria-pressed")!=="true")await page.getByRole('button',{name:'Настроить Тоннаж',exact:true}).click();
   assert.equal(await page.locator('[data-widget=volume]').getAttribute('data-size'),'compact');
   await page.getByRole('button',{name:'Изменить размер'}).click();
   assert.equal(await page.locator('[data-widget=volume]').getAttribute('data-size'),'wide');
+  await page.getByRole('button',{name:'+ График упражнения',exact:true}).click();
+  await page.getByRole('button',{name:'+ График упражнения',exact:true}).click();
+  assert.equal(await page.locator('[data-widget^=exercise-]:not([hidden])').count(),2);
   await page.getByRole('button',{name:'По умолчанию'}).click();
   assert.equal((await order()).length,7);
   await page.getByRole('button',{name:'Отмена',exact:true}).click();

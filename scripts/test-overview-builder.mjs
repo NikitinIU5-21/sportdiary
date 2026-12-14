@@ -21,3 +21,18 @@ saveOverviewPending('a',{base:[...defaultLayout],items:[makeWidget('volume')]},s
 assert.deepEqual(ids(readOverviewPending('a',storage).items),['volume']);assert.equal(readOverviewPending('b',storage),null);
 clearOverviewPending('a',storage);assert.equal(readOverviewPending('a',storage),null);
 console.log('OVERVIEW_BUILDER_V2_OK');
+
+import {addWidget} from '../www/mysportdairy.ru/overview-builder.js';
+import {periodStart,periodStats,exerciseSeries,measurementWidget} from '../www/mysportdairy.ru/overview-analytics.js';
+const two=addWidget(addWidget([],'exercise'),'exercise');
+assert.deepEqual(ids(two),['exercise-1','exercise-2']);
+assert.equal(cleanLayout(two).length,2);
+assert.equal(cleanLayout([{...two[0],settings:{...two[0].settings,exerciseId:'<bad>'}}]),null);
+assert.equal(cleanLayout([{...two[0],settings:{...two[0].settings,period:'0'}}]),null);
+assert.equal(periodStart('2026-12-14','week'),'2026-12-14');
+assert.equal(periodStart('2026-12-14','7'),'2026-12-08');
+const diary={workouts:[{date:'2026-12-10',items:[{id:'bench',sets:[{kg:50,reps:5}]}],durationMinutes:20},{date:'2026-12-15',items:[],durationMinutes:10}]};
+assert.equal(periodStats(diary,'2026-12-14','7').volume,250);
+assert.deepEqual(exerciseSeries(diary,{exerciseId:'bench',metric:'weight',period:'7'},'2026-12-14'),[{day:'2026-12-10',value:50}]);
+assert(measurementWidget({profile:{fields:[]},measurements:[{day:'2026-12-10',values:{weight:99}}]},makeWidget('measurement','measurement-1'),'2026-12-14').includes('замер отключён'));
+console.log('OVERVIEW_ANALYTICS_OK');

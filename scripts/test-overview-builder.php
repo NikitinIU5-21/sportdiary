@@ -19,3 +19,13 @@ checkOverview(cleanOverviewConfig([(object)['id'=>'count','type'=>'count','size'
 checkOverview(array_column(overviewConfigFromSettings((object)['overviewV1'=>['body']]),'id')===['body']);
 checkOverview(overviewConfigFromSettings((object)['overviewV2'=>[],'overviewV1'=>['body']])===[]);
 echo "OVERVIEW_CONFIG_VALIDATION_OK\n";
+
+$graph=(object)['id'=>'exercise-1','type'=>'exercise','size'=>'expanded','settings'=>(object)['exerciseId'=>'bench','period'=>'90','metric'=>'weight']];
+checkOverview(cleanOverviewConfig([$graph])[0]['settings']->period==='90');
+$graph2=clone $graph;$graph2->id='exercise-2';
+checkOverview(count(cleanOverviewConfig([$graph,$graph2]))===2);
+checkOverview(cleanOverviewConfig([$graph,$graph])===null);
+$graph2->settings=(object)['exerciseId'=>'<bad>'];
+checkOverview(cleanOverviewConfig([$graph2])===null);
+checkOverview(cleanOverviewConfig([(object)['id'=>'count','type'=>'count','size'=>'compact','settings'=>(object)[]]])[0]['settings']->period==='week');
+echo "OVERVIEW_ANALYTICS_VALIDATION_OK\n";

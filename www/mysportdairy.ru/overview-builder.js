@@ -1,8 +1,27 @@
-export const widgetNames=Object.freeze({week:"Итоги недели",next:"Ближайшая тренировка",last:"Последняя тренировка",calendar:"Календарь",body:"Моё тело",quick:"Быстрые действия",achievements:"Мои достижения",count:"Тренировки за неделю",sets:"Подходы за неделю",volume:"Тоннаж за неделю",time:"Время тренировок"});
+export const widgetNames=Object.freeze({week:"Итоги недели",next:"Ближайшая тренировка",last:"Последняя тренировка",calendar:"Календарь",body:"Моё тело",quick:"Быстрые действия",achievements:"Мои достижения",count:"Тренировки",sets:"Подходы",volume:"Тоннаж",time:"Время тренировок",exercise:"График упражнения",measurement:"График замера"});
 const original=["week","next","last","calendar","body","quick","achievements"];
 const compact=new Set(["count","sets","volume","time"]);
-export const widgetSizes=type=>compact.has(type)?["compact","wide"]:["wide"];
-export const makeWidget=type=>({id:type,type,size:widgetSizes(type)[0],settings:{}});
+const repeatable=new Set(["exercise","measurement"]);
+export const periods=Object.freeze({week:"Текущая неделя","7":"Последние 7 дней","30":"Последние 30 дней","90":"Последние 90 дней","365":"Последние 365 дней"});
+export const exerciseMetrics=Object.freeze({weight:"Максимальный вес, кг",volume:"Тоннаж, кг",reps:"Повторения",seconds:"Время, с",meters:"Дистанция, м",difficulty:"Сложность"});
+export const measurementFields=Object.freeze({weight:"Вес, кг",neck:"Шея, см",shoulderWidth:"Ширина плеч, см",shoulders:"Плечевой пояс, см",chest:"Грудь, см",waist:"Талия, см",abdomen:"Живот, см",hips:"Ягодицы, см",bicepsL:"Левый бицепс, см",bicepsR:"Правый бицепс, см",forearmL:"Левое предплечье, см",forearmR:"Правое предплечье, см",thighL:"Левое бедро, см",thighR:"Правое бедро, см",calfL:"Левая голень, см",calfR:"Правая голень, см",fat:"Жир, %",muscle:"Мышечная масса, кг"});
+export const widgetSizes=type=>compact.has(type)?["compact","wide"]:repeatable.has(type)?["wide","expanded"]:["wide"];
+export const makeWidget=(type,id=type)=>({id,type,size:widgetSizes(type)[0],settings:compact.has(type)?{period:"week"}:type==="exercise"?{period:"30",exerciseId:"",metric:"weight"}:type==="measurement"?{period:"30",field:"weight"}:{}});
+export function addWidget(items,type){
+ if(items.length>=24||!Object.hasOwn(widgetNames,type))return items;
+ if(!repeatable.has(type))return items.some(x=>x.type===type)?items:[...items,makeWidget(type)];
+ for(let i=1;i<=24;i++){const id=type+"-"+i;if(!items.some(x=>x.id===id))return [...items,makeWidget(type,id)];}return items;
+}
+function cleanSettings(type,s){
+ if(!s||typeof s!=="object"||Array.isArray(s))return null;
+ const defaults=makeWidget(type).settings;
+ if(Object.keys(s).some(k=>!Object.hasOwn(defaults,k)))return null;
+ const v={...defaults,...s};
+ if(Object.hasOwn(v,"period")&&!Object.hasOwn(periods,v.period))return null;
+ if(type==="exercise"&&(typeof v.exerciseId!=="string"||!/^([a-z0-9-]{1,100})?$/.test(v.exerciseId)||!Object.hasOwn(exerciseMetrics,v.metric)))return null;
+ if(type==="measurement"&&!Object.hasOwn(measurementFields,v.field))return null;
+ return v;
+}
 export const defaultLayout=Object.freeze(original.map(type=>Object.freeze(makeWidget(type))));
 export const presets=Object.freeze({
  universal:{name:"Универсальный",types:original},
@@ -13,12 +32,13 @@ export const presets=Object.freeze({
 });
 export function presetLayout(key){return (presets[key]?.types??original).map(makeWidget);}
 export function cleanLayout(value){
- if(!Array.isArray(value)||value.length>Object.keys(widgetNames).length)return null;
+ if(!Array.isArray(value)||value.length>24)return null;
  const seen=new Set(),out=[];
  for(const raw of value){
   const row=typeof raw==="string"&&original.includes(raw)?makeWidget(raw):raw;
-  if(!row||typeof row!=="object"||Array.isArray(row)||!Object.hasOwn(widgetNames,row.type)||row.id!==row.type||seen.has(row.id)||!widgetSizes(row.type).includes(row.size)||!row.settings||typeof row.settings!=="object"||Array.isArray(row.settings)||Object.keys(row.settings).length)return null;
-  seen.add(row.id);out.push({id:row.id,type:row.type,size:row.size,settings:{}});
+  if(!row||typeof row!=="object"||Array.isArray(row)||!Object.hasOwn(widgetNames,row.type)||typeof row.id!=="string"||(!repeatable.has(row.type)?row.id!==row.type:!new RegExp("^"+row.type+"-(?:[1-9]|1[0-9]|2[0-4])$").test(row.id))||seen.has(row.id)||!widgetSizes(row.type).includes(row.size))return null;
+  const settings=cleanSettings(row.type,row.settings);if(!settings)return null;
+  seen.add(row.id);out.push({id:row.id,type:row.type,size:row.size,settings});
  }
  return out;
 }
@@ -45,16 +65,16 @@ export function overviewMarkup({items,editing,editable,widgets}){
  const selected=cleanLayout(items)??presetLayout("universal");
  const toolbar=editable?'<div class="section-head overview-builder-toolbar"><h2>Мой обзор</h2>'+(!editing?control("edit","Настроить обзор"):control("save","Готово","Сохранить обзор"))+'</div>':"";
  const tools=editing?'<p class="muted">Перетащи карточку за ручку или выбери её для настройки.</p><div class="actions">'+control("reset","По умолчанию")+control("cancel","Отмена")+'</div><p role="status" data-ov-status></p>':"";
- const renderWidget=row=>'<div class="overview-widget" data-widget="'+row.id+'" data-size="'+row.size+'">'+(editing?'<div class="overview-widget-controls"><button type="button" class="button overview-drag" data-ov="drag" aria-label="Переместить '+widgetNames[row.type]+'">⠿</button><button type="button" class="button overview-select" data-ov="select" aria-pressed="false" aria-label="Настроить '+widgetNames[row.type]+'">'+widgetNames[row.type]+'</button></div>':"")+'<div class="overview-widget-content" '+(editing?"inert":"")+'>'+widgets[row.type]()+'</div></div>';
+ const renderWidget=row=>'<div class="overview-widget" data-widget="'+row.id+'" data-size="'+row.size+'">'+(editing?'<div class="overview-widget-controls"><button type="button" class="button overview-drag" data-ov="drag" aria-label="Переместить '+widgetNames[row.type]+'">⠿</button><button type="button" class="button overview-select" data-ov="select" aria-pressed="false" aria-label="Настроить '+widgetNames[row.type]+'">'+widgetNames[row.type]+'</button></div>':"")+'<div class="overview-widget-content" '+(editing?"inert":"")+'>'+widgets[row.type](row)+'</div></div>';
  const grid=selected.map(renderWidget).join("");
  // Inactive cards are not rendered or mounted. Adding a card creates it on demand.
- const panel=editing?'<div class="panel stack overview-context" data-ov-context hidden><h3 data-ov-context-title></h3><div class="actions" data-ov-context-actions></div></div><section class="panel stack"><h3>Добавить виджет</h3><div class="actions" data-ov-catalog></div><h3>Готовые обзоры</h3><div class="actions" data-ov-presets>'+Object.entries(presets).map(([id,p])=>'<button type="button" class="button" data-ov="preset" data-id="'+id+'">'+p.name+'</button>').join("")+'</div></section>':"";
+ const panel=editing?'<div class="panel stack overview-context" data-ov-context hidden><h3 data-ov-context-title></h3><div class="actions" data-ov-context-actions></div><div class="stack" data-ov-settings></div></div><section class="panel stack"><h3>Добавить виджет</h3><div class="actions" data-ov-catalog></div><h3>Готовые обзоры</h3><div class="actions" data-ov-presets>'+Object.entries(presets).map(([id,p])=>'<button type="button" class="button" data-ov="preset" data-id="'+id+'">'+p.name+'</button>').join("")+'</div></section>':"";
  return '<section class="stack overview-builder" data-overview-builder '+(editing?'data-editing="true"':'')+'>'+toolbar+tools+'<div class="overview-widget-grid" data-ov-grid>'+grid+'</div><p class="muted" data-ov-empty '+(selected.length?"hidden":"")+'>Пока нет виджетов. Добавь нужные через настройку обзора.</p>'+panel+'</section>';
 }
-export function mountOverviewEditor(host,{items,editing,onEdit,onChange,onSave,onCancel,onAdd}){
+export function mountOverviewEditor(host,{items,editing,onEdit,onChange,onSave,onCancel,onAdd,selectedId=null,exerciseOptions=[]}){
  if(!host)return;
  if(!editing){host.querySelector('[data-ov="edit"]')?.addEventListener("click",onEdit);return;}
- let current=cleanLayout(items)??presetLayout("universal"),drag=null,busy=false,active=null;
+ let current=cleanLayout(items)??presetLayout("universal"),drag=null,busy=false,active=selectedId;
  const grid=host.querySelector("[data-ov-grid]"),catalog=host.querySelector("[data-ov-catalog]"),status=host.querySelector("[data-ov-status]"),context=host.querySelector("[data-ov-context]");
  const nodes=new Map([...grid.children].map(node=>[node.dataset.widget,node]));
  function refresh(){
@@ -65,29 +85,42 @@ export function mountOverviewEditor(host,{items,editing,onEdit,onChange,onSave,o
   if(row){
    context.querySelector("[data-ov-context-title]").textContent=widgetNames[row.type];
    const actions=context.querySelector("[data-ov-context-actions]");
-   actions.innerHTML=control("up","↑","Выше: "+widgetNames[row.type])+control("down","↓","Ниже: "+widgetNames[row.type])+(widgetSizes(row.type).length>1?control("size",row.size==="compact"?"На всю ширину":"Компактный","Изменить размер"):"")+control("remove","Убрать","Убрать: "+widgetNames[row.type]);
+   actions.innerHTML=control("up","↑","Выше: "+widgetNames[row.type])+control("down","↓","Ниже: "+widgetNames[row.type])+(widgetSizes(row.type).length>1?control("size",({compact:"На всю ширину",wide:repeatable.has(row.type)?"Расширенный":"Компактный",expanded:"Обычный"})[row.size],"Изменить размер"):"")+control("remove","Убрать","Убрать: "+widgetNames[row.type]);
    actions.querySelector('[data-ov="up"]').disabled=i===0;actions.querySelector('[data-ov="down"]').disabled=i===current.length-1;
+   const settingsHost=context.querySelector("[data-ov-settings]");settingsHost.replaceChildren();
+   const field=(key,label,options)=>{
+    const wrapper=document.createElement("label"),select=document.createElement("select");wrapper.textContent=label;select.dataset.ovSetting=key;
+    for(const [value,name] of options){const option=document.createElement("option");option.value=value;option.textContent=name;select.append(option);}
+    select.value=row.settings[key];wrapper.append(select);settingsHost.append(wrapper);
+   };
+   if(Object.hasOwn(row.settings,"period"))field("period","Период",Object.entries(periods));
+   if(row.type==="exercise"){
+    const opts=[["","Выбрать упражнение"],...exerciseOptions];
+    if(row.settings.exerciseId&&!opts.some(x=>x[0]===row.settings.exerciseId))opts.push([row.settings.exerciseId,"Упражнение недоступно"]);
+    field("exerciseId","Упражнение",opts);field("metric","Показатель",Object.entries(exerciseMetrics));
+   }
+   if(row.type==="measurement")field("field","Замер",Object.entries(measurementFields));
   }
   host.querySelector("[data-ov-empty]").hidden=current.length>0;
   catalog.replaceChildren();
-  for(const id of Object.keys(widgetNames).filter(id=>!current.some(x=>x.id===id))){
+  for(const id of Object.keys(widgetNames).filter(id=>current.length<24&&(repeatable.has(id)||!current.some(x=>x.type===id)))){
    const b=document.createElement("button");b.type="button";b.className="button";b.dataset.ov="add";b.dataset.id=id;b.textContent="+ "+widgetNames[id];catalog.append(b);
   }
-  if(!catalog.children.length)catalog.textContent="Все виджеты добавлены.";
+  if(!catalog.children.length)catalog.textContent="Достигнут предел: 24 виджета.";
  }
- function change(next){
+ function change(next,redraw=false){
   if(busy)return;current=next;onChange(cleanLayout(current));
-  if(current.some(row=>!nodes.has(row.id))){onAdd?.();return;}
+  if(redraw||current.some(row=>!nodes.has(row.id))){onAdd?.(active);return;}
   refresh();status.textContent="Есть несохранённые изменения.";
  }
  host.addEventListener("click",async e=>{
   const b=e.target.closest("[data-ov]");if(!b||busy)return;
   const action=b.dataset.ov,id=b.closest("[data-widget]")?.dataset.widget??active,i=current.findIndex(x=>x.id===id);
   if(action==="select"||action==="drag"){active=active===id?null:id;refresh();return;}
-  if(action==="add"&&Object.hasOwn(widgetNames,b.dataset.id)&&!current.some(x=>x.id===b.dataset.id))change([...current,makeWidget(b.dataset.id)]);
+  if(action==="add"){const next=addWidget(current,b.dataset.id);if(next!==current){active=next.at(-1).id;change(next);}}
   if(action==="preset"&&Object.hasOwn(presets,b.dataset.id)){active=null;change(presetLayout(b.dataset.id));}
   if(action==="remove"){active=null;change(current.filter(x=>x.id!==id));}
-  if(action==="size"&&i>=0&&widgetSizes(current[i].type).length>1)change(current.map(x=>x.id===id?{...x,size:x.size==="compact"?"wide":"compact"}:x));
+  if(action==="size"&&i>=0&&widgetSizes(current[i].type).length>1)change(current.map(x=>x.id===id?{...x,size:widgetSizes(x.type)[(widgetSizes(x.type).indexOf(x.size)+1)%widgetSizes(x.type).length]}:x));
   if(action==="up"&&i>0)change(moveWidget(current,id,current[i-1].id));
   if(action==="down"&&i>=0&&i<current.length-1)change(moveWidget(current,id,current[i+1].id));
   if(action==="reset"){active=null;change(presetLayout("universal"));}
@@ -98,6 +131,7 @@ export function mountOverviewEditor(host,{items,editing,onEdit,onChange,onSave,o
    finally{busy=false;host.inert=false;}
   }
  });
+ host.addEventListener("change",e=>{const key=e.target.dataset.ovSetting,row=current.find(x=>x.id===active);if(busy||!row||!key||!Object.hasOwn(row.settings,key))return;const next=cleanLayout(current.map(x=>x.id===active?{...x,settings:{...x.settings,[key]:e.target.value}}:x));if(next)change(next,true);});
  const targetAt=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest("[data-widget]");
  function clearDrag(){for(const node of nodes.values())node.classList.remove("overview-drop-target");drag=null;}
  host.addEventListener("pointerdown",e=>{

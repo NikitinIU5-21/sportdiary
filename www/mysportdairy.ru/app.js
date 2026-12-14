@@ -1,4 +1,6 @@
-import {defaultLayout,cleanLayout,metricMarkup,overviewMarkup,mountOverviewEditor,readOverviewPending,saveOverviewPending,clearOverviewPending} from './overview-builder.js?v=2';
+import {defaultLayout,cleanLayout,metricMarkup,overviewMarkup,mountOverviewEditor,readOverviewPending,saveOverviewPending,clearOverviewPending} from './overview-builder.js?v=3';
+import {periodStats,exerciseWidget,measurementWidget} from './overview-analytics.js?v=1';
+import {periods} from './overview-builder.js?v=3';
 import {weeklySummary,weeklyMarkup} from './training-overview.js?v=1';
 import {analytics,analyticsContext,analyticsConsentPanel,analyticsOffline} from './analytics.js?v=3';
 import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings,loadMotivatorSettings} from './motivator.js?v=5.1.48-breath-tour1';
@@ -20,7 +22,7 @@ import {deriveInsights} from "./smart-hints-stats.js?v=1";
 import {planEntries} from "./planner.js?v=20261208-loadmap1-tour1";
 import {mountPlanner} from "./planner.js?v=20261208-loadmap1-tour1";
 import {coachBar,mountCoachSummary,mountCoachAdmin,mountCoachConsent} from "./coach.js?v=20261204-training1-tour1";
-import { mountBody } from "./body.js?v=20261214-overview2-privacy1-retention1";
+import { mountBody } from "./body.js?v=20261214-overview2-privacy1-retention1-ov3";
 import {settingsRoutes,settingsMenu,mountTimerSettings,mountLearningPreferences} from "./settings-ui.js?v=4";
 import {mountPrivacy} from "./privacy.js?v=3";
 import {winterEnabled,isWinterSeason,winterGarland,winterCard,winterAwards,winterPreferenceRow,mountWinterPreference,mountWinterPortrait,winterFinishGreeting} from "./winter-theme.js?v=2";
@@ -234,7 +236,8 @@ function overview() {
  const now=today(), plans=plannedDates(diary), workouts=sortedWorkouts(diary);
  const next=plans.find(slot=>slot.date>=now);
  const week=weeklySummary(diary,now),number=new Intl.NumberFormat("ru",{maximumFractionDigits:2});
- const widgets={count:()=>metricMarkup("Тренировки",number.format(week.count),"Завершено за неделю"),sets:()=>metricMarkup("Подходы",number.format(week.sets),"Записано за неделю"),volume:()=>metricMarkup("Тоннаж",number.format(week.volume)+" кг","Вес × повторы"),time:()=>metricMarkup("Время",week.timed?number.format(week.minutes)+" мин":"—",week.timed?week.timed+" из "+week.count+" с длительностью":"Нет записанной длительности"),week:()=>weeklyMarkup(week),next:()=>`<section class="panel stack"><h2>Ближайшая тренировка</h2>
+ const cache=new Map(),stats=row=>{const p=row.settings.period;if(!cache.has(p))cache.set(p,periodStats(diary,now,p));return cache.get(p);};
+ const widgets={count:row=>metricMarkup("Тренировки",number.format(stats(row).count),periods[row.settings.period]),sets:row=>metricMarkup("Подходы",number.format(stats(row).sets),periods[row.settings.period]),volume:row=>metricMarkup("Тоннаж",number.format(stats(row).volume)+" кг",periods[row.settings.period]),time:row=>{const s=stats(row);return metricMarkup("Время",s.timed?number.format(s.minutes)+" мин":"—",periods[row.settings.period]+" · "+(s.timed?s.timed+" из "+s.count+" с длительностью":"Нет записанной длительности"));},exercise:row=>exerciseWidget(diary,row,now,getExercise),measurement:row=>'<section class="panel stack" data-overview-measurement="'+row.id+'"><p>Загрузка замеров…</p></section>',week:()=>weeklyMarkup(week),next:()=>`<section class="panel stack"><h2>Ближайшая тренировка</h2>
    ${next?`<div><h3>${esc(next.plan.name)}</h3><small>${fmt(next.date)}</small></div><div class="actions">${planOpenButton(next.plan.id,next.date)}${startButton(next.plan.id,next.date)}${navButton("plan","Мой план")}</div>`:
     empty("План пока свободен","Выбери дату для следующей тренировки.",button("new","Добавить в план",{value:"plan"}))}</section>`,last:()=>`<section class="panel stack"><h2>Последняя тренировка</h2>
    ${workouts.length?`<div><h3>${esc(workouts[0].name)}</h3><small>${fmt(workouts[0].date)}</small></div><div class="actions">${button("detail","Результат",{value:workouts[0].id})}${navButton("history","Вся история")}</div>`:
@@ -790,7 +793,9 @@ function render(focus=false) {
    items:overviewDraft?.items??overviewLayout,editing:!!overviewDraft,
    onEdit:()=>{if(valid()){overviewDraft={owner,items:[...overviewLayout]};render();}},
    onChange:items=>{if(valid()&&overviewDraft)overviewDraft.items=items;},
-   onAdd:()=>{if(valid())render();},
+   selectedId:overviewDraft?.selectedId??null,
+   exerciseOptions:catalog.filter(e=>!e.removed).map(e=>[e.id,e.name]).sort((a,b)=>a[1].localeCompare(b[1],"ru")),
+   onAdd:id=>{if(valid()&&overviewDraft){overviewDraft.selectedId=id;render();}},
    onCancel:()=>{if(valid()){overviewDraft=null;render();}},
    onSave:async items=>{
     if(!valid())throw Error("Сменился аккаунт или раздел.");
@@ -849,7 +854,22 @@ function render(focus=false) {
  mountPhotoAdmin(root.querySelector("#photo-admin"));
  if(!getAthlete()&&!draft&&["settings-extra","anatomy","anatomy-extra-admin"].includes(current)){const extraHost=current==="anatomy-extra-admin"?root.querySelector("#anatomy-extra-admin"):root.querySelector("#content"),extraAdmin=!!account?.admin;import("./anatomy-extra/extra.js?v=20261205-extra2").then(m=>{if(extraHost?.isConnected)m.mountExtra({settings:current==="settings-extra"?extraHost:null,atlas:current==="anatomy"?extraHost:null,management:current==="anatomy-extra-admin"&&extraAdmin?extraHost:null});}).catch(()=>{});}
  const atlasHost=root.querySelector("#anatomy-page");if(atlasHost)import("./avatar/panel.js?v=20261205-body2").then(({mountAvatar})=>{if(atlasHost.isConnected)mountAvatar(atlasHost,{anatomyOnly:true,profile:{sex:"male"},rows:[],fields:{},readonly:true,offline:!navigator.onLine,workouts:[],getGroup:()=>null,today:today(),catalog,openExercise:id=>{const e=getExercise(id);if(e)openDialog(esc(e.name),exerciseDescription(e));}});});
- mountBody(root.querySelector("#body-overview"),true,!!getAthlete(),{owner:offlineOwner??account.login});
+ const bodyOverview=root.querySelector("#body-overview"),measurementHosts=[...root.querySelectorAll("[data-overview-measurement]")];
+ const bodyOwner=overviewOwner();
+ const visibleMeasurements=(overviewDraft?.items??overviewLayout).filter(row=>row.type==="measurement");
+ // Shared request for the original body summary and all selected measurement cards.
+ const sharedBody=bodyOwner&&measurementHosts.length?request("body"):null;
+ mountBody(bodyOverview,true,!!getAthlete(),{owner:offlineOwner??account.login,overviewData:sharedBody});
+ if(sharedBody){
+  void sharedBody.then(data=>{
+   if(overviewOwner()!==bodyOwner||getAthlete())return;
+   for(const host of measurementHosts){if(!host.isConnected)continue;const row=visibleMeasurements.find(x=>x.id===host.dataset.overviewMeasurement);if(row)host.innerHTML=measurementWidget(data,row,today());}
+  }).catch(error=>{
+   let saved=null;try{if(!navigator.onLine&&!error.status){const x=JSON.parse(sessionStorage.getItem("lift-body-session:"+bodyOwner));if(x&&Date.now()-x.at<12*3600000)saved=x.data;}}catch{}
+   if(overviewOwner()!==bodyOwner||getAthlete())return;
+   for(const host of measurementHosts){if(!host.isConnected)continue;const row=visibleMeasurements.find(x=>x.id===host.dataset.overviewMeasurement);if(saved&&row)host.innerHTML=measurementWidget(saved,row,today());else host.textContent="Замеры пока недоступны.";}
+  });
+ }
  mountPlanner(root.querySelector("#planner"),{diary,today:today(),getExercise,templates:[...diary.templates,...sharedTemplates],onTemplate:(id,date)=>{const t=[...diary.templates,...sharedTemplates].find(x=>x.id===id);if(t)openEditor("plan",t,date);},onMove:(id,date)=>{const t=diary.plans.find(x=>x.id===id);if(!t||t.recurrence)return;openEditor("plan",t,"",true);draft.date=date;render(true);}});
  mountCoachSummary(root.querySelector("#coach-summary"),switchAthlete);
  mountCoachAdmin(root.querySelector("#coach-admin"));
