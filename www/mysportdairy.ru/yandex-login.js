@@ -85,8 +85,17 @@ export async function mountExternalLogin(host,{mode,refresh,provider='yandex'}){
   host.append(btn('Отменить',async()=>{await call(provider,'cancel',{});if(host.isConnected)await refresh();}));return;
  }
  if(mode==='link'&&state.linked){message.textContent=labelName+' уже привязан.';return;}
+ const notice=state.notice;
+ if(!notice||notice.path!=='/legal/oauth.html'||!(/^[a-f0-9]{64}$/).test(notice.revision??'')){
+  host.hidden=true;return;
+ }
+ const disclosure=document.createElement('label');disclosure.className='settings-switch';
+ const noticeLink=document.createElement('a');noticeLink.href=notice.path;noticeLink.target='_blank';noticeLink.rel='noopener noreferrer';noticeLink.textContent='Ознакомился с уведомлением о передаче данных в '+labelName;
+ const accept=document.createElement('input');accept.type='checkbox';accept.required=true;
+ disclosure.append(noticeLink,accept);host.append(disclosure);
  host.append(btn(mode==='login'?'Войти с '+labelName:'Привязать '+labelName,async()=>{
-  const result=await call(provider,'start',{mode});
+  if(!accept.checked)throw Error('Сначала ознакомься с уведомлением.');
+  const result=await call(provider,'start',{mode,noticeAccepted:true,noticeRevision:notice.revision});
   const url=safeUrl(result.authorizationUrl);
   if(!url)throw Error('Некорректный адрес авторизации.');
   if(host.isConnected)location.assign(url);

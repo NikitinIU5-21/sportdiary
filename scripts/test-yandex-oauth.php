@@ -109,3 +109,32 @@ try{
     rmdir($dir.'/legal');rmdir($dir);
 }
 echo "EXTERNAL_SIGNUP_DOCUMENT_APPROVAL_OK\n";
+
+
+require_once __DIR__.'/../lift-diary-private/oauth-notice.php';
+$dir=sys_get_temp_dir().'/lift-oauth-notice-'.bin2hex(random_bytes(6));
+mkdir($dir.'/legal',0700,true);
+try{
+    $file=$dir.'/legal/oauth.html';file_put_contents($file,'Synthetic notice, not approved for production');
+    $cfg=['external_oauth_notice_enabled'=>true,'external_oauth_notice_version'=>'fixture-v1','external_oauth_notice_hash'=>hash_file('sha256',$file),'external_login_pilot_owners'=>['owner-fixture']];
+    $notice=externalOAuthNotice($cfg,$dir);
+    ensure($notice!==null&&$notice['path']==='/legal/oauth.html','approved OAuth notice');
+    ensure(externalOAuthNotice([],$dir)===null,'notice disabled by default');
+    ensure(!externalOAuthModeAllowed($cfg,'login',null),'anonymous social login blocked in pilot');
+    ensure(!externalOAuthModeAllowed($cfg,'link','other'),'non-pilot account blocked');
+    ensure(externalOAuthModeAllowed($cfg,'link','owner-fixture'),'approved owner can link');
+    ensure(!externalOAuthModeAllowed([], 'link','owner-fixture'),'no implicit pilot');
+    ensure(externalOAuthModeAllowed(['external_login_public_enabled'=>true],'login',null),'explicit public mode');
+    $body=['mode'=>'link','noticeAccepted'=>true,'noticeRevision'=>$notice['revision']];
+    ensure(externalOAuthStartProof($body,$notice),'exact notice acknowledgement');
+    ensure(!externalOAuthStartProof(['mode'=>'link'],$notice),'no silent redirect');
+    ensure(!externalOAuthStartProof($body+['owner'=>'other'],$notice),'no injected owner');
+    ensure(!externalOAuthStartProof(array_replace($body,['noticeAccepted'=>false]),$notice),'unchecked notice blocked');
+    $attempt=['mode'=>'link','owner'=>'owner-fixture','noticeRevision'=>$notice['revision']];
+    ensure(externalOAuthAttemptAllowed($cfg,$attempt,$notice),'pilot callback allowed');
+    ensure(!externalOAuthAttemptAllowed(array_replace($cfg,['external_login_pilot_owners'=>[]]),$attempt,$notice),'revoked pilot stops callback');
+    file_put_contents($file,'Changed notice');
+    ensure(externalOAuthNotice($cfg,$dir)===null,'changed notice stops OAuth before exchange');
+    ensure(!externalOAuthAttemptAllowed($cfg,$attempt,null),'no callback exchange without approved notice');
+}finally{unlink($file);rmdir($dir.'/legal');rmdir($dir);}
+echo "OAUTH_NOTICE_AND_CLOSED_PILOT_GATES_OK\n";

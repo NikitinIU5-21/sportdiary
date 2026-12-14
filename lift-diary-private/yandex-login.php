@@ -4,6 +4,7 @@ require_once __DIR__.'/yandex-probe.php';
 require_once __DIR__.'/yandex-accounts.php';
 require_once __DIR__.'/vk-oauth.php';
 require_once __DIR__.'/external-registration.php';
+require_once __DIR__.'/oauth-notice.php';
 
 // Separate opt-in from diagnostic mode. Do not enable until schema, HTTP
 // acceptance and production domain have been verified.
@@ -50,7 +51,8 @@ function externalLoginEnabled(array $config,array $server,string $provider): boo
 function externalLiveEndpoint(array $config,string $path,string $provider): void {
     header('Cache-Control: no-store');
     header('Referrer-Policy: no-referrer');
-    $enabled=externalLoginEnabled($config,$_SERVER,$provider);
+    $notice=externalOAuthNotice($config);
+    $enabled=externalLoginEnabled($config,$_SERVER,$provider)&&$notice!==null;
     $method=$_SERVER['REQUEST_METHOD']??'';
     $prefix='/api/auth/'.$provider.'/';
     $cookie=externalOAuthCookie($provider);
@@ -64,14 +66,15 @@ function externalLiveEndpoint(array $config,string $path,string $provider): void
         try{$b=yandexLiveBody();}catch(DomainException $e){fail('Некорректный запрос.');return;}
         $mode=$b['mode']??null;
         $browser=yandexBrowserAccount($db);
-        if(array_keys($b)!==['mode']||!in_array($mode,['login','link'],true)
+        if(!externalOAuthStartProof($b,$notice)||!is_string($mode)
+            ||!externalOAuthModeAllowed($config,$mode,$browser['account']['login']??null)
             ||($mode==='login'&&$browser!==null)||($mode==='link'&&($browser===null||!yandexAccountAllowed($browser['account'])))){
             fail('Действие недоступно для текущего аккаунта.',403);return;
         }
         if(yandexProbeRateLimited($db,$_SERVER['REMOTE_ADDR']??'unknown')){fail('Слишком много попыток.',429);return;}
         yandexProbeSession($provider);
         if(!session_regenerate_id(true)){session_write_close();fail('Не удалось начать вход.',503);return;}
-        $attempt=$provider==='vk'?vkOAuthAttempt():yandexOAuthAttempt();$attempt['provider']=$provider;$attempt['mode']=$mode;
+        $attempt=$provider==='vk'?vkOAuthAttempt():yandexOAuthAttempt();$attempt['provider']=$provider;$attempt['mode']=$mode;$attempt['noticeRevision']=$notice['revision'];
         if($mode==='link'){
             $attempt['token']=$browser['token'];$attempt['owner']=$browser['account']['login'];
             $attempt['generation']=(int)$browser['account']['generation'];
@@ -81,6 +84,11 @@ function externalLiveEndpoint(array $config,string $path,string $provider): void
     }
     if($path===$prefix.'status'&&$method==='GET'){
         $browser=yandexBrowserAccount($db);
+        $mode=$browser===null?'login':'link';
+        if(!externalOAuthModeAllowed($config,$mode,$browser['account']['login']??null)
+            ||($browser!==null&&!yandexAccountAllowed($browser['account']))){
+            respond(['enabled'=>false]);return;
+        }
         $linked=false;
         if($browser&&yandexAccountAllowed($browser['account'])){
             $linked=(bool)query($db,'SELECT 1 FROM external_identities WHERE owner=? AND provider=?',$browser['account']['login'],$provider)->fetchColumn();
@@ -88,7 +96,7 @@ function externalLiveEndpoint(array $config,string $path,string $provider): void
         $pending=null;
         if(isset($_COOKIE[$cookie])){
             yandexProbeSession($provider);$p=$_SESSION['pending']??null;
-            if(is_array($p)&&($p['identity']['provider']??null)===$provider&&($p['expires']??0)>time()&&yandexBindingMatches($p,$browser)){
+            if(is_array($p)&&($p['identity']['provider']??null)===$provider&&($p['expires']??0)>time()&&yandexBindingMatches($p,$browser)&&externalOAuthAttemptAllowed($config,$p,$notice)){
                 $pending=['mode'=>$p['mode'],'ready'=>true];
                 if($p['mode']==='login'){
                     try{
@@ -105,14 +113,14 @@ function externalLiveEndpoint(array $config,string $path,string $provider): void
             $error=($_SESSION['failed']??false)===true;unset($_SESSION['failed']);
             session_write_close();
         }
-        respond(['enabled'=>true,'linked'=>$linked,'pending'=>$pending,'failed'=>$error??false]);return;
+        respond(['enabled'=>true,'linked'=>$linked,'pending'=>$pending,'failed'=>$error??false,'notice'=>$notice]);return;
     }
     if(!isset($_COOKIE[$cookie])){fail('Начни вход заново.',400);return;}
     if($path===$prefix.'callback'&&$method==='GET'){
         // Strict application cookie need not be present on the cross-site callback.
         // Never issue an application session here; the same-origin finish rechecks it.
         yandexProbeSession($provider);$attempt=yandexProbeConsume($_SESSION);
-        if(($attempt['provider']??null)!==$provider||!in_array($attempt['mode']??null,['login','link'],true)){
+        if(($attempt['provider']??null)!==$provider||!externalOAuthAttemptAllowed($config,$attempt,$notice)){
             session_write_close();header('Location: /',true,303);return;
         }
         $marker=bin2hex(random_bytes(16));$_SESSION=['exchange'=>$marker];session_write_close();
@@ -125,7 +133,7 @@ function externalLiveEndpoint(array $config,string $path,string $provider): void
                 $identity=yandexExchangeIdentity(YANDEX_ID_CLIENT,$code,$attempt['verifier']);
             }
             if(($identity['provider']??null)!==$provider)throw new RuntimeException('Provider mismatch');
-            $pending=array_intersect_key($attempt,array_flip(['mode','token','owner','generation']));
+            $pending=array_intersect_key($attempt,array_flip(['mode','token','owner','generation','noticeRevision']));
             $pending['identity']=['provider'=>$provider,'subject'=>externalSubject($identity)];
             $pending['expires']=time()+300;
         }catch(Throwable $e){error_log('External login exchange failed: '.$e::class);}
@@ -139,7 +147,7 @@ function externalLiveEndpoint(array $config,string $path,string $provider): void
         yandexProbeSession($provider);$p=$_SESSION['pending']??null;$_SESSION=[];session_write_close();
         if($path===$prefix.'cancel'){respond(['ok'=>true]);return;}
         $browser=yandexBrowserAccount($db);
-        if(!is_array($p)||($p['identity']['provider']??null)!==$provider||($p['expires']??0)<=time()||!yandexBindingMatches($p,$browser)){
+        if(!is_array($p)||($p['identity']['provider']??null)!==$provider||($p['expires']??0)<=time()||!yandexBindingMatches($p,$browser)||!externalOAuthAttemptAllowed($config,$p,$notice)){
             fail('Попытка истекла или сменился аккаунт. Начни заново.',409);return;
         }
         if(yandexProbeRateLimited($db,$_SERVER['REMOTE_ADDR']??'unknown')){fail('Слишком много попыток.',429);return;}
