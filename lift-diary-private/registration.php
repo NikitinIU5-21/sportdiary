@@ -41,8 +41,8 @@ function registerAthlete(PDO $db,stdClass $body,string $ip): array {
     $display=displayLogin($body->login??null);
     $key=loginName($display);
     $password=$body->password??null;
-    $name=normalizeFirstName($body->firstName??null);
-    if($name===null) return ['status'=>400,'error'=>'Укажи имя: до 40 букв, можно с пробелом или дефисом.'];
+    $name=normalizeNickname(property_exists($body,'firstName')?$body->firstName:'');
+    if($name===null) return ['status'=>400,'error'=>'Никнейм — до 40 символов. Можно оставить пустым.'];
     if(array_diff(array_keys(get_object_vars($body)),['login','password','confirm','firstName'])
         || !validLogin($display) || $key==='admin' || !validPassword($password)
         || $password!==($body->confirm??null)) {
