@@ -222,6 +222,7 @@ class Operations(unittest.TestCase):
         gym.mkdir(mode=0o700)
         for n in r.GYM_PASS_BACKUP_FILES:
             (gym/n.rsplit("/",1)[1]).write_bytes(("old-"+n).encode())
+            (gym/n.rsplit("/",1)[1]).chmod(0o644)
         before={str(p.relative_to(self.home)):r.digest(p) for p in self.home.rglob("*") if p.is_file()}
         output=io.StringIO()
         with patch.object(r.sys,"stdout",output):
