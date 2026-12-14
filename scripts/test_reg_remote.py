@@ -79,6 +79,45 @@ class Operations(unittest.TestCase):
         p=self.body_v6_payload();p["operation"]="deploy"
         with self.assertRaisesRegex(RuntimeError,"Manual review required"):r.plan(self.home,p)
 
+    def qr_payload(self):
+        p={**self.payload,"operation":"gym_qr_release","baseline":dict(self.payload["baseline"]),"target":dict(self.payload["target"]),"blobs":dict(self.payload["blobs"])}
+        for name in r.QR_SCHEMA_FILES | {r.ROOTS[1]+"/"+n for n in r.QR_RELEASE_BUNDLE}:
+            p["target"][name]=h(b"fixture")
+            p["blobs"][name]=base64.b64encode(b"fixture").decode()
+        return p
+    def test_qr_preview_only(self):
+        p=self.qr_payload()
+        with patch.object(r,"run_qr_migration",return_value="GYM_QR_RELEASE_SCHEMA_STATE=PENDING") as m,patch.object(r,"run_onboarding_migration") as o,patch.object(r,"backup") as b:
+            r.deploy(self.home,self.store,p)
+            self.assertEqual([x.args[-1] for x in m.call_args_list],[False])
+            o.assert_called_once_with(self.home,self.store,p,False)
+            b.assert_not_called()
+        self.assertEqual(self.path.read_bytes(),b"old")
+    def test_qr_verified_backup_before_ddl(self):
+        p=self.qr_payload();p["apply"]=True
+        events=[]
+        def migration(home,store,blobs,apply):
+            events.append("apply" if apply else "preview")
+            self.assertEqual(self.path.read_bytes(),b"old")
+            return "GYM_QR_RELEASE_SCHEMA_STATE=READY" if len([e for e in events if e in {"preview","apply"}])>=3 else "GYM_QR_RELEASE_SCHEMA_STATE=PENDING"
+        def backup(*args):events.append("backup");return self.fake_backup()
+        with patch.object(r,"run_qr_migration",side_effect=migration),patch.object(r,"run_onboarding_migration"),patch.object(r,"backup",side_effect=backup),patch.object(r,"health"):
+            r.deploy(self.home,self.store,p)
+        self.assertEqual(events,["preview","backup","preview","apply","preview"])
+        self.assertEqual(self.path.read_bytes(),b"new")
+    def test_qr_partial_schema_failure_never_changes_files(self):
+        p=self.qr_payload();p["apply"]=True
+        with patch.object(r,"run_qr_migration",side_effect=["GYM_QR_RELEASE_SCHEMA_STATE=PENDING","GYM_QR_RELEASE_SCHEMA_STATE=PENDING",RuntimeError("partial schema")]),patch.object(r,"run_onboarding_migration"),patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
+            with self.assertRaisesRegex(RuntimeError,"file rollback completed"):r.deploy(self.home,self.store,p)
+        self.assertEqual(self.path.read_bytes(),b"old")
+        self.assertFalse((self.home/self.added).exists())
+    def test_qr_unrelated_sql_rejected(self):
+        p=self.qr_payload()
+        name=r.ROOTS[1]+"/other.sql";p["target"][name]=h(b"sql");p["blobs"][name]=base64.b64encode(b"sql").decode()
+        with self.assertRaisesRegex(RuntimeError,"Manual review required"):r.plan(self.home,p)
+    def test_qr_migrations_blocked_in_regular_deploy(self):
+        p=self.qr_payload();p["operation"]="deploy"
+        with self.assertRaisesRegex(RuntimeError,"Manual review required|Migration/dependency changes"):r.plan(self.home,p)
     def auth_schema_payload(self,apply=False):
         return {"operation":"auth_schema","baseline_commit":"a"*40,"baseline":{self.name:h(b"old")},"apply":apply}
     def test_auth_schema_preview_never_applies_or_backs_up(self):

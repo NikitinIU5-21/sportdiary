@@ -23,4 +23,5 @@ require_once __DIR__.'/../lift-diary-private/maintenance-cron.php';
 aqCheck(retentionDeleteExpiredTechnicalRows($db,'gym_qr_activation_pending',nowMs()+20000)===1,'Expiry cleanup failed');
 gymQrChange($db,(object)['equipmentId'=>$row['equipmentId'],'instanceId'=>$row['instanceId'],'action'=>'revoke','expectedToken'=>$t]);
 aqCheck(!gymQrCount($db,$t,'open'),'Revoked token counted');
+require_once __DIR__.'/../lift-diary-private/migrate-gym-qr-release.php';aqCheck(gymQrReleaseState($db)==='ready','QR release schema incomplete');gymQrReleaseInstall($db);aqCheck(gymQrReleaseState($db)==='ready','QR release reapply failed');
 echo "GYM_QR_AGGREGATE_CONSENT_REPORT_OK\n";

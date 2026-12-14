@@ -5,7 +5,7 @@ require __DIR__.'/../lift-diary-private/gym-instances.php';
 function regCheck(bool $ok,string $m):void{if(!$ok)throw new RuntimeException($m);}
 function regCall(callable $fn,int $status=200):array{http_response_code(200);ob_start();try{$fn();$raw=ob_get_clean();}catch(Throwable $e){ob_end_clean();throw $e;}regCheck(http_response_code()===$status,'Unexpected status '.http_response_code());return json_decode($raw,true,flags:JSON_THROW_ON_ERROR);}
 $db=new PDO('mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4','lift_fixture','fixture-only-password',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
-gymInstall($db);regCheck(gymRegistryState($db)==='pending','Expected pending schema');gymRegistryInstall($db);gymRegistryInstall($db);regCheck(gymRegistryState($db)==='ready','Schema not ready');
+gymInstall($db);require_once __DIR__.'/../lift-diary-private/migrate-gym-qr-release.php';regCheck(gymQrReleaseState($db)==='pending','QR release must be pending before fixture migration');regCheck(gymRegistryState($db)==='pending','Expected pending schema');gymRegistryInstall($db);gymRegistryInstall($db);regCheck(gymRegistryState($db)==='ready','Schema not ready');
 $id='boomerang-001';query($db,"UPDATE gym_equipment SET data=JSON_SET(data,'$.quantity',3) WHERE id=?",$id);
 $_GET=['equipment'=>$id];
 $admin=['admin'=>1];$call=fn($b)=>regCall(fn()=>gymRegistryEndpoint($db,$admin,true,(object)(['equipmentId'=>$id]+$b)));
