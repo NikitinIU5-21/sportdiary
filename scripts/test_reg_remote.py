@@ -170,6 +170,41 @@ class Operations(unittest.TestCase):
         with patch.object(r,"run_gym_links") as m,patch.object(r,"backup") as b:
             with self.assertRaisesRegex(RuntimeError,"Baseline differs"):r.gym_links(self.home,self.store,p)
             m.assert_not_called();b.assert_not_called()
+
+    def test_schema_inventory_queries_metadata_only_in_read_only_transaction(self):
+        config=self.home/r.ROOTS[1]/"config.php"
+        config.write_text("<?php return [];")
+        result={"tables":[["accounts","BASE TABLE","InnoDB"]],"columns":[["accounts","login","varchar(80)","NO","PRI",""]],"indexes":[],"foreign_keys":[],"triggers":[]}
+        fake=subprocess.CompletedProcess(args=[],returncode=0,stdout=(json.dumps(result)+"\\n").encode())
+        with patch.object(r.subprocess,"run",return_value=fake) as run:
+            r.schema_inventory(self.home,{"operation":"schema_inventory","apply":False})
+        command=run.call_args.args[0]
+        code=command[command.index("-r")+1]
+        self.assertIn("START TRANSACTION READ ONLY",code)
+        self.assertIn("information_schema.TABLES",code)
+        self.assertIn("information_schema.COLUMNS",code)
+        self.assertIn("information_schema.STATISTICS",code)
+        self.assertIn("information_schema.KEY_COLUMN_USAGE",code)
+        self.assertIn("information_schema.TRIGGERS",code)
+        self.assertIn("ROLLBACK",code)
+        self.assertNotRegex(code,r"(?i)\\b(INSERT|UPDATE|DELETE|ALTER|DROP|CREATE|TRUNCATE)\\b")
+        self.assertNotIn("FROM accounts",code)
+        self.assertNotIn("SELECT *",code)
+    def test_schema_inventory_rejects_apply(self):
+        with self.assertRaisesRegex(RuntimeError,"read-only"):
+            r.schema_inventory(self.home,{"operation":"schema_inventory","apply":True})
+    def test_schema_inventory_driver_is_read_only(self):
+        env={"GITHUB_REF":"refs/heads/main","OPERATION":"schema_inventory","APPLY":"false",
+             "SSH_HOST":"example.invalid","SSH_PORT":"22","SSH_USER":"fixture",
+             "SSH_PRIVATE_KEY":"fixture-key","SSH_KNOWN_HOSTS":"fixture-host-key"}
+        with patch.dict(d.os.environ,env,clear=True),patch.object(d.subprocess,"run") as run:
+            run.return_value.returncode=0
+            d.main()
+            args=run.call_args.args[0]
+            self.assertIn("StrictHostKeyChecking=yes",args)
+            payload=json.loads(run.call_args.kwargs["input"].splitlines()[1])
+            self.assertEqual(payload,{"operation":"schema_inventory","apply":False})
+
     def test_backup_without_manual_confirmation_uses_strict_ssh(self):
         env = {"GITHUB_REF":"refs/heads/main","OPERATION":"backup",
                "SSH_HOST":"example.invalid","SSH_PORT":"22","SSH_USER":"fixture",

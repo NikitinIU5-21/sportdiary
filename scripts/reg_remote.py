@@ -940,6 +940,46 @@ def auth_schema(home,store,payload):
     health()
     print("AUTH_SCHEMA_APPLY_OK",flush=True)
 
+
+def schema_inventory(home,payload):
+    # Read-only metadata inventory. Never selects application rows or writes schema/data.
+    require(payload=={"operation":"schema_inventory","apply":False},"Schema inventory is read-only")
+    config=home/ROOTS[1]/"config.php"
+    require(config.is_file() and not config.is_symlink(),"Server config unavailable")
+    code='''$c=require $argv[1];
+    $db=new PDO('mysql:host='.$c['db_host'].';port='.($c['db_port']??3306).';dbname='.$c['db_name'].';charset=utf8mb4',$c['db_user'],$c['db_password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+    $db->exec('START TRANSACTION READ ONLY');
+    try {
+        $queries=[
+            'tables'=>"SELECT TABLE_NAME,TABLE_TYPE,COALESCE(ENGINE,'') FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() ORDER BY TABLE_NAME",
+            'columns'=>"SELECT TABLE_NAME,COLUMN_NAME,LOWER(COLUMN_TYPE),IS_NULLABLE,COLUMN_KEY,EXTRA FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() ORDER BY TABLE_NAME,ORDINAL_POSITION",
+            'indexes'=>"SELECT TABLE_NAME,INDEX_NAME,NON_UNIQUE,SEQ_IN_INDEX,COALESCE(COLUMN_NAME,''),COALESCE(SUB_PART,0),COALESCE(COLLATION,''),INDEX_TYPE FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() ORDER BY TABLE_NAME,INDEX_NAME,SEQ_IN_INDEX",
+            'foreign_keys'=>"SELECT k.TABLE_NAME,k.CONSTRAINT_NAME,k.ORDINAL_POSITION,k.COLUMN_NAME,k.REFERENCED_TABLE_NAME,k.REFERENCED_COLUMN_NAME,(k.REFERENCED_TABLE_SCHEMA=DATABASE()),r.UPDATE_RULE,r.DELETE_RULE FROM information_schema.KEY_COLUMN_USAGE k JOIN information_schema.REFERENTIAL_CONSTRAINTS r ON r.CONSTRAINT_SCHEMA=k.CONSTRAINT_SCHEMA AND r.CONSTRAINT_NAME=k.CONSTRAINT_NAME AND r.TABLE_NAME=k.TABLE_NAME WHERE k.TABLE_SCHEMA=DATABASE() AND k.REFERENCED_TABLE_NAME IS NOT NULL ORDER BY k.TABLE_NAME,k.CONSTRAINT_NAME,k.ORDINAL_POSITION",
+            'triggers'=>"SELECT EVENT_OBJECT_TABLE,TRIGGER_NAME,ACTION_TIMING,EVENT_MANIPULATION FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE() ORDER BY EVENT_OBJECT_TABLE,TRIGGER_NAME"
+        ];
+        $result=[];
+        foreach($queries as $name=>$sql) {
+            $result[$name]=array_map(fn($row)=>array_map(fn($v)=>(string)$v,$row),$db->query($sql)->fetchAll(PDO::FETCH_NUM));
+        }
+        echo json_encode($result,JSON_THROW_ON_ERROR),PHP_EOL;
+    } finally {
+        $db->exec('ROLLBACK');
+    }'''
+    try:
+        p=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0","-r",code,str(config)],
+                         stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True,timeout=90)
+        result=json.loads(p.stdout)
+        require(set(result)=={"tables","columns","indexes","foreign_keys","triggers"},"Incomplete metadata inventory")
+        require(all(isinstance(result[k],list) for k in result),"Invalid metadata inventory")
+    except Exception:
+        raise RuntimeError("Read-only production schema inventory failed; details suppressed") from None
+    counts={key:len(value) for key,value in result.items()}
+    print("SCHEMA_INVENTORY_BEGIN",flush=True)
+    print(json.dumps(result,ensure_ascii=True,separators=(",",":")),flush=True)
+    print("SCHEMA_INVENTORY_COUNTS="+json.dumps(counts,sort_keys=True),flush=True)
+    print("DATABASE_NOT_MODIFIED",flush=True)
+    print("SCHEMA_INVENTORY_END",flush=True)
+
 def dispatch(home,store,payload):
     mode = payload["operation"]
     if mode == "backup":
@@ -952,6 +992,8 @@ def dispatch(home,store,payload):
         verify_restore(home,store,payload)
     elif mode == "schema_audit":
         schema_audit(home,payload)
+    elif mode == "schema_inventory":
+        schema_inventory(home,payload)
     elif mode == "auth_schema":
         auth_schema(home,store,payload)
     elif mode == "gym_inventory":

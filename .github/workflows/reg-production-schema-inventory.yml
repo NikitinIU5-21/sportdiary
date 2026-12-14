@@ -1,0 +1,44 @@
+name: Read-only production MySQL schema inventory
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/reg_driver.py'
+      - 'scripts/reg_remote.py'
+      - 'scripts/test_reg_remote.py'
+      - '.github/workflows/reg-production-schema-inventory.yml'
+permissions:
+  contents: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  inventory:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Validate read-only inventory transport
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/reg_driver.py scripts/reg_remote.py scripts/test_reg_remote.py
+          python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
+      - name: Inspect production schema metadata only
+        env:
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: schema_inventory
+          APPLY: 'false'
+        run: |
+          set -euo pipefail
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/schema-inventory.log"
+          grep -Fxq 'DATABASE_NOT_MODIFIED' "$RUNNER_TEMP/schema-inventory.log"
+          grep -Fxq 'SCHEMA_INVENTORY_END' "$RUNNER_TEMP/schema-inventory.log"
+          echo PRODUCTION_SCHEMA_INVENTORY_READ_ONLY_OK
