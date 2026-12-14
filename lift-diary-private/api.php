@@ -15,6 +15,9 @@ require_once __DIR__ . '/exercise-media.php';
 require_once __DIR__ . '/onboarding.php';
 
 require_once __DIR__ . '/personal-backup.php';
+require_once __DIR__ . '/registration.php';
+require_once __DIR__ . '/account-deletion.php';
+require_once __DIR__ . '/account-admin.php';
 
 const SESSION_SECONDS = 604800;
 
@@ -36,10 +39,11 @@ function setSessionCookie(string $token, int $age): void
     ]);
 }
 
-function accountView(array $user): array
+function accountView(array $user, ?PDO $db=null): array
 {
     return ['login' => $user['display_login'] ?? $user['login'], 'admin' => (bool) $user['admin'],
-        'active' => (bool) $user['active'], 'temporary' => (bool) $user['temporary']];
+        'active' => (bool) $user['active'], 'temporary' => (bool) $user['temporary'],
+        'firstName' => $db===null?'':accountFirstName($db,$user['login'])];
 }
 
 function issueSession(PDO $db, array $user): void
@@ -48,7 +52,7 @@ function issueSession(PDO $db, array $user): void
     query($db, 'INSERT INTO sessions VALUES (?,?,?,?)', hash('sha256', $token), $user['login'],
         nowMs() + SESSION_SECONDS * 1000, $user['generation']);
     setSessionCookie($token, SESSION_SECONDS);
-    respond(['account' => accountView($user)]);
+    respond(['account' => accountView($user,$db)]);
 }
 
 function rateLimited(PDO $db, string $login, string $ip): bool
@@ -176,7 +180,7 @@ function diaryState(PDO $db, array $user, ?array $actor=null): void
             $exercises[] = exerciseView($row);
         }
     }
-    respond(['account' => accountView($user), 'diary' => $diary, 'exercises' => $exercises, 'sharedTemplates' => $sharedTemplates, 'achievementPlanHistory' => $planHistory, 'achievementSettings' => $settings, 'restSettings' => restSettings($db, ($actor??$user)['login']), 'characterSettings' => $actor===null?characterSettings($db,$user['login']):null, 'coachInfo'=>coachInfo($db,$actor??$user), 'actor'=>accountView($actor??$user),'offlineOwner'=>$actor===null?$user['login']:null]);
+    respond(['account' => accountView($user,$db), 'diary' => $diary, 'exercises' => $exercises, 'sharedTemplates' => $sharedTemplates, 'achievementPlanHistory' => $planHistory, 'achievementSettings' => $settings, 'restSettings' => restSettings($db, ($actor??$user)['login']), 'characterSettings' => $actor===null?characterSettings($db,$user['login']):null, 'coachInfo'=>coachInfo($db,$actor??$user), 'actor'=>accountView($actor??$user,$db),'offlineOwner'=>$actor===null?$user['login']:null]);
 }
 
 function writeSharedTemplate(PDO $db, array $user, stdClass $body): void
@@ -423,48 +427,6 @@ function removeExercises(PDO $db, array $user, stdClass $body): void
     respond($result);
 }
 
-function accountAdmin(PDO $db, stdClass $body): void
-{
-    $display = displayLogin($body->login ?? null);
-    $key = loginName($display);
-    $action = $body->action ?? null;
-    if (!validLogin($display) || $key === 'admin') {
-        fail('Логин: от 3 до 48 латинских или русских букв, цифр, точек, дефисов или подчёркиваний.');
-        return;
-    }
-    if (in_array($action, ['create', 'reset'], true) && !validPassword($body->password ?? null)) {
-        fail('Пароль должен содержать от 8 до 128 символов.');
-        return;
-    }
-    if ($action === 'create') {
-        $hash = makePasswordHash($body->password);
-        try {
-            // Internal ASCII key never overlaps with allowed public login syntax.
-            $id = '~' . bin2hex(random_bytes(20));
-            query($db, 'INSERT INTO accounts (login,hash,display_login,login_key,onboarding_data) VALUES (?,?,?,?,?)', $id, $hash, $display, $key, encodeJson(onboardingDefaults(true)));
-        } catch (PDOException $error) {
-            if (($error->errorInfo[1] ?? 0) !== 1062) throw $error;
-            fail('Этот логин уже занят.', 409); return;
-        }
-        respond(['ok'=>true]); return;
-    }
-    $target = query($db, 'SELECT login FROM accounts WHERE login_key=? AND admin=0', $key)->fetchColumn();
-    if (!$target) { fail('Пользователь не найден.',404); return; }
-    if ($action === 'reset') {
-        $hash = makePasswordHash($body->password);
-        transaction($db, function () use ($db, $target, $hash) {
-            query($db, 'UPDATE accounts SET hash=?,temporary=1,generation=generation+1 WHERE login=? AND admin=0', $hash, $target);
-            query($db, 'DELETE FROM sessions WHERE login=?', $target);
-        });
-    } elseif ($action === 'access' && is_bool($body->active ?? null)) {
-        transaction($db, function () use ($db, $target, $body) {
-            query($db, 'UPDATE accounts SET active=?,generation=generation+1 WHERE login=? AND admin=0', (int) $body->active, $target);
-            query($db, 'DELETE FROM sessions WHERE login=?', $target);
-        });
-    } else { fail('Неизвестное действие.'); return; }
-    respond(['ok'=>true]);
-}
-
 function handleRequest(array $config): void
 {
     $path = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
@@ -475,6 +437,18 @@ function handleRequest(array $config): void
     }
     if ($method !== 'POST' && $method !== 'GET') {
         fail('Метод недоступен.', 405);
+        return;
+    }
+    if (str_starts_with($path,'/api/auth/yandex/')) {
+        require_once __DIR__.'/yandex-login.php';
+        if(yandexProbeEnabled($config,$_SERVER)&&in_array($path,['/api/auth/yandex/start','/api/auth/yandex/callback','/api/auth/yandex/result'],true)){
+            yandexProbeEndpoint($config,$path);
+        }else yandexLiveEndpoint($config,$path);
+        return;
+    }
+    if(str_starts_with($path,'/api/auth/vk/')){
+        require_once __DIR__.'/yandex-login.php';
+        externalLiveEndpoint($config,$path,'vk');
         return;
     }
     $post = $method === 'POST';
@@ -496,6 +470,28 @@ function handleRequest(array $config): void
             fail('Некорректный запрос.');
             return;
         }
+    }
+    if ($path === '/api/registration') {
+        if (!$post) {
+            respond(['enabled' => registrationEnabled($config)]);
+            return;
+        }
+        if (!registrationEnabled($config)) {
+            fail('Самостоятельная регистрация пока недоступна.', 403);
+            return;
+        }
+        if (strlen($raw) > 4096) { fail('Запрос слишком большой.', 413); return; }
+        $db=connectDatabase($config);
+        $session=$_COOKIE['lift_session']??null;
+        if(is_string($session)&&preg_match('/^[0-9a-f]{64}$/D',$session)
+            &&query($db,'SELECT 1 FROM sessions s JOIN accounts a ON a.login=s.login AND a.generation=s.generation WHERE s.token=? AND s.expires>? AND a.active=1',hash('sha256',$session),nowMs())->fetchColumn()){
+            fail('Сначала выйди из текущего аккаунта.',409);return;
+        }
+        query($db,'DELETE FROM login_attempts WHERE expires<=?',nowMs());
+        $result=registerAthlete($db,$body,$_SERVER['REMOTE_ADDR']??'unknown');
+        if($result['status']!==201){fail($result['error'],$result['status']);return;}
+        issueSession($db,$result['user']);
+        return;
     }
     if ($path === '/api/login' && $post) {
         logIn(connectDatabase($config), $body);
@@ -546,6 +542,8 @@ function handleRequest(array $config): void
         fail('Сначала смени временный пароль.', 403);
         return;
     }
+    if ($path === '/api/privacy') { require_once __DIR__.'/privacy.php'; privacyEndpoint($db,$user,$post,$body,$config,$token); return; }
+    if ($path === '/api/profile/name' && $post) { updateAccountFirstName($db,$user,$body); return; }
     if (str_starts_with($path,'/api/anatomy-extra/')) {
         require_once __DIR__ . '/anatomy-extra/api.php';
         anatomyExtra($db,$user,$path,$post,$body);

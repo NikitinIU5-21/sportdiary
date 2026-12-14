@@ -95,3 +95,32 @@ for(const p of ['/body.js?v=20261214-overview1','/body-overview.js?v=1','/style.
 
 await import('./test_training_overview.mjs');
 for(const p of ['/training-overview.js?v=1','/body.js?v=20261214-overview2','/style.css?v=20261214-trainingoverview1','/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1'])assert(cached.includes(p));
+
+execFileSync('php',['scripts/test-yandex-oauth.php'],{stdio:'inherit'});
+
+import {trustedYandexUrl} from '../www/mysportdairy.ru/yandex-login.js';
+assert.equal(trustedYandexUrl('https://oauth.yandex.ru/authorize?state=test'),'https://oauth.yandex.ru/authorize?state=test');
+for(const u of ['https://oauth.yandex.ru.example.invalid/authorize','http://oauth.yandex.ru/authorize','https://oauth.yandex.ru/token','https://evil@oauth.yandex.ru/authorize','javascript:alert(1)'])assert.equal(trustedYandexUrl(u),null);
+assert(cached.includes('/yandex-login.js?v=1'),'Missing Yandex UI offline asset');
+console.log('YANDEX_UI_TRUSTED_REDIRECT_OK');
+
+import {trustedVkUrl} from '../www/mysportdairy.ru/yandex-login.js';
+assert.equal(trustedVkUrl('https://id.vk.ru/authorize?state=test'),'https://id.vk.ru/authorize?state=test');
+for(const u of ['https://id.vk.ru.example.invalid/authorize','http://id.vk.ru/authorize','https://oauth.yandex.ru/authorize','https://id.vk.ru/oauth2/auth','javascript:alert(1)'])assert.equal(trustedVkUrl(u),null);
+assert(cached.includes('/yandex-login.js?v=2'),'Missing dual provider UI cache entry');
+console.log('VK_UI_TRUSTED_REDIRECT_OK');
+
+assert(cached.includes('/yandex-login.js?v=3'),'Missing social registration module in PWA cache');
+
+assert(cached.includes('/yandex-login.js?v=4'),'Missing nickname privacy module');
+
+assert(cached.includes('/body.js?v=20261214-privacy1'),'Missing privacy body module');
+
+assert(cached.includes('/settings-ui.js?v=4')&&cached.includes('/privacy.js?v=1'),'Missing privacy settings modules');
+
+assert(cached.includes('/privacy.js?v=2'),'Missing account deletion request UI module');
+
+assert(cached.includes('/privacy.js?v=3'),'Missing account data export UI module');
+
+assert(cached.includes('/body.js?v=20261214-overview2-privacy1'));
+assert(cached.some(p=>p.includes('rev=')&&p.endsWith('trainingoverview1-authprivacy1')));

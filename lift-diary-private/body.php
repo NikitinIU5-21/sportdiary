@@ -31,17 +31,26 @@ function bodyState(PDO $db,array $u,bool $coach=false): void {
     $rows=query($db,'SELECT day,data,revision FROM body_measurements WHERE owner=? ORDER BY day DESC',$u['login'])->fetchAll();
     $policy=photoPolicy($db,$u['login'],$coach);
     $profile=$raw?json_decode($raw,true):null;
+    // The chosen nickname belongs to account settings, not body data.
+    if(is_array($profile))unset($profile['firstName']);
     if($coach && is_array($profile))unset($profile['wardrobe']);
     respond(['photoPolicy'=>$policy,'photos'=>photoMetadata($db,$u['login'],$policy),'profile'=>$profile,'measurements'=>array_map(fn($r)=>['day'=>$r['day'],'values'=>array_diff_key(json_decode($r['data'],true),['_comment'=>true]),'comment'=>json_decode($r['data'],true)['_comment']??'','revision'=>(int)$r['revision']],$rows)]);
 }
 function bodySaveProfile(PDO $db,array $u,stdClass $b): void {
     $p=bodyProfile($b);
     if ($p===null){fail('Проверь параметры профиля.');return;}
+    // Cleared optional attributes are deleted, not retained as empty profile keys.
+    // Preserve independent account settings, avatar/wardrobe and all measurements.
+    $remove=[];
+    foreach(['sex','age','height','activity'] as $key){
+        if($p[$key]===null||$p[$key]===''){unset($p[$key]);$remove[]='$.'.$key;}
+    }
     $json=encodeJson($p);
-    // Replace only validated profile keys; preserve avatar, wardrobe and future independent settings.
     $parts=[];$args=[];
     foreach($p as $key=>$value){$parts[]='?,CAST(? AS JSON)';$args[]='$.'.$key;$args[]=encodeJson($value);}
-    query($db,'INSERT INTO body_profiles(owner,data) VALUES (?,?) ON DUPLICATE KEY UPDATE data=JSON_SET(data,'.implode(',',$parts).')',$u['login'],$json,...$args);
+    $expr='JSON_SET(data,'.implode(',',$parts).')';
+    if($remove)$expr='JSON_REMOVE('.$expr.','.implode(',',array_fill(0,count($remove),'?')).')';
+    query($db,'INSERT INTO body_profiles(owner,data) VALUES (?,?) ON DUPLICATE KEY UPDATE data='.$expr,$u['login'],$json,...$args,...$remove);
     respond(['ok'=>true]);
 }
 function bodyAvatar(mixed $value): ?array {

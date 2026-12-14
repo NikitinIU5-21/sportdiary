@@ -94,6 +94,22 @@ try{
  assert.ok(await form.locator('.photo-fields').isVisible());
  await form.locator('[data-body=profileSettings]').click();
  assert.equal(await prefs.locator('[name=fields]:checked').count(),0);
+ // Clearing optional formula attributes requires an explicit save and leaves history intact.
+ await prefs.locator('[data-body=clearProfile]').click();
+ assert.equal(await prefs.locator('[name=sex]').inputValue(),'');
+ assert.equal(await prefs.locator('[name=age]').inputValue(),'');
+ assert.equal(await prefs.locator('[name=height]').inputValue(),'');
+ assert.equal(await prefs.locator('[name=activity]').inputValue(),'');
+ assert.equal(profile.age,30);
+ const beforeClear=JSON.stringify(rows);
+ await prefs.locator('[type=submit]').click();
+ await page.waitForFunction(()=>!document.querySelector('[data-body-form=profile]')?.inert);
+ assert.equal(profile.sex,'');
+ assert.equal(profile.age,null);
+ assert.equal(profile.height,null);
+ assert.equal(profile.activity,null);
+ assert.equal(JSON.stringify(rows),beforeClear);
+ assert.deepEqual(profile.fields,[]);
  await page.locator('.body-tabs [data-body=tab][data-value=progress]').click();
  assert.equal(await page.getByRole('heading',{name:'Динамика'}).count(),1);
  assert.equal(await page.locator('[data-avatar-host],[data-wardrobe-host]').count(),0);
