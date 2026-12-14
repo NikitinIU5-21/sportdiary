@@ -57,3 +57,19 @@ ensure(!yandexBindingMatches(array_replace($link,['token'=>str_repeat('b',64)]),
 ensure(!yandexBindingMatches(array_replace($link,['generation'=>1]),$browser),'stale generation rejected');
 ensure(!yandexBindingMatches(array_replace($link,['owner'=>'other']),$browser),'different owner rejected');
 echo "YANDEX_LIVE_SESSION_BINDING_OK\n";
+
+require_once __DIR__.'/../lift-diary-private/vk-oauth.php';
+$v=vkOAuthAttempt();parse_str(parse_url(vkAuthorizationUrl($v),PHP_URL_QUERY),$vq);
+ensure($vq['client_id']===VK_ID_CLIENT&&$vq['redirect_uri']===VK_ID_CALLBACK,'VK fixed client and callback');
+ensure($vq['state']===$v['state']&&$vq['code_challenge']===yandexBase64Url(hash('sha256',$v['verifier'],true)),'VK PKCE');
+$cb=['code'=>'test-code','device_id'=>'fixture-device','state'=>$v['state']];
+ensure(vkCallbackFields($v,$cb,time())===['code'=>'test-code','device_id'=>'fixture-device'],'VK callback');
+rejects(fn()=>vkCallbackFields($v,array_diff_key($cb,['device_id'=>1]),time()),'VK device required');
+rejects(fn()=>vkCallbackFields($v,array_replace($cb,['state'=>$a['state']]),time()),'VK state mismatch');
+rejects(fn()=>vkAuthorizationUrl($a),'VK cannot use Yandex attempt');
+$tk=vkVerifiedToken(['state'=>$v['state'],'access_token'=>'fixture-token','user_id'=>123],$v['state']);
+ensure($tk['subject']==='123','VK token subject');
+rejects(fn()=>vkVerifiedToken(['state'=>'other','access_token'=>'fixture-token','user_id'=>123],$v['state']),'VK token response state mismatch');
+ensure(vkIdentity(['user'=>['user_id'=>'123','first_name'=>'Анна','email'=>'ignored@example.invalid']],$tk['subject'])===['provider'=>'vk','subject'=>'123','firstName'=>'Анна'],'VK minimal identity');
+rejects(fn()=>vkIdentity(['user'=>['user_id'=>'456']],$tk['subject']),'VK profile identity mismatch');
+echo "VK_OAUTH_PKCE_DEVICE_STATE_SUBJECT_OK\n";
