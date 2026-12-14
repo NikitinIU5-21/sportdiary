@@ -234,3 +234,32 @@ ensure(externalAccount($db,$vkSame)['login']===$secondOwner,'other provider acco
 ensure(externalAccount($db,$newIdentity)===null,'unlinked external identity cannot log in');
 ensure((int)query($db,'SELECT COUNT(*) FROM body_measurements WHERE owner=?',$privacyOwner)->fetchColumn()===1,'unlink preserves measurements');
 echo "PRIVACY_PERMISSION_REVOCATION_AND_UNLINK_OK\n";
+
+
+// Deletion requests: close access now, retain data for separately reviewed purge.
+$db->exec(file_get_contents(__DIR__.'/account-deletion-requests.sql'));
+$deletionConfig=['account_deletion_enabled'=>true];
+ensure(!accountDeletionEnabled($db,[],$updated),'deletion disabled by default');
+ensure(accountDeletionEnabled($db,$deletionConfig,$updated),'deletion explicitly gated');
+ensure(!accountDeletionEnabled($db,$deletionConfig,array_replace($updated,['admin'=>1])),'admin deletion blocked');
+$deleteToken=str_repeat('d',64);
+query($db,'INSERT INTO sessions(token,login,expires,generation) VALUES (?,?,?,?)',$deleteToken,$privacyOwner,nowMs()+60000,1);
+query($db,'INSERT INTO sessions(token,login,expires,generation) VALUES (?,?,?,?)',str_repeat('e',64),$privacyOwner,nowMs()+60000,1);
+rejectsYandex(fn()=>accountRequestDeletion($db,$updated,$deleteToken,'wrong-password'),'deletion wrong password rejected');
+rejectsYandex(fn()=>accountRequestDeletion($db,$updated,str_repeat('f',64),$yandexPassword),'deletion requires live session');
+privacyEndpoint($db,$updated,true,(object)['action'=>'request-deletion','confirm'=>'УДАЛИТЬ','password'=>$yandexPassword],[],$deleteToken);
+ensure($responseStatus===403,'deletion disabled endpoint');
+privacyEndpoint($db,$updated,true,(object)['action'=>'request-deletion','confirm'=>'УДАЛИТЬ','password'=>$yandexPassword,'owner'=>$owner],$deletionConfig,$deleteToken);
+ensure($responseStatus===400,'deletion refuses forged owner');
+ensure(!accountDeletionPending($db,$privacyOwner),'invalid attempts do not register deletion');
+accountRequestDeletion($db,$updated,$deleteToken,$yandexPassword);
+ensure(accountDeletionPending($db,$privacyOwner),'deletion request recorded');
+$fresh=query($db,'SELECT * FROM accounts WHERE login=?',$privacyOwner)->fetch();
+ensure(!(bool)$fresh['active']&&(int)$fresh['generation']===2,'account closed and session generation advanced');
+ensure(!query($db,'SELECT 1 FROM sessions WHERE login=?',$privacyOwner)->fetchColumn(),'all sessions revoked');
+ensure(!transaction($db,fn()=>accountAdminMutable($db,$privacyOwner)),'pending account cannot be reactivated or reset');
+ensure(transaction($db,fn()=>accountAdminMutable($db,$owner)),'other accounts remain mutable');
+ensure((int)query($db,'SELECT COUNT(*) FROM body_measurements WHERE owner=?',$privacyOwner)->fetchColumn()===1,'data retained pending reviewed purge');
+ensure((bool)query($db,'SELECT active FROM accounts WHERE login=?',$owner)->fetchColumn(),'other account remains active');
+rejectsYandex(fn()=>accountRequestDeletion($db,$updated,$deleteToken,$yandexPassword),'replay rejected');
+echo "ACCOUNT_DELETION_REQUEST_ISOLATION_OK\n";
