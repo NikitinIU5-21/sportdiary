@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/account-deletion.php';
 
 // All owners are derived from the authenticated account, never the request.
 function privacyIdentityTable(PDO $db): bool {
@@ -43,10 +44,19 @@ function privacyUnlink(PDO $db,array $u,string $provider,string $password): arra
     });
 }
 
-function privacyEndpoint(PDO $db,array $u,bool $post,stdClass $body): void {
+function privacyEndpoint(PDO $db,array $u,bool $post,stdClass $body,array $config=[],string $sessionToken=''): void {
     header('Cache-Control: private, no-store, max-age=0');
-    if(!$post){respond(privacyState($db,$u));return;}
+    if(!$post){respond(privacyState($db,$u)+['canRequestDeletion'=>accountDeletionEnabled($db,$config,$u)]);return;}
     $b=get_object_vars($body);$keys=array_keys($b);sort($keys);
+    if($keys===['action','confirm','password']&&$b['action']==='request-deletion'&&$b['confirm']==='УДАЛИТЬ'&&is_string($b['password'])){
+        if(!accountDeletionEnabled($db,$config,$u)){fail('Удаление аккаунта пока недоступно.',403);return;}
+        if(rateLimited($db,'privacy-delete:'.$u['login'],$_SERVER['REMOTE_ADDR']??'unknown')){
+            fail('Слишком много попыток. Попробуй позже.',429);return;
+        }
+        try{accountRequestDeletion($db,$u,$sessionToken,$b['password']);setSessionCookie('',-3600);respond(['deletionRequested'=>true],202);}
+        catch(DomainException $e){fail($e->getMessage(),409);}
+        return;
+    }
     if($b===['action'=>'revoke-body-sharing']){
         privacyRevokeBodySharing($db,$u);respond(privacyState($db,$u));return;
     }
