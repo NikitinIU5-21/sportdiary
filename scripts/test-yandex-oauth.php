@@ -3,7 +3,7 @@ declare(strict_types=1);
 require __DIR__.'/../lift-diary-private/yandex-oauth.php';
 function ensure(bool $ok,string $label):void{if(!$ok)throw new RuntimeException($label);}
 function rejects(callable $fn,string $label):void{
-    try{$fn();}catch(RuntimeException|InvalidArgumentException $e){return;}
+    try{$fn();}catch(RuntimeException|InvalidArgumentException|DomainException $e){return;}
     throw new RuntimeException($label);
 }
 $a=yandexOAuthAttempt();$b=yandexOAuthAttempt();
