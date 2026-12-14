@@ -40,6 +40,7 @@ jobs:
       - run: node scripts/test-overview-builder-browser.mjs
       - run: node scripts/test_mobile_navigation_browser.mjs
       - run: node scripts/test_workout_history_browser.mjs
+      - run: node scripts/test-gym-qr-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -69,3 +70,6 @@ jobs:
       - run: node scripts/test-overview-builder-browser.mjs
         env:
           OVERVIEW_ENGINE: webkit
+      - run: node scripts/test-gym-qr-browser.mjs
+        env:
+          QR_ENGINE: webkit
