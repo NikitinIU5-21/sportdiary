@@ -268,7 +268,7 @@ class Operations(unittest.TestCase):
              "SSH_USER":"fixture","SSH_PRIVATE_KEY":"fixture-key","SSH_KNOWN_HOSTS":"fixture-host-key"}
         app_tree={self.name:"oid"}
         gym_tree={n:"oid-"+str(i) for i,n in enumerate(d.GYM_PASS_BACKUP_FILES)}
-        with patch.dict(d.os.environ,env,clear=True),patch.object(d,"git",return_value=b"b"*40),patch.object(d,"tree",side_effect=[app_tree,app_tree,gym_tree]),patch.object(d,"manifest",side_effect=[{self.name:h(b"old")},{n:h(("old-"+n).encode()) for n in d.GYM_PASS_BACKUP_FILES}]),patch.object(d.subprocess,"run") as run:
+        with patch.dict(d.os.environ,env,clear=True),patch.object(d,"git",return_value=b"b"*40),patch.object(d,"tree",side_effect=lambda commit: gym_tree if commit=="4c100b42fd1ac888777425fcd06fc6d6d1d3892c" else app_tree),patch.object(d,"manifest",side_effect=[{self.name:h(b"old")},{n:h(("old-"+n).encode()) for n in d.GYM_PASS_BACKUP_FILES}]),patch.object(d.subprocess,"run") as run:
             run.return_value.returncode=0
             d.main()
             args=run.call_args.args[0]
