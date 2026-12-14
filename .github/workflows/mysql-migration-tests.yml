@@ -67,3 +67,5 @@ jobs:
         run: php scripts/test-gym-instances-mysql.php
       - name: QR passport issuance and public permission fixture
         run: php scripts/test-gym-qr-mysql.php
+      - name: QR opt-in aggregate analytics fixture
+        run: php scripts/test-gym-qr-analytics-mysql.php

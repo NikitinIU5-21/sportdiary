@@ -1,9 +1,9 @@
 import {request} from "./account.js?v=20261204-video7";
 import {labelSvg,downloadLabel,printLabels,sizes} from "./gym-qr-labels.js?v=1";
-import {qrUrl} from "./gym-qr.js?v=1";
+import {qrUrl} from "./gym-qr.js?v=3";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 export async function mountQrCenter(host,gymId){
- if(!host)return;let data,selected=new Set(),size="50x70",style="brand",filter="",status="all",busy=false;
+ if(!host)return;let data,selected=new Set(),size="50x70",style="brand",filter="",status="all",busy=false,period="30",report=null;
  const endpoint="gym/qr/admin";const isValid=()=>host.isConnected;
  const error=message=>{const el=host.querySelector("[data-qr-center-error]");if(el)el.textContent=message;};
  const selectedItems=()=>data.items.filter(i=>selected.has(i.instanceId)&&i.eligible);
@@ -13,6 +13,7 @@ export async function mountQrCenter(host,gymId){
   const items=visible(),chosen=selectedItems(),printable=chosen.filter(i=>i.token),ready=data.items.filter(i=>i.eligible&&i.token).length,missing=data.items.filter(i=>i.eligible&&!i.token).length;
   const sample=printable[0]??data.items.find(i=>i.eligible&&i.token);
   host.innerHTML='<section class="panel stack"><h2>QR-паспорта</h2><p class="muted">'+esc(data.gymName)+'</p><p><strong>'+data.items.length+'</strong> экземпляров · <strong>'+ready+'</strong> готово · <strong>'+missing+'</strong> можно выпустить · '+data.items.filter(i=>!i.eligible).length+' недоступно</p>'+
+   '<section class="record stack"><h3>Аналитика QR</h3><label>Период<select data-qr-filter="period">'+["7","30","90"].map(v=>'<option value="'+v+'" '+(v===period?"selected":"")+'>'+v+' дней</option>').join("")+'</select></label>'+(report?'<p>Открытия: <strong>'+report.totals.opens+'</strong> · Переходы к регистрации: <strong>'+report.totals.clicks+'</strong> · Регистрации: <strong>'+report.totals.registrations+'</strong></p><p class="muted">Только события с согласием. Регистрации — локальный вход, не OAuth. Открытия не равны уникальным людям или физическим сканированиям. Первые тренировки пока не атрибутируются.</p>'+report.items.slice(0,10).map(i=>'<small>'+esc(i.name)+' · '+esc(i.code)+' — '+i.opens+' открытий</small>').join(""):'<p class="muted">Аналитика недоступна.</p>')+'</section>'+
    '<label>Поиск<input data-qr-filter="search" type="search" value="'+esc(filter)+'" placeholder="Название, номер, зона"></label><label>Статус<select data-qr-filter="status">'+[["all","Все"],["issued","Готовые"],["missing","Без QR"],["blocked","Нет разрешения / архив"]].map(([v,t])=>'<option value="'+v+'" '+(status===v?'selected':'')+'>'+t+'</option>').join("")+'</select></label>'+
    '<div class="actions"><button type="button" class="button" data-qr-center="select-visible">Выбрать доступные</button><button type="button" class="button" data-qr-center="clear">Снять выбор</button></div><div class="stack" data-qr-rows></div>'+
    '<p role="status">Выбрано: '+chosen.length+' · готовых к печати: '+printable.length+'</p><button class="button primary" type="button" data-qr-center="issue" '+(!chosen.some(i=>!i.token)||chosen.length>100?'disabled':'')+'>Выпустить QR для выбранных</button>'+
@@ -22,10 +23,11 @@ export async function mountQrCenter(host,gymId){
    '<p class="muted">A4 · '+sizes[size].columns*sizes[size].rows+' наклеек на листе. В диалоге печати выбери масштаб 100% и отключи колонтитулы. Для PDF выбери «Сохранить как PDF».</p><div class="actions"><button type="button" class="button primary" data-qr-center="print" '+(!printable.length?'disabled':'')+'>Печать / PDF</button><button type="button" class="button" data-qr-center="svg" '+(printable.length!==1?'disabled':'')+'>SVG</button><button type="button" class="button" data-qr-center="png" '+(printable.length!==1?'disabled':'')+'>PNG</button></div><small>Для отдельного PNG или SVG выбери один готовый QR.</small><p class="error" role="alert" data-qr-center-error></p></section>';
   host.querySelector("[data-qr-rows]").innerHTML=items.map(i=>'<article class="record stack"><label class="gym-check"><input type="checkbox" data-qr-select="'+esc(i.instanceId)+'" '+(selected.has(i.instanceId)&&i.eligible?'checked':'')+' '+(!i.eligible?'disabled':'')+'><span><strong>'+esc(i.name)+'</strong><br><small>'+esc(i.code)+' · '+esc(i.zone)+'</small></span></label><small>'+(i.eligible?(i.token?'QR выпущен':'Готов к выпуску'):'Недоступен: проверь разрешения и архив')+'</small>'+(i.eligible&&i.token?'<a href="'+esc(qrUrl(i.token))+'" target="_blank" rel="noopener noreferrer">Открыть карточку</a>':'')+'</article>').join("")||'<p class="muted">Нет экземпляров.</p>';
  }
- async function load(){data=await request(endpoint+"?gym="+encodeURIComponent(gymId));selected=new Set([...selected].filter(id=>data.items.some(i=>i.instanceId===id&&i.eligible)));render();}
+ async function loadReport(){try{report=await request("gym/qr/analytics/admin?gym="+encodeURIComponent(gymId)+"&days="+period);}catch{report=null;}}
+ async function load(){data=await request(endpoint+"?gym="+encodeURIComponent(gymId));await loadReport();selected=new Set([...selected].filter(id=>data.items.some(i=>i.instanceId===id&&i.eligible)));render();}
  host.innerHTML='<p role="status">Загрузка QR-паспортов…</p><p class="error" role="alert" data-qr-center-error></p>';
  host.addEventListener("input",e=>{if(!data||busy)return;if(e.target.dataset.qrFilter==="search"){filter=e.target.value;const cursor=e.target.selectionStart;render();const field=host.querySelector('[data-qr-filter="search"]');field?.focus();field?.setSelectionRange(cursor,cursor);}});
- host.addEventListener("change",e=>{if(!data||busy)return;const id=e.target.dataset.qrSelect,key=e.target.dataset.qrFilter;if(id){if(e.target.checked)selected.add(id);else selected.delete(id);}else if(key==="status")status=e.target.value;else if(key==="size")size=e.target.value;else if(key==="style")style=e.target.value;else return;render();});
+ host.addEventListener("change",async e=>{if(!data||busy)return;const id=e.target.dataset.qrSelect,key=e.target.dataset.qrFilter;if(id){if(e.target.checked)selected.add(id);else selected.delete(id);}else if(key==="period"){period=e.target.value;await loadReport();}else if(key==="status")status=e.target.value;else if(key==="size")size=e.target.value;else if(key==="style")style=e.target.value;else return;render();});
  host.addEventListener("click",async e=>{
   const action=e.target.closest("[data-qr-center]")?.dataset.qrCenter;if(!action||!data||busy)return;
   if(action==="select-visible"){visible().filter(i=>i.eligible).forEach(i=>selected.add(i.instanceId));render();return;}
