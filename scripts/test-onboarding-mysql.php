@@ -158,3 +158,18 @@ ensure(externalAccount($db,$vkOther)['login']===$owner,'two distinct providers o
 rejectsYandex(fn()=>externalLinkAccount($db,$vkSame,$owner,0,$yandexPassword),'VK identity cannot be reassigned');
 rejectsYandex(fn()=>externalAccount($db,['provider'=>'other','subject'=>'800000001']),'unknown provider rejected');
 echo "VK_YANDEX_PROVIDER_NAMESPACE_MYSQL_OK\n";
+
+
+$db->exec(file_get_contents(__DIR__.'/external-registration-consents.sql'));
+$proof=['version'=>'fixture-v1','revision'=>str_repeat('a',64),'hashes'=>['terms'=>str_repeat('b',64),'privacy'=>str_repeat('c',64),'consent'=>str_repeat('d',64)],'terms'=>true,'privacy'=>true,'consent'=>true];
+$newIdentity=['provider'=>'vk','subject'=>'800000099'];
+$newAthlete=externalCreateAthlete($db,$newIdentity,'External-QA-Consent',$yandexPassword,'Анна',$proof);
+$record=query($db,'SELECT provider,documents,accepted_at FROM external_registration_consents WHERE owner=?',$newAthlete['login'])->fetch();
+ensure($record['provider']==='vk'&&json_decode($record['documents'],true)==$proof&&is_string($record['accepted_at']),'registration consent recorded');
+ensure(externalAccount($db,$newIdentity)['login']===$newAthlete['login'],'new social athlete identity');
+ensure(accountFirstName($db,$newAthlete['login'])==='Анна','new social athlete name');
+$before=(int)query($db,'SELECT COUNT(*) FROM external_registration_consents')->fetchColumn();
+rejectsYandex(fn()=>externalCreateAthlete($db,$newIdentity,'External-QA-Replay',$yandexPassword,'Анна',$proof),'replayed identity rejected');
+ensure(!query($db,'SELECT 1 FROM accounts WHERE login_key=?','external-qa-replay')->fetchColumn(),'replay cannot create an orphan account');
+ensure((int)query($db,'SELECT COUNT(*) FROM external_registration_consents')->fetchColumn()===$before,'replay cannot create extra consent');
+echo "EXTERNAL_SIGNUP_CONSENT_MYSQL_OK\n";
