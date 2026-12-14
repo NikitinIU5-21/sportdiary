@@ -3,7 +3,7 @@ DirectoryIndex index.html
 
 RewriteEngine On
 RewriteCond %{HTTP_HOST} ^(www[.])?mysportdiary[.]online$ [NC]
-RewriteRule ^ https://mysportdairy.ru%{REQUEST_URI} [R=302,L,NE]
+RewriteRule ^ https://mysportdiary.ru%{REQUEST_URI} [R=302,L,NE]
 RewriteCond %{HTTP_HOST} ^(www[.])?mysportdairy[.]ru$ [NC]
 RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
 RewriteCond %{REQUEST_URI} ![.](js|css|webmanifest|png|jpg|webp|svg|woff2|json|mp4|ico)$ [NC]

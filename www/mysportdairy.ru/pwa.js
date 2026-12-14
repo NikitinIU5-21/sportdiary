@@ -21,3 +21,13 @@ if(typeof navigator!=="undefined"&&"serviceWorker" in navigator){
   window.addEventListener("online",check);
  }).catch(()=>{});
 }
+
+// Local diagnosis only: no user identity, telemetry, redirects or storage changes.
+export function pwaLaunchInfo({host,standalone=false,displayStandalone=false,displayFullscreen=false,ios=false,controlled=false}){
+ const canonical=host==="mysportdiary.ru";
+ const installed=!!(standalone||displayStandalone||displayFullscreen);
+ return {canonical,installed,ios:!!ios,controlled:!!controlled,mode:installed?"Веб-приложение": "Браузер или встроенное окно"};
+}
+export function currentPwaLaunch(){
+ return pwaLaunchInfo({host:location.hostname,standalone:navigator.standalone===true,displayStandalone:matchMedia("(display-mode: standalone)").matches,displayFullscreen:matchMedia("(display-mode: fullscreen)").matches,ios:/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),controlled:!!navigator.serviceWorker?.controller});
+}
