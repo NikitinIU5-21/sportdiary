@@ -50,7 +50,9 @@ function registerAthlete(PDO $db,stdClass $body,string $ip): array {
     try {
         return transaction($db,function() use($db,$display,$key,$hash,$taken) {
             // Preserve legacy ASCII accounts, including disabled accounts.
-            if(query($db,'SELECT 1 FROM accounts WHERE login_key=? OR (login_key IS NULL AND LOWER(login)=?) LIMIT 1',$key,$key)->fetchColumn()) return $taken;
+            if(query($db,'SELECT 1 FROM accounts WHERE login_key=? LIMIT 1',$key)->fetchColumn()) return $taken;
+            if(preg_match('/^[a-z0-9._-]+$/D',$key)
+                &&query($db,'SELECT 1 FROM accounts WHERE login_key IS NULL AND LOWER(login)=? LIMIT 1',$key)->fetchColumn()) return $taken;
             $id='~'.bin2hex(random_bytes(20));
             query($db,'INSERT INTO accounts (login,hash,display_login,login_key,admin,active,temporary,generation,onboarding_data)
                 VALUES (?,?,?,?,0,1,0,0,?)',$id,$hash,$display,$key,encodeJson(onboardingDefaults(true)));
