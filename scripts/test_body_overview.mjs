@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {metricHistory,metricSummary,overviewKeys,sparkPoints} from '../www/mysportdairy.ru/body-overview.js';
+const rows=[{day:'2026-12-14',values:{waist:80}},{day:'2026-12-10',values:{weight:82}},{day:'2026-11-25',values:{weight:84}},{day:'2026-10-01',values:{weight:86}},{day:'2026-12-15',values:{weight:100}},{day:'2026-12-13',values:{weight:null}}];
+const x=metricSummary(rows,'weight','2026-12-14');
+assert.deepEqual(x.latest,{day:'2026-12-10',value:82});assert.equal(x.delta,-2);assert.equal(x.from,'2026-11-25');
+assert.equal(metricSummary(rows,'waist','2026-12-14').delta,null);
+assert.equal(metricSummary(rows,'fat','2026-12-14').latest,null);
+assert.equal(metricSummary(rows,'weight','2026-12-14',3).delta,null);
+assert.deepEqual(overviewKeys({weight:'w',fat:'f',chest:'c'},['chest','fat']),['fat','chest']);
+assert.equal(sparkPoints(x.recent).length,2);
+assert(sparkPoints([{day:'2026-01-01',value:1}]).every(pt=>pt.every(Number.isFinite)));
+console.log('BODY_OVERVIEW_DATED_METRICS_OK');

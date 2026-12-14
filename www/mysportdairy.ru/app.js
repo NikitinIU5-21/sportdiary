@@ -1,3 +1,4 @@
+import {weeklySummary,weeklyMarkup} from './training-overview.js?v=1';
 import {analytics,analyticsContext,analyticsConsentPanel,analyticsOffline} from './analytics.js?v=3';
 import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings,loadMotivatorSettings} from './motivator.js?v=5.1.48-breath-tour1';
 import {weeklyPlanComplete,completionEvent} from './motivator-engine.js?v=2.20';
@@ -11,14 +12,14 @@ import {mountPhotoAdmin} from "./body-photos.js?v=20261213-guide6";
 import {matchesClassification,muscleLabels,classificationFields,mountClassification,readClassification,classificationFilter,updateClassificationFilter} from "./muscle-classification.js?v=20261204-muscles1";
 import {matchesExercise,equipment,gallery,alternatives} from "./catalog-enhance.js?v=20261209-media1";
 import {mountExerciseDrag,moveItem} from "./exercise-drag.js?v=20261204-planedit";
-import {mountHelp,mountHelpAdmin,setHelpTopic,compressHelpImage} from "./help.js?v=20261212-generator2";
+import {mountHelp,mountHelpAdmin,setHelpTopic,compressHelpImage} from "./help.js?v=20261214-noavatar1";
 import {mountPush} from "./push-ui.js?v=20261203-pwa";
 import {scopeKey,enqueue,pending,flush,saveSnapshot,readSnapshot,clearSnapshot,mountStatus} from "./pwa.js?v=20261203-pwa2";
 import {deriveInsights} from "./smart-hints-stats.js?v=1";
 import {planEntries} from "./planner.js?v=20261208-loadmap1-tour1";
 import {mountPlanner} from "./planner.js?v=20261208-loadmap1-tour1";
 import {coachBar,mountCoachSummary,mountCoachAdmin,mountCoachConsent} from "./coach.js?v=20261204-training1-tour1";
-import { mountBody } from "./body.js?v=20261213-settings1";
+import { mountBody } from "./body.js?v=20261214-overview2";
 import {settingsRoutes,settingsMenu,mountTimerSettings,mountLearningPreferences} from "./settings-ui.js?v=3";
 import {winterEnabled,isWinterSeason,winterGarland,winterCard,winterAwards,winterPreferenceRow,mountWinterPreference,mountWinterPortrait,winterFinishGreeting} from "./winter-theme.js?v=2";
 import {bottomNavigation,moreMenu,progressNavigation,desktopNavigation} from "./navigation-ui.js?v=2";
@@ -31,7 +32,7 @@ import { sortedWorkouts, plannedDates, lastSets, lastExercise, fillMissingSets, 
 import { exerciseVideo, exerciseVideoSearch } from "./exercise-videos.js?v=20261204-video7";
 
 import { mountOnboardingEntry, reconcileOnboarding, pauseOnboarding, isOnboardingActive } from "./onboarding-flow.js?v=15";
-import { mountContextEntry, pauseContextTour, isContextActive } from "./onboarding-context.js?v=11";
+import { mountContextEntry, pauseContextTour, isContextActive } from "./onboarding-context.js?v=12";
 import { setOnboardingAccount, onboardingSettings, onboardingClient, mountLearningSettings, mountWelcome } from "./onboarding-settings.js?v=7";
 import {mountHintSettings,mountInfoHints} from "./smart-hints-ui.js?v=3";
 import {mountPersonalBackup} from "./personal-backup.js?v=1";
@@ -225,20 +226,24 @@ function showNewAchievements(before,after){
 function overview() {
  const now=today(), plans=plannedDates(diary), workouts=sortedWorkouts(diary);
  const next=plans.find(slot=>slot.date>=now);
- return `<div class="stack"><section class="hero"><div><p>${fmt(now,{weekday:"long",day:"numeric",month:"long"})}</p><h1>Обзор тренировок</h1>
+ return `<div class="stack"><section class="hero training-hero"><div><p>${fmt(now,{weekday:"long",day:"numeric",month:"long"})}</p><h1>Обзор тренировок</h1>
    <div class="actions">${newButton("workout","Начать тренировку")}${button("new","Запланировать",{value:"plan",symbol:"calendar"})}</div></div></section>
-  ${getAthlete()?"":winterCard(workouts,now,icon)}
-  <div class="overview-quick"><a class="panel overview-shortcut" href="#generator">${icon("wand")}<strong>Генератор</strong><small>Подобрать тренировку</small></a><a class="panel overview-shortcut" href="#templates">${icon("layers")}<strong>Шаблоны</strong><small>Готовые тренировки</small></a></div>
-  <div data-tour-id="overview-insight">${achievementOverview()}</div>
-  <section id="body-overview" class="panel stack">Моё тело</section>
   ${draftCards("workout")}
-  <section class="panel" id="personal-calendar">${calendar(now,plans,workouts)}</section>
-  <div class="two"><section class="panel stack"><h2>Ближайшая тренировка</h2>
+  ${weeklyMarkup(weeklySummary(diary,now))}
+  <div class="two training-next">
+  <section class="panel stack"><h2>Ближайшая тренировка</h2>
    ${next?`<div><h3>${esc(next.plan.name)}</h3><small>${fmt(next.date)}</small></div><div class="actions">${planOpenButton(next.plan.id,next.date)}${startButton(next.plan.id,next.date)}${navButton("plan","Мой план")}</div>`:
     empty("План пока свободен","Выбери дату для следующей тренировки.",button("new","Добавить в план",{value:"plan"}))}</section>
   <section class="panel stack"><h2>Последняя тренировка</h2>
    ${workouts.length?`<div><h3>${esc(workouts[0].name)}</h3><small>${fmt(workouts[0].date)}</small></div><div class="actions">${button("detail","Результат",{value:workouts[0].id})}${navButton("history","Вся история")}</div>`:
-    empty("Первый результат","Заверши тренировку, чтобы увидеть её здесь.")}</section></div></div>`;
+    empty("Первый результат","Заверши тренировку, чтобы увидеть её здесь.")}</section>
+  </div>
+  <section class="panel" id="personal-calendar">${calendar(now,plans,workouts)}</section>
+  <section id="body-overview" class="panel stack">Моё тело</section>
+  <div class="overview-quick"><a class="panel overview-shortcut" href="#generator">${icon("wand")}<strong>Генератор</strong><small>Подобрать тренировку</small></a><a class="panel overview-shortcut" href="#templates">${icon("layers")}<strong>Шаблоны</strong><small>Готовые тренировки</small></a></div>
+  <div data-tour-id="overview-insight">${achievementOverview()}</div>
+  ${getAthlete()?"":winterCard(workouts,now,icon)}
+ </div>`;
 }
 function planCards(){return heading("Мой план",newButton("plan","Запланировать","","plan-create"))+'<div id="planner" class="stack"></div>';}
 function templateCards(rows,mode) {
@@ -814,7 +819,7 @@ function render(focus=false) {
  mountPhotoAdmin(root.querySelector("#photo-admin"));
  if(!getAthlete()&&!draft&&["settings-extra","anatomy","anatomy-extra-admin"].includes(current)){const extraHost=current==="anatomy-extra-admin"?root.querySelector("#anatomy-extra-admin"):root.querySelector("#content"),extraAdmin=!!account?.admin;import("./anatomy-extra/extra.js?v=20261205-extra2").then(m=>{if(extraHost?.isConnected)m.mountExtra({settings:current==="settings-extra"?extraHost:null,atlas:current==="anatomy"?extraHost:null,management:current==="anatomy-extra-admin"&&extraAdmin?extraHost:null});}).catch(()=>{});}
  const atlasHost=root.querySelector("#anatomy-page");if(atlasHost)import("./avatar/panel.js?v=20261205-body2").then(({mountAvatar})=>{if(atlasHost.isConnected)mountAvatar(atlasHost,{anatomyOnly:true,profile:{sex:"male"},rows:[],fields:{},readonly:true,offline:!navigator.onLine,workouts:[],getGroup:()=>null,today:today(),catalog,openExercise:id=>{const e=getExercise(id);if(e)openDialog(esc(e.name),exerciseDescription(e));}});});
- mountBody(root.querySelector("#body-overview"),true,!!getAthlete());
+ mountBody(root.querySelector("#body-overview"),true,!!getAthlete(),{owner:offlineOwner??account.login});
  mountPlanner(root.querySelector("#planner"),{diary,today:today(),getExercise,templates:[...diary.templates,...sharedTemplates],onTemplate:(id,date)=>{const t=[...diary.templates,...sharedTemplates].find(x=>x.id===id);if(t)openEditor("plan",t,date);},onMove:(id,date)=>{const t=diary.plans.find(x=>x.id===id);if(!t||t.recurrence)return;openEditor("plan",t,"",true);draft.date=date;render(true);}});
  mountCoachSummary(root.querySelector("#coach-summary"),switchAthlete);
  mountCoachAdmin(root.querySelector("#coach-admin"));

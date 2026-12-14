@@ -8,7 +8,7 @@ const context=await browser.newContext(profile==='ios'?{...devices['iPhone 13']}
 try{
  const page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(String(e)));
- await context.addInitScript(()=>{window.violations=[];document.addEventListener('securitypolicyviolation',e=>window.violations.push(e.effectiveDirective+':'+e.blockedURI));});
+ await context.addInitScript(()=>{window.violations=[];document.addEventListener('securitypolicyviolation',e=>{window.violations.push(e.effectiveDirective+':'+e.blockedURI);console.warn('CSP_VIOLATION_DETAIL',JSON.stringify({directive:e.effectiveDirective,blocked:e.blockedURI,source:e.sourceFile,line:e.lineNumber,sample:e.sample}));});});
  const url='http://127.0.0.1:8766';
  await page.goto(url+'/plan-map-test.html');
  const host=page.locator('[data-detailed-loadmap]');
@@ -71,6 +71,22 @@ try{
  await page.evaluate(()=>document.getElementById('calendar-action-regression').remove());
  if(viewport)await page.setViewportSize(viewport);
  console.log('OVERVIEW_CALENDAR_ACTIONS_OK',profile);
+ await page.evaluate(async()=>{
+  const {weeklySummary,weeklyMarkup}=await import('/training-overview.js?v=1');
+  const box=document.createElement('div');box.id='training-overview-fixture';
+  box.innerHTML=weeklyMarkup(weeklySummary({plans:[{id:'p',date:'2026-12-14'}],workouts:[{date:'2026-12-14',planId:'p',planDate:'2026-12-14',durationMinutes:45,items:[{sets:[{kg:50,reps:10}]}]}]},'2026-12-14'));document.body.append(box);
+ });
+ const weekly=page.locator('#training-overview-fixture');
+ assert.match(await weekly.innerText(),/500 кг/);assert.match(await weekly.innerText(),/1 \/ 1/);
+ for(const width of [320,360,375,390,430]){
+  await page.setViewportSize({width,height:844});
+  assert(await weekly.evaluate(e=>e.scrollWidth<=e.clientWidth+1&&[...e.querySelectorAll('article')].every(x=>x.scrollWidth<=x.clientWidth+1)),'weekly dashboard overflow at '+width);
+ }
+ await page.evaluate(()=>document.getElementById('training-overview-fixture').remove());
+ if(viewport)await page.setViewportSize(viewport);
+ assert.deepEqual(await page.evaluate(()=>window.violations),[],'CSP during overview layout check');
+ console.log('TRAINING_OVERVIEW_BROWSER_OK',profile);
+ 
  // Test actual gym module against an isolated catalog response before offline checks.
  const gymData={gyms:[{id:'one',name:'Бумеранг',location:'',archived:false,revision:1}],machines:[{id:'test-machine',gymId:'one',name:'Рычажный жим',brand:'Hammer',model:'Press',groups:['Грудь'],notes:'',setup:'',zone:'Силовая',resistance:'Свободные диски',quantity:1,verified:true,exerciseIds:['bench'],photoCount:0,archived:false,revision:1},{id:'draft-machine',gymId:'one',name:'Тяга',brand:'',model:'',groups:['Спина'],notes:'',setup:'',zone:'',resistance:'Свободные диски',quantity:1,verified:false,exerciseIds:[],photoCount:0,archived:false,revision:1}]};
  await page.route('**/api/gym',route=>route.fulfill({json:gymData}));

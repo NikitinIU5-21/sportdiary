@@ -1,4 +1,4 @@
-import {defaults} from "./help-data.js?v=20261212-generator2";
+import {defaults} from "./help-data.js?v=20261214-noavatar1";
 import {helpScreens} from "./help-screens.js?v=20261206-smart2";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const icons={start:"✦",training:"▰",plan:"▦",progress:"↗",body:"♙",awards:"★",mobile:"▣",settings:"⚙",exercises:"▦",advanced:"⇅",clock:"◷",offline:"◌",troubleshoot:"?",coach:"♧",admin:"▤"};
