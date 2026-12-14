@@ -63,7 +63,22 @@ export function mountPrivacy(host,{request,valid,refresh,pending=()=>false,onDel
    });submit.classList.add('danger');
    deletion.append(passwordLabel,phraseLabel,submit);
   }
-  host.replaceChildren(panel,links,deletion,status);
+  const exportPanel=el('section','','panel stack');exportPanel.append(el('h2','Выгрузка моих данных'),el('p','JSON-файл содержит данные аккаунта, тренировки, настройки, замеры, разрешения и согласия. Пароли и секреты входа исключены. Фото доступны отдельно в резервной копии.','muted'));
+  const exportPassword=el('input');exportPassword.type='password';exportPassword.autocomplete='current-password';exportPassword.maxLength=128;
+  const exportLabel=el('label','Пароль для выгрузки');exportLabel.append(exportPassword);
+  exportPanel.append(exportLabel,btn('Скачать данные аккаунта',async()=>{
+   if(pending())throw Error('Сначала синхронизируй ожидающие записи.');
+   if(!exportPassword.value)throw Error('Введи текущий пароль.');
+   const password=exportPassword.value;exportPassword.value='';
+   const result=await request('privacy',{action:'export',password});
+   if(!active())return;
+   if(result.export?.format!=='mysportdiary-data-export'||result.export.version!==1)throw Error('Не удалось получить выгрузку.');
+   const url=URL.createObjectURL(new Blob([JSON.stringify(result.export,null,2)],{type:'application/json'}));
+   const a=el('a');a.href=url;a.download='MySportDiary-data-'+new Date().toISOString().slice(0,10)+'.json';
+   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+   status.textContent='Файл подготовлен к скачиванию. Он не зашифрован — храни его в надёжном месте.';
+  }),el('small','Локальные данные, файлы и технические журналы не включены. Это не исчерпывающий ответ на запрос персональных данных.','muted'));
+  host.replaceChildren(panel,links,exportPanel,deletion,status);
  }
  void draw();
 }
