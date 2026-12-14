@@ -6,7 +6,7 @@ require_once __DIR__.'/yandex-oauth.php';
 // The probe is deliberately disabled in the private production configuration.
 const YANDEX_ID_CLIENT = '3db5e1ab19a44192870ea4c780b63f0f';
 const YANDEX_ID_ORIGIN = 'https://mysportdiary.ru';
-const YANDEX_PROBE_COOKIE = '__Secure-lift_yandex_probe';
+const YANDEX_PROBE_COOKIE = 'LIFTYANDEXPROBE';
 
 function yandexProbeEnabled(array $config,array $server): bool {
     return ($config['yandex_oauth_probe_enabled']??false)===true
@@ -17,6 +17,20 @@ function yandexProbeEnabled(array $config,array $server): bool {
 function yandexProbeStartAllowed(array $server): bool {
     return ($server['REQUEST_METHOD']??'')==='POST'
         && ($server['HTTP_ORIGIN']??'')===YANDEX_ID_ORIGIN;
+}
+
+function yandexProbeRateLimited(PDO $db,string $ip): bool {
+    $now=nowMs();
+    $key='yandex-probe:'.hash('sha256',registrationBucket($ip));
+    return transaction($db,function()use($db,$now,$key){
+        $sql='INSERT INTO login_attempts(bucket,expires,attempts) VALUES (?,?,1)
+            ON DUPLICATE KEY UPDATE attempts=IF(expires<=?,1,attempts+1), expires=IF(expires<=?,?,expires)';
+        $until=$now+900000;
+        query($db,$sql,$key,$until,$now,$now,$until);
+        if((int)query($db,'SELECT attempts FROM login_attempts WHERE bucket=?',$key)->fetchColumn()>5)return true;
+        query($db,$sql,'yandex-probe:global',$until,$now,$now,$until);
+        return (int)query($db,'SELECT attempts FROM login_attempts WHERE bucket=?','yandex-probe:global')->fetchColumn()>30;
+    });
 }
 
 function yandexProbeSession(): void {
@@ -52,7 +66,7 @@ function yandexProbeEndpoint(array $config,string $path): void {
     if($path==='/api/auth/yandex/start'){
         if(!yandexProbeStartAllowed($_SERVER)){fail('Недопустимый источник запроса.',403);return;}
         $db=connectDatabase($config);
-        if(rateLimited($db,'yandex-oauth-probe',$_SERVER['REMOTE_ADDR']??'unknown')){
+        if(yandexProbeRateLimited($db,$_SERVER['REMOTE_ADDR']??'unknown')){
             fail('Слишком много попыток. Попробуй позже.',429);return;
         }
         yandexProbeSession();
