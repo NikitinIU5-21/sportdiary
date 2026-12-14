@@ -101,10 +101,22 @@ try{
   assert.equal(await ui.locator('[data-exercise-card]').count(),2);
   assert.equal(await ui.locator('#editor [name=date]').inputValue(),selected);
   assert.equal(await ui.locator('[name=repeatMode]:checked').inputValue(),'weekly');
+  await ui.locator('[data-action=workout-catalog-picker]').click();
+  await ui.locator('.workout-catalog-pick').filter({hasText:'Тест'}).locator('summary').click();
+  assert.equal(await ui.locator('[data-action=workout-catalog-add][data-value=template]').count(),0);
+  await ui.locator('#dialog [data-action=close-dialog]').click();
   assert.equal(await ui.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   assert.deepEqual(uiErrors,[]);
   await ui.close();
  }
+ const reuse=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+ await reuse.goto(base+'/#history');
+ await reuse.locator('[data-action=detail][data-value=bench-day]').click();
+ await reuse.locator('[data-action=history-to-catalog]').click();
+ assert.equal(await reuse.locator('#editor [name=name]').inputValue(),'Жим');
+ assert.equal(await reuse.locator('[data-exercise-card]').count(),1);
+ assert.equal(await reuse.locator('#editor [name=date]').count(),0);
+ await reuse.close();
  console.log('WORKOUT_CATALOG_SCHEDULE_OK');
  console.log('WORKOUT_HISTORY_MOBILE_OK: previous result, order, comment, effort, isolated history map');
 }finally{await browser?.close();server.close();}

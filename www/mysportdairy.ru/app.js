@@ -507,7 +507,7 @@ function planDateRow(){
 }
 function repeatSummary(schedule){
  if(schedule.mode==="once")return "Не повторять";
- if(schedule.mode==="weekly")return "Каждую неделю";
+ if(schedule.mode==="weekly")return schedule.weekdays.length?schedule.weekdays.slice().sort((a,b)=>a-b).map(i=>weekdays[i]).join(", "):"Каждую неделю";
  const n=Number(schedule.interval);
  return Number.isInteger(n)&&n>0?"Интервал: "+n+" "+(schedule.frequency==="daily"?"дн.":"нед."):"Свой интервал";
 }
@@ -731,7 +731,7 @@ function details(workout) {
    <tbody>${item.sets.map((set,index)=>`<tr><td>${set.drop?"↳ Дроп":index+1}</td><td>${esc(formatSet(set))}</td></tr>`).join("")}</tbody></table></details>`).join("")}
   <section data-history-loadmap></section>
   ${noteBlock("Комментарий к тренировке",workout.comment)}
-  <div class="actions">${button("edit","Изменить",{value:workout.id,day:"workout"})}</div></div>`);
+  <div class="actions">${button("edit","Изменить",{value:workout.id,day:"workout"})}${!getAthlete()?button("history-to-catalog","Сохранить в каталог",{value:workout.id,symbol:"layers"}):""}</div></div>`);
  mountLoadMap(dialog.querySelector("[data-history-loadmap]"),{workout,day:workout.date,getExercise});
 }
 let replacementPreview=null;
@@ -1268,6 +1268,12 @@ async function onClick(event) {
   }
   if(action==="exercise-gallery"){const exercise=getExercise(value);if(exercise)await openExerciseGallery(exercise);return;}
   if(action==="workout-catalog-tab"&&["all","mine","ready"].includes(value)){workoutCatalogTab=value;render();return;}
+ if(action==="history-to-catalog"&&!getAthlete()){
+  const source=diary.workouts.find(x=>x.id===value);if(!source)return;
+  const items=structuredClone(source.items);
+  for(const item of items){delete item.comment;delete item.difficulty;for(const set of item.sets)delete set.completed;}
+  dialog.close();openEditor("template",{name:source.name,items,warmupMinutes:source.warmupMinutes});markSmartFeature("save-template");return;
+ }
  if(action==="workout-catalog-picker"){openWorkoutCatalogPicker();return;}
  if(action==="workout-catalog-add"){appendWorkoutCatalogItems(value,day);return;}
  if(draft?.kind==="plan"&&action.startsWith("plan-")){
@@ -1340,7 +1346,7 @@ function onField(event) {
  }
  if(draft?.kind==="plan"&&target.form?.id==="editor"&&
    (event.type==="change"&&["repeatMode","frequency","weekday","until","date"].includes(target.name)||
-    event.type==="input"&&target.name==="interval"))refreshSchedule(target.form,target.name==="repeatMode");
+    event.type==="input"&&target.name==="interval")){refreshSchedule(target.form,target.name==="repeatMode");rememberForm(target.form);}
  if(event.type==="change"&&draft?.kind==="workout"&&target.form?.id==="editor"&&/^kg-\d+-0$/.test(target.name)&&target.value!==""&&target.validity.valid){
   const prefix=target.name.slice(0,-1);
   for(const field of target.form.querySelectorAll('input[name^="'+prefix+'"]')){
@@ -1492,7 +1498,7 @@ function showImport() {
  const counts={workout:0,plan:0,template:0};
  for(const entry of pendingImport)counts[entry.kind]++;
  openDialog("Перенести записи из браузера?",`<div class="stack"><p>Записи будут доступны в аккаунте <strong>${esc(account.login)}</strong> с любого устройства.</p>
-  ${statList([["Тренировки",counts.workout],["Планы",counts.plan],["Шаблоны",counts.template]])}
+  ${statList([["Тренировки",counts.workout],["Планы",counts.plan],["В каталоге",counts.template]])}
   <div class="actions">${button("import-now","Перенести записи",{variant:"primary"})}${button("close-dialog","Позже")}</div></div>`);
 }
 function settingsHome(){
