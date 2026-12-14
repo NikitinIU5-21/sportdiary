@@ -42,6 +42,7 @@ jobs:
       - run: php -l scripts/gym-inventory-import.php
       - run: php scripts/test_gym_inventory_mysql.php
       - run: php scripts/test_personal_backup_mysql.php
+      - run: php scripts/test_coach_body_consent_mysql.php
       - run: php scripts/test-overview-builder-mysql.php
       - run: php scripts/test-bottom-navigation-mysql.php
       - run: php scripts/test_retention.php
