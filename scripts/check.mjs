@@ -91,3 +91,9 @@ assert.equal(trustedYandexUrl('https://oauth.yandex.ru/authorize?state=test'),'h
 for(const u of ['https://oauth.yandex.ru.example.invalid/authorize','http://oauth.yandex.ru/authorize','https://oauth.yandex.ru/token','https://evil@oauth.yandex.ru/authorize','javascript:alert(1)'])assert.equal(trustedYandexUrl(u),null);
 assert(cached.includes('/yandex-login.js?v=1'),'Missing Yandex UI offline asset');
 console.log('YANDEX_UI_TRUSTED_REDIRECT_OK');
+
+import {trustedVkUrl} from '../www/mysportdairy.ru/yandex-login.js';
+assert.equal(trustedVkUrl('https://id.vk.ru/authorize?state=test'),'https://id.vk.ru/authorize?state=test');
+for(const u of ['https://id.vk.ru.example.invalid/authorize','http://id.vk.ru/authorize','https://oauth.yandex.ru/authorize','https://id.vk.ru/oauth2/auth','javascript:alert(1)'])assert.equal(trustedVkUrl(u),null);
+assert(cached.includes('/yandex-login.js?v=2'),'Missing dual provider UI cache entry');
+console.log('VK_UI_TRUSTED_REDIRECT_OK');
