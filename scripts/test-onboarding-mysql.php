@@ -354,3 +354,36 @@ ensure((bool)query($db,'SELECT 1 FROM body_measurements WHERE owner=? AND day=?'
 accountAdmin($db,(object)['action'=>'reset','login'=>'legacy-register-qa','password'=>'Fixture-legacy-reset']);
 ensure($responseStatus===200&&password_verify(passwordInput('Fixture-legacy-reset'),query($db,'SELECT hash FROM accounts WHERE login=?','legacy-register-qa')->fetchColumn()),'legacy manual account manageable');
 echo "ADMIN_MANUAL_ACCOUNT_COEXISTENCE_OK\n";
+
+
+// Public local signup must use the exact same reviewed documents as social signup.
+$legalRoot=sys_get_temp_dir().'/lift-legal-fixture-'.bin2hex(random_bytes(6));
+mkdir($legalRoot.'/legal',0700,true);
+try{
+    $approval=['self_registration_enabled'=>true,'external_registration_enabled'=>true,'external_registration_version'=>'local-fixture-v1','external_registration_hashes'=>[]];
+    foreach(['terms','privacy','consent'] as $name){
+        $file=$legalRoot.'/legal/'.$name.'.html';
+        file_put_contents($file,'Synthetic fixture document '.$name);
+        $approval['external_registration_hashes'][$name]=hash_file('sha256',$file);
+    }
+    $docs=publicRegistrationDocuments($approval,$legalRoot);
+    ensure($docs!==null,'approved local documents');
+    $form=(object)['login'=>'local-consent-fixture','firstName'=>'','password'=>'Fixture-local-password','confirm'=>'Fixture-local-password','terms'=>true,'privacy'=>true,'consent'=>true,'version'=>$docs['version'],'revision'=>$docs['revision']];
+    $before=(int)query($db,'SELECT COUNT(*) FROM accounts')->fetchColumn();
+    $bad=clone $form;$bad->consent=false;
+    ensure(registerPublicAthlete($db,$bad,'192.0.2.210',$approval,$legalRoot)['status']===400,'local consent required');
+    $bad=clone $form;$bad->revision=str_repeat('0',64);
+    ensure(registerPublicAthlete($db,$bad,'192.0.2.210',$approval,$legalRoot)['status']===400,'local stale revision rejected');
+    ensure(registerPublicAthlete($db,$form,'192.0.2.210',array_replace($approval,['self_registration_enabled'=>false]),$legalRoot)['status']===403,'local feature flag required');
+    ensure((int)query($db,'SELECT COUNT(*) FROM accounts')->fetchColumn()===$before,'rejected consents create no accounts');
+    $created=registerPublicAthlete($db,$form,'192.0.2.210',$approval,$legalRoot);
+    ensure($created['status']===201,'approved local signup succeeds');
+    $record=query($db,'SELECT provider,documents FROM external_registration_consents WHERE owner=?',$created['user']['login'])->fetch();
+    ensure($record['provider']==='local'&&json_decode($record['documents'],true)['revision']===$docs['revision'],'local consent recorded atomically');
+    file_put_contents($legalRoot.'/legal/terms.html','Unapproved revision');
+    ensure(registerPublicAthlete($db,$form,'192.0.2.210',$approval,$legalRoot)['status']===403,'changed legal documents disable public signup');
+}finally{
+    foreach(['terms','privacy','consent'] as $name)unlink($legalRoot.'/legal/'.$name.'.html');
+    rmdir($legalRoot.'/legal');rmdir($legalRoot);
+}
+echo "PUBLIC_LOCAL_REGISTRATION_CONSENT_GATE_OK\n";

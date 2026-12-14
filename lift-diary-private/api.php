@@ -472,11 +472,12 @@ function handleRequest(array $config): void
         }
     }
     if ($path === '/api/registration') {
+        $docs=publicRegistrationDocuments($config);
         if (!$post) {
-            respond(['enabled' => registrationEnabled($config)]);
+            respond($docs===null?['enabled'=>false]:['enabled'=>true,'documents'=>['version'=>$docs['version'],'revision'=>$docs['revision'],'paths'=>$docs['paths']]]);
             return;
         }
-        if (!registrationEnabled($config)) {
+        if ($docs===null) {
             fail('Самостоятельная регистрация пока недоступна.', 403);
             return;
         }
@@ -488,7 +489,7 @@ function handleRequest(array $config): void
             fail('Сначала выйди из текущего аккаунта.',409);return;
         }
         query($db,'DELETE FROM login_attempts WHERE expires<=?',nowMs());
-        $result=registerAthlete($db,$body,$_SERVER['REMOTE_ADDR']??'unknown');
+        $result=registerPublicAthlete($db,$body,$_SERVER['REMOTE_ADDR']??'unknown',$config);
         if($result['status']!==201){fail($result['error'],$result['status']);return;}
         issueSession($db,$result['user']);
         return;

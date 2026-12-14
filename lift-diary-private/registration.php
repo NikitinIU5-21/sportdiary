@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__.'/storage.php';
 require_once __DIR__.'/onboarding.php';
 require_once __DIR__.'/account-profile.php';
+require_once __DIR__.'/external-registration.php';
 
 function registrationEnabled(array $config): bool {
     return ($config['self_registration_enabled'] ?? false) === true;
@@ -36,7 +37,21 @@ function registrationRateLimited(PDO $db,string $ip): bool {
     });
 }
 
-function registerAthlete(PDO $db,stdClass $body,string $ip): array {
+// The same approved documents gate both local and external public signup.
+function publicRegistrationDocuments(array $config,?string $webRoot=null): ?array {
+    return registrationEnabled($config)?externalRegistrationDocuments($config,$webRoot):null;
+}
+function registerPublicAthlete(PDO $db,stdClass $body,string $ip,array $config,?string $webRoot=null): array {
+    $docs=publicRegistrationDocuments($config,$webRoot);
+    if($docs===null)return ['status'=>403,'error'=>'Самостоятельная регистрация пока недоступна.'];
+    $fields=get_object_vars($body);
+    try{$proof=externalRegistrationProof($fields,$docs);}
+    catch(DomainException $e){return ['status'=>400,'error'=>'Прочитай действующие документы и подтверди каждый пункт.'];}
+    $base=(object)array_intersect_key($fields,array_flip(['login','password','confirm','firstName']));
+    return registerAthlete($db,$base,$ip,$proof);
+}
+
+function registerAthlete(PDO $db,stdClass $body,string $ip,?array $proof=null): array {
     if(registrationRateLimited($db,$ip)) return ['status'=>429,'error'=>'Слишком много попыток регистрации. Попробуй позже.'];
     $display=displayLogin($body->login??null);
     $key=loginName($display);
@@ -51,7 +66,7 @@ function registerAthlete(PDO $db,stdClass $body,string $ip): array {
     $taken=['status'=>409,'error'=>'Этот логин недоступен. Выбери другой.'];
     $hash=makePasswordHash($password);
     try {
-        return transaction($db,function() use($db,$display,$key,$hash,$taken,$name) {
+        return transaction($db,function() use($db,$display,$key,$hash,$taken,$name,$proof) {
             // Preserve legacy ASCII accounts, including disabled accounts.
             if(query($db,'SELECT 1 FROM accounts WHERE login_key=? LIMIT 1',$key)->fetchColumn()) return $taken;
             if(preg_match('/^[a-z0-9._-]+$/D',$key)
@@ -60,6 +75,7 @@ function registerAthlete(PDO $db,stdClass $body,string $ip): array {
             query($db,'INSERT INTO accounts (login,hash,display_login,login_key,admin,active,temporary,generation,onboarding_data)
                 VALUES (?,?,?,?,0,1,0,0,?)',$id,$hash,$display,$key,encodeJson(onboardingDefaults(true)));
             saveAccountFirstName($db,$id,$name);
+            if($proof!==null)query($db,'INSERT INTO external_registration_consents(owner,provider,documents) VALUES (?,?,?)',$id,'local',encodeJson($proof));
             return ['status'=>201,'user'=>['login'=>$id,'display_login'=>$display,'admin'=>0,'active'=>1,'temporary'=>0,'generation'=>0]];
         });
     } catch(PDOException $e) {
