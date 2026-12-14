@@ -8,7 +8,7 @@ const context=await browser.newContext(profile==='ios'?{...devices['iPhone 13']}
 try{
  const page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(String(e)));
- await context.addInitScript(()=>{window.violations=[];document.addEventListener('securitypolicyviolation',e=>window.violations.push(e.effectiveDirective+':'+e.blockedURI));});
+ await context.addInitScript(()=>{window.violations=[];document.addEventListener('securitypolicyviolation',e=>{window.violations.push(e.effectiveDirective+':'+e.blockedURI);console.warn('CSP_VIOLATION_DETAIL',JSON.stringify({directive:e.effectiveDirective,blocked:e.blockedURI,source:e.sourceFile,line:e.lineNumber,sample:e.sample}));});});
  const url='http://127.0.0.1:8766';
  await page.goto(url+'/plan-map-test.html');
  const host=page.locator('[data-detailed-loadmap]');
@@ -82,9 +82,9 @@ try{
   await page.setViewportSize({width,height:844});
   assert(await weekly.evaluate(e=>e.scrollWidth<=e.clientWidth+1&&[...e.querySelectorAll('article')].every(x=>x.scrollWidth<=x.clientWidth+1)),'weekly dashboard overflow at '+width);
  }
- await weekly.screenshot({path:'character-qa-'+profile+'/training-overview.png'}).catch(async()=>{await mkdir('character-qa-'+profile,{recursive:true});await weekly.screenshot({path:'character-qa-'+profile+'/training-overview.png'});});
  await page.evaluate(()=>document.getElementById('training-overview-fixture').remove());
  if(viewport)await page.setViewportSize(viewport);
+ assert.deepEqual(await page.evaluate(()=>window.violations),[],'CSP during overview layout check');
  console.log('TRAINING_OVERVIEW_BROWSER_OK',profile);
  
  // Test actual gym module against an isolated catalog response before offline checks.

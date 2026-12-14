@@ -80,24 +80,27 @@ try{
   await page.frameLocator('iframe').locator('body').evaluate(()=>window.parent.postMessage({channel:'lift-wardrobe-v2',type:'model-error'},location.origin));
   await page.locator('iframe').waitFor({state:'detached'});
   assert.equal(await page.locator('#old').isVisible(),true);
-  // Exercise the real body tab, not just the bridge. Synthetic partial measurements
-  // prove that the latest value of each field is supplied, even across dates.
+  // The preserved wardrobe is tested above in isolation. The real body UI must
+  // no longer expose it or download any personal avatar resources.
+  const bodyAvatarRequests=[];
+  const trackBodyAvatar=r=>{if(new URL(r.url()).pathname.startsWith('/avatar/'))bodyAvatarRequests.push(r.url());};
   await page.route('**/api/body',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({profile:{sex:'male',height:175},measurements:[{day:'2026-12-07',values:{waist:80}},{day:'2026-12-06',values:{waist:82,chest:98}}]})}));
-  await page.goto('http://127.0.0.1:8766/avatar-test-harness.html?body');
-  await page.getByRole('button',{name:'Мой аватар',exact:true}).click();
-  const actual=page.frameLocator('[data-wardrobe-host] iframe');
-  await actual.locator('#status').filter({hasText:'Каталог: 117'}).waitFor({timeout:120000});
-  assert.equal(await actual.locator('#field-waist').inputValue(),'80');
-  assert.equal(await actual.locator('#field-chest').inputValue(),'98');
-  assert.equal(await actual.locator('#calibrationResult').getAttribute('data-auto-applied'),'true');
-  assert.equal(await page.locator('[data-avatar-host]').isHidden(),true);
-  assert.equal(await page.locator('[data-avatar-host] canvas').count(),0);
-  await page.getByRole('button',{name:'Резервный режим · нагрузка и сравнение'}).click();
-  await page.locator('[data-avatar-host] h2').filter({hasText:'Мой аватар'}).waitFor({timeout:20000});
-  assert.equal(await page.locator('[data-wardrobe-host] iframe').count(),0);
-  await page.getByRole('button',{name:'Обзор',exact:true}).click();
-  assert.equal(await page.locator('[data-avatar-host]').count(),0);
-  console.log('PRIMARY_BODY_TAB_OK',profile);
+  await page.goto(origin+'/avatar-test-harness.html?body');
+  page.on('request',trackBodyAvatar);
+  await page.locator('[data-body-dashboard]').waitFor();
+  assert.deepEqual(await page.locator('.body-tabs [data-body=tab]').evaluateAll(xs=>xs.map(x=>x.dataset.value)),['overview','measure','progress']);
+  assert.equal(await page.getByRole('button',{name:'Мой аватар',exact:true}).count(),0);
+  assert.match(await page.locator('[data-body-kpi=waist] strong').textContent(),/80/);
+  assert.match(await page.locator('[data-body-kpi=chest] strong').textContent(),/98/);
+  await page.locator('.body-tabs [data-value=progress]').click();
+  await page.getByRole('heading',{name:'Динамика',exact:true}).waitFor();
+  await page.locator('.body-tabs [data-value=overview]').click();
+  await page.locator('[data-body-dashboard]').waitFor();
+  assert.equal(await page.locator('[data-avatar-host],[data-wardrobe-host],iframe,canvas').count(),0);
+  assert.deepEqual(bodyAvatarRequests,[]);
+  assert.deepEqual(await page.evaluate(()=>window.cspViolations),[]);
+  page.off('request',trackBodyAvatar);
+  console.log('BODY_AVATAR_RETIRED_OK',profile);
   assert.deepEqual(errors,[]);
   assert.deepEqual(external,[]);
   console.log('WARDROBE_BROWSER_SMOKE_OK',profile,'(emulation only; no physical device)');
