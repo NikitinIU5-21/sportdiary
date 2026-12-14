@@ -98,3 +98,49 @@ ensure($p['age']===30&&$p['height']===180,'name change preserves physical profil
 updateAccountFirstName($db,$r['user'],(object)['firstName'=>'Иван','owner'=>'fixture']);
 ensure($responseStatus===400&&accountFirstName($db,'fixture')===''&&accountFirstName($db,$r['user']['login'])==='Алексей','reject forged owner');
 echo "ACCOUNT_NAME_PERSISTENCE_AND_ISOLATION_OK\n";
+
+
+// Yandex ID: isolated synthetic fixture, no real provider tokens or users.
+require_once __DIR__.'/../lift-diary-private/yandex-accounts.php';
+require_once __DIR__.'/../lift-diary-private/yandex-probe.php';
+$db->exec(file_get_contents(__DIR__.'/yandex-identities-schema.sql'));
+function rejectsYandex(callable $fn,string $message):void{
+    try{$fn();}catch(DomainException|InvalidArgumentException $e){return;}
+    throw new RuntimeException($message);
+}
+$external=fn(string $id)=>['provider'=>'yandex','subject'=>$id,'firstName'=>'Анна','email'=>'same@example.invalid'];
+$identity=$external('800000001');$otherIdentity=$external('800000002');
+$yandexPassword='Fixture-yandex-password-1';
+ensure(yandexAccount($db,$identity)===null,'unlinked Yandex subject');
+$athlete=yandexCreateAthlete($db,$identity,'Yandex-QA-1',$yandexPassword,'Анна');
+$owner=$athlete['login'];
+$linked=yandexAccount($db,$identity);
+ensure($linked['login']===$owner&&yandexAccountAllowed($linked),'same linked account on repeat sign-in');
+ensure(password_verify(passwordInput($yandexPassword),$linked['hash']),'independent password is hashed');
+ensure(accountFirstName($db,$owner)==='Анна','name saved');
+ensure(onboardingRead($linked['onboarding_data'])['welcome']==='pending','new athlete onboarding');
+ensure(yandexAccount($db,$otherIdentity)===null,'email collision does not link');
+rejectsYandex(fn()=>yandexCreateAthlete($db,$identity,'Yandex-QA-Duplicate',$yandexPassword,'Анна'),'duplicate subject rejected');
+ensure(!query($db,'SELECT 1 FROM accounts WHERE login_key=?','yandex-qa-duplicate')->fetchColumn(),'duplicate registration atomic');
+rejectsYandex(fn()=>yandexCreateAthlete($db,$otherIdentity,'Yandex-QA-1',$yandexPassword,'Анна'),'duplicate login rejected');
+rejectsYandex(fn()=>yandexCreateAthlete($db,$otherIdentity,'admin',$yandexPassword,'Анна'),'reserved admin login rejected');
+rejectsYandex(fn()=>yandexLinkAccount($db,$otherIdentity,$owner,0,'incorrect-password'),'wrong password rejected');
+rejectsYandex(fn()=>yandexLinkAccount($db,$otherIdentity,$owner,1,$yandexPassword),'stale generation rejected');
+rejectsYandex(fn()=>yandexLinkAccount($db,$otherIdentity,$owner,0,$yandexPassword),'one Yandex identity per account');
+$second=registerAthlete($db,$make('Yandex-QA-Existing',$yandexPassword),'192.0.2.19');
+ensure($second['status']===201,'existing local athlete fixture');
+$secondOwner=$second['user']['login'];
+rejectsYandex(fn()=>yandexLinkAccount($db,$identity,$secondOwner,0,$yandexPassword),'cannot steal linked identity');
+yandexLinkAccount($db,$otherIdentity,$secondOwner,0,$yandexPassword);
+yandexLinkAccount($db,$otherIdentity,$secondOwner,0,$yandexPassword);
+ensure(yandexAccount($db,$otherIdentity)['login']===$secondOwner,'existing owner preserved, retry idempotent');
+query($db,'UPDATE accounts SET active=0 WHERE login=?',$owner);
+rejectsYandex(fn()=>yandexAccount($db,$identity),'inactive account rejected');
+query($db,'UPDATE accounts SET active=1,admin=1 WHERE login=?',$owner);
+rejectsYandex(fn()=>yandexAccount($db,$identity),'admin external login rejected');
+query($db,'UPDATE accounts SET admin=0,temporary=1 WHERE login=?',$owner);
+rejectsYandex(fn()=>yandexAccount($db,$identity),'temporary account rejected');
+query($db,'UPDATE accounts SET temporary=0 WHERE login=?',$owner);
+for($i=0;$i<5;$i++)ensure(!yandexProbeRateLimited($db,'192.0.2.91'),'probe rate allowance');
+ensure(yandexProbeRateLimited($db,'192.0.2.91'),'probe rate limit');
+echo "YANDEX_IDENTITY_MYSQL_ATOMIC_LINK_ISOLATION_OK\n";
