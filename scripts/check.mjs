@@ -83,3 +83,5 @@ assert(cached.includes('/analytics.js?v=3'));
 
 assert.equal(new Set(cached).size,cached.length,'Duplicate URLs in precache');
 assert(!cached.some(p=>p.startsWith('/metrika/')),'Analytics frame must not be cached');
+
+execFileSync('php',['scripts/test-yandex-oauth.php'],{stdio:'inherit'});
