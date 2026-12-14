@@ -300,3 +300,26 @@ ensure((bool)query($db,'SELECT 1 FROM exercise_media_links WHERE owner=? AND has
 ensure((bool)query($db,'SELECT active FROM accounts WHERE login=?',$otherOwner)->fetchColumn(),'other account untouched');
 rejectsYandex(fn()=>accountPurgeFixture($db,$purgeOwner,$plan['digest']),'purge replay rejected');
 echo "ACCOUNT_PURGE_FIXTURE_FAIL_CLOSED_ISOLATION_OK\n";
+
+
+// Own-account data export: verify security exclusions and owner scoping.
+$exportUser=query($db,'SELECT * FROM accounts WHERE login=?',$owner)->fetch();
+$exportToken=str_repeat('9',64);
+query($db,'INSERT INTO sessions(token,login,expires,generation) VALUES (?,?,?,?)',$exportToken,$owner,nowMs()+60000,$exportUser['generation']);
+saveAccountFirstName($db,$owner,'ExportAthlete77');
+saveAccountFirstName($db,$secondOwner,'OtherAthleteMarker91');
+rejectsYandex(fn()=>privacyExport($db,$exportUser,$exportToken,'wrong-password'),'export password required');
+rejectsYandex(fn()=>privacyExport($db,$exportUser,str_repeat('8',64),$yandexPassword),'export live session required');
+$export=privacyExport($db,$exportUser,$exportToken,$yandexPassword);
+$encoded=encodeJson($export);
+ensure($export['format']==='mysportdiary-data-export'&&$export['account']['id']===$owner,'own export identity');
+ensure(str_contains($encoded,'ExportAthlete77')&&!str_contains($encoded,'OtherAthleteMarker91'),'export own nickname only');
+ensure(!str_contains($encoded,$exportUser['hash'])&&!str_contains($encoded,$exportToken)&&!str_contains($encoded,$yandexPassword),'export excludes authentication secrets');
+ensure(count($export['sections']['externalIdentities'])===2,'own provider links included');
+ensure(!str_contains($encoded,$secondOwner),'no counterpart internal account ID');
+ensure(isset($export['sections']['records'],$export['sections']['permissions'],$export['limitations']),'export sections and limits');
+privacyEndpoint($db,$exportUser,true,(object)['action'=>'export','password'=>$yandexPassword,'owner'=>$secondOwner],[],$exportToken);
+ensure($responseStatus===400,'export rejects forged owner');
+$budget=1;
+rejectsYandex(function()use($db,$owner,&$budget){privacyExportRows($db,'SELECT data FROM body_profiles WHERE owner=?',[$owner],['data'],$budget);},'oversize export is blocked');
+echo "PRIVACY_ACCOUNT_EXPORT_ISOLATION_OK\n";
