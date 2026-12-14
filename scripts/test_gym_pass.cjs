@@ -9,7 +9,7 @@ const fs=require('fs');
  await p.goto('https://example.test/');
  const js=fs.readFileSync('www/mysportdairy.ru/gym.js','utf8').replace(/^import .*;/,'');
  for(const name of ['app.js','sw.js'])if(!fs.readFileSync('www/mysportdairy.ru/'+name,'utf8').includes('gym.js?v=3'))throw Error('Stale gym import');
- await p.addScriptTag({type:'module',content:'const getAthlete=()=>false,request=async()=>({gyms:[],machines:[]});'+js+';mountGym(document.querySelector("#gym"),{owner:"fixture"});'});
+ await p.addScriptTag({type:'module',content:'const getAthlete=()=>false,request=async()=>({gyms:[],machines:[]});'+js+';window.readLine=readLine;mountGym(document.querySelector("#gym"),{owner:"fixture"});'});
  await p.getByRole('button',{name:'Добавить пропуск в зал'}).click();
  await p.locator('input[inputmode]').fill('012345678');
  await p.getByRole('button',{name:'Сохранить',exact:true}).click();
