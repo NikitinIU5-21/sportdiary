@@ -1,0 +1,28 @@
+name: Domain release
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/domain-release.yml]
+permissions:
+  contents: read
+jobs:
+  switch:
+    if: github.event.head_commit.message == 'Switch diary domain with rollback' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    concurrency: reg-production-operations
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - run: |
+          php -l www/mysportdairy.ru/api.php
+          python3 -m py_compile scripts/domain_*.py
+          curl -fsS -o /dev/null https://mysportdiary.ru/
+      - run: python3 scripts/domain_release.py
+        env:
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}

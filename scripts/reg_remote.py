@@ -205,7 +205,7 @@ def plan(home, payload):
     return old, new, blobs
 
 def health():
-    url = "https://mysportdairy.ru"
+    url = "https://mysportdiary.ru"
     nonce = uuid.uuid4().hex
     with urllib.request.urlopen(url + "/?release_check=" + nonce, timeout=15) as r:
         require(r.geturl().startswith(url + "/") and r.status == 200 and b"app.js" in r.read(2*1024*1024), "Homepage check failed")
@@ -218,9 +218,9 @@ def health():
 def verify_avatar_headers():
     """Verify effective HTTP security headers, not only the Apache source."""
     def policy(path):
-        url="https://mysportdairy.ru"+path+"?release_check="+uuid.uuid4().hex
+        url="https://mysportdiary.ru"+path+"?release_check="+uuid.uuid4().hex
         with urllib.request.urlopen(url,timeout=20) as response:
-            require(response.status==200 and response.geturl().startswith("https://mysportdairy.ru/"),"Avatar policy HTTP check failed")
+            require(response.status==200 and response.geturl().startswith("https://mysportdiary.ru/"),"Avatar policy HTTP check failed")
             values=response.headers.get_all("Content-Security-Policy") or []
             require(len(values)==1,"Expected one effective Content-Security-Policy")
             directives={}
