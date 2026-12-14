@@ -479,9 +479,11 @@ function handleRequest(array $config): void
         fail('Метод недоступен.', 405);
         return;
     }
-    if (in_array($path,['/api/auth/yandex/start','/api/auth/yandex/callback','/api/auth/yandex/result'],true)) {
-        require_once __DIR__.'/yandex-probe.php';
-        yandexProbeEndpoint($config,$path);
+    if (str_starts_with($path,'/api/auth/yandex/')) {
+        require_once __DIR__.'/yandex-login.php';
+        if(yandexProbeEnabled($config,$_SERVER)&&in_array($path,['/api/auth/yandex/start','/api/auth/yandex/callback','/api/auth/yandex/result'],true)){
+            yandexProbeEndpoint($config,$path);
+        }else yandexLiveEndpoint($config,$path);
         return;
     }
     $post = $method === 'POST';
