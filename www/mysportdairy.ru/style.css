@@ -705,3 +705,7 @@ textarea { min-width: 0; width: 100%; font: inherit; color: var(--text); backgro
 .plan-calendar-day[aria-pressed=true]{background:var(--green);color:white;font-weight:700}
 @media(max-width:600px){.schedule-sheet{position:fixed;inset:auto 0 0;margin:0;width:100%;max-width:100%;max-height:92dvh;border-radius:20px 20px 0 0;border-bottom:0}.schedule-sheet-body{padding:12px 14px calc(16px + env(safe-area-inset-bottom))}.schedule-grip{display:block;width:36px;height:4px;background:var(--line-strong);border-radius:4px;margin:0 auto 2px}.schedule-row>strong{max-width:45%}}
 @media(max-width:350px){.schedule-row{gap:.35rem;padding-inline:.5rem}.schedule-row>strong{font-size:.78rem}.schedule-sheet .repeat-modes label{font-size:.78rem;padding-inline:.25rem}}
+
+/* Duration entries use an explicit hours:minutes:seconds format. */
+.sets input.duration-hms{min-width:0;width:100%;padding-inline:.25rem;font-variant-numeric:tabular-nums;letter-spacing:-.03em;font-size:.95rem;text-align:center}
+@media(max-width:480px){.sets input.duration-hms{font-size:.85rem;padding-inline:.1rem}}
