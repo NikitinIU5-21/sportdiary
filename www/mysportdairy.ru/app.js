@@ -40,7 +40,7 @@ import {hasRepeatedWorkout} from "./smart-hints-engine.js?v=2";
 
 import {setTableHead,setMetricInput} from "./workout-set-ui.js?v=1";
 import {filterPicker,pickerRow,pickerSearch} from "./workout-picker-ui.js?v=1";
-import {mountExternalLogin} from "./yandex-login.js?v=3";
+import {mountExternalLogin} from "./yandex-login.js?v=4";
 const root = document.querySelector("#app");
 const dialog = document.querySelector("#dialog");
 const notification = document.querySelector("#notification");
@@ -1243,7 +1243,7 @@ function renderAuth() {
   <div class="auth-visual"><span class="auth-brand"><i aria-hidden="true"></i>Дневник тренировок</span></div>
   <section class="auth-content"><form id="access-form" class="panel stack" data-auth-mode="${registration?"register":"login"}">
   <h1>${temporary?"Смена временного пароля":registration?"Создать бесплатный аккаунт":"Вход в дневник"}</h1>
-  ${registration?'<p class="muted">Личный дневник спортсмена. Зал и тренер не обязательны.</p>'+input("Как тебя зовут?","firstName","","text",'autocomplete="given-name" maxlength="40" required'):""}
+  ${registration?'<p class="muted">Личный дневник спортсмена. Зал и тренер не обязательны.</p>'+input("Как вас называть? (необязательно)","firstName","","text",'autocomplete="off" maxlength="40" placeholder="Например, Атлет77"')+'<small>Можно придумать никнейм или оставить поле пустым. Настоящее имя не требуется.</small>':""}
   ${temporary?'<p class="muted">Установи новый пароль от 8 символов.</p>'+passwordInput("Новый пароль","password","new-password")+
    passwordInput("Повтори пароль","confirm","new-password"):input("Логин","login","","text",registration?'autocomplete="username" minlength="3" maxlength="48" required':'autocomplete="username" maxlength="48" required')+
    passwordInput("Пароль","password",registration?"new-password":"current-password")+
@@ -1336,7 +1336,7 @@ function settingsPage(id){
  const titles={"settings-account":"Мой аккаунт","settings-timer":"Таймер и секундомер","settings-notifications":"Уведомления","settings-body":"Замеры тела","settings-learning":"Обучение и подсказки","settings-coaches":"Мои тренеры","settings-backup":"Резервное копирование","settings-sync":"Синхронизация","settings-extra":"Дополнительные возможности"};
  const head=heading(titles[id],navButton("settings","← Настройки"));
  if(getAthlete())return head+panel("Доступно только в собственном дневнике.");
- if(id==="settings-account")return head+panel('<div class="stack"><h2>'+esc(account.login)+'</h2><form id="personal-name-form" class="stack">'+input("Как к тебе обращаться?","firstName",personalName(),"text",'autocomplete="given-name" maxlength="40" required')+'<small>Имя используется в личных приветствиях. Логин остаётся прежним.</small>'+saveButton("Сохранить имя")+'<p class="error" role="alert"></p></form><p class="muted">Управление паролем</p><form id="personal-password-form" class="stack">'+passwordInput("Текущий пароль","current","current-password")+passwordInput("Новый пароль","password","new-password")+passwordInput("Повтори пароль","confirm","new-password")+saveButton("Изменить пароль")+'<p class="error" role="alert"></p></form>'+button("logout","Выйти из аккаунта",{variant:"danger"})+'</div>')+(!account.admin?'<section class="panel stack" data-yandex-link hidden></section><section class="panel stack" data-vk-link hidden></section>':"");
+ if(id==="settings-account")return head+panel('<div class="stack"><h2>'+esc(account.login)+'</h2><form id="personal-name-form" class="stack">'+input("Как вас называть? (необязательно)","firstName",personalName(),"text",'autocomplete="off" maxlength="40"')+'<small>Никнейм используется в приветствиях. Можно изменить или удалить его. Логин остаётся прежним.</small>'+saveButton("Сохранить никнейм")+'<p class="error" role="alert"></p></form><p class="muted">Управление паролем</p><form id="personal-password-form" class="stack">'+passwordInput("Текущий пароль","current","current-password")+passwordInput("Новый пароль","password","new-password")+passwordInput("Повтори пароль","confirm","new-password")+saveButton("Изменить пароль")+'<p class="error" role="alert"></p></form>'+button("logout","Выйти из аккаунта",{variant:"danger"})+'</div>')+(!account.admin?'<section class="panel stack" data-yandex-link hidden></section><section class="panel stack" data-vk-link hidden></section>':"");
  if(id==="settings-notifications")return head+'<section id="push-settings" class="panel stack settings-detail">Загрузка…</section>';
  if(id==="settings-coaches")return head+'<section id="coach-consent" class="panel stack settings-detail"></section>';
  if(id==="settings-backup")return head+'<div id="settings-backup" class="stack"></div>';
@@ -1535,7 +1535,7 @@ document.addEventListener("submit",async event=>{
    if(scope!==currentScope()||!form.isConnected)return;
    account={...account,firstName:result.firstName};actorAccount={...actorAccount,firstName:result.firstName};
    const snapshot=readSnapshot();if(snapshot?.offlineOwner===offlineOwner&&snapshot?.account?.login===account.login)saveSnapshot({...snapshot,account:{...snapshot.account,firstName:result.firstName},actor:{...snapshot.actor,firstName:result.firstName}});
-   render();notify("Имя сохранено");
+   render();notify("Никнейм сохранён");
   }
   if(form.id==="personal-password-form"){if(getAthlete())throw Error("Доступно только в своём аккаунте.");const values=Object.fromEntries(new FormData(form));if(values.password!==values.confirm)throw Error("Пароли не совпадают.");await request("password",{current:values.current,password:values.password});form.reset();notify("Пароль изменён");}
   if(form.id==="achievement-settings-form")await submitAchievementSettings(form);
