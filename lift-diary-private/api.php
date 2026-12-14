@@ -481,7 +481,17 @@ function handleRequest(array $config): void
     $body = new stdClass();
     if ($post) {
         $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-        if ($origin !== $config['origin'] || ($config['require_https'] ?? true) && ($_SERVER['HTTPS'] ?? '') !== 'on') {
+        $expectedOrigin = $config['origin'];
+        if (($config['parallel_diary_domains'] ?? false) === true) {
+            $host = strtolower($_SERVER['HTTP_HOST'] ?? '');
+            if (!in_array($host, ['mysportdairy.ru', 'mysportdiary.ru'], true)
+                || ($_SERVER['HTTPS'] ?? '') !== 'on') {
+                fail('Недопустимый адрес сайта.', 403);
+                return;
+            }
+            $expectedOrigin = 'https://' . $host;
+        }
+        if ($origin !== $expectedOrigin || ($config['require_https'] ?? true) && ($_SERVER['HTTPS'] ?? '') !== 'on') {
             fail('Недопустимый источник запроса.', 403);
             return;
         }
