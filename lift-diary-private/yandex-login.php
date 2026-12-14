@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__.'/yandex-probe.php';
 require_once __DIR__.'/yandex-accounts.php';
 require_once __DIR__.'/vk-oauth.php';
+require_once __DIR__.'/external-registration.php';
 
 // Separate opt-in from diagnostic mode. Do not enable until schema, HTTP
 // acceptance and production domain have been verified.
@@ -90,7 +91,16 @@ function externalLiveEndpoint(array $config,string $path,string $provider): void
             if(is_array($p)&&($p['identity']['provider']??null)===$provider&&($p['expires']??0)>time()&&yandexBindingMatches($p,$browser)){
                 $pending=['mode'=>$p['mode'],'ready'=>true];
                 if($p['mode']==='login'){
-                    try{$pending['linked']=externalAccount($db,$p['identity'])!==null;}catch(DomainException $e){$pending['linked']=false;}
+                    try{
+                        $pending['linked']=externalAccount($db,$p['identity'])!==null;
+                        if(!$pending['linked']){
+                            $documents=externalRegistrationDocuments($config);
+                            if($documents!==null){
+                                $pending['registration']=['version'=>$documents['version'],'paths'=>$documents['paths'],
+                                    'firstName'=>normalizeFirstName($p['firstName']??null)??''];
+                            }
+                        }
+                    }catch(DomainException $e){$pending['linked']=false;}
                 }
             }
             $error=($_SESSION['failed']??false)===true;unset($_SESSION['failed']);
@@ -118,6 +128,7 @@ function externalLiveEndpoint(array $config,string $path,string $provider): void
             if(($identity['provider']??null)!==$provider)throw new RuntimeException('Provider mismatch');
             $pending=array_intersect_key($attempt,array_flip(['mode','token','owner','generation']));
             $pending['identity']=['provider'=>$provider,'subject'=>externalSubject($identity)];
+            if($pending['mode']==='login')$pending['firstName']=normalizeFirstName($identity['firstName']??null)??'';
             $pending['expires']=time()+300;
         }catch(Throwable $e){error_log('External login exchange failed: '.$e::class);}
         if(!session_start()){fail('Не удалось завершить вход.',503);return;}
@@ -136,9 +147,16 @@ function externalLiveEndpoint(array $config,string $path,string $provider): void
         if(yandexProbeRateLimited($db,$_SERVER['REMOTE_ADDR']??'unknown')){fail('Слишком много попыток.',429);return;}
         try{
             if($p['mode']==='login'){
-                if($b!==['confirm'=>true])throw new DomainException('Confirmation required');
                 $account=externalAccount($db,$p['identity']);
-                if(!$account){fail('Внешний аккаунт ещё не привязан. Войди обычным способом и привяжи его в настройках.',409);return;}
+                if($account){
+                    if($b!==['confirm'=>true])throw new DomainException('Confirmation required');
+                    issueSession($db,$account);return;
+                }
+                $documents=externalRegistrationDocuments($config);
+                if($documents===null){fail('Внешний аккаунт ещё не привязан. Войди обычным способом и привяжи его в настройках.',409);return;}
+                $proof=externalRegistrationProof($b,$documents);
+                if(registrationRateLimited($db,$_SERVER['REMOTE_ADDR']??'unknown')){fail('Слишком много попыток регистрации.',429);return;}
+                $account=externalCreateAthlete($db,$p['identity'],$b['login'],$b['password'],$b['firstName'],$proof);
                 issueSession($db,$account);return;
             }
             if(array_keys($b)!==['password']||!is_string($b['password']))throw new DomainException('Confirmation required');
