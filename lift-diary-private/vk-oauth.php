@@ -72,8 +72,7 @@ function vkIdentity(array $response,string $tokenSubject): array {
     $user=$response['user']??null;
     if(!is_array($user)||vkSubject($user['user_id']??null)!==$tokenSubject)
         throw new RuntimeException('VK identity mismatch');
-    $name=$user['first_name']??null;
-    return ['provider'=>'vk','subject'=>$tokenSubject,'firstName'=>is_string($name)&&strlen($name)<=240?$name:null];
+    return ['provider'=>'vk','subject'=>$tokenSubject];
 }
 
 function vkExchangeIdentity(array $attempt,array $query,int $now): array {
