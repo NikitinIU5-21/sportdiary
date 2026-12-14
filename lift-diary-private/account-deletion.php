@@ -36,6 +36,7 @@ function accountRequestDeletion(PDO $db,array $u,string $sessionToken,string $pa
         query($db,'INSERT INTO account_deletion_requests(owner) VALUES (?)',$owner);
         query($db,'UPDATE accounts SET active=0,generation=generation+1 WHERE login=?',$owner);
         query($db,'DELETE FROM sessions WHERE login=?',$owner);
+        if(query($db,"SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_qr_activation_pending'")->fetchColumn())query($db,'DELETE FROM gym_qr_activation_pending WHERE owner=?',$owner);
         query($db,'DELETE FROM push_subscriptions WHERE owner=?',$owner);
         query($db,'UPDATE coach_links SET body_consent=0 WHERE athlete=?',$owner);
         query($db,'UPDATE body_photo_access SET share_coach=0 WHERE owner=?',$owner);

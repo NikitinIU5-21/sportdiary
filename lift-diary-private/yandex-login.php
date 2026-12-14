@@ -160,9 +160,11 @@ function externalLiveEndpoint(array $config,string $path,string $provider): void
                 }
                 $documents=externalRegistrationDocuments($config);
                 if($documents===null){fail('Внешний аккаунт ещё не привязан. Войди обычным способом и привяжи его в настройках.',409);return;}
-                $proof=externalRegistrationProof($b,$documents);
+                $proofFields=$b;unset($proofFields['qrToken'],$proofFields['qrAnalyticsConsent']);
+                $proof=externalRegistrationProof($proofFields,$documents);
                 if(registrationRateLimited($db,$_SERVER['REMOTE_ADDR']??'unknown')){fail('Слишком много попыток регистрации.',429);return;}
                 $account=externalCreateAthlete($db,$p['identity'],$b['login'],$b['password'],$b['firstName'],$proof);
+                if(($b['qrAnalyticsConsent']??null)===true){require_once __DIR__.'/gym-qr-analytics.php';gymQrCountRegistration($db,(object)$b,$account);}
                 issueSession($db,$account);return;
             }
             if(array_keys($b)!==['password']||!is_string($b['password']))throw new DomainException('Confirmation required');

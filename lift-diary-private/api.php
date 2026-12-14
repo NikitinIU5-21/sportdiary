@@ -286,7 +286,10 @@ function writeRecord(PDO $db, array $user, stdClass $body, ?string $actor=null):
         coachAudit($db,$actor,$login,$kind,$data['id'],'create');
         return 'created';
     });
-    if($status==='created'&&$kind==='workout'&&$actor===null)onboardingObserve($db,$user,true);
+    if($status==='created'&&$kind==='workout'&&$actor===null){
+        require_once __DIR__.'/gym-qr-analytics.php';gymQrFirstWorkout($db,$user);
+        onboardingObserve($db,$user,true);
+    }
     match ($status) {
         'ok','created' => respond(['ok' => true]),
         'forbidden' => fail('Доступ отозван.',403),
@@ -497,7 +500,7 @@ function handleRequest(array $config): void
         query($db,'DELETE FROM login_attempts WHERE expires<=?',nowMs());
         $result=registerPublicAthlete($db,$body,$_SERVER['REMOTE_ADDR']??'unknown',$config);
         if($result['status']!==201){fail($result['error'],$result['status']);return;}
-        if(($body->qrAnalyticsConsent??null)===true){require_once __DIR__.'/gym-qr-analytics.php';gymQrCountRegistration($db,$body);}
+        if(($body->qrAnalyticsConsent??null)===true){require_once __DIR__.'/gym-qr-analytics.php';gymQrCountRegistration($db,$body,$result['user']);}
         issueSession($db,$result['user']);
         return;
     }
@@ -561,6 +564,9 @@ function handleRequest(array $config): void
         require_once __DIR__ . '/workout-generator.php';
         generatorPreferences($db,$user,$post,$body);
         return;
+    }
+    if ($path==='/api/gym/qr/activation') {
+        require_once __DIR__.'/gym-qr-analytics.php';gymQrActivationEndpoint($db,$user,$post,$body);return;
     }
     if ($path==='/api/gym/qr/analytics/admin') {
         require_once __DIR__.'/gym-qr-analytics.php';gymQrAnalyticsEndpoint($db,$path,$post,$body,$user);return;
