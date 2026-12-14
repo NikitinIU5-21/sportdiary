@@ -1094,13 +1094,19 @@ def backup_inventory(home,store,payload):
             issues+=1
 
     candidates=[]
-    non_backup_entries=0
+    root_extras=[]
     with os.scandir(store) as entries:
         for entry in entries:
             if ID.fullmatch(entry.name):
                 candidates.append(entry.name)
             elif entry.name not in {"active.json","operation.lock","staged-release-v1"}:
-                non_backup_entries+=1
+                try:
+                    st=entry.stat(follow_symlinks=False)
+                    kind="DIR" if stat.S_ISDIR(st.st_mode) else "FILE" if stat.S_ISREG(st.st_mode) else "SYMLINK" if stat.S_ISLNK(st.st_mode) else "OTHER"
+                    root_extras.append((kind,stat.S_IMODE(st.st_mode),st.st_size if stat.S_ISREG(st.st_mode) else 0))
+                except OSError:
+                    root_extras.append(("UNREADABLE",0,0))
+    non_backup_entries=len(root_extras)
     candidates.sort()
     for index,name in enumerate(candidates,1):
         folder=store/name
@@ -1123,20 +1129,43 @@ def backup_inventory(home,store,payload):
             issues+=1
         file_stats={}
         item_permission_ok=True
+        permission_flags=[]
+        if dst.st_uid!=uid:
+            permission_flags.append("DIR_OWNER")
+        if stat.S_IMODE(dst.st_mode)!=0o700:
+            permission_flags.append("DIR_MODE_"+format(stat.S_IMODE(dst.st_mode),"04o"))
         for filename in sorted(required):
             st,ok=metadata(folder/filename,"file",0o600)
-            if not ok or st is None or st.st_size<=0:
+            if st is None:
                 item_permission_ok=False
+                permission_flags.append("MISSING_"+filename)
             else:
-                file_stats[filename]=st
+                if not stat.S_ISREG(st.st_mode):
+                    item_permission_ok=False
+                    permission_flags.append("TYPE_"+filename)
+                if st.st_uid!=uid:
+                    item_permission_ok=False
+                    permission_flags.append("OWNER_"+filename)
+                if stat.S_IMODE(st.st_mode)!=0o600:
+                    item_permission_ok=False
+                    permission_flags.append("MODE_"+filename+"_"+format(stat.S_IMODE(st.st_mode),"04o"))
+                if st.st_size<=0:
+                    item_permission_ok=False
+                    permission_flags.append("EMPTY_"+filename)
+                if stat.S_ISREG(st.st_mode) and st.st_uid==uid and st.st_size>0:
+                    file_stats[filename]=st
         if "journal.json" in names:
             jst,jok=metadata(folder/"journal.json","file",0o600)
             if not jok or jst is None or jst.st_size>16384:
                 item_permission_ok=False
+                permission_flags.append("JOURNAL_METADATA")
         if "previous" in names:
             pst,pok=metadata(folder/"previous","dir",0o700)
             if not pok:
                 item_permission_ok=False
+                permission_flags.append("PREVIOUS_METADATA")
+        if unknown:
+            permission_flags.append("UNKNOWN_CHILDREN_"+str(len(unknown)))
         if not item_permission_ok:
             permission_issues+=1
             issues+=1
@@ -1173,6 +1202,8 @@ def backup_inventory(home,store,payload):
               file_stats.get("files.tar.gz").st_size if "files.tar.gz" in file_stats else 0,
               file_stats.get("database.sql").st_size if "database.sql" in file_stats else 0,
               checksum_mark,permission_mark,pointer_mark,1 if "previous" in names else 0),flush=True)
+        if permission_flags:
+            print("BACKUP_ITEM_%02d_FLAGS="%index+"|".join(permission_flags),flush=True)
 
     gym_count=0
     gym_verified=0
@@ -1206,6 +1237,7 @@ def backup_inventory(home,store,payload):
         total=0
         files_ok=True
         hardening=False
+        file_status=[]
         for filename,expected_hash in gym_expected.items():
             short=filename.rsplit("/",1)[1]
             st_file,ok=metadata(folder/short,"file",0o600)
@@ -1213,14 +1245,17 @@ def backup_inventory(home,store,payload):
             # prevents traversal, but file modes may still need hardening.
             if st_file is None or not stat.S_ISREG(st_file.st_mode) or st_file.st_uid!=uid or st_file.st_size<=0:
                 files_ok=False
+                file_status.append(short+":MISSING_OR_UNSAFE")
                 continue
             total+=st_file.st_size
             if stat.S_IMODE(st_file.st_mode)&0o077:
                 hardening=True
             if digest(folder/short)==expected_hash:
                 matched.add(short)
+                file_status.append(short+":MATCH:"+format(stat.S_IMODE(st_file.st_mode),"04o"))
             else:
                 files_ok=False
+                file_status.append(short+":MISMATCH:"+format(stat.S_IMODE(st_file.st_mode),"04o"))
         extra=names-set(n.rsplit("/",1)[1] for n in gym_expected)
         if extra:
             files_ok=False
@@ -1239,6 +1274,7 @@ def backup_inventory(home,store,payload):
         if hardening:
             mode_mark+="_FILE_MODE_HARDENING"
         print("GYM_PASS_ITEM_%02d=%s|%d|%s|%s|%s"%(index,created_text,len(matched),hash_mark,mode_mark,total),flush=True)
+        print("GYM_PASS_ITEM_%02d_FILES="%index+"|".join(file_status),flush=True)
 
     print("BACKUP_INVENTORY_CURRENT_FILES_MATCH_BASELINE=1",flush=True)
     print("BACKUP_INVENTORY_MANAGED_COUNT="+str(len(candidates)),flush=True)
@@ -1247,6 +1283,8 @@ def backup_inventory(home,store,payload):
     print("BACKUP_INVENTORY_CHECKSUM_FAILED="+str(checksum_failed),flush=True)
     print("BACKUP_INVENTORY_PERMISSION_ISSUES="+str(permission_issues),flush=True)
     print("BACKUP_INVENTORY_NON_BACKUP_ENTRIES="+str(non_backup_entries),flush=True)
+    for index,(kind,mode,size) in enumerate(root_extras,1):
+        print("BACKUP_ROOT_EXTRA_%02d=%s|%s|%d"%(index,kind,format(mode,"04o"),size),flush=True)
     print("BACKUP_INVENTORY_UNKNOWN_BACKUP_CHILDREN="+str(unknown_backup_children),flush=True)
     print("BACKUP_INVENTORY_ACTIVE_POINTER_PRESENT="+str(int(active_id is not None)),flush=True)
     print("BACKUP_INVENTORY_ACTIVE_JOURNAL_STATE="+active_state,flush=True)

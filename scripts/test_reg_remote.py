@@ -213,6 +213,7 @@ class Operations(unittest.TestCase):
         folder.mkdir(mode=0o700)
         r.atomic_write(folder/"files.tar.gz",b"archive-fixture")
         r.atomic_write(folder/"database.sql",b"sql-fixture")
+        (folder/"database.sql").chmod(0o644)
         r.write_json(folder/"checksums.json",{n:r.digest(folder/n) for n in ("files.tar.gz","database.sql")})
         r.write_json(folder/"journal.json",{"state":"deployed","target_commit":"b"*40})
         (folder/"previous").mkdir(mode=0o700)
@@ -221,6 +222,7 @@ class Operations(unittest.TestCase):
         gym.mkdir(mode=0o700)
         for n in r.GYM_PASS_BACKUP_FILES:
             (gym/n.rsplit("/",1)[1]).write_bytes(("old-"+n).encode())
+            (gym/n.rsplit("/",1)[1]).chmod(0o644)
         before={str(p.relative_to(self.home)):r.digest(p) for p in self.home.rglob("*") if p.is_file()}
         output=io.StringIO()
         with patch.object(r.sys,"stdout",output):
@@ -229,12 +231,16 @@ class Operations(unittest.TestCase):
         self.assertEqual(before,after)
         out=output.getvalue()
         self.assertIn("BACKUP_INVENTORY_CHECKSUM_OK=1",out)
+        self.assertIn("BACKUP_ITEM_01_FLAGS=MODE_database.sql_0644",out)
         self.assertIn("BACKUP_INVENTORY_GYM_PASS_HASH_MATCH=1",out)
+        self.assertIn("gym.js:MATCH:0644",out)
         self.assertIn("BACKUP_INVENTORY_ACTIVE_JOURNAL_TARGET_MATCHES_CURRENT=1",out)
         self.assertIn("BACKUP_INVENTORY_READ_ONLY",out)
         self.assertIn("GYM_PASS_ITEM_01=",out)
+        self.assertIn("GYM_PASS_ITEM_01_FILES=",out)
         self.assertNotIn(folder.name,out)
-        self.assertNotIn("database.sql",out)
+        self.assertNotIn("sql-fixture",out)
+        self.assertNotIn("archive-fixture",out)
 
     def test_backup_inventory_reports_checksum_mismatch_without_mutation(self):
         payload={"baseline_commit":"b"*40,"apply":False,"operation":"backup_inventory",
