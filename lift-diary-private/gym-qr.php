@@ -50,12 +50,55 @@ function gymQrChange(PDO $db,stdClass $b): array {
   return ['token'=>$token,'passports'=>gymQrAdminList($db,$equipment)];
  });
 }
+function gymQrGymList(PDO $db,string $gymId): array {
+ $gym=query($db,'SELECT name,archived FROM gym_locations WHERE id=?',$gymId)->fetch();
+ if(!$gym)gymRegistryError('Зал не найден.',404);
+ $rows=query($db,'SELECT i.id,i.inventory_no,i.zone AS instance_zone,i.archived AS instance_archived,e.id AS equipment_id,e.data,e.archived AS model_archived,g.archived AS gym_archived,p.token,
+  (gp.allowed=1 AND gp.reviewed_revision=g.revision AND mp.text_allowed=1 AND mp.reviewed_revision=e.revision AND mp.gym_policy_revision=gp.revision) AS permitted
+  FROM gym_equipment_instances i JOIN gym_equipment e ON e.id=i.equipment_id JOIN gym_locations g ON g.id=e.gym_id
+  LEFT JOIN gym_qr_gym_policy gp ON gp.gym_id=g.id LEFT JOIN gym_qr_model_policy mp ON mp.equipment_id=e.id
+  LEFT JOIN gym_qr_passports p ON p.instance_id=i.id AND p.revoked_at IS NULL
+  WHERE g.id=? ORDER BY i.inventory_no',$gymId)->fetchAll();
+ $items=[];foreach($rows as $r){
+  $d=json_decode($r['data'],true,flags:JSON_THROW_ON_ERROR);
+  $active=!$r['instance_archived']&&!$r['model_archived']&&!$r['gym_archived'];
+  $items[]=['instanceId'=>$r['id'],'equipmentId'=>$r['equipment_id'],'code'=>gymInventoryCode($r['inventory_no']),'name'=>$d['name'],'zone'=>$r['instance_zone']?:$d['zone'],'active'=>$active,'eligible'=>$active&&!empty($r['permitted']),'token'=>$r['token']];
+ }
+ return ['gymId'=>$gymId,'gymName'=>$gym['name'],'items'=>$items];
+}
+function gymQrIssueBatch(PDO $db,stdClass $b): array {
+ $gymId=$b->gymId??null;$ids=$b->instanceIds??null;
+ if(!gymId($gymId)||!is_array($ids)||count($ids)<1||count($ids)>100||count(array_filter($ids,'gymQrToken'))!==count($ids)||count(array_unique($ids))!==count($ids))gymRegistryError('Выбери от 1 до 100 разных экземпляров.');
+ sort($ids,SORT_STRING);
+ return transaction($db,function()use($db,$gymId,$ids){
+  $gym=query($db,'SELECT id,name,archived,revision FROM gym_locations WHERE id=? FOR UPDATE',$gymId)->fetch();
+  if(!$gym||$gym['archived'])gymRegistryError('Зал недоступен.',409);
+  $marks=implode(',',array_fill(0,count($ids),'?'));
+  // All mutations for this gym serialize on the same gym row.
+  $models=query($db,"SELECT e.id,e.gym_id,e.data,e.archived,e.revision FROM gym_equipment e WHERE e.gym_id=? AND EXISTS (SELECT 1 FROM gym_equipment_instances i WHERE i.equipment_id=e.id AND i.id IN ($marks)) ORDER BY e.id FOR UPDATE",$gymId,...$ids)->fetchAll();
+  $byModel=array_column($models,null,'id');
+  $rows=query($db,"SELECT id,equipment_id,archived FROM gym_equipment_instances WHERE id IN ($marks) ORDER BY id FOR UPDATE",...$ids)->fetchAll();
+  if(count($rows)!==count($ids))gymRegistryError('Один из экземпляров не найден.',409);
+  // Validate the entire selection before inserting any passport.
+  foreach($rows as $row){
+   $m=$byModel[$row['equipment_id']]??null;
+   if(!$m||$m['archived']||$row['archived']||!gymRegistryPermissions($db,['gym'=>$gym,'model'=>$m],true)['model']['textAllowed'])gymRegistryError('Проверь разрешения и состояние всех выбранных экземпляров.',409);
+  }
+  $issued=0;$existing=0;
+  foreach($rows as $row){
+   if(query($db,'SELECT token FROM gym_qr_passports WHERE instance_id=? AND revoked_at IS NULL FOR UPDATE',$row['id'])->fetchColumn()){$existing++;continue;}
+   query($db,'INSERT INTO gym_qr_passports(id,instance_id,token) VALUES(?,?,?)',bin2hex(random_bytes(16)),$row['id'],bin2hex(random_bytes(16)));$issued++;
+  }
+  return ['issued'=>$issued,'existing'=>$existing];
+ });
+}
 function gymQrAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body): void {
  if(empty($user['admin'])||!empty($user['temporary'])||isset($_GET['athlete'])){fail('Недостаточно прав.',403);return;}
  try{if(gymQrState($db)!=='ready'){fail('Выпуск паспортов ещё не установлен.',503);return;}}
  catch(RuntimeException $e){fail('Выпуск паспортов недоступен.',503);return;}
  try{
-  if($post){respond(gymQrChange($db,$body));return;}
+  if($post){respond(($body->action??null)==='issue-batch'?gymQrIssueBatch($db,$body):gymQrChange($db,$body));return;}
+  if(isset($_GET['gym'])){if(!gymId($_GET['gym'])){fail('Некорректный зал.');return;}respond(gymQrGymList($db,$_GET['gym']));return;}
   $id=$_GET['equipment']??null;if(!gymId($id)){fail('Некорректная карточка.');return;}
   respond(['passports'=>gymQrAdminList($db,$id)]);
  }catch(DomainException $e){fail($e->getMessage(),$e->getCode());}

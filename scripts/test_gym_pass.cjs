@@ -8,7 +8,7 @@ const fs=require('fs');
  await p.route('**/*',r=>r.fulfill({contentType:'text/html',body:'<div id="gym"></div>'}));
  await p.goto('https://example.test/');
  const js=fs.readFileSync('www/mysportdairy.ru/gym.js','utf8').replace(/^import .*;$/gm,'');
- for(const name of ['app.js','sw.js'])if(!fs.readFileSync('www/mysportdairy.ru/'+name,'utf8').includes('gym.js?v=5'))throw Error('Stale gym import');
+ for(const name of ['app.js','sw.js'])if(!fs.readFileSync('www/mysportdairy.ru/'+name,'utf8').includes('gym.js?v=6'))throw Error('Stale gym import');
  await p.addScriptTag({type:'module',content:'const getAthlete=()=>false,request=async()=>({gyms:[],machines:[]});'+js+';window.readLine=readLine;mountGym(document.querySelector("#gym"),{owner:"fixture"});'});
  await p.getByRole('button',{name:'Добавить пропуск в зал'}).click();
  await p.locator('input[inputmode]').fill('012345678');

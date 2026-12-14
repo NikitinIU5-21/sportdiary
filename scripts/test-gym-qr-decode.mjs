@@ -1,0 +1,3 @@
+import assert from 'node:assert/strict';import jsQR from 'jsqr';import {qrMatrix,labelLayout} from '../www/mysportdairy.ru/gym-qr-labels.js';import {qrUrl} from '../www/mysportdairy.ru/gym-qr.js';
+for(const token of ['0123456789abcdef'.repeat(2),'f'.repeat(32),'0'.repeat(32)]){const matrix=qrMatrix(token),n=matrix.length+8,scale=7,w=n*scale,bytes=new Uint8ClampedArray(w*w*4).fill(255);matrix.forEach((r,y)=>r.forEach((dark,x)=>{if(dark)for(let dy=0;dy<scale;dy++)for(let dx=0;dx<scale;dx++){const i=(((y+4)*scale+dy)*w+(x+4)*scale+dx)*4;bytes[i]=bytes[i+1]=bytes[i+2]=0;}}));assert.equal(jsQR(bytes,w,w)?.data,qrUrl(token));}
+console.log('GYM_QR_INDEPENDENT_DECODE_OK');

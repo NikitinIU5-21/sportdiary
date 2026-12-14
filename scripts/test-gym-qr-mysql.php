@@ -17,4 +17,14 @@ $op('revoke',$next);qrCheck(gymQrPublicCard($db,$next)===null,'Revocation failed
 $s=gymRegistrySnapshot($db,gymRegistryModel($db,$id));$mp=$s['permissions']['model'];$s=$change(['action'=>'model-policy','textAllowed'=>true,'photosAllowed'=>true,'confirmed'=>true,'revision'=>$mp['revision'],'catalogRevision'=>$mp['catalogRevision'],'gymPolicyRevision'=>$s['permissions']['gym']['revision']]);$third=$op('issue')['token'];
 $s=$change(['action'=>'instance','id'=>$instance['id'],'revision'=>$instance['revision'],'zone'=>'QR test','archived'=>true]);qrCheck(gymQrPublicCard($db,$third)===null,'Archived instance visible');$row=$s['instances'][0];$change(['action'=>'instance','id'=>$row['id'],'revision'=>$row['revision'],'zone'=>'QR test','archived'=>false]);qrCheck(gymQrPublicCard($db,$third)===null,'Revoked passport resurrected');
 qrCheck(gymQrPublicCard($db,str_repeat('f',32))===null,'Unknown token visible');
-echo "GYM_QR_ISSUE_REPLACE_REVOKE_PUBLIC_PERMISSION_OK\n";
+// Batch is atomic and repeat-safe, including already-issued instances.
+$batchId='boomerang-003';query($db,"UPDATE gym_equipment SET data=JSON_SET(data,'$.quantity',2) WHERE id=?",$batchId);
+$bs=gymRegistryChange($db,(object)['equipmentId'=>$batchId,'action'=>'create','count'=>2,'zone'=>'Batch','requestId'=>'44444444-4444-4444-8444-444444444444']);
+$ids=array_column($bs['instances'],'id');
+$mp=$bs['permissions']['model'];$bs=gymRegistryChange($db,(object)['equipmentId'=>$batchId,'action'=>'model-policy','textAllowed'=>true,'photosAllowed'=>false,'confirmed'=>true,'revision'=>$mp['revision'],'catalogRevision'=>$mp['catalogRevision'],'gymPolicyRevision'=>$bs['permissions']['gym']['revision']]);
+$bad=(object)['gymId'=>'boomerang','instanceIds'=>[$ids[0],str_repeat('f',32)]];
+qrReject(fn()=>gymQrIssueBatch($db,$bad),409);qrCheck(gymQrAdminList($db,$batchId)[0]['token']===null,'Partial batch issued');
+$batch=(object)['gymId'=>'boomerang','instanceIds'=>$ids];qrCheck(gymQrIssueBatch($db,$batch)===['issued'=>2,'existing'=>0],'Batch failed');
+$issued=gymQrAdminList($db,$batchId);qrCheck(gymQrIssueBatch($db,$batch)===['issued'=>0,'existing'=>2]&&gymQrAdminList($db,$batchId)===$issued,'Batch changed existing links');
+$center=gymQrGymList($db,'boomerang');$byId=array_column($center['items'],null,'instanceId');qrCheck($byId[$ids[0]]['eligible']&&$byId[$ids[0]]['token']===$issued[0]['token'],'Center missing passport');
+echo "GYM_QR_ISSUE_REPLACE_REVOKE_PUBLIC_PERMISSION_BATCH_OK\n";
