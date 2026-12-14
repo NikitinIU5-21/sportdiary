@@ -145,9 +145,9 @@ function readLine(pixels){
  if(/^\d{4,18}$/.test(number)&&symbols(number).join()===codes.join())return number;
 }
 async function scanPass(file){
- const url=URL.createObjectURL(file);
+ const image=await createImageBitmap(file);
  try{
-  const image=new Image();image.src=url;await image.decode();
+
   if(image.width*image.height>20000000)return;
   const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=1;
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
@@ -156,7 +156,7 @@ async function scanPass(file){
    const result=readLine(ctx.getImageData(0,0,image.width,1).data);
    if(result)return result;
   }
- }finally{URL.revokeObjectURL(url);}
+ }finally{image.close();}
 }
 function mountPass(host,owner){
  const key='gym-pass:v1:'+owner;
