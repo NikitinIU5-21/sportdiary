@@ -33,13 +33,18 @@ function yandexProbeRateLimited(PDO $db,string $ip): bool {
     });
 }
 
-function yandexProbeSession(): void {
+function externalOAuthCookie(string $provider): string {
+    return match($provider){'yandex'=>YANDEX_PROBE_COOKIE,'vk'=>'LIFTVKLOGIN',default=>throw new InvalidArgumentException('Invalid provider')};
+}
+
+function yandexProbeSession(string $provider='yandex'): void {
+    if(!in_array($provider,['yandex','vk'],true))throw new InvalidArgumentException('Invalid provider');
     if(session_status()!==PHP_SESSION_NONE) throw new RuntimeException('Unexpected active PHP session');
-    session_name(YANDEX_PROBE_COOKIE);
+    session_name(externalOAuthCookie($provider));
     ini_set('session.use_strict_mode','1');
     ini_set('session.use_only_cookies','1');
     ini_set('session.use_trans_sid','0');
-    session_set_cookie_params(['lifetime'=>600,'path'=>'/api/auth/yandex/','domain'=>'','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
+    session_set_cookie_params(['lifetime'=>600,'path'=>'/api/auth/'.$provider.'/','domain'=>'','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
     if(!session_start()) throw new RuntimeException('OAuth session unavailable');
 }
 
