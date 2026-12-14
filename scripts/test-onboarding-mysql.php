@@ -204,3 +204,33 @@ bodyState($db,$privacyUser);
 ensure(count($response['measurements'])===1&&$response['measurements'][0]['values']['weight']===80,'measurement history preserved');
 ensure(!array_key_exists('firstName',$response['profile']),'nickname still excluded');
 echo "BODY_PRIVACY_OPTIONAL_ATTRIBUTES_OK\n";
+
+
+// Privacy controls use the authenticated owner, never a request-supplied owner.
+require_once __DIR__.'/../lift-diary-private/privacy.php';
+query($db,'INSERT INTO coach_roles(coach) VALUES (?)',$secondOwner);
+query($db,'INSERT INTO coach_links(coach,athlete,body_consent) VALUES (?,?,1)',$secondOwner,$privacyOwner);
+query($db,'INSERT INTO coach_links(coach,athlete,body_consent) VALUES (?,?,1)',$secondOwner,$owner);
+query($db,'INSERT INTO body_photo_access(owner,share_coach) VALUES (?,1)',$privacyOwner);
+query($db,'INSERT INTO body_photo_access(owner,share_coach) VALUES (?,1)',$owner);
+$ps=privacyState($db,$privacyUser);
+ensure($ps['bodyShareCount']===1&&$ps['photoShare']===true&&$ps['providers']===['vk'],'privacy state for own account');
+ensure(!str_contains(encodeJson($ps),'800000099'),'external subject not exposed');
+privacyEndpoint($db,$privacyUser,true,(object)['action'=>'revoke-body-sharing','owner'=>$owner]);
+ensure($responseStatus===400,'reject forged owner field');
+privacyRevokeBodySharing($db,$privacyUser);
+$ps=privacyState($db,$privacyUser);
+ensure($ps['coachCount']===1&&$ps['bodyShareCount']===0&&!$ps['photoShare'],'revoke body and photo but keep training link');
+$otherPrivacy=privacyState($db,['login'=>$owner,'admin'=>false]);
+ensure($otherPrivacy['bodyShareCount']===1&&$otherPrivacy['photoShare'],'other athlete permissions unchanged');
+query($db,'INSERT INTO sessions(token,login,expires,generation) VALUES (?,?,?,?)',str_repeat('c',64),$privacyOwner,nowMs()+60000,0);
+rejectsYandex(fn()=>privacyUnlink($db,$privacyUser,'vk','wrong-password'),'unlink requires correct password');
+ensure(externalAccount($db,$newIdentity)['login']===$privacyOwner,'failed unlink preserves provider');
+$updated=privacyUnlink($db,$privacyUser,'vk',$yandexPassword);
+ensure($updated['generation']===1&&privacyState($db,$updated)['providers']===[],'unlink and advance generation');
+ensure(!query($db,'SELECT 1 FROM sessions WHERE login=?',$privacyOwner)->fetchColumn(),'old sessions invalidated');
+ensure(password_verify(passwordInput($yandexPassword),$updated['hash']),'password retained');
+ensure(externalAccount($db,$vkSame)['login']===$secondOwner,'other provider account untouched');
+ensure(externalAccount($db,$newIdentity)===null,'unlinked external identity cannot log in');
+ensure((int)query($db,'SELECT COUNT(*) FROM body_measurements WHERE owner=?',$privacyOwner)->fetchColumn()===1,'unlink preserves measurements');
+echo "PRIVACY_PERMISSION_REVOCATION_AND_UNLINK_OK\n";
