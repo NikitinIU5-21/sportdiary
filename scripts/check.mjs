@@ -107,3 +107,5 @@ assert(cached.includes('/body.js?v=20261214-privacy1'),'Missing privacy body mod
 assert(cached.includes('/settings-ui.js?v=4')&&cached.includes('/privacy.js?v=1'),'Missing privacy settings modules');
 
 assert(cached.includes('/privacy.js?v=2'),'Missing account deletion request UI module');
+
+assert(cached.includes('/privacy.js?v=3'),'Missing account data export UI module');
