@@ -1,0 +1,14 @@
+name: Domain preflight
+on:
+  push:
+    branches: [feature/canonical-domain-migration]
+    paths: [.github/workflows/domain-preflight.yml]
+permissions: {}
+jobs:
+  routing:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for host in mysportdiary.ru mysportdairy.ru; do
+            curl -sS --max-time 15 -o /dev/null -w "$host %{http_code} %{redirect_url}\n" "https://$host/?test=1"
+          done
