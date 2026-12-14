@@ -77,3 +77,9 @@ assert.equal(smileArt.length,3);assert.equal(smileDuration,940);
 assert.deepEqual([0,119,120,819,820,939,940].map(smilePhaseAt),['half','half','smile','smile','half','half','open']);
 for(const m of smileArt){assert(cached.includes(m.src));const b=fs.readFileSync(web+m.src);assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');assert.equal(b.readUInt32LE(4)+8,b.length);assert(b.length<7000);assert(m.x+m.w<=m.width&&m.y+m.h<=m.height);}
 console.log('CHARACTER_V5111_SMILE_ART_AND_TIMING_OK');
+
+await import('./test_analytics.mjs');
+assert(cached.includes('/analytics.js?v=3'));
+
+assert.equal(new Set(cached).size,cached.length,'Duplicate URLs in precache');
+assert(!cached.some(p=>p.startsWith('/metrika/')),'Analytics frame must not be cached');

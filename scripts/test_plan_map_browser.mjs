@@ -1256,6 +1256,50 @@ try{
  assert.equal(await page.evaluate(()=>window.hasRecordedMetricsTest({kg:null,reps:10,completed:true},['kg','reps'])),false);
  await page.evaluate(()=>{document.querySelector('#app').remove();document.querySelector('#planner').hidden=false;delete window.hasRecordedMetricsTest;});
  console.log('SET_COMPLETION_TOUCH_STATUS_OK',profile);
+ // Analytics boundary: mock external tag only, never send real traffic from CI.
+ await page.route('https://mc.yandex.ru/metrika/tag.js',route=>route.fulfill({contentType:'application/javascript',body:'window.__metrikaMock=true;'}));
+ const result=await page.evaluate(async()=>{
+  const {analytics,analyticsContext,analyticsConsentPanel}=await import('/analytics.js?v=3');
+  analyticsContext('synthetic-test');
+  const box=document.createElement('div');box.id='analytics-fixture';document.body.append(box);
+  analyticsConsentPanel(box,{scope:'synthetic-test',onChange:()=>analytics.page('overview')});
+  return {before:!!document.querySelector('iframe[src="/metrika/frame.html"]'),blocked:analytics.page('overview')};
+ });
+ assert.deepEqual(result,{before:false,blocked:false});
+ await page.locator('#analytics-fixture [data-analytics-choice=yes]').click();
+ const af=page.locator('iframe[src="/metrika/frame.html"]');
+ await af.waitFor({state:'attached'});
+ assert.equal(await af.getAttribute('sandbox'),'allow-scripts');
+ const handle=await af.elementHandle(),child=await handle.contentFrame();
+ // WebKit's waitForFunction uses string evaluation under CSP; poll via
+ // direct browser evaluation without adding unsafe-eval to production policy.
+ let metrikaMockReady=false;
+ for(let attempt=0;attempt<100;attempt++){
+  if(await child.evaluate(()=>window.__metrikaMock===true)){metrikaMockReady=true;break;}
+  await new Promise(resolve=>setTimeout(resolve,100));
+ }
+ if(!metrikaMockReady)console.error('METRIKA_FRAME_DIAGNOSTICS',await child.evaluate(()=>({url:location.href,origin:location.origin,ym:typeof window.ym,queued:window.ym?.a?.length??0,violations:window.violations??[],scripts:[...document.scripts].map(s=>s.src||'inline')})));
+ assert(metrikaMockReady,'Isolated analytics tag did not initialize');
+ const events=await child.evaluate(()=>({queue:window.ym.a.map(x=>Array.from(x)),parentBlocked:(()=>{try{return !parent.document;}catch{return true;}})()}));
+ assert(events.parentBlocked);
+ assert.equal(events.queue[0][0],115065761);
+ assert.equal(events.queue[0][2].webvisor,false);
+ assert.equal(events.queue[0][2].clickmap,false);
+ assert.equal(events.queue[1][1],'hit');
+ assert.equal(events.queue[1][2],'https://mysportdairy.ru/#overview');
+ // Simulate another tab revoking consent, then confirm explicit opt-in can restore it.
+ await page.evaluate(()=>{
+  const key='lift.analytics.consent.v1:synthetic-test';
+  localStorage.setItem(key,'no');
+  window.dispatchEvent(new StorageEvent('storage',{key,newValue:'no'}));
+ });
+ assert.equal(await af.count(),0);
+ await page.locator('#analytics-fixture [data-analytics-choice=yes]').click();
+ await af.waitFor({state:'attached'});
+ await page.locator('#analytics-fixture [data-analytics-choice=no]').click();
+ assert.equal(await af.count(),0);
+ await page.evaluate(()=>document.getElementById('analytics-fixture').remove());
+ console.log('METRIKA_CONSENT_ISOLATION_OK',profile);
  // Exact shell resources must already be in the actual service worker cache.
  await page.evaluate(async()=>{await navigator.serviceWorker.register('/sw.js');await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error('PWA activation timeout')),90000))]);});
  // WebKit's waitForFunction can use string evaluation when polling and trip the real CSP.

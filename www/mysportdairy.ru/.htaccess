@@ -28,3 +28,14 @@ Header always set Cache-Control "no-cache, must-revalidate"
     Header always set X-Frame-Options "SAMEORIGIN"
   </If>
 </IfModule>
+
+# Opaque-origin analytics frame: third-party JS is never allowed in diary pages.
+<IfModule mod_headers.c>
+  <If "%{REQUEST_URI} == '/metrika/frame.html'">
+    Header always set Content-Security-Policy "default-src 'none'; script-src 'sha256-0+nHKZI1eyCOENcLPOYp6IdEQ2xt8ELfZXmiJZq2bgw=' https://mc.yandex.ru https://yastatic.net; connect-src https://mc.yandex.ru https://mc.yandex.com; img-src https://mc.yandex.ru https://mc.yandex.com; frame-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; sandbox allow-scripts"
+    Header always set Referrer-Policy "no-referrer"
+    Header always set Cache-Control "no-store"
+    Header onsuccess unset X-Frame-Options
+    Header always set X-Frame-Options "SAMEORIGIN"
+  </If>
+</IfModule>
