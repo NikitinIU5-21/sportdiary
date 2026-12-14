@@ -70,7 +70,7 @@ function gymAdminSave(PDO $db,stdClass $b): void {
    if($rev===0){if(query($db,'SELECT id FROM gym_equipment WHERE id=? FOR UPDATE',$id)->fetchColumn())return false;
     return query($db,'INSERT INTO gym_equipment(id,gym_id,data,photos,archived) VALUES(?,?,?,?,?)',$id,$gym,$json,$photos,(int)$archived)->rowCount()===1;}
    $previous=query($db,'SELECT gym_id FROM gym_equipment WHERE id=? FOR UPDATE',$id)->fetchColumn();
-   if($previous&&$previous!==$gym&&(int)query($db,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_equipment_instances'")->fetchColumn()&&query($db,'SELECT id FROM gym_equipment_instances WHERE equipment_id=? LIMIT 1',$id)->fetchColumn())return false;
+   if($previous&&$previous!==$gym&&(int)query($db,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_equipment_instances'")->fetchColumn()&&query($db,'SELECT id FROM gym_equipment_instances WHERE equipment_id=? LIMIT 1 FOR UPDATE',$id)->fetchColumn())return false;
    return query($db,'UPDATE gym_equipment SET gym_id=?,data=?,photos=?,archived=?,revision=revision+1 WHERE id=? AND revision=?',$gym,$json,$photos,(int)$archived,$id,$rev)->rowCount()===1;
   });
  }

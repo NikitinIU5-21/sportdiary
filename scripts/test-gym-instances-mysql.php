@@ -28,4 +28,10 @@ $mp=$s['permissions']['model'];$s=$call(['action'=>'model-policy','textAllowed'=
 query($db,'UPDATE gym_equipment SET revision=revision+1 WHERE id=?',$id);
 $s=regCall(fn()=>gymRegistryEndpoint($db,$admin,false,new stdClass));regCheck(!$s['permissions']['model']['textAllowed']&&!$s['permissions']['model']['photosAllowed'],'Edited content retained consent');
 $gp=$s['permissions']['gym'];$s=$call(['action'=>'gym-policy','allowed'=>false,'revision'=>$gp['revision'],'catalogRevision'=>$gp['catalogRevision']]);regCheck(!$s['permissions']['gym']['allowed']&&!$s['permissions']['model']['textAllowed'],'Revocation failed');
+// A confirmed model cannot be silently moved to another gym.
+query($db,"INSERT INTO gym_locations(id,name,location) VALUES('fixture-registry-gym','Fixture registry gym','')");
+$old=query($db,'SELECT data,photos,revision FROM gym_equipment WHERE id=?',$id)->fetch();
+$move=(object)(json_decode($old['data'],true,flags:JSON_THROW_ON_ERROR)+['action'=>'machine','id'=>$id,'gymId'=>'fixture-registry-gym','revision'=>(int)$old['revision'],'archived'=>false,'photos'=>json_decode($old['photos'],true,flags:JSON_THROW_ON_ERROR)]);
+regCall(fn()=>gymAdminSave($db,$move),409);
+regCheck(query($db,'SELECT gym_id FROM gym_equipment WHERE id=?',$id)->fetchColumn()==='boomerang','Physical model silently moved');
 echo "GYM_REGISTRY_SCHEMA_ROLE_BATCH_IDENTITY_ARCHIVE_PERMISSION_OK\n";
