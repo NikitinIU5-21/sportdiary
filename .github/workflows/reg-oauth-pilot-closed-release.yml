@@ -11,11 +11,11 @@ concurrency:
   cancel-in-progress: false
 jobs:
   release:
-    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && github.event.head_commit.message == 'Deploy reviewed OAuth pilot safeguards with public features closed'
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && github.event.head_commit.message == 'Retry exact closed OAuth pilot release with corrected log paths'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      REVIEWED: 'dbec7c2a1c079f7608bdf5ebf97dc99377b699a5'
+      REVIEWED: 'ef82af943a981f1dcdb8e4ae574f1708f441d3a1'
       BASELINE: 'b88a0496fcbc0b3152b5ef52b4e9877c4f595acc'
     services:
       mysql:
@@ -42,10 +42,10 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git rev-parse HEAD^1)" = "$REVIEWED"
-          git diff --exit-code "$REVIEWED" HEAD -- . ':(exclude).github/workflows/reg-oauth-pilot-closed-release.yml' ':(exclude)docs/OAUTH-NOTICE-DRAFT.md'
+          git diff --exit-code "$REVIEWED" HEAD -- . ':(exclude).github/workflows/reg-oauth-pilot-closed-release.yml'
           git merge-base --is-ancestor "$BASELINE" "$REVIEWED"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
-          for run in 49332706377 49332706352 49332706523; do
+          for run in 49332934946 49332934809 49332934957; do
             for i in $(seq 1 90); do
               status=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .status)
               if [ "$status" = completed ]; then break; fi
@@ -118,11 +118,11 @@ jobs:
           set -euo pipefail
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
           python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/oauth-pilot-preview.log"
-          grep -Fxq 'PREVIEW_ONLY' "$RUNNER_TEMP/auth-privacy-preview.log"
-          grep -Fxq 'DETAILED_SCHEMA_CONTRACT_OK' "$RUNNER_TEMP/auth-privacy-preview.log"
-          grep -Fxq 'ONBOARDING_MIGRATION_PENDING=0' "$RUNNER_TEMP/auth-privacy-preview.log"
-          grep -Fxq 'STAGE_FINISH_OK' "$RUNNER_TEMP/auth-privacy-preview.log"
-          grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/auth-privacy-preview.log"
+          grep -Fxq 'PREVIEW_ONLY' "$RUNNER_TEMP/oauth-pilot-preview.log"
+          grep -Fxq 'DETAILED_SCHEMA_CONTRACT_OK' "$RUNNER_TEMP/oauth-pilot-preview.log"
+          grep -Fxq 'ONBOARDING_MIGRATION_PENDING=0' "$RUNNER_TEMP/oauth-pilot-preview.log"
+          grep -Fxq 'STAGE_FINISH_OK' "$RUNNER_TEMP/oauth-pilot-preview.log"
+          grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/oauth-pilot-preview.log"
           echo CLOSED_RELEASE_PREFLIGHT_OK
       - name: Apply exact reviewed files with verified backup and rollback
         env:
@@ -139,12 +139,12 @@ jobs:
           set -euo pipefail
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
           python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/oauth-pilot-apply.log"
-          grep -Fxq 'ONBOARDING_MIGRATION_PENDING=0' "$RUNNER_TEMP/auth-privacy-apply.log"
-          grep -Fxq 'ONBOARDING_MIGRATION_READY' "$RUNNER_TEMP/auth-privacy-apply.log"
-          grep -Eq '^BACKUP_ID=.+$' "$RUNNER_TEMP/auth-privacy-apply.log"
-          grep -Fxq "DEPLOYED_COMMIT=$GITHUB_SHA" "$RUNNER_TEMP/auth-privacy-apply.log"
-          grep -Fxq 'STAGE_FINISH_OK' "$RUNNER_TEMP/auth-privacy-apply.log"
-          grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/auth-privacy-apply.log"
+          grep -Fxq 'ONBOARDING_MIGRATION_PENDING=0' "$RUNNER_TEMP/oauth-pilot-apply.log"
+          grep -Fxq 'ONBOARDING_MIGRATION_READY' "$RUNNER_TEMP/oauth-pilot-apply.log"
+          grep -Eq '^BACKUP_ID=.+$' "$RUNNER_TEMP/oauth-pilot-apply.log"
+          grep -Fxq "DEPLOYED_COMMIT=$GITHUB_SHA" "$RUNNER_TEMP/oauth-pilot-apply.log"
+          grep -Fxq 'STAGE_FINISH_OK' "$RUNNER_TEMP/oauth-pilot-apply.log"
+          grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/oauth-pilot-apply.log"
       - name: Confirm public entry points are closed
         run: |
           set -euo pipefail
