@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const path='www/mysportdairy.ru/gym.js';
-const source=fs.readFileSync(path,'utf8').replace(/^import .*;\n/,'const request=()=>{};const getAthlete=()=>"";\n');
-const {matchingEquipment}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const {matchingEquipment}=await import('../www/mysportdairy.ru/gym.js');
 const rows=[{id:'a',gymId:'1',name:'Тренажёр',brand:'Hammer',model:'Press',zone:'Силовая',groups:['Грудь'],verified:true,exerciseIds:['bench'],archived:false},{id:'b',gymId:'2',name:'Тяга',brand:'',model:'',zone:'',groups:['Спина'],verified:false,exerciseIds:['bench'],archived:false},{id:'c',gymId:'1',name:'Архив',brand:'',model:'',zone:'',groups:['Грудь'],verified:true,exerciseIds:['bench'],archived:true}];
 assert.deepEqual(matchingEquipment(rows,{exerciseId:'bench'}).map(x=>x.id),['a']);
 assert.deepEqual(matchingEquipment(rows,{search:'тренажер',gymId:'1',group:'Грудь'}).map(x=>x.id),['a']);
