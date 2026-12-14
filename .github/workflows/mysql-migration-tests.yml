@@ -63,3 +63,5 @@ jobs:
           php scripts/test_mysql_migrations.php verify-restored
       - name: Onboarding migration and API storage on restored fixture
         run: php scripts/test-onboarding-mysql.php
+      - name: Equipment instance registry and publication policy in isolated fixture
+        run: php scripts/test-gym-instances-mysql.php

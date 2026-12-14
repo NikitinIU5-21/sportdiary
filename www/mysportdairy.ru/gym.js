@@ -1,4 +1,5 @@
 import {request,getAthlete} from "./account.js?v=20261204-video7";
+import {mountGymInstances} from "./gym-instances.js?v=1";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const groups=["Грудь","Спина","Ноги","Плечи","Руки","Корпус","Кардио","Другое"];
 const resistance=["Свободные диски","Весовой стек","Собственный вес","Свободные веса","Кардио","Другое"];
@@ -52,6 +53,7 @@ export async function mountGym(host,{owner,admin=false,catalog=[],onExercise=()=
  }
  function renderDetail(m){
   host.insertAdjacentHTML("beforeend",'<section class="panel stack">'+btn("back","К списку")+'<h2>'+esc(m.name)+'</h2><p class="muted">'+esc(m.brand+" "+m.model)+'</p><p class="pill">'+esc(m.verified?"Подтверждён":"Требует уточнения")+'</p>'+(!admin&&m.photoCount?'<div class="exercise-gallery">'+Array.from({length:m.photoCount},(_,i)=>photoHTML(m,i)).join("")+'</div>':'<p class="muted">'+(m.photoCount?m.photoCount+" фото; доступны в редакторе":"Фотографии ещё не добавлены.")+'</p>')+'<p>'+esc(m.zone)+' · '+esc(m.resistance)+' · '+m.quantity+' шт.</p><p>'+esc(m.groups.join(", "))+'</p>'+ (m.setup?'<h3>Настройка</h3><p>'+esc(m.setup)+'</p>':'')+(m.notes?'<h3>Примечание</h3><p>'+esc(m.notes)+'</p>':'')+'<h3>Связанные упражнения</h3><div class="actions">'+m.exerciseIds.filter(id=>exercises.has(id)).map(id=>btn("exercise",esc(exercises.get(id).name),id)).join("")+'</div>'+(!m.exerciseIds.some(id=>exercises.has(id))?'<p class="muted">Подтверждённых упражнений пока нет.</p>':'')+(admin?btn("edit-machine","Редактировать",m.id,"primary"):"")+'</section>');
+  if(admin){const section=document.createElement("div");host.append(section);void mountGymInstances(section,m.id);}
  }
  function renderEditor(){
   const m=editor.value,isGym=editor.kind==="gym";

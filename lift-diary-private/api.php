@@ -555,6 +555,9 @@ function handleRequest(array $config): void
         generatorPreferences($db,$user,$post,$body);
         return;
     }
+    if ($path==='/api/gym/instances/admin') {
+        require_once __DIR__.'/gym-instances.php';gymRegistryEndpoint($db,$user,$post,$body);return;
+    }
     if (in_array($path,['/api/gym','/api/gym/photo','/api/gym/admin'],true)) {
         require_once __DIR__.'/gym.php';gymEndpoint($db,$user,$path,$post,$body);return;
     }

@@ -1,0 +1,113 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/gym.php';
+
+const GYM_INSTANCE_TABLES="'gym_equipment_instances','gym_qr_gym_policy','gym_qr_model_policy'";
+function gymRegistryState(PDO $db): string {
+ if(!gymSchemaReady($db))throw new RuntimeException('Gym catalog required');
+ $tables=query($db,'SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('.GYM_INSTANCE_TABLES.')')->fetchAll(PDO::FETCH_KEY_PAIR);
+ if(!$tables)return 'pending';
+ if(count($tables)!==3||array_filter($tables,fn($e)=>$e!=='InnoDB'))throw new RuntimeException('Partial or incompatible registry');
+ $expected=[
+  'gym_equipment_instances'=>['id'=>'char(32)','equipment_id'=>'varchar(64)','inventory_no'=>'bigint unsigned','batch_key'=>'char(36)','batch_pos'=>'smallint unsigned','zone'=>'varchar(100)','archived'=>'tinyint(1)','revision'=>'int unsigned','created_at'=>'timestamp'],
+  'gym_qr_gym_policy'=>['gym_id'=>'varchar(64)','allowed'=>'tinyint(1)','reviewed_revision'=>'int unsigned','revision'=>'int unsigned'],
+  'gym_qr_model_policy'=>['equipment_id'=>'varchar(64)','text_allowed'=>'tinyint(1)','photos_allowed'=>'tinyint(1)','reviewed_revision'=>'int unsigned','gym_policy_revision'=>'int unsigned','revision'=>'int unsigned']
+ ];
+ $actual=[];foreach(query($db,'SELECT TABLE_NAME,COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,COLLATION_NAME,EXTRA FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('.GYM_INSTANCE_TABLES.')')->fetchAll() as $r){
+  $t=$r['TABLE_NAME'];$c=$r['COLUMN_NAME'];
+  if($r['IS_NULLABLE']!=='NO'||(in_array($c,['id','equipment_id','gym_id','batch_key'],true)&&$r['COLLATION_NAME']!=='ascii_bin')||($c==='inventory_no'&&$r['EXTRA']!=='auto_increment'))throw new RuntimeException('Registry column contract mismatch');
+  $actual[$t][$c]=$r['COLUMN_TYPE'];
+ }
+ foreach($expected as $t=>$cols){$got=$actual[$t]??[];ksort($got);ksort($cols);if($got!==$cols)throw new RuntimeException('Registry column contract mismatch');}
+ $indexes=[];foreach(query($db,'SELECT TABLE_NAME,INDEX_NAME,NON_UNIQUE,COLUMN_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('.GYM_INSTANCE_TABLES.') ORDER BY TABLE_NAME,INDEX_NAME,SEQ_IN_INDEX')->fetchAll() as $r){if((int)$r['NON_UNIQUE']===0)$indexes[$r['TABLE_NAME']][$r['INDEX_NAME']][]=$r['COLUMN_NAME'];}
+ foreach(['gym_equipment_instances'=>['PRIMARY'=>['id'],'gym_instance_inventory'=>['inventory_no'],'gym_instance_batch'=>['equipment_id','batch_key','batch_pos']],'gym_qr_gym_policy'=>['PRIMARY'=>['gym_id']],'gym_qr_model_policy'=>['PRIMARY'=>['equipment_id']]] as $t=>$ix)foreach($ix as $name=>$cols)if(($indexes[$t][$name]??null)!==$cols)throw new RuntimeException('Registry unique index mismatch');
+ $fk=query($db,'SELECT TABLE_NAME,COLUMN_NAME,REFERENCED_TABLE_NAME,REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('.GYM_INSTANCE_TABLES.') AND REFERENCED_TABLE_NAME IS NOT NULL')->fetchAll(PDO::FETCH_NUM);
+ $links=array_map(fn($r)=>implode(':',$r),$fk);sort($links);$want=['gym_equipment_instances:equipment_id:gym_equipment:id','gym_qr_gym_policy:gym_id:gym_locations:id','gym_qr_model_policy:equipment_id:gym_equipment:id'];sort($want);
+ if($links!==$want)throw new RuntimeException('Registry FK mismatch');
+ return 'ready';
+}
+function gymRegistryInstall(PDO $db): void {
+ if(gymRegistryState($db)==='pending')foreach(explode(';',file_get_contents(__DIR__.'/gym-instances.sql')) as $sql)if(trim($sql)!=='')$db->exec($sql);
+ if(gymRegistryState($db)!=='ready')throw new RuntimeException('Registry not ready');
+}
+function gymInventoryCode(int|string $number): string {return 'MSD-'.str_pad((string)$number,6,'0',STR_PAD_LEFT);}
+function gymInstanceView(array $r): array {return ['id'=>$r['id'],'code'=>gymInventoryCode($r['inventory_no']),'zone'=>$r['zone'],'archived'=>(bool)$r['archived'],'revision'=>(int)$r['revision']];}
+function gymRegistryUuid(mixed $v): bool {return is_string($v)&&preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',$v)===1;}
+function gymRegistryModel(PDO $db,string $id,bool $lock=false): ?array {
+ // Lock parent before child, consistent with gymAdminSave. Recheck after a concurrent move.
+ $gymId=query($db,'SELECT gym_id FROM gym_equipment WHERE id=?',$id)->fetchColumn();
+ if(!$gymId)return null;
+ $gym=query($db,'SELECT id,name,archived,revision FROM gym_locations WHERE id=?'.($lock?' FOR UPDATE':''),$gymId)->fetch();
+ $model=query($db,'SELECT id,gym_id,data,archived,revision FROM gym_equipment WHERE id=?'.($lock?' FOR UPDATE':''),$id)->fetch();
+ return $gym&&$model&&$model['gym_id']===$gymId?['gym'=>$gym,'model'=>$model]:null;
+}
+function gymRegistryPermissions(PDO $db,array $context): array {
+ $g=$context['gym'];$m=$context['model'];
+ $gp=query($db,'SELECT * FROM gym_qr_gym_policy WHERE gym_id=?',$g['id'])->fetch()?:[];
+ $mp=query($db,'SELECT * FROM gym_qr_model_policy WHERE equipment_id=?',$m['id'])->fetch()?:[];
+ $gymActive=!(bool)$g['archived']&&!empty($gp['allowed'])&&(int)$gp['reviewed_revision']===(int)$g['revision'];
+ $text=$gymActive&&!(bool)$m['archived']&&!empty($mp['text_allowed'])&&(int)$mp['reviewed_revision']===(int)$m['revision']&&(int)$mp['gym_policy_revision']===(int)$gp['revision'];
+ return ['gym'=>['allowed'=>$gymActive,'revision'=>(int)($gp['revision']??0),'catalogRevision'=>(int)$g['revision']],
+  'model'=>['textAllowed'=>$text,'photosAllowed'=>$text&&!empty($mp['photos_allowed']),'revision'=>(int)($mp['revision']??0),'catalogRevision'=>(int)$m['revision']]];
+}
+function gymRegistrySnapshot(PDO $db,array $context): array {
+ $m=$context['model'];$g=$context['gym'];$data=json_decode($m['data'],true,flags:JSON_THROW_ON_ERROR);
+ $rows=query($db,'SELECT * FROM gym_equipment_instances WHERE equipment_id=? ORDER BY inventory_no',$m['id'])->fetchAll();
+ $active=count(array_filter($rows,fn($r)=>!$r['archived']));
+ return ['equipmentId'=>$m['id'],'gymName'=>$g['name'],'quantity'=>(int)$data['quantity'],'activeCount'=>$active,'available'=>!$m['archived']&&!$g['archived'],'instances'=>array_map('gymInstanceView',$rows),'permissions'=>gymRegistryPermissions($db,$context)];
+}
+function gymRegistryError(string $message,int $status=400): never {throw new DomainException($message,$status);}
+function gymRegistryChange(PDO $db,stdClass $b): array {
+ $id=$b->equipmentId??null;$action=$b->action??null;
+ if(!gymId($id)||!in_array($action,['create','instance','gym-policy','model-policy'],true))gymRegistryError('Некорректный запрос.');
+ return transaction($db,function()use($db,$b,$id,$action){
+  $ctx=gymRegistryModel($db,$id,true);if(!$ctx)gymRegistryError('Карточка не найдена или изменена.',404);
+  $g=$ctx['gym'];$m=$ctx['model'];$snap=gymRegistrySnapshot($db,$ctx);$available=$snap['available'];
+  if($action==='create'){
+   $count=$b->count??null;$key=$b->requestId??null;$zone=$b->zone??'';
+   if(!is_int($count)||$count<1||$count>100||!gymRegistryUuid($key)||!gymText($zone,100))gymRegistryError('Проверь количество, зону и номер операции.');
+   $old=query($db,'SELECT batch_pos FROM gym_equipment_instances WHERE equipment_id=? AND batch_key=? ORDER BY batch_pos',$id,$key)->fetchAll(PDO::FETCH_COLUMN);
+   if($old){if(count($old)!==$count)gymRegistryError('Этот номер операции уже использован.',409);return $snap;}
+   if(!$available||$snap['activeCount']+$count>$snap['quantity'])gymRegistryError('Количество превышает учтённое в карточке или оборудование в архиве.',409);
+   for($i=1;$i<=$count;$i++)query($db,'INSERT INTO gym_equipment_instances(id,equipment_id,batch_key,batch_pos,zone) VALUES(?,?,?,?,?)',bin2hex(random_bytes(16)),$id,$key,$i,trim($zone));
+  }elseif($action==='instance'){
+   $instance=$b->id??null;$rev=$b->revision??null;$archived=$b->archived??null;$zone=$b->zone??null;
+   if(!is_string($instance)||!preg_match('/^[0-9a-f]{32}$/D',$instance)||!is_int($rev)||$rev<1||!is_bool($archived)||!gymText($zone,100))gymRegistryError('Некорректный экземпляр.');
+   $row=query($db,'SELECT archived,revision FROM gym_equipment_instances WHERE id=? AND equipment_id=? FOR UPDATE',$instance,$id)->fetch();
+   if(!$row)gymRegistryError('Экземпляр не найден.',404);
+   if((int)$row['revision']!==$rev)gymRegistryError('Запись уже изменена.',409);
+   if(!$archived&&(!$available||($row['archived']&&$snap['activeCount']>=$snap['quantity'])))gymRegistryError('Восстановление невозможно: проверь карточку и количество.',409);
+   query($db,'UPDATE gym_equipment_instances SET zone=?,archived=?,revision=revision+1 WHERE id=?',trim($zone),(int)$archived,$instance);
+  }else{
+   $rev=$b->revision??null;$catalogRev=$b->catalogRevision??null;
+   if(!is_int($rev)||$rev<0||!is_int($catalogRev))gymRegistryError('Некорректная версия.');
+   if($action==='gym-policy'){
+    $allowed=$b->allowed??null;if(!is_bool($allowed))gymRegistryError('Некорректное разрешение.');
+    $old=$snap['permissions']['gym'];
+    if($rev!==$old['revision']||$catalogRev!==$old['catalogRevision'])gymRegistryError('Разрешение или карточка изменены.',409);
+    if($allowed&&($g['archived']||($b->confirmed??null)!==true))gymRegistryError('Подтверди разрешение владельца зала.');
+    if($rev===0)query($db,'INSERT INTO gym_qr_gym_policy(gym_id,allowed,reviewed_revision) VALUES(?,?,?)',$g['id'],(int)$allowed,$catalogRev);
+    else query($db,'UPDATE gym_qr_gym_policy SET allowed=?,reviewed_revision=?,revision=revision+1 WHERE gym_id=?',(int)$allowed,$catalogRev,$g['id']);
+   }else{
+    $text=$b->textAllowed??null;$photos=$b->photosAllowed??null;$old=$snap['permissions']['model'];$gp=$snap['permissions']['gym'];
+    if(!is_bool($text)||!is_bool($photos)||($photos&&!$text))gymRegistryError('Некорректные разрешения материалов.');
+    if($rev!==$old['revision']||$catalogRev!==$old['catalogRevision']||($b->gymPolicyRevision??null)!==$gp['revision'])gymRegistryError('Разрешение или карточка изменены.',409);
+    if($text&&(!$available||!$gp['allowed']||($b->confirmed??null)!==true))gymRegistryError('Сначала подтверди разрешение зала и материалов.');
+    if($rev===0)query($db,'INSERT INTO gym_qr_model_policy(equipment_id,text_allowed,photos_allowed,reviewed_revision,gym_policy_revision) VALUES(?,?,?,?,?)',$id,(int)$text,(int)$photos,$catalogRev,$gp['revision']);
+    else query($db,'UPDATE gym_qr_model_policy SET text_allowed=?,photos_allowed=?,reviewed_revision=?,gym_policy_revision=?,revision=revision+1 WHERE equipment_id=?',(int)$text,(int)$photos,$catalogRev,$gp['revision'],$id);
+   }
+  }
+  return gymRegistrySnapshot($db,$ctx);
+ });
+}
+function gymRegistryEndpoint(PDO $db,array $user,bool $post,stdClass $body): void {
+ if(empty($user['admin'])||!empty($user['temporary'])||isset($_GET['athlete'])){fail('Недостаточно прав.',403);return;}
+ try{if(gymRegistryState($db)!=='ready'){fail('Реестр экземпляров ещё не установлен.',503);return;}}
+ catch(RuntimeException $e){fail('Реестр экземпляров недоступен.',503);return;}
+ try{
+  if($post){respond(gymRegistryChange($db,$body));return;}
+  $id=$_GET['equipment']??null;if(!gymId($id)){fail('Некорректная карточка.');return;}
+  $ctx=gymRegistryModel($db,$id);if(!$ctx){fail('Карточка не найдена.',404);return;}
+  respond(gymRegistrySnapshot($db,$ctx));
+ }catch(DomainException $e){fail($e->getMessage(),$e->getCode());}
+}
