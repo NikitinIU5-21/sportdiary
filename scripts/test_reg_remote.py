@@ -205,6 +205,50 @@ class Operations(unittest.TestCase):
             payload=json.loads(run.call_args.kwargs["input"].splitlines()[1])
             self.assertEqual(payload,{"operation":"schema_inventory","apply":False})
 
+    def test_retention_cron_preserves_unrelated_entries_and_is_idempotent(self):
+        original=b"# user jobs\nMAILTO=example.invalid\n*/5 * * * * php /home/fixture/push-cron.php\n"
+        line=r.retention_cron_line("/usr/bin/php","/home/fixture/lift-diary-private/maintenance-cron.php")
+        planned=r.retention_cron_plan(original,line)
+        self.assertEqual(planned,original+line+b"\n")
+        self.assertEqual(r.retention_cron_plan(planned,line),planned)
+        self.assertEqual(r.retention_cron_plan(b"MAILTO=example.invalid",line),b"MAILTO=example.invalid\n"+line+b"\n")
+        with self.assertRaisesRegex(RuntimeError,"Conflicting"):
+            r.retention_cron_plan(original+b"0 1 * * * php /other/maintenance-cron.php --apply\n",line)
+        with self.assertRaisesRegex(RuntimeError,"Conflicting"):
+            r.retention_cron_plan(planned+line+b"\n",line)
+        with self.assertRaisesRegex(RuntimeError,"Unsupported"):
+            r.retention_cron_line("/usr/bin/php","/home/fixture/a%file.php")
+    def test_retention_cron_preview_and_apply_verify_existing_crontab(self):
+        script=r.safe_path(self.home,r.RETENTION_CRON_SCRIPT)
+        script.write_bytes(b"fixture")
+        payload={"operation":"retention_cron","apply":False,"baseline_commit":"a"*40,"baseline":{r.RETENTION_CRON_SCRIPT:h(b"fixture"),self.name:h(b"old")}}
+        journal=self.store/"20261214T000000Z-abcdef123456"
+        journal.mkdir()
+        r.write_json(journal/"journal.json",{"state":"deployed"})
+        original=b"0 * * * * php /fixture/push-cron.php\n"
+        planned=r.retention_cron_plan(original,r.retention_cron_line("/usr/bin/php",script))
+        which=lambda name:"/usr/bin/"+name
+        with patch.object(r,"active",return_value=journal),patch.object(r.shutil,"which",side_effect=which),patch.object(r,"read_user_crontab",return_value=original),patch.object(r,"run_retention_cli") as cli,patch.object(r.subprocess,"run") as run:
+            r.retention_cron(self.home,self.store,payload)
+            cli.assert_called_once_with("/usr/bin/php",script,False)
+            run.assert_not_called()
+        payload["apply"]=True
+        with patch.object(r,"active",return_value=journal),patch.object(r.shutil,"which",side_effect=which),patch.object(r,"read_user_crontab",side_effect=[original,original,planned]),patch.object(r,"run_retention_cli") as cli,patch.object(r.subprocess,"run",return_value=subprocess.CompletedProcess([],0)) as run,patch.object(r,"health"):
+            r.retention_cron(self.home,self.store,payload)
+            self.assertEqual([x.args[-1] for x in cli.call_args_list],[False,True])
+            self.assertEqual(run.call_args.kwargs["input"],planned)
+        with patch.object(r,"active",return_value=journal),patch.object(r.shutil,"which",side_effect=which),patch.object(r,"read_user_crontab",side_effect=[original,b"changed\n"]),patch.object(r,"run_retention_cli") as cli,patch.object(r.subprocess,"run") as run,patch.object(r,"health"):
+            with self.assertRaisesRegex(RuntimeError,"changed during review"):
+                r.retention_cron(self.home,self.store,payload)
+            run.assert_not_called()
+            self.assertEqual(cli.call_count,1)
+    def test_retention_cli_output_is_aggregate_and_bounded(self):
+        output=b"RETENTION_MODE=preview\nRETENTION_EXPIRED_SESSIONS=3\nRETENTION_EXPIRED_LOGIN_ATTEMPTS=5\nRETENTION_PREVIEW_ONLY\n"
+        with patch.object(r.subprocess,"run",return_value=subprocess.CompletedProcess([],0,stdout=output)):
+            r.run_retention_cli("/usr/bin/php",self.path,False)
+        with patch.object(r.subprocess,"run",return_value=subprocess.CompletedProcess([],0,stdout=output+b"unexpected\n")):
+            with self.assertRaisesRegex(RuntimeError,"Invalid retention CLI"):
+                r.run_retention_cli("/usr/bin/php",self.path,False)
     def test_backup_without_manual_confirmation_uses_strict_ssh(self):
         env = {"GITHUB_REF":"refs/heads/main","OPERATION":"backup",
                "SSH_HOST":"example.invalid","SSH_PORT":"22","SSH_USER":"fixture",

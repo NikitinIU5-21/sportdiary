@@ -9,6 +9,7 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import shutil
+import shlex
 import stat
 import subprocess
 import sys
@@ -980,6 +981,91 @@ def schema_inventory(home,payload):
     print("DATABASE_NOT_MODIFIED",flush=True)
     print("SCHEMA_INVENTORY_END",flush=True)
 
+# User cron is managed only after the installed code is verified. Never print
+# the existing crontab: other jobs may contain secrets or account identifiers.
+RETENTION_CRON_MARKER = b"# MySportDiary retention-managed-v1"
+RETENTION_CRON_SCRIPT = ROOTS[1]+"/maintenance-cron.php"
+
+def read_user_crontab(crontab):
+    env={**os.environ,"LC_ALL":"C"}
+    p=subprocess.run([crontab,"-l"],stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=env,timeout=20)
+    if p.returncode==1 and not p.stdout and re.fullmatch(rb"no crontab for [^\r\n]+\r?\n?",p.stderr):
+        return b""
+    require(p.returncode==0 and len(p.stdout)<=65536 and b"\x00" not in p.stdout,"Cannot safely read user crontab")
+    return p.stdout
+
+def retention_cron_line(php,script):
+    for value in (str(php),str(script)):
+        require(value.startswith("/") and re.fullmatch(r"[a-zA-Z0-9_./-]+",value),"Unsupported cron executable or script path")
+    return ("17 3 * * * "+shlex.quote(str(php))+" -d display_errors=0 -d log_errors=0 "+shlex.quote(str(script))+" --apply >/dev/null ").encode()+RETENTION_CRON_MARKER
+
+def retention_cron_plan(original,line):
+    matches=[]
+    for raw in original.splitlines():
+        if raw.lstrip().startswith(b"#"):
+            continue
+        if b"maintenance-cron.php" in raw or RETENTION_CRON_MARKER in raw:
+            matches.append(raw)
+    require(not matches or matches==[line],"Conflicting retention cron entry; manual review required")
+    if matches:
+        return original
+    return original+(b"\n" if original and not original.endswith(b"\n") else b"")+line+b"\n"
+
+def run_retention_cli(php,script,apply):
+    p=subprocess.run([php,"-d","display_errors=0","-d","log_errors=0",str(script),"--apply" if apply else "--preview"],
+                     stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=120)
+    require(p.returncode==0,"Retention CLI failed; no diagnostic data returned")
+    lines=p.stdout.decode("ascii","strict").splitlines()
+    fields={"RETENTION_MODE="+("apply" if apply else "preview"),
+            "RETENTION_APPLY_OK" if apply else "RETENTION_PREVIEW_ONLY"}
+    prefixes=["RETENTION_EXPIRED_SESSIONS","RETENTION_EXPIRED_LOGIN_ATTEMPTS"]
+    if apply:
+        prefixes+=["RETENTION_DELETED_SESSIONS","RETENTION_DELETED_LOGIN_ATTEMPTS","RETENTION_REMAINING_SESSIONS","RETENTION_REMAINING_LOGIN_ATTEMPTS"]
+    require(len(lines)==len(fields)+len(prefixes) and fields<=set(lines),"Invalid retention CLI result")
+    for prefix in prefixes:
+        found=[x for x in lines if re.fullmatch(prefix+r"=[0-9]+",x)]
+        require(len(found)==1,"Invalid retention count")
+        if prefix.startswith("RETENTION_DELETED_"):
+            require(int(found[0].split("=")[1])<=10000,"Unexpected retention deletion count")
+    for line in lines:print(line,flush=True)
+
+def retention_cron(home,store,payload):
+    require(set(payload)=={"operation","apply","baseline_commit","baseline"} and type(payload["apply"]) is bool,"Invalid retention cron payload")
+    require(COMMIT.fullmatch(payload["baseline_commit"]),"Invalid installed baseline")
+    old=manifest(payload["baseline"])
+    require(RETENTION_CRON_SCRIPT in old,"Missing reviewed retention script")
+    prior=active(store)
+    require(prior and read_json(prior/"journal.json")["state"]=="deployed","No completed installed release")
+    def check():
+        require(all(current(safe_path(home,n))==h for n,h in old.items()),"Retention release baseline differs")
+    check()
+    script=safe_path(home,RETENTION_CRON_SCRIPT)
+    php=shutil.which("php")
+    cron=shutil.which("crontab")
+    require(php and cron,"PHP CLI or user cron is unavailable")
+    line=retention_cron_line(php,script)
+    original=read_user_crontab(cron)
+    planned=retention_cron_plan(original,line)
+    run_retention_cli(php,script,False)
+    print("RETENTION_CRON_ALREADY_PRESENT="+str(int(planned==original)),flush=True)
+    print("PUSH_CRON_PRESENT="+str(int(any(b"push-cron.php" in l and not l.lstrip().startswith(b"#") for l in original.splitlines()))),flush=True)
+    if not payload["apply"]:
+        print("RETENTION_CRON_PREVIEW_ONLY",flush=True)
+        return
+    health()
+    check()
+    require(read_user_crontab(cron)==original,"Crontab changed during review; refusing overwrite")
+    if planned!=original:
+        result=subprocess.run([cron,"-"],input=planned,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=20)
+        require(result.returncode==0,"User cron installation failed")
+    require(read_user_crontab(cron)==planned,"Crontab verification failed; inspect manually")
+    print("RETENTION_CRON_INSTALLED",flush=True)
+    print("RETENTION_CRON_SCHEDULE=17 3 * * *",flush=True)
+    # First execution validates the same fixed CLI invocation used by cron.
+    run_retention_cli(php,script,True)
+    health()
+    print("RETENTION_CRON_FIRST_RUN_OK",flush=True)
+
 def dispatch(home,store,payload):
     mode = payload["operation"]
     if mode == "backup":
@@ -996,6 +1082,8 @@ def dispatch(home,store,payload):
         schema_inventory(home,payload)
     elif mode == "auth_schema":
         auth_schema(home,store,payload)
+    elif mode == "retention_cron":
+        retention_cron(home,store,payload)
     elif mode == "gym_inventory":
         gym_inventory(home,store,payload)
     elif mode == "gym_links":
