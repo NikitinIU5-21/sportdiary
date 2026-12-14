@@ -149,3 +149,12 @@ await import('./test-layout-autosave.mjs');
 for(const p of ['/overview-builder.js?v=5','/bottom-navigation-builder.js?v=2','/layout-autosave.js?v=1',"/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1"])assert(cached.includes(p),'Missing autosave resource '+p);
 
 assert(cached.includes("/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1"));
+
+// PWA-01: no chained redirect from .online and the diagnostic module is cached.
+assert.match(fs.readFileSync(web+'/.htaccess','utf8'),/mysportdiary\[\.\]online\$ \[NC\]\nRewriteRule \^ https:\/\/mysportdiary\.ru/);
+assert(cached.includes('/pwa.js?v=20261203-pwa2-canonical1'));
+const {pwaLaunchInfo}=await import('../www/mysportdairy.ru/pwa.js');
+assert.equal(pwaLaunchInfo({host:'mysportdiary.ru',standalone:true}).installed,true);
+assert.equal(pwaLaunchInfo({host:'mysportdiary.ru',displayStandalone:true}).installed,true);
+assert.equal(pwaLaunchInfo({host:'mysportdairy.ru'}).canonical,false);
+assert.equal(pwaLaunchInfo({host:'mysportdiary.ru',ios:true}).installed,false);
