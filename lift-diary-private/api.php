@@ -37,10 +37,11 @@ function setSessionCookie(string $token, int $age): void
     ]);
 }
 
-function accountView(array $user): array
+function accountView(array $user, ?PDO $db=null): array
 {
     return ['login' => $user['display_login'] ?? $user['login'], 'admin' => (bool) $user['admin'],
-        'active' => (bool) $user['active'], 'temporary' => (bool) $user['temporary']];
+        'active' => (bool) $user['active'], 'temporary' => (bool) $user['temporary'],
+        'firstName' => $db===null?'':accountFirstName($db,$user['login'])];
 }
 
 function issueSession(PDO $db, array $user): void
@@ -49,7 +50,7 @@ function issueSession(PDO $db, array $user): void
     query($db, 'INSERT INTO sessions VALUES (?,?,?,?)', hash('sha256', $token), $user['login'],
         nowMs() + SESSION_SECONDS * 1000, $user['generation']);
     setSessionCookie($token, SESSION_SECONDS);
-    respond(['account' => accountView($user)]);
+    respond(['account' => accountView($user,$db)]);
 }
 
 function rateLimited(PDO $db, string $login, string $ip): bool
@@ -177,7 +178,7 @@ function diaryState(PDO $db, array $user, ?array $actor=null): void
             $exercises[] = exerciseView($row);
         }
     }
-    respond(['account' => accountView($user), 'diary' => $diary, 'exercises' => $exercises, 'sharedTemplates' => $sharedTemplates, 'achievementPlanHistory' => $planHistory, 'achievementSettings' => $settings, 'restSettings' => restSettings($db, ($actor??$user)['login']), 'characterSettings' => $actor===null?characterSettings($db,$user['login']):null, 'coachInfo'=>coachInfo($db,$actor??$user), 'actor'=>accountView($actor??$user),'offlineOwner'=>$actor===null?$user['login']:null]);
+    respond(['account' => accountView($user,$db), 'diary' => $diary, 'exercises' => $exercises, 'sharedTemplates' => $sharedTemplates, 'achievementPlanHistory' => $planHistory, 'achievementSettings' => $settings, 'restSettings' => restSettings($db, ($actor??$user)['login']), 'characterSettings' => $actor===null?characterSettings($db,$user['login']):null, 'coachInfo'=>coachInfo($db,$actor??$user), 'actor'=>accountView($actor??$user,$db),'offlineOwner'=>$actor===null?$user['login']:null]);
 }
 
 function writeSharedTemplate(PDO $db, array $user, stdClass $body): void
@@ -569,6 +570,7 @@ function handleRequest(array $config): void
         fail('Сначала смени временный пароль.', 403);
         return;
     }
+    if ($path === '/api/profile/name' && $post) { updateAccountFirstName($db,$user,$body); return; }
     if (str_starts_with($path,'/api/anatomy-extra/')) {
         require_once __DIR__ . '/anatomy-extra/api.php';
         anatomyExtra($db,$user,$path,$post,$body);

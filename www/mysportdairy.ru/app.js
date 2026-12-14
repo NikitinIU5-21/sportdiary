@@ -222,10 +222,12 @@ function showNewAchievements(before,after){
  openDialog("Новое достижение!",`<div class="stack">${levelUp?`<div class="award-detail">${awardImage("level-"+after.level.number)}<h3>Уровень ${after.level.number} · ${after.level.name}</h3></div>`:""}${earned.map(m=>`<div class="award-next">${awardImage(m.key)}<div><strong>${m.name}</strong><p>${m.metal} · ${m.target} ${m.unit}</p></div></div>`).join("")}${button("close-dialog","Продолжить",{variant:"primary"})}</div>`);
  return true;
 }
+function personalName(){return !getAthlete()&&typeof account?.firstName==="string"?account.firstName.trim():"";}
+function greeting(){const hour=new Date().getHours();return hour<5?"Доброй ночи":hour<12?"Доброе утро":hour<18?"Добрый день":"Добрый вечер";}
 function overview() {
  const now=today(), plans=plannedDates(diary), workouts=sortedWorkouts(diary);
  const next=plans.find(slot=>slot.date>=now);
- return `<div class="stack"><section class="hero"><div><p>${fmt(now,{weekday:"long",day:"numeric",month:"long"})}</p><h1>Обзор тренировок</h1>
+ return `<div class="stack"><section class="hero"><div><p>${fmt(now,{weekday:"long",day:"numeric",month:"long"})}</p><h1>${personalName()?esc(greeting()+", "+personalName()+"!"):"Обзор тренировок"}</h1>
    <div class="actions">${newButton("workout","Начать тренировку")}${button("new","Запланировать",{value:"plan",symbol:"calendar"})}</div></div></section>
   ${getAthlete()?"":winterCard(workouts,now,icon)}
   <div class="overview-quick"><a class="panel overview-shortcut" href="#generator">${icon("wand")}<strong>Генератор</strong><small>Подобрать тренировку</small></a><a class="panel overview-shortcut" href="#templates">${icon("layers")}<strong>Шаблоны</strong><small>Готовые тренировки</small></a></div>
@@ -664,7 +666,7 @@ async function finishEditor(form,startAfterSave=false,destination=null) {
   }
   if(finishHost||event==="week")mountMotivatorFinish(finishHost??document.body,offlineOwner??login,{event});
  }
- notify(entry.shared?"Общий шаблон сохранён":kind==="workout"?(own&&sameEditor&&!entry.editing&&isWinterSeason(today())&&winterEnabled(onboardingClient()?.get())?"Тренировка сохранена. Держишь ритм даже зимой!":"Тренировка сохранена"):kind==="plan"?"План сохранён":"Шаблон сохранён");
+ notify(entry.shared?"Общий шаблон сохранён":kind==="workout"&&own&&sameEditor&&!entry.editing&&personalName()?personalName()+", отличная работа! Тренировка сохранена.":kind==="workout"?(own&&sameEditor&&!entry.editing&&isWinterSeason(today())&&winterEnabled(onboardingClient()?.get())?"Тренировка сохранена. Держишь ритм даже зимой!":"Тренировка сохранена"):kind==="plan"?"План сохранён":"Шаблон сохранён");
 }
 function details(workout) {
  const stats=workoutStats(workout);
@@ -799,7 +801,7 @@ function render(focus=false) {
  }
  if(learningAllowed&&current==="overview")openLearning=mountOnboardingEntry(content,learningOptions);
  if(learningAllowed&&onboardingSettings().contextual)mountContextEntry(content,{page:current,owner:offlineOwner??account.login,characterOwner:offlineOwner??account.login,own:true,coach:!!coachInfo.role,editing:false,appRoot:root,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()});
- if(learningAllowed&&current==="overview")mountWelcome(content,{canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()&&!isContextActive(),start:openLearning,refresh:()=>render()});
+ if(learningAllowed&&current==="overview"){mountWelcome(content,{canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()&&!isContextActive(),start:openLearning,refresh:()=>render()});const welcome=content.querySelector(".ld-welcome h2");if(welcome&&personalName())welcome.textContent=personalName()+", добро пожаловать в MySportDairy!";}
  if(account.admin&&!getAthlete()&&current==="onboarding-report"&&!draft){const host=root.querySelector("#onboarding-report");import("./onboarding-report.js?v=4").then(m=>{if(host?.isConnected)m.mountOnboardingReport(host,request);}).catch(()=>{if(host?.isConnected)host.textContent="Не удалось загрузить отчёт.";});}
  if(!getAthlete())mountInfoHints(content);
  root.querySelector("[data-help-topic]")?.addEventListener("click",e=>setHelpTopic(e.currentTarget.dataset.helpTopic));
@@ -981,7 +983,7 @@ async function onClick(event) {
  try {
   if(action==="register-mode"&&!account&&registrationAvailable){
    if(root.querySelector('#access-form [type="submit"]')?.disabled)return;
-   authMode="register";renderAuth();root.querySelector('[name="login"]')?.focus();return;
+   authMode="register";renderAuth();root.querySelector('[name="firstName"]')?.focus();return;
   }
   if(action==="login-mode"&&!account){
    if(root.querySelector('#access-form [type="submit"]')?.disabled)return;
@@ -1239,7 +1241,7 @@ function renderAuth() {
   <div class="auth-visual"><span class="auth-brand"><i aria-hidden="true"></i>Дневник тренировок</span></div>
   <section class="auth-content"><form id="access-form" class="panel stack" data-auth-mode="${registration?"register":"login"}">
   <h1>${temporary?"Смена временного пароля":registration?"Создать бесплатный аккаунт":"Вход в дневник"}</h1>
-  ${registration?'<p class="muted">Личный дневник спортсмена. Зал и тренер не обязательны.</p>':""}
+  ${registration?'<p class="muted">Личный дневник спортсмена. Зал и тренер не обязательны.</p>'+input("Как тебя зовут?","firstName","","text",'autocomplete="given-name" maxlength="40" required'):""}
   ${temporary?'<p class="muted">Установи новый пароль от 8 символов.</p>'+passwordInput("Новый пароль","password","new-password")+
    passwordInput("Повтори пароль","confirm","new-password"):input("Логин","login","","text",registration?'autocomplete="username" minlength="3" maxlength="48" required':'autocomplete="username" maxlength="48" required')+
    passwordInput("Пароль","password",registration?"new-password":"current-password")+
@@ -1331,7 +1333,7 @@ function settingsPage(id){
  const titles={"settings-account":"Мой аккаунт","settings-timer":"Таймер и секундомер","settings-notifications":"Уведомления","settings-body":"Замеры тела","settings-learning":"Обучение и подсказки","settings-coaches":"Мои тренеры","settings-backup":"Резервное копирование","settings-sync":"Синхронизация","settings-extra":"Дополнительные возможности"};
  const head=heading(titles[id],navButton("settings","← Настройки"));
  if(getAthlete())return head+panel("Доступно только в собственном дневнике.");
- if(id==="settings-account")return head+panel('<div class="stack"><h2>'+esc(account.login)+'</h2><p class="muted">Управление паролем</p><form id="personal-password-form" class="stack">'+passwordInput("Текущий пароль","current","current-password")+passwordInput("Новый пароль","password","new-password")+passwordInput("Повтори пароль","confirm","new-password")+saveButton("Изменить пароль")+'<p class="error" role="alert"></p></form>'+button("logout","Выйти из аккаунта",{variant:"danger"})+'</div>');
+ if(id==="settings-account")return head+panel('<div class="stack"><h2>'+esc(account.login)+'</h2><form id="personal-name-form" class="stack">'+input("Как к тебе обращаться?","firstName",personalName(),"text",'autocomplete="given-name" maxlength="40" required')+'<small>Имя используется в личных приветствиях. Логин остаётся прежним.</small>'+saveButton("Сохранить имя")+'<p class="error" role="alert"></p></form><p class="muted">Управление паролем</p><form id="personal-password-form" class="stack">'+passwordInput("Текущий пароль","current","current-password")+passwordInput("Новый пароль","password","new-password")+passwordInput("Повтори пароль","confirm","new-password")+saveButton("Изменить пароль")+'<p class="error" role="alert"></p></form>'+button("logout","Выйти из аккаунта",{variant:"danger"})+'</div>');
  if(id==="settings-notifications")return head+'<section id="push-settings" class="panel stack settings-detail">Загрузка…</section>';
  if(id==="settings-coaches")return head+'<section id="coach-consent" class="panel stack settings-detail"></section>';
  if(id==="settings-backup")return head+'<div id="settings-backup" class="stack"></div>';
@@ -1511,7 +1513,7 @@ async function boot() {
 document.addEventListener("invalid",event=>{const card=event.target.closest?.("[data-exercise-card]");if(card&&draft)setExerciseExpanded(Number(card.dataset.index),true);},true);
 document.addEventListener("submit",async event=>{
  const form=event.target;
- if(!["editor","access-form","account-form","exercise-form","achievement-settings-form","rest-settings-form","personal-password-form"].includes(form.id))return;
+ if(!["editor","access-form","account-form","exercise-form","achievement-settings-form","rest-settings-form","personal-password-form","personal-name-form"].includes(form.id))return;
  event.preventDefault();
  const control=event.submitter||form.querySelector('[type="submit"]');
  control.disabled=true;
@@ -1523,6 +1525,15 @@ document.addEventListener("submit",async event=>{
   if(form.id==="access-form")await submitAccess(form);
   if(form.id==="account-form")await submitAccount(form);
   if(form.id==="rest-settings-form")await submitRestSettings(form);
+  if(form.id==="personal-name-form"){
+   if(getAthlete()||!navigator.onLine)throw Error("Для изменения имени войди в свой аккаунт онлайн.");
+   const scope=currentScope(),values=Object.fromEntries(new FormData(form));
+   const result=await request("profile/name",{firstName:values.firstName});
+   if(scope!==currentScope()||!form.isConnected)return;
+   account={...account,firstName:result.firstName};actorAccount={...actorAccount,firstName:result.firstName};
+   const snapshot=readSnapshot();if(snapshot?.offlineOwner===offlineOwner&&snapshot?.account?.login===account.login)saveSnapshot({...snapshot,account:{...snapshot.account,firstName:result.firstName},actor:{...snapshot.actor,firstName:result.firstName}});
+   render();notify("Имя сохранено");
+  }
   if(form.id==="personal-password-form"){if(getAthlete())throw Error("Доступно только в своём аккаунте.");const values=Object.fromEntries(new FormData(form));if(values.password!==values.confirm)throw Error("Пароли не совпадают.");await request("password",{current:values.current,password:values.password});form.reset();notify("Пароль изменён");}
   if(form.id==="achievement-settings-form")await submitAchievementSettings(form);
   if(form.id==="exercise-form")await submitExercise(form,control.value==="confirm");
