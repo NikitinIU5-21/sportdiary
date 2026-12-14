@@ -1,0 +1,155 @@
+name: REG.RU PWA and coach consent one-shot release
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/reg-pwa-acl-release-once.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  operation:
+    concurrency:
+      group: reg-production-operations
+      cancel-in-progress: false
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && github.event.head_commit.message == 'Deploy reviewed PWA and coach consent fixes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      REVIEWED: '7304da0a5b7f7d378af4f667eba62c97d812817f'
+      BASELINE: '75df9a3eefdbc1558b915b73ecf56b4ac7c47bac'
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: fixture-root-password
+          MYSQL_DATABASE: lift_fixture
+          MYSQL_USER: lift_fixture
+          MYSQL_PASSWORD: fixture-only-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Confirm exact reviewed package and installed baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_SHA" = "$(git rev-parse HEAD)"
+          test "$(git rev-parse HEAD^1)" = "$REVIEWED"
+          git merge-base --is-ancestor "$BASELINE" "$REVIEWED"
+          git diff --exit-code "$REVIEWED" HEAD -- . ':(exclude).github/workflows/reg-pwa-acl-release-once.yml'
+          git diff --exit-code "$BASELINE" HEAD -- scripts/migrations.json scripts/schema-contract.json
+          test "$(git diff --name-only "$BASELINE" HEAD -- www/mysportdairy.ru lift-diary-private | LC_ALL=C sort | tr '\n' ' ')" = "lift-diary-private/api.php lift-diary-private/coach.php www/mysportdairy.ru/.htaccess www/mysportdairy.ru/app.js www/mysportdairy.ru/body.js www/mysportdairy.ru/coach.js www/mysportdairy.ru/index.html www/mysportdairy.ru/pwa.js www/mysportdairy.ru/sw.js "
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49404638784" | jq -e --arg sha "$BASELINE" '.head_sha == $sha and .conclusion == "success" and .head_branch == "main"' >/dev/null
+          for run in 49407851031 49407851000 49407851130 49407851201; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg sha 'f0e2803df92d3f06b0a11b17ad43ab069570e40a' '.head_sha == $sha and .conclusion == "success" and .head_branch == "feature/coach-body-consent"' >/dev/null
+          done
+          # The last wardrobe browser check may still be running; require success before deploy.
+          for attempt in $(seq 1 120); do
+            result="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/49407850950")"
+            echo "$result" | jq -e --arg sha 'f0e2803df92d3f06b0a11b17ad43ab069570e40a' '.head_sha == $sha and .head_branch == "feature/coach-body-consent"' >/dev/null
+            if echo "$result" | jq -e '.status == "completed"' >/dev/null; then
+              echo "$result" | jq -e '.conclusion == "success"' >/dev/null
+              break
+            fi
+            test "$attempt" -lt 120
+            sleep 10
+          done
+          echo PWA_ACL_REVIEWED_COMMIT_OK
+      - name: Require all main checks for exact release SHA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, time, urllib.request
+          root='https://api.github.com/repos/'+os.environ['GITHUB_REPOSITORY']
+          headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'}
+          required={'CI','REG.RU operations tests','MySQL migration tests'}
+          for _ in range(120):
+              url=root+'/actions/runs?head_sha='+os.environ['GITHUB_SHA']+'&event=push&per_page=100'
+              with urllib.request.urlopen(urllib.request.Request(url,headers=headers),timeout=30) as response:
+                  runs=json.load(response)['workflow_runs']
+              selected={}
+              for run in sorted(runs,key=lambda r:r['id'],reverse=True):
+                  if run['name'] in required and run['head_sha']==os.environ['GITHUB_SHA'] and run['head_branch']=='main':
+                      selected.setdefault(run['name'],run)
+              if any(r['status']=='completed' and r['conclusion']!='success' for r in selected.values()):
+                  raise SystemExit('Required check failed; production untouched')
+              if set(selected)==required and all(r['conclusion']=='success' for r in selected.values()):
+                  print('EXACT_MAIN_CI_OK'); break
+              time.sleep(10)
+          else: raise SystemExit('Required checks not confirmed; production untouched')
+          PY
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql
+          coverage: none
+          tools: composer:v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/check.mjs
+      - run: node scripts/test-layout-autosave.mjs
+      - run: node scripts/test-bottom-navigation.mjs
+      - run: php scripts/test-bottom-navigation.php
+      - run: node scripts/test-overview-builder.mjs
+      - run: php scripts/test-overview-builder.php
+      - run: node scripts/test_body_overview.mjs
+      - run: node scripts/test_training_overview.mjs
+      - run: node scripts/test_plan_map.mjs
+      - run: composer validate --no-check-publish
+        working-directory: lift-diary-private
+      - run: python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
+      - name: Build expected schema using isolated synthetic MySQL
+        run: php scripts/export_fixture_schema.php > "$RUNNER_TEMP/lift-expected-schema.json"
+      - name: Read-only release preview; require no pending migrations
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: onboarding_release
+          APPLY: 'false'
+          EXPECTED_SCHEMA_PATH: ${{ runner.temp }}/lift-expected-schema.json
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/pwa-acl-preview.log"
+          grep -Fxq 'PREVIEW_ONLY' "$RUNNER_TEMP/pwa-acl-preview.log"
+          grep -Fxq 'ONBOARDING_MIGRATION_PENDING=0' "$RUNNER_TEMP/pwa-acl-preview.log"
+          grep -Fxq 'DETAILED_SCHEMA_CONTRACT_OK' "$RUNNER_TEMP/pwa-acl-preview.log"
+          grep -Fxq 'STAGE_FINISH_OK' "$RUNNER_TEMP/pwa-acl-preview.log"
+          grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/pwa-acl-preview.log"
+      - name: Apply exact previewed package with backup and health checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: onboarding_release
+          APPLY: 'true'
+          EXPECTED_SCHEMA_PATH: ${{ runner.temp }}/lift-expected-schema.json
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/pwa-acl-apply.log"
+          grep -Fxq 'ONBOARDING_MIGRATION_PENDING=0' "$RUNNER_TEMP/pwa-acl-apply.log"
+          grep -Fxq 'ONBOARDING_MIGRATION_READY' "$RUNNER_TEMP/pwa-acl-apply.log"
+          grep -Eq '^BACKUP_ID=.+$' "$RUNNER_TEMP/pwa-acl-apply.log"
+          grep -Fxq "DEPLOYED_COMMIT=$GITHUB_SHA" "$RUNNER_TEMP/pwa-acl-apply.log"
+          grep -Fxq 'STAGE_FINISH_OK' "$RUNNER_TEMP/pwa-acl-apply.log"
+          grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/pwa-acl-apply.log"
+          echo PWA_ACL_RELEASE_OK

@@ -586,7 +586,7 @@ function handleRequest(array $config): void
         $path === '/api/help' && !$post => helpCatalog($db,$user),
         $path === '/api/help/admin' && $user['admin'] => $post ? helpSave($db,$body) : helpCatalog($db,$user,true),
         $path === '/api/coach/admin' && $user['admin'] => $post ? coachAdmin($db,$body) : coachAdminState($db),
-        $path === '/api/coach/consent' && $post => coachConsent($db,$user,$body),
+        $path === '/api/coach/consent' => $post ? coachConsent($db,$user,$body) : respond(coachConsentState($db,$user)),
         $path === '/api/coach/summary' && !$post => coachSummary($db,$user),
         $path === '/api/coach/batch' && $post => coachBatch($db,$user,$body),
         $path === '/api/coach/audit' && !$post => coachAuditState($db,$user),

@@ -24,8 +24,8 @@ import {scopeKey,enqueue,pending,flush,saveSnapshot,readSnapshot,clearSnapshot,m
 import {deriveInsights} from "./smart-hints-stats.js?v=1";
 import {planEntries} from "./planner.js?v=20261208-loadmap1-tour1-catalog4";
 import {mountPlanner} from "./planner.js?v=20261208-loadmap1-tour1-catalog4";
-import {coachBar,mountCoachSummary,mountCoachAdmin,mountCoachConsent} from "./coach.js?v=20261204-training1-tour1";
-import { mountBody } from "./body.js?v=20261214-overview2-privacy1-retention1-ov3";
+import {coachBar,mountCoachSummary,mountCoachAdmin,mountCoachConsent} from "./coach.js?v=20261204-training1-tour1-acl1";
+import { mountBody } from "./body.js?v=20261214-overview2-privacy1-retention1-ov3-acl1";
 import {settingsRoutes,settingsMenu,mountTimerSettings,mountLearningPreferences} from "./settings-ui.js?v=5";
 import {mountPrivacy} from "./privacy.js?v=3";
 import {winterEnabled,isWinterSeason,winterGarland,winterCard,winterAwards,winterPreferenceRow,mountWinterPreference,mountWinterPortrait,winterFinishGreeting} from "./winter-theme.js?v=2";
@@ -987,7 +987,7 @@ function render(focus=false) {
  mountPlanner(root.querySelector("#planner"),{diary,today:today(),getExercise,templates:[...diary.templates,...sharedTemplates],onTemplate:(id,date)=>{const t=[...diary.templates,...sharedTemplates].find(x=>x.id===id);if(t)openEditor("plan",t,date);},onMove:(id,date)=>{const t=diary.plans.find(x=>x.id===id);if(!t||t.recurrence)return;openEditor("plan",t,"",true);draft.date=date;render(true);}});
  mountCoachSummary(root.querySelector("#coach-summary"),switchAthlete);
  mountCoachAdmin(root.querySelector("#coach-admin"));
- mountCoachConsent(root.querySelector("#coach-consent"),coachInfo);
+ mountCoachConsent(root.querySelector("#coach-consent"),{audit:true});
  mountPush(root.querySelector("#push-settings"));
  const characterHost=root.querySelector("#motivator-settings"),characterOwner=!getAthlete()?(offlineOwner??account.login):null;
  mountMotivatorSettings(characterHost,characterOwner,async value=>{if(!characterHost?.isConnected||getAthlete()||characterOwner!==(offlineOwner??account?.login))throw new Error("Сменился контекст дневника.");const data=await request("character/settings",value);if(getAthlete()||characterOwner!==(offlineOwner??account?.login))throw new Error("Сменился контекст дневника.");return data.characterSettings;});
@@ -1798,7 +1798,7 @@ window.addEventListener("pagehide",()=>{
 window.addEventListener("focus",async()=>{
  void flushLayouts();
  if(!account||account.temporary||draft||overviewDraft||dialog.open||["achievement-settings","character",...settingsRoutes].includes(page()))return;
- try{await synchronize(page()!=="body");}
+ try{await synchronize(page()!=="body");const chooser=root.querySelector("#coach-athlete");if(chooser)for(const option of chooser.options){const athlete=coachInfo.athletes.find(a=>a.id===option.value);if(athlete)option.textContent=athlete.login+(Number(athlete.consent)?" · замеры доступны":" · замеры закрыты");}}
  catch(error){
   if(error.status===401){clearSnapshot();setAthlete("");account=undefined;render();}
   else if(error.status===403&&getAthlete()){setAthlete("");account=undefined;render();await synchronize(true);notify("Доступ к подопечному отозван.");}
