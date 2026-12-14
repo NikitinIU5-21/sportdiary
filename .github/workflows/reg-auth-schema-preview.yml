@@ -1,0 +1,57 @@
+name: REG.RU Auth schema preview
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/reg-auth-schema-preview.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && github.event.head_commit.message == 'Preview reviewed external identity and consent schema on REG.RU'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      REVIEWED: 'c685b3f13862a09b296c438fd75f15661c840d7c'
+      TESTED: '0a6198b403e63a27a466969a66fd9bbe4bec0e04'
+      BASELINE: 'b88a0496fcbc0b3152b5ef52b4e9877c4f595acc'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Confirm exact reviewed schema package and successful fixture tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^1)" = "$REVIEWED"
+          git diff --exit-code "$TESTED" "$REVIEWED" -- .
+          git diff --exit-code "$REVIEWED" HEAD -- . ':(exclude).github/workflows/reg-auth-schema-preview.yml'
+          git merge-base --is-ancestor "$BASELINE" "$REVIEWED"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          for run in 49330146642 49330146609 49330146634; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg sha "$TESTED" '.head_sha == $sha and .event == "push" and .status == "completed" and .conclusion == "success"' >/dev/null
+          done
+      - name: Preview schema only; no application files or DDL applied
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: auth_schema
+          APPLY: 'false'
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/auth-schema-preview.log"
+          grep -Eq '^AUTH_SCHEMA_PENDING=[012]$' "$RUNNER_TEMP/auth-schema-preview.log"
+          grep -Fxq 'AUTH_SCHEMA_PREVIEW_ONLY' "$RUNNER_TEMP/auth-schema-preview.log"
+          grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/auth-schema-preview.log"
+          echo AUTH_SCHEMA_PRODUCTION_PREVIEW_OK
