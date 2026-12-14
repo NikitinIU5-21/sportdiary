@@ -85,3 +85,9 @@ assert.equal(new Set(cached).size,cached.length,'Duplicate URLs in precache');
 assert(!cached.some(p=>p.startsWith('/metrika/')),'Analytics frame must not be cached');
 
 execFileSync('php',['scripts/test-yandex-oauth.php'],{stdio:'inherit'});
+
+import {trustedYandexUrl} from '../www/mysportdairy.ru/yandex-login.js';
+assert.equal(trustedYandexUrl('https://oauth.yandex.ru/authorize?state=test'),'https://oauth.yandex.ru/authorize?state=test');
+for(const u of ['https://oauth.yandex.ru.example.invalid/authorize','http://oauth.yandex.ru/authorize','https://oauth.yandex.ru/token','https://evil@oauth.yandex.ru/authorize','javascript:alert(1)'])assert.equal(trustedYandexUrl(u),null);
+assert(cached.includes('/yandex-login.js?v=1'),'Missing Yandex UI offline asset');
+console.log('YANDEX_UI_TRUSTED_REDIRECT_OK');
