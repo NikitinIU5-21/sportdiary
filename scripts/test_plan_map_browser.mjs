@@ -1278,6 +1278,7 @@ try{
   if(await child.evaluate(()=>window.__metrikaMock===true)){metrikaMockReady=true;break;}
   await new Promise(resolve=>setTimeout(resolve,100));
  }
+ if(!metrikaMockReady)console.error('METRIKA_FRAME_DIAGNOSTICS',await child.evaluate(()=>({url:location.href,origin:location.origin,ym:typeof window.ym,queued:window.ym?.a?.length??0,violations:window.violations??[],scripts:[...document.scripts].map(s=>s.src||'inline')})));
  assert(metrikaMockReady,'Isolated analytics tag did not initialize');
  const events=await child.evaluate(()=>({queue:window.ym.a.map(x=>Array.from(x)),parentBlocked:(()=>{try{return !parent.document;}catch{return true;}})()}));
  assert(events.parentBlocked);

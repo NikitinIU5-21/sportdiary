@@ -27,3 +27,17 @@ assert.equal(invalidatesConsent({key:null,newValue:null},'alice'),true);
 assert.equal(invalidatesConsent({key:'lift.analytics.consent.v1:bob',newValue:'no'},'alice'),false);
 assert.equal(invalidatesConsent({key:'lift.analytics.consent.v1:alice',newValue:'yes'},'alice'),false);
 console.log('ANALYTICS_SCOPE_REVOCATION_OK');
+
+// The only executable local code in the sandbox is pinned by its exact CSP hash.
+const {readFileSync}=await import('node:fs');
+const {createHash}=await import('node:crypto');
+const frameHtml=readFileSync(new URL('../www/mysportdairy.ru/metrika/frame.html',import.meta.url),'utf8');
+const frameSource=readFileSync(new URL('../www/mysportdairy.ru/metrika/frame.js',import.meta.url),'utf8');
+const headers=readFileSync(new URL('../www/mysportdairy.ru/.htaccess',import.meta.url),'utf8');
+const inline=frameHtml.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+assert.equal(inline,frameSource);
+const digest=createHash('sha256').update(inline).digest('base64');
+const framePolicy=headers.split("'/metrika/frame.html'")[1];
+assert(framePolicy.includes("script-src 'sha256-"+digest+"' https://mc.yandex.ru https://yastatic.net;"));
+assert(!framePolicy.includes('unsafe-inline')&&!framePolicy.includes('unsafe-eval')&&!framePolicy.includes('allow-same-origin'));
+console.log('METRIKA_CSP_HASH_OK');
