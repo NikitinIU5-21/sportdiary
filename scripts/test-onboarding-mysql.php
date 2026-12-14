@@ -323,3 +323,34 @@ ensure($responseStatus===400,'export rejects forged owner');
 $budget=1;
 rejectsYandex(function()use($db,$owner,&$budget){privacyExportRows($db,'SELECT data FROM body_profiles WHERE owner=?',[$owner],['data'],$budget);},'oversize export is blocked');
 echo "PRIVACY_ACCOUNT_EXPORT_ISOLATION_OK\n";
+
+
+// Manual account administration remains independent of public signup flags.
+require_once __DIR__.'/../lift-diary-private/account-admin.php';
+$manualLogin='Manual-QA-Privacy';
+$manualPassword='Fixture-manual-password';
+accountAdmin($db,(object)['action'=>'create','login'=>$manualLogin,'password'=>$manualPassword]);
+ensure($responseStatus===200,'administrator can create account with public registration disabled');
+$manual=query($db,'SELECT * FROM accounts WHERE login_key=?','manual-qa-privacy')->fetch();
+ensure($manual&&!(bool)$manual['admin']&&(bool)$manual['active']&&(bool)$manual['temporary'],'manual athlete has temporary password');
+ensure(password_verify(passwordInput($manualPassword),$manual['hash'])&&accountFirstName($db,$manual['login'])==='','manual password retained without required nickname');
+accountAdmin($db,(object)['action'=>'create','login'=>'MANUAL-qa-privacy','password'=>'Different-fixture-password']);
+ensure($responseStatus===409,'manual duplicate rejected');
+ensure(registerAthlete($db,$make('manual-qa-privacy'),'192.0.2.201')['status']===409,'self-registration cannot claim manual account');
+accountAdmin($db,(object)['action'=>'create','login'=>'Legacy-register-QA','password'=>$manualPassword]);
+ensure($responseStatus===409,'manual creation cannot shadow legacy login');
+query($db,'INSERT INTO body_measurements(owner,day,data) VALUES (?,?,?)',$manual['login'],'2025-01-03',encodeJson(['weight'=>81]));
+query($db,'INSERT INTO sessions(token,login,expires,generation) VALUES (?,?,?,?)',str_repeat('7',64),$manual['login'],nowMs()+60000,$manual['generation']);
+accountAdmin($db,(object)['action'=>'reset','login'=>$manualLogin,'password'=>'Fixture-reset-password']);
+ensure($responseStatus===200,'manual password reset works');
+$reset=query($db,'SELECT * FROM accounts WHERE login=?',$manual['login'])->fetch();
+ensure(password_verify(passwordInput('Fixture-reset-password'),$reset['hash'])&&(bool)$reset['temporary'],'reset preserves owner and sets temporary password');
+ensure(!query($db,'SELECT 1 FROM sessions WHERE login=?',$manual['login'])->fetchColumn(),'reset invalidates sessions');
+accountAdmin($db,(object)['action'=>'access','login'=>$manualLogin,'active'=>false]);
+ensure($responseStatus===200&&!(bool)query($db,'SELECT active FROM accounts WHERE login=?',$manual['login'])->fetchColumn(),'admin can disable');
+accountAdmin($db,(object)['action'=>'access','login'=>$manualLogin,'active'=>true]);
+ensure($responseStatus===200&&(bool)query($db,'SELECT active FROM accounts WHERE login=?',$manual['login'])->fetchColumn(),'admin can enable');
+ensure((bool)query($db,'SELECT 1 FROM body_measurements WHERE owner=? AND day=?',$manual['login'],'2025-01-03')->fetchColumn(),'admin actions preserve athlete data');
+accountAdmin($db,(object)['action'=>'reset','login'=>'legacy-register-qa','password'=>'Fixture-legacy-reset']);
+ensure($responseStatus===200&&password_verify(passwordInput('Fixture-legacy-reset'),query($db,'SELECT hash FROM accounts WHERE login=?','legacy-register-qa')->fetchColumn()),'legacy manual account manageable');
+echo "ADMIN_MANUAL_ACCOUNT_COEXISTENCE_OK\n";
