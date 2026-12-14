@@ -181,3 +181,26 @@ ensure($responseStatus===200&&accountFirstName($db,$newAthlete['login'])==='','n
 $noNick=externalCreateAthlete($db,['provider'=>'vk','subject'=>'800000100'],'External-QA-NoNick',$yandexPassword,'',$proof);
 ensure(accountFirstName($db,$noNick['login'])==='','external signup without nickname');
 echo "OPTIONAL_NICKNAME_MINIMIZATION_OK\n";
+
+
+// Privacy-by-default body profile: optional attributes can be erased independently.
+require_once __DIR__.'/../lift-diary-private/body-photos.php';
+$privacyUser=$newAthlete;
+$privacyOwner=$privacyUser['login'];
+saveAccountFirstName($db,$privacyOwner,'Атлет77');
+bodySaveProfile($db,$privacyUser,(object)['sex'=>'male','age'=>30,'height'=>180,'activity'=>1.55,'goal'=>'gain','reminder'=>7,'fields'=>['weight']]);
+ensure($responseStatus===200,'optional body attributes saved');
+query($db,'INSERT INTO body_measurements(owner,day,data) VALUES (?,?,?)',$privacyOwner,'2025-01-01',encodeJson(['weight'=>80]));
+bodyState($db,$privacyUser);
+ensure($responseStatus===200&&!array_key_exists('firstName',$response['profile']),'body API omits account nickname');
+ensure($response['photoPolicy']['mode']==='none','new athlete photo access disabled');
+bodySaveProfile($db,$privacyUser,(object)['sex'=>'','age'=>null,'height'=>null,'activity'=>null,'goal'=>'gain','reminder'=>7,'fields'=>['weight']]);
+ensure($responseStatus===200,'optional profile cleared');
+$privateProfile=json_decode(query($db,'SELECT data FROM body_profiles WHERE owner=?',$privacyOwner)->fetchColumn(),true);
+foreach(['sex','age','height','activity'] as $key)ensure(!array_key_exists($key,$privateProfile),'cleared attribute absent from stored JSON');
+ensure($privateProfile['goal']==='gain'&&$privateProfile['reminder']===7&&$privateProfile['fields']===['weight'],'body preferences retained');
+ensure(accountFirstName($db,$privacyOwner)==='Атлет77','account nickname preserved');
+bodyState($db,$privacyUser);
+ensure(count($response['measurements'])===1&&$response['measurements'][0]['values']['weight']===80,'measurement history preserved');
+ensure(!array_key_exists('firstName',$response['profile']),'nickname still excluded');
+echo "BODY_PRIVACY_OPTIONAL_ATTRIBUTES_OK\n";
