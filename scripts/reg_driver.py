@@ -186,7 +186,7 @@ def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
     operation = os.environ["OPERATION"]
-    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","body_v6_release","auth_schema"}:
+    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","body_v6_release","auth_schema"}:
         raise RuntimeError("Invalid operation")
     # Temporary removal of manual support-confirmation gate; pinned host verification remains mandatory.
     print("NOTICE: external SSH fingerprint not independently confirmed; strict pinned host verification remains enabled", flush=True)
@@ -264,6 +264,9 @@ def main():
         payload["baseline"] = manifest(tree(baseline))
     elif operation == "schema_audit":
         payload["contract"] = json.loads(Path("scripts/schema-contract.json").read_text(encoding="utf-8"))
+    elif operation == "schema_inventory":
+        if payload["apply"]:
+            raise RuntimeError("Production schema inventory is read-only")
     host,port,user = (os.environ[n] for n in ("SSH_HOST","SSH_PORT","SSH_USER"))
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.-]*",host) or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_-]*",user) or not port.isdecimal() or not 1<=int(port)<=65535:
         raise RuntimeError("Invalid connection settings")
