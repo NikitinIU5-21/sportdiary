@@ -7,14 +7,14 @@ permissions:
   contents: read
 jobs:
   switch:
-    if: github.event.head_commit.message == 'Release local gym pass' && github.run_attempt == 1
+    if: github.event.head_commit.message == 'Refresh cached gym pass and show membership card' && github.run_attempt == 1
     runs-on: ubuntu-latest
     concurrency: reg-production-operations
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-          fetch-depth: 8
+          fetch-depth: 9
       - run: |
           node scripts/test_gym.mjs
           node --check www/mysportdairy.ru/app.js

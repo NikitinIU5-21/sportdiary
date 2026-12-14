@@ -28,7 +28,7 @@ const auditedSource=fs.readFileSync(web+'/smart-catalog.js','utf8');
 const audited=vm.runInNewContext(auditedSource.replace(/export const audited\s*=/,'globalThis.audited =')+'\n;audited');
 for(const e of catalog) assert(Object.hasOwn(audited,e.id),'No tracking audit: '+e.id);
 const callbacks={}; const cached=[];
-const sandbox={self:{addEventListener:(name,fn)=>{callbacks[name]=fn;}},caches:{open:async()=>({addAll:async urls=>cached.push(...urls)})}};
+const sandbox={URL,Request,self:{location:{origin:'https://example.invalid'},skipWaiting:async()=>{},addEventListener:(name,fn)=>{callbacks[name]=fn;}},caches:{open:async()=>({addAll:async urls=>cached.push(...urls.map(u=>typeof u==="string"?u:u.url))})}};
 vm.runInNewContext(fs.readFileSync(web+'/sw.js','utf8'),sandbox,{timeout:1000});
 let installation; callbacks.install({waitUntil:p=>{installation=p;}}); await installation;
 assert(cached.length>0);
@@ -142,3 +142,5 @@ for(const p of ['/overview-builder.js?v=4','/overview-builder.css?v=4','/overvie
 await import('./test-bottom-navigation.mjs');
 execFileSync('php',['scripts/test-bottom-navigation.php'],{stdio:'inherit'});
 for(const p of ['/navigation-ui.js?v=3','/settings-ui.js?v=5','/bottom-navigation-builder.js?v=1','/bottom-navigation-builder.css?v=1',"/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-bottomnav1"])assert(cached.includes(p),'Missing navigation asset '+p);
+
+assert(cached.includes("/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1"));

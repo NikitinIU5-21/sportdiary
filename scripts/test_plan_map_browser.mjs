@@ -92,7 +92,7 @@ try{
  await page.route('**/api/gym',route=>route.fulfill({json:gymData}));
  await page.evaluate(async()=>{
   const node=document.createElement('section');node.id='gym-test';node.className='stack';document.body.append(node);
-  const {mountGym}=await import('/gym.js?v=1');
+  const {mountGym}=await import('/gym.js?v=3');
   await mountGym(node,{catalog:[{id:'bench',name:'Жим штанги лёжа',group:'Грудь'}],onExercise:id=>node.dataset.selected=id});
  });
  const gym=page.locator('#gym-test');
@@ -1332,7 +1332,7 @@ try{
   });
  });
  assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller!==null),true,'PWA must control the page');
- const missing=await page.evaluate(async()=>{const out=[];for(const p of ['/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261212-character4','/gym.css?v=1','/gym.js?v=1','/motivator.js?v=5.1.48-breath','/motivator-engine.js?v=2.20','/motivator-mascot.js?v=1','/motivator.css?v=5.0.5','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
+ const missing=await page.evaluate(async()=>{const out=[];for(const p of ['/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261212-character4','/gym.css?v=1','/gym.js?v=3','/motivator.js?v=5.1.48-breath','/motivator-engine.js?v=2.20','/motivator-mascot.js?v=1','/motivator.css?v=5.0.5','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
  assert.deepEqual(missing,[]);
  console.log('PLAN_MAP_ONLINE_AND_CACHE_OK',profile);
  // Disconnect the real origin, rather than using WebKit's emulated offline
@@ -1359,7 +1359,7 @@ try{
  const offlineRest=await page.evaluate(async()=>(await fetch('/character/rest-gesture-pilot.js')).ok);assert(offlineRest);
  const offlineClap=await page.evaluate(async()=>(await fetch('/character/clap-pilot.js')).ok);assert(offlineClap);
  const offlineFace=await page.evaluate(async()=>Promise.all(['/character/faces/h0-smile.webp','/character/faces/h1-smile.webp','/character/faces/h2-smile.webp','/character/face.js?v=4','/character/faces/h0-blink.webp','/character/faces/h1-blink.webp','/character/faces/h2-blink.webp'].map(async p=>(await fetch(p)).ok)));assert(offlineFace.every(Boolean));
- const offlineGym=await page.evaluate(async()=>Promise.all(['/gym.js?v=1','/gym.css?v=1'].map(async p=>(await fetch(p)).ok)));
+ const offlineGym=await page.evaluate(async()=>Promise.all(['/gym.js?v=3','/gym.css?v=1'].map(async p=>(await fetch(p)).ok)));
  assert.deepEqual(offlineGym,[true,true]);
  const offlineMotivator=await page.evaluate(async()=>Promise.all(['/motivator.js?v=5.1.48-breath','/motivator-engine.js?v=2.20','/motivator-mascot.js?v=1','/motivator.css?v=5.0.5','/rest-timer.js?v=20261212-motivator2'].map(async p=>(await fetch(p)).ok)));
  assert.deepEqual(offlineMotivator,[true,true,true,true,true]);

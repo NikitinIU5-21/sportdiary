@@ -24,6 +24,6 @@ def run():
               user+"@"+host,remote_command()]
         names=['gym.js','app.js','index.html','sw.js']
         root='www/mysportdairy.ru/'
-        payload={n:[subprocess.check_output(['git','show','4c100b42fd1ac888777425fcd06fc6d6d1d3892c:'+root+n]).decode(),Path(root+n).read_text()] for n in names}
+        payload={n:[subprocess.check_output(['git','show','0129d39cd48f548cc20ae2252a3e3afa2dde1277:'+root+n]).decode(),Path(root+n).read_text()] for n in names}
         subprocess.run(args,input=remote_input(Path('scripts/gym_pass_remote.py').read_text(),payload),check=True,timeout=300)
 run()

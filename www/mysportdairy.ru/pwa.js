@@ -8,4 +8,16 @@ export function saveSnapshot(state){try{sessionStorage.setItem(SNAP,JSON.stringi
 export function readSnapshot(){try{const s=JSON.parse(sessionStorage.getItem(SNAP));return s&&Date.now()-s.at<12*3600000?s.state:null;}catch{return null;}}
 export function clearSnapshot(){try{sessionStorage.removeItem(SNAP);}catch{}}
 export function mountStatus(host,scope){if(!host)return;const n=scope?pending(scope).length:0;host.textContent=(navigator.onLine?"Подключено":"Нет сети · черновики сохраняются на устройстве")+(n?" · ожидают отправки: "+n:"");}
-if(typeof navigator!=="undefined"&&"serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{});
+if(typeof navigator!=="undefined"&&"serviceWorker" in navigator){
+ const workers=navigator.serviceWorker;
+ let checked=Date.now();
+ workers.register("./sw.js",{updateViaCache:"none"}).then(reg=>{
+  function check(){
+   if(document.hidden||!navigator.onLine||Date.now()-checked<300000)return;
+   checked=Date.now();
+   reg.update().catch(()=>{checked=0;});
+  }
+  document.addEventListener("visibilitychange",check);
+  window.addEventListener("online",check);
+ }).catch(()=>{});
+}
