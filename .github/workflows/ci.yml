@@ -51,3 +51,20 @@ jobs:
       - run: php scripts/test-smart-hints-state.php
       - run: composer validate --no-check-publish
         working-directory: lift-diary-private
+
+  overview-webkit:
+    name: Overview editor / WebKit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+      - run: npx playwright install --with-deps webkit
+      - run: node scripts/test-overview-builder-browser.mjs
+        env:
+          OVERVIEW_ENGINE: webkit

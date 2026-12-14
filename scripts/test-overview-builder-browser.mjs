@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import {chromium} from 'playwright';
+import {chromium,webkit} from 'playwright';
 const root=new URL('../www/mysportdairy.ru/',import.meta.url);
 const js=await fs.readFile(new URL('overview-builder.js',root),'utf8');
 const css=await fs.readFile(new URL('overview-builder.css',root),'utf8');
 const html='<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/builder.css"><style>body{margin:8px}.overview-widget-content{padding:10px;min-height:44px}.actions{display:flex;gap:6px;flex-wrap:wrap}</style><main></main><script type="module">import {widgetNames,cleanLayout,overviewMarkup,mountOverviewEditor} from "/builder.js";let saved=cleanLayout(["body","week","last"]),items=[...saved],editing=false,selectedId=null,catalogState={};const widgets=Object.fromEntries(Object.keys(widgetNames).map(id=>[id,()=>"<section>"+id+"</section>"]));function render(){const main=document.querySelector("main");main.innerHTML=overviewMarkup({items,editing,editable:true,widgets});mountOverviewEditor(main.firstElementChild,{items,editing,onEdit:()=>{editing=true;render()},onChange:v=>{items=v},selectedId,catalogState,onCatalogState:v=>{catalogState=v},exerciseOptions:[["bench","Жим"],["squat","Присед"]],onAdd:id=>{selectedId=id;render()},onSave:async v=>{saved=v;items=v;editing=false;render()},onCancel:()=>{items=[...saved];editing=false;render()}})}render();</script>';
-const browser=await chromium.launch();
+const engine=process.env.OVERVIEW_ENGINE==='webkit'?'webkit':'chromium';
+const browser=await (engine==='webkit'?webkit:chromium).launch();
 try{
  for(const mobile of [false,true]){
   const context=await browser.newContext({viewport:{width:mobile?390:980,height:844},isMobile:mobile,hasTouch:mobile});
@@ -24,7 +25,7 @@ try{
   const target=await page.locator('[data-widget="last"]').boundingBox();
   assert(source&&target);
   const x=source.x+source.width/2,y=source.y+source.height/2,tx=target.x+target.width/2,ty=target.y+target.height/2;
-  if(mobile){
+  if(mobile&&engine==='chromium'){
    const session=await context.newCDPSession(page);
    await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
    await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:tx,y:ty}]});
@@ -76,5 +77,5 @@ try{
   assert.deepEqual(await order(),['week','calendar','body']);
   await context.close();
  }
- console.log('OVERVIEW_BUILDER_BROWSER_OK');
+ console.log('OVERVIEW_BUILDER_BROWSER_OK',engine);
 }finally{await browser.close();}
