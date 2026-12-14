@@ -239,7 +239,8 @@ class Operations(unittest.TestCase):
         self.assertIn("GYM_PASS_ITEM_01=",out)
         self.assertIn("GYM_PASS_ITEM_01_FILES=",out)
         self.assertNotIn(folder.name,out)
-        self.assertNotIn("database.sql",out)
+        self.assertNotIn("sql-fixture",out)
+        self.assertNotIn("archive-fixture",out)
 
     def test_backup_inventory_reports_checksum_mismatch_without_mutation(self):
         payload={"baseline_commit":"b"*40,"apply":False,"operation":"backup_inventory",
