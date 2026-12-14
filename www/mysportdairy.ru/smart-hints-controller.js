@@ -1,5 +1,5 @@
 /* Account-authorized, in-flow suggestions. Fail closed offline or during an interaction. */
-import {selectHint,localDay} from './smart-hints-engine.js?v=1';
+import {selectHint,localDay} from './smart-hints-engine.js?v=3-catalog5';
 import {onboardingClient} from './onboarding-settings.js?v=7';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 let pending=false,scheduled=null;

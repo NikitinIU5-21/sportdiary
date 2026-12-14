@@ -1,10 +1,10 @@
-import {defaults} from "./help-data.js?v=20261214-noavatar1";
+import {defaults} from "./help-data.js?v=20261214-noavatar1-catalog5";
 import {helpScreens} from "./help-screens.js?v=20261206-smart2";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const icons={start:"✦",training:"▰",plan:"▦",progress:"↗",body:"♙",awards:"★",mobile:"▣",settings:"⚙",exercises:"▦",advanced:"⇅",clock:"◷",offline:"◌",troubleshoot:"?",coach:"♧",admin:"▤"};
 const roles={all:"Все пользователи",coach:"Тренеры",admin:"Администраторы"};
 const targets=["","overview","plan","templates","achievements","history","progress","catalog","body","anatomy","settings","coach","coach-admin","users","achievement-settings","help-admin"];
-const targetNames=["Без ссылки","Обзор","Мой план","Шаблоны","Достижения","История","Прогресс","Упражнения","Моё тело","Анатомия","Настройки","Мои подопечные","Тренеры","Пользователи","Настройки достижений","Редактор справки"];
+const targetNames=["Без ссылки","Обзор","Мой план","Каталог тренировок","Достижения","История","Прогресс","Упражнения","Моё тело","Анатомия","Настройки","Мои подопечные","Тренеры","Пользователи","Настройки достижений","Редактор справки"];
 const copy=x=>JSON.parse(JSON.stringify(x));
 export const visible=(cs,role)=>cs.filter(c=>c.published&&(c.role==="all"||role[c.role])).map(c=>({...c,articles:c.articles.filter(a=>a.published)})).filter(c=>c.articles.length);
 export const matches=(c,a,q)=>[c.title,a.title,c.description,...a.steps,a.tip].join(" ").toLocaleLowerCase("ru").includes(q.trim().toLocaleLowerCase("ru"));
