@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {weeklySummary,weeklyMarkup} from '../www/mysportdairy.ru/training-overview.js';
+const w=(date,planId,planDate,durationMinutes)=>({date,planId,planDate,durationMinutes,items:[{sets:[{kg:50,reps:10},{kg:60,reps:8}]}]});
+const diary={plans:[{id:'p',date:'2026-12-14',recurrence:{frequency:'daily',interval:2,until:'2026-12-20'}},{id:'q',date:'2026-12-19'}],workouts:[w('2026-12-14','p','2026-12-14',45),w('2026-12-16','p','2026-12-14',null),w('2026-12-15',null,null,30),w('2026-12-13',null,null,20),w('2026-12-20',null,null,60)]};
+const s=weeklySummary(diary,'2026-12-16');
+assert.equal(s.start,'2026-12-14');assert.equal(s.end,'2026-12-20');assert.equal(s.count,3);assert.equal(s.planned,5);assert.equal(s.completed,1);assert.equal(s.sets,6);assert.equal(s.volume,2940);assert.equal(s.minutes,75);assert.equal(s.timed,2);
+assert.deepEqual(s.days.map(d=>d.count),[1,1,1,0,0,0,0]);
+assert.equal(weeklySummary({plans:[],workouts:[]},'2026-12-14').planned,0);
+const empty=weeklyMarkup(weeklySummary({plans:[],workouts:[]},'2026-12-14'));assert(empty.includes('Нет записанной длительности'));assert(!empty.includes('NaN'));
+assert(!weeklyMarkup(s).includes('style='));
+console.log('TRAINING_WEEK_SUMMARY_OK');

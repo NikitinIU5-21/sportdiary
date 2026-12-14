@@ -74,7 +74,7 @@ export function mountBody(host,overview=false,readonly=false,avatarContext={}){
  function draw(){
   if(!active())return;
   const latest=rows.find(r=>Object.keys(r.values).length),v=latest?.values??{},due=reminder(p,rows);
-  if(overview){host.innerHTML=`<h2>Моё тело</h2><p>${latest?"Последние замеры: "+e(latest.day):"Замеры и динамика физической формы"}</p>${due?'<p class="body-reminder">Пора обновить замеры.</p>':""}<a class="button" href="#body">Открыть раздел</a>`;return;}
+  if(overview){const summaryKeys=overviewKeys(fields,p.fields).slice(0,3);host.innerHTML=`<h2>Моё тело</h2><p>${latest?"Последние замеры: "+e(latest.day):"Замеры и динамика физической формы"}</p><div class="training-body-summary">${summaryKeys.map(k=>{const s=metricSummary(rows,k,date());return `<div><small>${e(fields[k])}</small><strong>${s.latest?n(s.latest.value):"—"}</strong><small>${s.latest?e(s.latest.day):"Нет замеров"}</small></div>`;}).join("")}</div>${due?'<p class="body-reminder">Пора обновить замеры.</p>':""}<a class="button" href="#body">Открыть раздел</a>`;return;}
   const tabs=[["overview","Обзор"],["measure","Замеры"],["progress","Прогресс"]];
   const sectionKey=tab==="history"?"measure":tab==="profile"?"overview":tab;
   let html=avatarContext.profileOnly?"":`<div class="body-tabs" data-tour-id="body-tabs">${tabs.map(([k,label])=>btn(label,"tab",`data-value="${k}" data-tour-id="body-${k}" aria-pressed="${sectionKey===k}"`)).join("")}</div>`;
