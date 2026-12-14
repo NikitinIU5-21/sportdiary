@@ -25,3 +25,24 @@
 .overview-widget[data-size="expanded"] .overview-spark{max-height:220px;min-height:145px}
 [data-ov-settings] label{display:flex;flex-direction:column;gap:4px;min-width:0}
 [data-ov-settings] select{max-width:100%;min-width:0}
+
+.overview-catalog-panel{min-width:0}
+.ov-catalog-search{display:grid;gap:6px;min-width:0}
+.ov-catalog-search input{width:100%;min-width:0;box-sizing:border-box}
+.ov-catalog-categories{display:flex;gap:6px;flex-wrap:wrap}
+.ov-catalog-categories .button{padding:7px 10px;font-size:.85rem}
+.ov-catalog-categories [aria-pressed="true"]{outline:2px solid currentColor;outline-offset:-2px;font-weight:700}
+.ov-catalog-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ov-catalog-card{display:flex;flex-direction:column;gap:7px;min-width:0;border:1px solid currentColor;border-color:color-mix(in srgb,currentColor 24%,transparent);border-radius:14px;padding:10px}
+.ov-catalog-card>strong,.ov-catalog-card>small{overflow-wrap:anywhere}
+.ov-catalog-card>.button{margin-top:auto;white-space:normal;overflow-wrap:anywhere;min-width:0;padding:8px;font-size:.85rem}
+.ov-catalog-sample{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:10px;min-height:84px;border-radius:10px;background:color-mix(in srgb,currentColor 7%,transparent);color:inherit;overflow:hidden}
+.ov-catalog-sample strong{font-size:clamp(1rem,3vw,1.45rem);overflow-wrap:anywhere}
+.ov-catalog-sample small{opacity:.7}
+.ov-catalog-sample svg{width:100%;height:28px;color:var(--accent,currentColor)}
+.ov-sample-bars,.ov-sample-days{display:flex;gap:4px;height:24px;align-items:end;color:var(--accent,currentColor)}
+.ov-sample-bars i,.ov-sample-days i{flex:1;background:currentColor;border-radius:3px;opacity:.65;height:40%}
+.ov-sample-bars i:nth-child(2){height:70%}.ov-sample-bars i:nth-child(3){height:50%}.ov-sample-bars i:nth-child(4){height:85%}.ov-sample-bars i:nth-child(5){height:100%}
+.ov-sample-days i{height:16px;opacity:.2}.ov-sample-days i:nth-child(odd){opacity:.7}
+@media(min-width:1000px){.ov-catalog-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:359px){.ov-catalog-grid{grid-template-columns:1fr}}

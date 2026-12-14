@@ -1,4 +1,35 @@
 export const widgetNames=Object.freeze({week:"Итоги недели",next:"Ближайшая тренировка",last:"Последняя тренировка",calendar:"Календарь",body:"Моё тело",quick:"Быстрые действия",achievements:"Мои достижения",count:"Тренировки",sets:"Подходы",volume:"Тоннаж",time:"Время тренировок",exercise:"График упражнения",measurement:"График замера"});
+export const catalogCategories=Object.freeze({all:"Все",training:"Тренировки",analytics:"Аналитика",body:"Моё тело",motivation:"Достижения",tools:"Быстрый доступ"});
+const catalogInfo=Object.freeze({
+ week:["training","Итоги и активность недели","3 / 4","bars","цель план активность"],
+ next:["training","Ближайшее запланированное занятие","Следующее занятие","calendar","план расписание"],
+ last:["training","Результат последней тренировки","Последняя запись","calendar","история результат"],
+ calendar:["training","Посещения и планы по датам","Пн Вт Ср Чт Пт","calendar","расписание посещения"],
+ count:["analytics","Число завершённых тренировок","12","metric","количество регулярность"],
+ sets:["analytics","Количество записанных подходов","48","metric","объём количество"],
+ volume:["analytics","Сумма веса × повторения","8,4 т","bars","нагрузка объем вес"],
+ time:["analytics","Записанная длительность занятий","145 мин","metric","время продолжительность"],
+ exercise:["analytics","Динамика выбранного упражнения","90 кг","line","жим присед вес прогресс график"],
+ body:["body","Сводка включённых параметров тела","82,4 кг","metric","вес замеры"],
+ measurement:["body","График выбранного замера","84 см","line","вес талия обхват жир мышцы динамика"],
+ achievements:["motivation","Прогресс по достижениям","5 / 8","bars","рекорды мотивация награды"],
+ quick:["tools","Переход к генератору и шаблонам","Шаблоны","shortcut","генератор программы действия"]
+});
+const normalizeSearch=s=>String(s??"").toLocaleLowerCase("ru").replace(/ё/g,"е").trim();
+export function catalogEntries(items,category="all",query=""){
+ const words=normalizeSearch(query).split(/\s+/).filter(Boolean);
+ return Object.entries(catalogInfo).flatMap(([type,[group,description,sample,visual,keywords]])=>{
+  if(category!=="all"&&category!==group)return [];
+  const text=normalizeSearch([widgetNames[type],description,keywords,catalogCategories[group]].join(" "));
+  if(!words.every(word=>text.includes(word)))return [];
+  const count=items.filter(row=>row.type===type).length;
+  return [{type,group,name:widgetNames[type],description,sample,visual,count,available:items.length<24&&(!count||repeatable.has(type)),sizes:widgetSizes(type)}];
+ });
+}
+const sampleMarkup=entry=>{
+ const graph=entry.visual==="line"?'<svg viewBox="0 0 120 30" aria-hidden="true"><polyline points="0,26 20,20 40,22 60,12 80,15 100,6 120,2" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>':entry.visual==="bars"?'<span class="ov-sample-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>':entry.visual==="calendar"?'<span class="ov-sample-days" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>':"";
+ return '<div class="ov-catalog-sample" aria-hidden="true"><small>Пример</small><strong>'+entry.sample+'</strong>'+graph+'</div>';
+};
 const original=["week","next","last","calendar","body","quick","achievements"];
 const compact=new Set(["count","sets","volume","time"]);
 const repeatable=new Set(["exercise","measurement"]);
@@ -68,15 +99,37 @@ export function overviewMarkup({items,editing,editable,widgets}){
  const renderWidget=row=>'<div class="overview-widget" data-widget="'+row.id+'" data-size="'+row.size+'">'+(editing?'<div class="overview-widget-controls"><button type="button" class="button overview-drag" data-ov="drag" aria-label="Переместить '+widgetNames[row.type]+'">⠿</button><button type="button" class="button overview-select" data-ov="select" aria-pressed="false" aria-label="Настроить '+widgetNames[row.type]+'">'+widgetNames[row.type]+'</button></div>':"")+'<div class="overview-widget-content" '+(editing?"inert":"")+'>'+widgets[row.type](row)+'</div></div>';
  const grid=selected.map(renderWidget).join("");
  // Inactive cards are not rendered or mounted. Adding a card creates it on demand.
- const panel=editing?'<div class="panel stack overview-context" data-ov-context hidden><h3 data-ov-context-title></h3><div class="actions" data-ov-context-actions></div><div class="stack" data-ov-settings></div></div><section class="panel stack"><h3>Добавить виджет</h3><div class="actions" data-ov-catalog></div><h3>Готовые обзоры</h3><div class="actions" data-ov-presets>'+Object.entries(presets).map(([id,p])=>'<button type="button" class="button" data-ov="preset" data-id="'+id+'">'+p.name+'</button>').join("")+'</div></section>':"";
+ const panel=editing?'<div class="panel stack overview-context" data-ov-context hidden><h3 data-ov-context-title></h3><div class="actions" data-ov-context-actions></div><div class="stack" data-ov-settings></div></div><section class="panel stack overview-catalog-panel"><div class="section-head"><h3>Каталог виджетов</h3><small data-ov-count></small></div><label class="ov-catalog-search">Поиск виджетов<input type="search" data-ov-search placeholder="Например, вес или тоннаж" autocomplete="off"></label><div class="ov-catalog-categories" data-ov-categories></div><small class="muted">Условные примеры карточек, не твои данные.</small><div class="ov-catalog-grid" data-ov-catalog></div><h3>Готовые обзоры</h3><div class="actions" data-ov-presets>'+Object.entries(presets).map(([id,p])=>'<button type="button" class="button" data-ov="preset" data-id="'+id+'">'+p.name+'</button>').join("")+'</div></section>':"";
  return '<section class="stack overview-builder" data-overview-builder '+(editing?'data-editing="true"':'')+'>'+toolbar+tools+'<div class="overview-widget-grid" data-ov-grid>'+grid+'</div><p class="muted" data-ov-empty '+(selected.length?"hidden":"")+'>Пока нет виджетов. Добавь нужные через настройку обзора.</p>'+panel+'</section>';
 }
-export function mountOverviewEditor(host,{items,editing,onEdit,onChange,onSave,onCancel,onAdd,selectedId=null,exerciseOptions=[]}){
+export function mountOverviewEditor(host,{items,editing,onEdit,onChange,onSave,onCancel,onAdd,selectedId=null,exerciseOptions=[],catalogState={},onCatalogState=()=>{}}){
  if(!host)return;
  if(!editing){host.querySelector('[data-ov="edit"]')?.addEventListener("click",onEdit);return;}
  let current=cleanLayout(items)??presetLayout("universal"),drag=null,busy=false,active=selectedId;
  const grid=host.querySelector("[data-ov-grid]"),catalog=host.querySelector("[data-ov-catalog]"),status=host.querySelector("[data-ov-status]"),context=host.querySelector("[data-ov-context]");
  const nodes=new Map([...grid.children].map(node=>[node.dataset.widget,node]));
+ let category=Object.hasOwn(catalogCategories,catalogState.category)?catalogState.category:"all",query=String(catalogState.query??"").slice(0,100);
+ const search=host.querySelector("[data-ov-search]"),categories=host.querySelector("[data-ov-categories]");
+ search.value=query;
+ function renderCatalog(){
+  host.querySelector("[data-ov-count]").textContent=current.length+" / 24";
+  categories.replaceChildren();
+  for(const [key,name] of Object.entries(catalogCategories)){
+   const b=document.createElement("button");b.type="button";b.className="button";b.dataset.ov="category";b.dataset.id=key;b.setAttribute("aria-pressed",String(key===category));b.textContent=name;categories.append(b);
+  }
+  catalog.replaceChildren();
+  const entries=catalogEntries(current,category,query);
+  for(const entry of entries){
+   const card=document.createElement("article");card.className="ov-catalog-card";
+   card.innerHTML=sampleMarkup(entry)+'<strong>'+entry.name+'</strong><small>'+entry.description+'</small><small class="muted">'+(entry.sizes.length>1?"2 размера":"Широкий блок")+(entry.count?" · Добавлено: "+entry.count:"")+'</small>';
+   const b=document.createElement("button");b.type="button";b.className="button";b.dataset.ov="add";b.dataset.id=entry.type;b.disabled=!entry.available;
+   b.textContent=entry.available?"+ "+entry.name:current.length>=24?"Лимит достигнут":"Уже добавлено";
+   card.append(b);catalog.append(card);
+  }
+  if(!entries.length){const p=document.createElement("p");p.className="muted";p.textContent="Ничего не найдено. Попробуй другой запрос или категорию.";catalog.append(p);}
+ }
+ function updateCatalog(){onCatalogState({category,query});renderCatalog();}
+ search.addEventListener("input",()=>{query=search.value.slice(0,100);updateCatalog();});
  function refresh(){
   for(const row of current){const node=nodes.get(row.id);if(!node)continue;node.hidden=false;node.dataset.size=row.size;grid.append(node);node.classList.toggle("overview-selected",active===row.id);node.querySelector('[data-ov="select"]').setAttribute("aria-pressed",String(active===row.id));}
   for(const [id,node] of nodes)if(!current.some(x=>x.id===id))node.hidden=true;
@@ -102,11 +155,7 @@ export function mountOverviewEditor(host,{items,editing,onEdit,onChange,onSave,o
    if(row.type==="measurement")field("field","Замер",Object.entries(measurementFields));
   }
   host.querySelector("[data-ov-empty]").hidden=current.length>0;
-  catalog.replaceChildren();
-  for(const id of Object.keys(widgetNames).filter(id=>current.length<24&&(repeatable.has(id)||!current.some(x=>x.type===id)))){
-   const b=document.createElement("button");b.type="button";b.className="button";b.dataset.ov="add";b.dataset.id=id;b.textContent="+ "+widgetNames[id];catalog.append(b);
-  }
-  if(!catalog.children.length)catalog.textContent="Достигнут предел: 24 виджета.";
+  renderCatalog();
  }
  function change(next,redraw=false){
   if(busy)return;current=next;onChange(cleanLayout(current));
@@ -116,6 +165,7 @@ export function mountOverviewEditor(host,{items,editing,onEdit,onChange,onSave,o
  host.addEventListener("click",async e=>{
   const b=e.target.closest("[data-ov]");if(!b||busy)return;
   const action=b.dataset.ov,id=b.closest("[data-widget]")?.dataset.widget??active,i=current.findIndex(x=>x.id===id);
+  if(action==="category"&&Object.hasOwn(catalogCategories,b.dataset.id)){category=b.dataset.id;updateCatalog();categories.querySelector('[data-id="'+category+'"]')?.focus();return;}
   if(action==="select"||action==="drag"){active=active===id?null:id;refresh();return;}
   if(action==="add"){const next=addWidget(current,b.dataset.id);if(next!==current){active=next.at(-1).id;change(next,true);}}
   if(action==="preset"&&Object.hasOwn(presets,b.dataset.id)){active=null;change(presetLayout(b.dataset.id),true);}

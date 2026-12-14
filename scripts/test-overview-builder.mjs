@@ -41,3 +41,13 @@ for(const key of ['universal','strength','body','regular','minimal'])assert.deep
 assert.equal(cleanLayout([{...makeWidget('count'),settings:{period:30}}]),null);
 assert.equal(cleanLayout([{...makeWidget('measurement','measurement-1'),settings:{period:'30',field:['weight']}}]),null);
 assert.equal(cleanLayout([{...makeWidget('exercise','exercise-1'),settings:{period:'30',exerciseId:'bench',metric:['weight']}}]),null);
+
+import {catalogEntries} from '../www/mysportdairy.ru/overview-builder.js';
+assert.equal(catalogEntries([], 'all').length,13);
+assert.deepEqual(catalogEntries([], 'body').map(x=>x.type),['body','measurement']);
+assert.deepEqual(catalogEntries([], 'all','тоннаж').map(x=>x.type),['volume']);
+assert(catalogEntries([], 'all','МОЕ ТЕЛО').some(x=>x.type==='body'));
+assert.equal(catalogEntries([makeWidget('volume')],'all','тоннаж')[0].available,false);
+assert.equal(catalogEntries([makeWidget('exercise','exercise-1')],'all','график упражнения')[0].available,true);
+assert.equal(catalogEntries([], 'all','<unknown>').length,0);
+console.log('OVERVIEW_CATALOG_OK');

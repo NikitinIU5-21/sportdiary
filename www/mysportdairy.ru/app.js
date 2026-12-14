@@ -1,6 +1,6 @@
-import {defaultLayout,cleanLayout,metricMarkup,overviewMarkup,mountOverviewEditor,readOverviewPending,saveOverviewPending,clearOverviewPending} from './overview-builder.js?v=3.1';
-import {periodStats,exerciseWidget,measurementWidget} from './overview-analytics.js?v=1.1';
-import {periods} from './overview-builder.js?v=3.1';
+import {defaultLayout,cleanLayout,metricMarkup,overviewMarkup,mountOverviewEditor,readOverviewPending,saveOverviewPending,clearOverviewPending} from './overview-builder.js?v=4';
+import {periodStats,exerciseWidget,measurementWidget} from './overview-analytics.js?v=1.2';
+import {periods} from './overview-builder.js?v=4';
 import {weeklySummary,weeklyMarkup} from './training-overview.js?v=1';
 import {analytics,analyticsContext,analyticsConsentPanel,analyticsOffline} from './analytics.js?v=3';
 import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings,loadMotivatorSettings} from './motivator.js?v=5.1.48-breath-tour1';
@@ -794,6 +794,8 @@ function render(focus=false) {
    onEdit:()=>{if(valid()){overviewDraft={owner,items:[...overviewLayout]};render();}},
    onChange:items=>{if(valid()&&overviewDraft)overviewDraft.items=items;},
    selectedId:overviewDraft?.selectedId??null,
+   catalogState:overviewDraft?.catalogState??{},
+   onCatalogState:value=>{if(valid()&&overviewDraft)overviewDraft.catalogState=value;},
    exerciseOptions:catalog.filter(e=>!e.removed).map(e=>[e.id,e.name]).sort((a,b)=>a[1].localeCompare(b[1],"ru")),
    onAdd:id=>{if(valid()&&overviewDraft){overviewDraft.selectedId=id;render();}},
    onCancel:()=>{if(valid()){overviewDraft=null;render();}},

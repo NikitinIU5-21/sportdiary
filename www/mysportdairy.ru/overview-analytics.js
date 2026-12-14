@@ -1,5 +1,5 @@
 import {exerciseProgress,workoutStats} from "./model.js?v=20261213-workout1";
-import {periods,exerciseMetrics,measurementFields} from "./overview-builder.js?v=3.1";
+import {periods,exerciseMetrics,measurementFields} from "./overview-builder.js?v=4";
 import {metricHistory,sparkPoints} from "./body-overview.js?v=1";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const n=v=>Number(v).toLocaleString("ru",{maximumFractionDigits:2});
