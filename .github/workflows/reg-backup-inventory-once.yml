@@ -24,7 +24,7 @@ jobs:
           persist-credentials: false
       - name: Require exact reviewed package and unchanged live application files
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git merge-base --is-ancestor "$REVIEWED" HEAD
@@ -37,15 +37,15 @@ jobs:
           echo BACKUP_INVENTORY_CODE_CHECKS_OK
       - name: Inventory backup metadata and verify hashes without exporting data
         env:
-          GH_TOKEN: \${{ github.token }}
-          SSH_HOST: \${{ secrets.REG_SSH_HOST }}
-          SSH_PORT: \${{ secrets.REG_SSH_PORT }}
-          SSH_USER: \${{ secrets.REG_SSH_USER }}
-          SSH_PRIVATE_KEY: \${{ secrets.REG_SSH_KEY }}
-          SSH_KNOWN_HOSTS: \${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          GH_TOKEN: ${{ github.token }}
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
           OPERATION: backup_inventory
           APPLY: 'false'
-          BASELINE: \${{ env.BASELINE }}
+          BASELINE: ${{ env.BASELINE }}
         run: |
           set -euo pipefail
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
