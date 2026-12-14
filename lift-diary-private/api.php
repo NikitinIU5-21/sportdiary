@@ -582,6 +582,7 @@ function handleRequest(array $config): void
         fail('Сначала смени временный пароль.', 403);
         return;
     }
+    if ($path === '/api/privacy') { require_once __DIR__.'/privacy.php'; privacyEndpoint($db,$user,$post,$body); return; }
     if ($path === '/api/profile/name' && $post) { updateAccountFirstName($db,$user,$body); return; }
     if (str_starts_with($path,'/api/anatomy-extra/')) {
         require_once __DIR__ . '/anatomy-extra/api.php';
