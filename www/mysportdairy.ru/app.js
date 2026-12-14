@@ -7,7 +7,8 @@ import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountM
 import {weeklyPlanComplete,completionEvent} from './motivator-engine.js?v=2.20';
 import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
 import {mountGym,mountGymExercise} from './gym.js?v=6';
-import {parseQrHash,mountQrCard} from './gym-qr.js?v=1';
+import {parseQrHash,mountQrCard,fetchQrCard} from './gym-qr.js?v=2';
+import {qrDraftChoices,qrAppend,qrPrevious} from './gym-qr-workout.js?v=1';
 import {muscles as smartMuscles} from './muscle-classification-data.js?v=20261204-muscles1';
 import {types as trackingTypes,fields as trackingFields,typeOf,candidates,replaceItem,formatSet,levels as smartLevels} from './smart-editor.js?v=1';
 import {mountLoadMap} from "./plan-map.js?v=2";
@@ -155,7 +156,7 @@ const pageFor=kind=>({workout:"history",plan:"plan",template:"templates"})[kind]
 const qrReturnKey="lift.qr.return.v1";let qrAuth=false;
 const qrRoute=()=>parseQrHash(location.hash);
 function rememberQr(){const token=qrRoute();if(token)try{sessionStorage.setItem(qrReturnKey,JSON.stringify({token,at:Date.now()}));}catch{}}
-function restoreQr(){try{const saved=JSON.parse(sessionStorage.getItem(qrReturnKey)||"null");if(!qrRoute()&&saved&&Date.now()-saved.at<30*60*1000&&parseQrHash("#gym-qr/"+saved.token)&&(!location.hash||location.hash==="#overview"))history.replaceState(null,"","#gym-qr/"+saved.token);sessionStorage.removeItem(qrReturnKey);}catch{}}
+function restoreQr(){try{const saved=JSON.parse(sessionStorage.getItem(qrReturnKey)||"null"),valid=saved&&Number.isFinite(saved.at)&&Date.now()>=saved.at&&Date.now()-saved.at<30*60*1000&&parseQrHash("#gym-qr/"+saved.token);if(valid&&(!location.hash||location.hash==="#overview"||qrRoute()===saved.token)){history.replaceState(null,"","#gym-qr/"+saved.token);qrAuth=true;}else sessionStorage.removeItem(qrReturnKey);}catch{}}
 const page=()=>{
  if(qrRoute()&&!getAthlete())return "gym-qr";
  const id=location.hash.slice(1);
@@ -785,6 +786,20 @@ function addExerciseToDraft(id) {
  render();
  root.querySelector('[name="kg-'+(draft.items.length-1)+'-0"]')?.focus();
 }
+async function addQrExercise(token,id,choice,scope,host) {
+ const valid=()=>host.isConnected&&account&&!account.temporary&&!getAthlete()&&currentScope()===scope&&qrRoute()===token&&!draft;
+ if(!valid())throw Error("Сменился аккаунт или тренировка.");
+ const card=await fetchQrCard(token);
+ if(!valid())throw Error("Сменился аккаунт или тренировка.");
+ const exercise=getExercise(id);
+ if(!exercise||exercise.personal||exercise.archived||exercise.removed||!card.exercises.some(e=>e.id===id))throw Error("Упражнение больше недоступно.");
+ const tracking=typeOf(exercise),fields=trackingFields[tracking];
+ if(choice==="new")openEditor("workout");
+ else{const saved=qrDraftChoices(readDrafts()).find(e=>e.id===choice);if(!saved)throw Error("Черновик больше недоступен. Обнови страницу.");draft=saved;}
+ const added=qrAppend(draft,exercise,tracking,fields);
+ if(added){exerciseExpanded.set(draft.items.at(-1),true);saveDraft();}
+ render(true);if(!added)notify("Это упражнение уже есть в тренировке.");else if(!draftStorageError)notify("Упражнение добавлено. Запиши фактический подход.");
+}
 function notify(text) {
  clearTimeout(toastTimer);
  notification.textContent=text;
@@ -816,7 +831,14 @@ function render(focus=false) {
  const learningAllowed=!draft&&!getAthlete()&&!overviewDraft&&onboardingSettings().intro;
  const learningOptions={accountId:offlineOwner??account.login,characterOwner:offlineOwner??account.login,catalog,typeOf,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isContextActive(),appRoot:root,startReal:()=>{if(account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()&&!isContextActive())openEditor('workout');}};
  const content=root.querySelector("#content");
- if(current==="gym-qr"&&!draft&&!getAthlete())void mountQrCard(content.querySelector("#public-qr-card"),{token:qrRoute(),signedIn:true,onExercise:id=>{const e=getExercise(id);if(e)openDialog(esc(e.name),exerciseDescription(e));}});
+ if(current==="gym-qr"&&!draft&&!getAthlete()){
+  const host=content.querySelector("#public-qr-card"),token=qrRoute(),scope=currentScope(),drafts=qrDraftChoices(readDrafts());
+  void mountQrCard(host,{token,signedIn:true,draftChoices:drafts.map(e=>({id:e.id,label:(e.name.trim()||"Черновик тренировки")+" · "+e.date+" · "+e.items.length+" упр."})),
+   previous:id=>qrPrevious(lastSets(diary,id,today()),set=>formatSet(set)),
+   available:id=>{const e=getExercise(id);return !!e&&!e.archived&&!e.removed&&!e.personal;},
+   onExercise:id=>{const e=getExercise(id);if(e)openDialog(esc(e.name),exerciseDescription(e));},
+   onAdd:(id,choice)=>addQrExercise(token,id,choice,scope,host)});
+ }
  if(current==="settings-navigation"&&!draft&&overviewOwner()){
   const owner=overviewOwner(),valid=()=>overviewOwner()===owner&&page()==="settings-navigation"&&!draft;
   mountBottomBuilder(content.querySelector("#bottom-navigation-builder"),{items:bottomLayout,icon,status:layoutClients.bottom.message(owner),onDone:()=>{if(valid())go("settings");},onChange:items=>{
@@ -1337,7 +1359,7 @@ function renderAuth() {
   ${temporary?button("logout","Выйти",{variant:"quiet"}):registration?button("login-mode","Уже есть аккаунт? Войти",{variant:"quiet"}):'<div data-registration-entry hidden></div>'}
   <p class="error" role="alert"></p>${qrRoute()&&!temporary?button("qr-back","← К тренажёру",{variant:"quiet"}):""}</form>${!account&&!registration?'<section class="panel stack" data-yandex-login hidden></section><section class="panel stack" data-vk-login hidden></section>':""}</section></main>`;
  if(qrRoute())rememberQr();
- if(!account&&!registration)for(const provider of ["yandex","vk"])void mountExternalLogin(root.querySelector("[data-"+provider+"-login]"),{provider,mode:"login",refresh:async()=>{try{await synchronize(true);}catch(e){if(e.status!==401)throw e;renderAuth();return;}maybeImport();syncQueue();if(!account)renderAuth();}});
+ if(!account&&!registration)for(const provider of ["yandex","vk"])void mountExternalLogin(root.querySelector("[data-"+provider+"-login]"),{provider,mode:"login",refresh:async()=>{try{await synchronize(true);}catch(e){if(e.status!==401)throw e;renderAuth();return;}if(account){qrAuth=false;try{sessionStorage.removeItem(qrReturnKey);}catch{}}maybeImport();syncQueue();if(!account)renderAuth();}});
  const entry=root.querySelector("[data-registration-entry]");
  if(entry){
   registrationAvailable=false;

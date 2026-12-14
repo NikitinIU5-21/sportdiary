@@ -1,18 +1,39 @@
 export const parseQrHash=value=>typeof value==="string"?(/^#gym-qr\/([0-9a-f]{32})$/.exec(value)?.[1]??null):null;
-export const qrUrl=token=>/^[0-9a-f]{32}$/.test(token)?"https://mysportdiary.ru/#gym-qr/"+token:null;
+export const qrUrl=token=>typeof token==="string"&&/^[0-9a-f]{32}$/.test(token)?"https://mysportdiary.ru/#gym-qr/"+token:null;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
-export async function mountQrCard(host,{token,signedIn=false,onLogin=()=>{},onExercise=()=>{}}){
+export async function fetchQrCard(token){
+ if(!qrUrl(token))throw Error("Некорректный QR.");
+ const response=await fetch("./api/gym/qr/public?token="+encodeURIComponent(token),{cache:"no-store",credentials:"same-origin",referrerPolicy:"no-referrer"});
+ const data=await response.json();if(!response.ok)throw Error(data.error||"QR-паспорт недоступен.");return data;
+}
+export async function mountQrCard(host,{token,signedIn=false,onLogin=()=>{},onExercise=()=>{},onAdd=()=>{},draftChoices=[],previous=()=>[],available=()=>true}){
  if(!host||!qrUrl(token))return;
  host.innerHTML='<section class="panel stack"><p role="status">Загрузка QR-паспорта…</p></section>';
  try{
-  const response=await fetch("./api/gym/qr/public?token="+encodeURIComponent(token),{cache:"no-store",credentials:"same-origin",referrerPolicy:"no-referrer"});
-  const data=await response.json();if(!response.ok)throw Error(data.error||"QR-паспорт недоступен.");
-  if(!host.isConnected)return;
+  const data=await fetchQrCard(token);if(!host.isConnected)return;
+  const target=signedIn&&data.exercises.length?'<label>В какую тренировку<select data-qr-target>'+(draftChoices.length?'<option value="">Выбрать тренировку</option>':'')+draftChoices.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.label)+'</option>').join("")+'<option value="new">Новая тренировка</option></select></label><p class="muted">Предыдущие результаты — подсказка. Новый подход начнётся с пустых значений.</p>':'';
+  const exerciseHtml=e=>{
+   const prior=signedIn?previous(e.id):[];
+   return '<article class="record stack"><h3>'+esc(e.name)+'</h3><p>'+esc(e.description)+'</p>'+
+    (signedIn?'<p class="muted">'+(prior.length?'Предыдущие подходы: '+prior.map(esc).join(" · "):"Предыдущих результатов пока нет.")+'</p>'+
+     (available(e.id)?'<button type="button" class="button primary" data-qr-add="'+esc(e.id)+'" '+(draftChoices.length?"disabled":"")+'>Добавить в тренировку</button><button type="button" class="button" data-qr-exercise="'+esc(e.id)+'">Открыть упражнение</button>':'<p class="muted">Упражнение отсутствует в текущем каталоге. Обнови дневник.</p>'):"")+'</article>';
+  };
   host.innerHTML='<section class="panel stack"><small>'+esc(data.gym)+' · '+esc(data.code)+'</small><h1>'+esc(data.name)+'</h1><p class="muted">'+esc(data.brand+" "+data.model)+'</p><p>'+esc(data.zone)+' · '+esc(data.resistance)+'</p><p>'+esc(data.groups.join(" · "))+'</p>'+
    '<div class="exercise-gallery">'+Array.from({length:Math.min(5,data.photoCount||0)},(_,i)=>'<img loading="lazy" referrerpolicy="no-referrer" src="./api/gym/qr/photo?token='+token+'&amp;position='+i+'" alt="'+esc(data.name+" · фото "+(i+1))+'">').join("")+'</div>'+
-   (data.setup?'<h2>Как настроить тренажёр</h2><p>'+esc(data.setup)+'</p>':'')+'<h2>Упражнения</h2>'+
-   (data.exercises.length?data.exercises.map(e=>'<article class="record stack"><h3>'+esc(e.name)+'</h3><p>'+esc(e.description)+'</p>'+(signedIn?'<button type="button" class="button" data-qr-exercise="'+esc(e.id)+'">Открыть упражнение</button>':'')+'</article>').join(""):'<p class="muted">Подтверждённых упражнений пока нет.</p>')+
-   (!signedIn?'<h2>Следи за своим прогрессом</h2><p>Записывай подходы и рабочие веса бесплатно.</p><button class="button primary" type="button" data-qr-auth="register">Начать вести дневник бесплатно</button><button type="button" class="button" data-qr-auth="login">У меня уже есть аккаунт</button>':'<a class="button" href="#gym">К оборудованию зала</a>')+'</section>';
-  host.addEventListener("click",e=>{const auth=e.target.closest("[data-qr-auth]"),exercise=e.target.closest("[data-qr-exercise]");if(auth)onLogin(auth.dataset.qrAuth);if(exercise&&data.exercises.some(x=>x.id===exercise.dataset.qrExercise))onExercise(exercise.dataset.qrExercise);});
- }catch(e){if(host.isConnected){host.innerHTML='<section class="panel stack"><h1>QR-паспорт недоступен</h1><p>Ссылка неактивна, материалы закрыты или нет соединения.</p><a class="button" href="#overview">В дневник</a></section>';}}
+   (data.setup?'<h2>Как настроить тренажёр</h2><p>'+esc(data.setup)+'</p>':'')+'<h2>Упражнения</h2>'+target+
+   (data.exercises.length?data.exercises.map(exerciseHtml).join(""):'<p class="muted">Подтверждённых упражнений пока нет.</p>')+
+   (!signedIn?'<h2>Следи за своим прогрессом</h2><p>Записывай подходы и рабочие веса бесплатно.</p><button class="button primary" type="button" data-qr-auth="register">Начать вести дневник бесплатно</button><button type="button" class="button" data-qr-auth="login">У меня уже есть аккаунт</button>':'<a class="button" href="#gym">К оборудованию зала</a>')+'<p data-qr-error class="error" role="alert"></p></section>';
+  let adding=false;
+  host.addEventListener("change",e=>{if(e.target.matches("[data-qr-target]")&&!adding)host.querySelectorAll("[data-qr-add]").forEach(b=>b.disabled=!e.target.value);});
+  host.addEventListener("click",async e=>{
+   const auth=e.target.closest("[data-qr-auth]"),exercise=e.target.closest("[data-qr-exercise]"),add=e.target.closest("[data-qr-add]");
+   if(auth)onLogin(auth.dataset.qrAuth);
+   if(exercise&&data.exercises.some(x=>x.id===exercise.dataset.qrExercise))onExercise(exercise.dataset.qrExercise);
+   if(!add||adding||!signedIn||!data.exercises.some(x=>x.id===add.dataset.qrAdd)||!available(add.dataset.qrAdd))return;
+   const choice=host.querySelector("[data-qr-target]")?.value;
+   if(choice!=="new"&&!draftChoices.some(d=>d.id===choice))return;
+   adding=true;host.querySelectorAll("[data-qr-add]").forEach(b=>b.disabled=true);
+   try{await onAdd(add.dataset.qrAdd,choice);}catch(error){if(host.isConnected)host.querySelector("[data-qr-error]").textContent=error.message||"Не удалось добавить упражнение.";}finally{adding=false;if(host.isConnected)host.querySelectorAll("[data-qr-add]").forEach(b=>b.disabled=!host.querySelector("[data-qr-target]")?.value);}
+  });
+ }catch(e){if(host.isConnected)host.innerHTML='<section class="panel stack"><h1>QR-паспорт недоступен</h1><p>Ссылка неактивна, материалы закрыты или нет соединения.</p><a class="button" href="#overview">В дневник</a></section>';}
 }
