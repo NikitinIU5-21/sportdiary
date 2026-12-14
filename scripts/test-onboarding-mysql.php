@@ -54,3 +54,272 @@ ensure($responseStatus===400,'third claim blocked');
 onboardingEndpoint($db,$b,false,new stdClass());
 ensure($responseStatus===200&&$response['onboarding']['hints']['count']===0,'hint account isolation');
 echo "SMART_HINTS_MYSQL_CAS_DAILY_CAP_ISOLATION_OK\n";
+
+
+// Self-registration on the already migrated synthetic database.
+require_once __DIR__.'/../lift-diary-private/registration.php';
+ensure(!registrationEnabled([])&&!registrationEnabled(['self_registration_enabled'=>'true'])&&registrationEnabled(['self_registration_enabled'=>true]),'registration closed by default');
+ensure(registrationBucket('2001:db8:1:2::1')===registrationBucket('2001:db8:1:2::2'),'IPv6 prefix limit');
+ensure(registrationBucket('192.0.2.1')===registrationBucket('::ffff:192.0.2.1'),'mapped IPv4 limit');
+$make=fn($login,$password='Fixture-password-1')=>(object)['login'=>$login,'password'=>$password,'confirm'=>$password,'firstName'=>'Кирилл'];
+$r=registerAthlete($db,$make('СпортсменQA'),'192.0.2.10');
+ensure($r['status']===201,'registration success');
+$u=query($db,'SELECT * FROM accounts WHERE login=?',$r['user']['login'])->fetch();
+ensure($u&&$u['login_key']==='спортсменqa'&&!(bool)$u['admin']&&(bool)$u['active']&&!(bool)$u['temporary'],'ordinary account');
+ensure(password_verify(passwordInput('Fixture-password-1'),$u['hash']),'password hashed');
+ensure(onboardingRead($u['onboarding_data'])['welcome']==='pending','new onboarding');
+ensure(registerAthlete($db,$make('СПОРТСМЕНqa'),'192.0.2.10')['status']===409,'case insensitive duplicate');
+ensure(registerAthlete($db,$make('admin'),'192.0.2.10')['status']===400,'admin reserved');
+$bad=$make('role-attack');$bad->admin=true;
+ensure(registerAthlete($db,$bad,'192.0.2.10')['status']===400,'reject privilege fields');
+ensure(registerAthlete($db,$make('short-pass','short'),'192.0.2.10')['status']===400,'short password rejected');
+ensure(registerAthlete($db,$make('sixth-attempt'),'192.0.2.10')['status']===429,'rate limit enforced');
+query($db,'INSERT INTO accounts(login,hash,active) VALUES (?,?,0)','legacy-register-qa','synthetic');
+ensure(registerAthlete($db,$make('Legacy-register-QA'),'192.0.2.11')['status']===409,'legacy inactive collision');
+$bad=$make('mismatch-qa');$bad->confirm='other';
+ensure(registerAthlete($db,$bad,'192.0.2.11')['status']===400,'password mismatch');
+ensure((int)query($db,'SELECT COUNT(*) FROM accounts WHERE login_key=?','role-attack')->fetchColumn()===0,'no forged role account');
+echo "SELF_REGISTRATION_MYSQL_ROLE_DUPLICATE_LIMIT_OK\n";
+
+ensure(accountFirstName($db,$r['user']['login'])==='Кирилл','registration name stored');
+ensure(accountFirstName($db,'fixture')==='','old account without a name');
+ensure(normalizeFirstName(' Анна-Мария ')==='Анна-Мария','hyphenated name');
+ensure(normalizeFirstName("O'Connor")==="O'Connor",'apostrophe');
+ensure(normalizeFirstName('<script>')===null&&normalizeFirstName('123')===null&&normalizeFirstName('')===null,'reject invalid name');
+$missing=$make('missing-name');unset($missing->firstName);
+$optional=registerAthlete($db,$missing,'192.0.2.12');
+ensure($optional['status']===201&&accountFirstName($db,$optional['user']['login'])==='','nickname optional');
+ensure(normalizeNickname('Атлет77_Pro')==='Атлет77_Pro'&&normalizeNickname('')===''&&normalizeNickname('<script>')===null,'nickname validation');
+require_once __DIR__.'/../lift-diary-private/body.php';
+bodySaveProfile($db,$r['user'],(object)['sex'=>'male','age'=>30,'height'=>180]);
+ensure(accountFirstName($db,$r['user']['login'])==='Кирилл','body settings preserve name');
+updateAccountFirstName($db,$r['user'],(object)['firstName'=>'Алексей']);
+ensure($responseStatus===200&&accountFirstName($db,$r['user']['login'])==='Алексей','name updated');
+$p=json_decode(query($db,'SELECT data FROM body_profiles WHERE owner=?',$r['user']['login'])->fetchColumn(),true);
+ensure($p['age']===30&&$p['height']===180,'name change preserves physical profile');
+updateAccountFirstName($db,$r['user'],(object)['firstName'=>'Иван','owner'=>'fixture']);
+ensure($responseStatus===400&&accountFirstName($db,'fixture')===''&&accountFirstName($db,$r['user']['login'])==='Алексей','reject forged owner');
+echo "ACCOUNT_NAME_PERSISTENCE_AND_ISOLATION_OK\n";
+
+
+// Yandex ID: isolated synthetic fixture, no real provider tokens or users.
+require_once __DIR__.'/../lift-diary-private/yandex-accounts.php';
+require_once __DIR__.'/../lift-diary-private/yandex-probe.php';
+$db->exec(file_get_contents(__DIR__.'/yandex-identities-schema.sql'));
+function rejectsYandex(callable $fn,string $message):void{
+    try{$fn();}catch(DomainException|InvalidArgumentException $e){return;}
+    throw new RuntimeException($message);
+}
+$external=fn(string $id)=>['provider'=>'yandex','subject'=>$id,'firstName'=>'Анна','email'=>'same@example.invalid'];
+$identity=$external('800000001');$otherIdentity=$external('800000002');
+$yandexPassword='Fixture-yandex-password-1';
+ensure(yandexAccount($db,$identity)===null,'unlinked Yandex subject');
+$athlete=yandexCreateAthlete($db,$identity,'Yandex-QA-1',$yandexPassword,'Анна');
+$owner=$athlete['login'];
+$linked=yandexAccount($db,$identity);
+ensure($linked['login']===$owner&&yandexAccountAllowed($linked),'same linked account on repeat sign-in');
+ensure(password_verify(passwordInput($yandexPassword),$linked['hash']),'independent password is hashed');
+ensure(accountFirstName($db,$owner)==='Анна','name saved');
+ensure(onboardingRead($linked['onboarding_data'])['welcome']==='pending','new athlete onboarding');
+ensure(yandexAccount($db,$otherIdentity)===null,'email collision does not link');
+rejectsYandex(fn()=>yandexCreateAthlete($db,$identity,'Yandex-QA-Duplicate',$yandexPassword,'Анна'),'duplicate subject rejected');
+ensure(!query($db,'SELECT 1 FROM accounts WHERE login_key=?','yandex-qa-duplicate')->fetchColumn(),'duplicate registration atomic');
+rejectsYandex(fn()=>yandexCreateAthlete($db,$otherIdentity,'Yandex-QA-1',$yandexPassword,'Анна'),'duplicate login rejected');
+rejectsYandex(fn()=>yandexCreateAthlete($db,$otherIdentity,'admin',$yandexPassword,'Анна'),'reserved admin login rejected');
+rejectsYandex(fn()=>yandexLinkAccount($db,$otherIdentity,$owner,0,'incorrect-password'),'wrong password rejected');
+rejectsYandex(fn()=>yandexLinkAccount($db,$otherIdentity,$owner,1,$yandexPassword),'stale generation rejected');
+rejectsYandex(fn()=>yandexLinkAccount($db,$otherIdentity,$owner,0,$yandexPassword),'one Yandex identity per account');
+$second=registerAthlete($db,$make('Yandex-QA-Existing',$yandexPassword),'192.0.2.19');
+ensure($second['status']===201,'existing local athlete fixture');
+$secondOwner=$second['user']['login'];
+rejectsYandex(fn()=>yandexLinkAccount($db,$identity,$secondOwner,0,$yandexPassword),'cannot steal linked identity');
+yandexLinkAccount($db,$otherIdentity,$secondOwner,0,$yandexPassword);
+yandexLinkAccount($db,$otherIdentity,$secondOwner,0,$yandexPassword);
+ensure(yandexAccount($db,$otherIdentity)['login']===$secondOwner,'existing owner preserved, retry idempotent');
+query($db,'UPDATE accounts SET active=0 WHERE login=?',$owner);
+rejectsYandex(fn()=>yandexAccount($db,$identity),'inactive account rejected');
+query($db,'UPDATE accounts SET active=1,admin=1 WHERE login=?',$owner);
+rejectsYandex(fn()=>yandexAccount($db,$identity),'admin external login rejected');
+query($db,'UPDATE accounts SET admin=0,temporary=1 WHERE login=?',$owner);
+rejectsYandex(fn()=>yandexAccount($db,$identity),'temporary account rejected');
+query($db,'UPDATE accounts SET temporary=0 WHERE login=?',$owner);
+for($i=0;$i<5;$i++)ensure(!yandexProbeRateLimited($db,'192.0.2.91'),'probe rate allowance');
+ensure(yandexProbeRateLimited($db,'192.0.2.91'),'probe rate limit');
+echo "YANDEX_IDENTITY_MYSQL_ATOMIC_LINK_ISOLATION_OK\n";
+
+
+// External provider namespaces are independent even for identical numeric IDs.
+$vkSame=['provider'=>'vk','subject'=>'800000001'];
+$vkOther=['provider'=>'vk','subject'=>'800000002'];
+ensure(externalAccount($db,$vkSame)===null,'VK never resolves a Yandex subject');
+externalLinkAccount($db,$vkSame,$secondOwner,0,$yandexPassword);
+ensure(externalAccount($db,$vkSame)['login']===$secondOwner,'VK identity resolves independently');
+ensure(yandexAccount($db,$identity)['login']===$owner,'Yandex identity remains unchanged');
+externalLinkAccount($db,$vkOther,$owner,0,$yandexPassword);
+ensure(externalAccount($db,$vkOther)['login']===$owner,'two distinct providers on one owner');
+rejectsYandex(fn()=>externalLinkAccount($db,$vkSame,$owner,0,$yandexPassword),'VK identity cannot be reassigned');
+rejectsYandex(fn()=>externalAccount($db,['provider'=>'other','subject'=>'800000001']),'unknown provider rejected');
+echo "VK_YANDEX_PROVIDER_NAMESPACE_MYSQL_OK\n";
+
+
+$db->exec(file_get_contents(__DIR__.'/external-registration-consents.sql'));
+$proof=['version'=>'fixture-v1','revision'=>str_repeat('a',64),'hashes'=>['terms'=>str_repeat('b',64),'privacy'=>str_repeat('c',64),'consent'=>str_repeat('d',64)],'terms'=>true,'privacy'=>true,'consent'=>true];
+$newIdentity=['provider'=>'vk','subject'=>'800000099'];
+$newAthlete=externalCreateAthlete($db,$newIdentity,'External-QA-Consent',$yandexPassword,'Анна',$proof);
+$record=query($db,'SELECT provider,documents,accepted_at FROM external_registration_consents WHERE owner=?',$newAthlete['login'])->fetch();
+ensure($record['provider']==='vk'&&json_decode($record['documents'],true)==$proof&&is_string($record['accepted_at']),'registration consent recorded');
+ensure(externalAccount($db,$newIdentity)['login']===$newAthlete['login'],'new social athlete identity');
+ensure(accountFirstName($db,$newAthlete['login'])==='Анна','new social athlete name');
+$before=(int)query($db,'SELECT COUNT(*) FROM external_registration_consents')->fetchColumn();
+rejectsYandex(fn()=>externalCreateAthlete($db,$newIdentity,'External-QA-Replay',$yandexPassword,'Анна',$proof),'replayed identity rejected');
+ensure(!query($db,'SELECT 1 FROM accounts WHERE login_key=?','external-qa-replay')->fetchColumn(),'replay cannot create an orphan account');
+ensure((int)query($db,'SELECT COUNT(*) FROM external_registration_consents')->fetchColumn()===$before,'replay cannot create extra consent');
+echo "EXTERNAL_SIGNUP_CONSENT_MYSQL_OK\n";
+
+updateAccountFirstName($db,$newAthlete,(object)['firstName'=>'']);
+ensure($responseStatus===200&&accountFirstName($db,$newAthlete['login'])==='','nickname removable');
+$noNick=externalCreateAthlete($db,['provider'=>'vk','subject'=>'800000100'],'External-QA-NoNick',$yandexPassword,'',$proof);
+ensure(accountFirstName($db,$noNick['login'])==='','external signup without nickname');
+echo "OPTIONAL_NICKNAME_MINIMIZATION_OK\n";
+
+
+// Privacy-by-default body profile: optional attributes can be erased independently.
+require_once __DIR__.'/../lift-diary-private/body-photos.php';
+$privacyUser=$newAthlete;
+$privacyOwner=$privacyUser['login'];
+saveAccountFirstName($db,$privacyOwner,'Атлет77');
+bodySaveProfile($db,$privacyUser,(object)['sex'=>'male','age'=>30,'height'=>180,'activity'=>1.55,'goal'=>'gain','reminder'=>7,'fields'=>['weight']]);
+ensure($responseStatus===200,'optional body attributes saved');
+query($db,'INSERT INTO body_measurements(owner,day,data) VALUES (?,?,?)',$privacyOwner,'2025-01-01',encodeJson(['weight'=>80]));
+bodyState($db,$privacyUser);
+ensure($responseStatus===200&&!array_key_exists('firstName',$response['profile']),'body API omits account nickname');
+ensure($response['photoPolicy']['mode']==='none','new athlete photo access disabled');
+bodySaveProfile($db,$privacyUser,(object)['sex'=>'','age'=>null,'height'=>null,'activity'=>null,'goal'=>'gain','reminder'=>7,'fields'=>['weight']]);
+ensure($responseStatus===200,'optional profile cleared');
+$privateProfile=json_decode(query($db,'SELECT data FROM body_profiles WHERE owner=?',$privacyOwner)->fetchColumn(),true);
+foreach(['sex','age','height','activity'] as $key)ensure(!array_key_exists($key,$privateProfile),'cleared attribute absent from stored JSON');
+ensure($privateProfile['goal']==='gain'&&$privateProfile['reminder']===7&&$privateProfile['fields']===['weight'],'body preferences retained');
+ensure(accountFirstName($db,$privacyOwner)==='Атлет77','account nickname preserved');
+bodyState($db,$privacyUser);
+ensure(count($response['measurements'])===1&&$response['measurements'][0]['values']['weight']===80,'measurement history preserved');
+ensure(!array_key_exists('firstName',$response['profile']),'nickname still excluded');
+echo "BODY_PRIVACY_OPTIONAL_ATTRIBUTES_OK\n";
+
+
+// Privacy controls use the authenticated owner, never a request-supplied owner.
+require_once __DIR__.'/../lift-diary-private/privacy.php';
+query($db,'INSERT INTO coach_roles(coach) VALUES (?)',$secondOwner);
+query($db,'INSERT INTO coach_links(coach,athlete,body_consent) VALUES (?,?,1)',$secondOwner,$privacyOwner);
+query($db,'INSERT INTO coach_links(coach,athlete,body_consent) VALUES (?,?,1)',$secondOwner,$owner);
+query($db,'INSERT INTO body_photo_access(owner,share_coach) VALUES (?,1)',$privacyOwner);
+query($db,'INSERT INTO body_photo_access(owner,share_coach) VALUES (?,1)',$owner);
+$ps=privacyState($db,$privacyUser);
+ensure($ps['bodyShareCount']===1&&$ps['photoShare']===true&&$ps['providers']===['vk'],'privacy state for own account');
+ensure(!str_contains(encodeJson($ps),'800000099'),'external subject not exposed');
+privacyEndpoint($db,$privacyUser,true,(object)['action'=>'revoke-body-sharing','owner'=>$owner]);
+ensure($responseStatus===400,'reject forged owner field');
+privacyRevokeBodySharing($db,$privacyUser);
+$ps=privacyState($db,$privacyUser);
+ensure($ps['coachCount']===1&&$ps['bodyShareCount']===0&&!$ps['photoShare'],'revoke body and photo but keep training link');
+$otherPrivacy=privacyState($db,['login'=>$owner,'admin'=>false]);
+ensure($otherPrivacy['bodyShareCount']===1&&$otherPrivacy['photoShare'],'other athlete permissions unchanged');
+query($db,'INSERT INTO sessions(token,login,expires,generation) VALUES (?,?,?,?)',str_repeat('c',64),$privacyOwner,nowMs()+60000,0);
+rejectsYandex(fn()=>privacyUnlink($db,$privacyUser,'vk','wrong-password'),'unlink requires correct password');
+ensure(externalAccount($db,$newIdentity)['login']===$privacyOwner,'failed unlink preserves provider');
+$updated=privacyUnlink($db,$privacyUser,'vk',$yandexPassword);
+ensure($updated['generation']===1&&privacyState($db,$updated)['providers']===[],'unlink and advance generation');
+ensure(!query($db,'SELECT 1 FROM sessions WHERE login=?',$privacyOwner)->fetchColumn(),'old sessions invalidated');
+ensure(password_verify(passwordInput($yandexPassword),$updated['hash']),'password retained');
+ensure(externalAccount($db,$vkSame)['login']===$secondOwner,'other provider account untouched');
+ensure(externalAccount($db,$newIdentity)===null,'unlinked external identity cannot log in');
+ensure((int)query($db,'SELECT COUNT(*) FROM body_measurements WHERE owner=?',$privacyOwner)->fetchColumn()===1,'unlink preserves measurements');
+echo "PRIVACY_PERMISSION_REVOCATION_AND_UNLINK_OK\n";
+
+
+// Deletion requests: close access now, retain data for separately reviewed purge.
+$db->exec(file_get_contents(__DIR__.'/account-deletion-requests.sql'));
+$deletionConfig=['account_deletion_enabled'=>true];
+ensure(!accountDeletionEnabled($db,[],$updated),'deletion disabled by default');
+ensure(accountDeletionEnabled($db,$deletionConfig,$updated),'deletion explicitly gated');
+ensure(!accountDeletionEnabled($db,$deletionConfig,array_replace($updated,['admin'=>1])),'admin deletion blocked');
+$deleteToken=str_repeat('d',64);
+query($db,'INSERT INTO sessions(token,login,expires,generation) VALUES (?,?,?,?)',$deleteToken,$privacyOwner,nowMs()+60000,1);
+query($db,'INSERT INTO sessions(token,login,expires,generation) VALUES (?,?,?,?)',str_repeat('e',64),$privacyOwner,nowMs()+60000,1);
+rejectsYandex(fn()=>accountRequestDeletion($db,$updated,$deleteToken,'wrong-password'),'deletion wrong password rejected');
+rejectsYandex(fn()=>accountRequestDeletion($db,$updated,str_repeat('f',64),$yandexPassword),'deletion requires live session');
+privacyEndpoint($db,$updated,true,(object)['action'=>'request-deletion','confirm'=>'УДАЛИТЬ','password'=>$yandexPassword],[],$deleteToken);
+ensure($responseStatus===403,'deletion disabled endpoint');
+privacyEndpoint($db,$updated,true,(object)['action'=>'request-deletion','confirm'=>'УДАЛИТЬ','password'=>$yandexPassword,'owner'=>$owner],$deletionConfig,$deleteToken);
+ensure($responseStatus===400,'deletion refuses forged owner');
+ensure(!accountDeletionPending($db,$privacyOwner),'invalid attempts do not register deletion');
+accountRequestDeletion($db,$updated,$deleteToken,$yandexPassword);
+ensure(accountDeletionPending($db,$privacyOwner),'deletion request recorded');
+$fresh=query($db,'SELECT * FROM accounts WHERE login=?',$privacyOwner)->fetch();
+ensure(!(bool)$fresh['active']&&(int)$fresh['generation']===2,'account closed and session generation advanced');
+ensure(!query($db,'SELECT 1 FROM sessions WHERE login=?',$privacyOwner)->fetchColumn(),'all sessions revoked');
+ensure(!transaction($db,fn()=>accountAdminMutable($db,$privacyOwner)),'pending account cannot be reactivated or reset');
+ensure(transaction($db,fn()=>accountAdminMutable($db,$owner)),'other accounts remain mutable');
+ensure((int)query($db,'SELECT COUNT(*) FROM body_measurements WHERE owner=?',$privacyOwner)->fetchColumn()===1,'data retained pending reviewed purge');
+ensure((bool)query($db,'SELECT active FROM accounts WHERE login=?',$owner)->fetchColumn(),'other account remains active');
+rejectsYandex(fn()=>accountRequestDeletion($db,$updated,$deleteToken,$yandexPassword),'replay rejected');
+echo "ACCOUNT_DELETION_REQUEST_ISOLATION_OK\n";
+
+
+// Actual purge is tested on the synthetic fixture only.
+require_once __DIR__.'/account-purge.php';
+$purgeOwner=$privacyOwner;
+$otherOwner=$owner;
+$mediaShared=hash('sha256','privacy-shared-fixture');
+$mediaPrivate=hash('sha256','privacy-private-fixture');
+foreach([$purgeOwner,$otherOwner] as $id)
+    query($db,'INSERT INTO exercises(owner,id,name,canonical,muscle,description) VALUES (?,?,?,?,?,?)',$id,'privacy-fixture-media','Privacy media fixture','privacy-media-fixture','Грудь','Synthetic');
+foreach([$mediaShared,$mediaPrivate] as $hash)query($db,'INSERT INTO exercise_media_blobs(hash,bytes) VALUES (?,?)',$hash,'synthetic');
+query($db,'INSERT INTO exercise_media_links(owner,exercise_id,position,hash,caption) VALUES (?,?,?,?,?)',$purgeOwner,'privacy-fixture-media',0,$mediaShared,'fixture');
+query($db,'INSERT INTO exercise_media_links(owner,exercise_id,position,hash,caption) VALUES (?,?,?,?,?)',$purgeOwner,'privacy-fixture-media',1,$mediaPrivate,'fixture');
+query($db,'INSERT INTO exercise_media_links(owner,exercise_id,position,hash,caption) VALUES (?,?,?,?,?)',$otherOwner,'privacy-fixture-media',0,$mediaShared,'fixture');
+query($db,'INSERT INTO coach_audit(actor,athlete,kind,record_id,action,at_ms) VALUES (?,?,?,?,?,?)',$purgeOwner,$otherOwner,'workout','purge-fixture','edit',nowMs());
+$plan=accountPurgePlan($db,$purgeOwner);
+ensure(count($plan['blockers'])===1,'cross-account audit blocks purge');
+rejectsYandex(fn()=>accountPurgeFixture($db,$purgeOwner,$plan['digest']),'cross-account audit preserved');
+query($db,'DELETE FROM coach_audit WHERE actor=? AND athlete=? AND record_id=?',$purgeOwner,$otherOwner,'purge-fixture');
+$db->exec('CREATE TABLE privacy_unknown_fixture (id INT PRIMARY KEY) ENGINE=InnoDB');
+try{rejectsYandex(fn()=>accountPurgePlan($db,$purgeOwner),'unknown schema blocks purge');}
+finally{$db->exec('DROP TABLE privacy_unknown_fixture');}
+rejectsYandex(fn()=>accountPurgePlan($db,$otherOwner),'active unrelated account cannot be purged');
+$plan=accountPurgePlan($db,$purgeOwner);
+ensure($plan['blockers']===[]&&$plan['counts']['exercises']===1&&$plan['counts']['body_measurements']===1,'preview of owned data');
+rejectsYandex(fn()=>accountPurgeFixture($db,$purgeOwner,str_repeat('0',64)),'invalid plan confirmation rejected');
+ensure(accountDeletionPending($db,$purgeOwner),'preview and rejected apply leave account');
+$done=accountPurgeFixture($db,$purgeOwner,$plan['digest']);
+ensure($done['purged']===true,'fixture purge succeeds');
+ensure(!query($db,'SELECT 1 FROM accounts WHERE login=?',$purgeOwner)->fetchColumn(),'account removed');
+ensure(!query($db,'SELECT 1 FROM external_registration_consents WHERE owner=?',$purgeOwner)->fetchColumn(),'consent removed under fixture policy');
+ensure(!query($db,'SELECT 1 FROM exercise_media_blobs WHERE hash=?',$mediaPrivate)->fetchColumn(),'unshared owned media removed');
+ensure((bool)query($db,'SELECT 1 FROM exercise_media_blobs WHERE hash=?',$mediaShared)->fetchColumn(),'shared media preserved');
+ensure((bool)query($db,'SELECT 1 FROM exercise_media_links WHERE owner=? AND hash=?',$otherOwner,$mediaShared)->fetchColumn(),'other athlete media link preserved');
+ensure((bool)query($db,'SELECT active FROM accounts WHERE login=?',$otherOwner)->fetchColumn(),'other account untouched');
+rejectsYandex(fn()=>accountPurgeFixture($db,$purgeOwner,$plan['digest']),'purge replay rejected');
+echo "ACCOUNT_PURGE_FIXTURE_FAIL_CLOSED_ISOLATION_OK\n";
+
+
+// Own-account data export: verify security exclusions and owner scoping.
+$exportUser=query($db,'SELECT * FROM accounts WHERE login=?',$owner)->fetch();
+$exportToken=str_repeat('9',64);
+query($db,'INSERT INTO sessions(token,login,expires,generation) VALUES (?,?,?,?)',$exportToken,$owner,nowMs()+60000,$exportUser['generation']);
+saveAccountFirstName($db,$owner,'ExportAthlete77');
+saveAccountFirstName($db,$secondOwner,'OtherAthleteMarker91');
+rejectsYandex(fn()=>privacyExport($db,$exportUser,$exportToken,'wrong-password'),'export password required');
+rejectsYandex(fn()=>privacyExport($db,$exportUser,str_repeat('8',64),$yandexPassword),'export live session required');
+$export=privacyExport($db,$exportUser,$exportToken,$yandexPassword);
+$encoded=encodeJson($export);
+ensure($export['format']==='mysportdiary-data-export'&&$export['account']['id']===$owner,'own export identity');
+ensure(str_contains($encoded,'ExportAthlete77')&&!str_contains($encoded,'OtherAthleteMarker91'),'export own nickname only');
+ensure(!str_contains($encoded,$exportUser['hash'])&&!str_contains($encoded,$exportToken)&&!str_contains($encoded,$yandexPassword),'export excludes authentication secrets');
+ensure(count($export['sections']['externalIdentities'])===2,'own provider links included');
+ensure(!str_contains($encoded,$secondOwner),'no counterpart internal account ID');
+ensure(isset($export['sections']['records'],$export['sections']['permissions'],$export['limitations']),'export sections and limits');
+privacyEndpoint($db,$exportUser,true,(object)['action'=>'export','password'=>$yandexPassword,'owner'=>$secondOwner],[],$exportToken);
+ensure($responseStatus===400,'export rejects forged owner');
+$budget=1;
+rejectsYandex(function()use($db,$owner,&$budget){privacyExportRows($db,'SELECT data FROM body_profiles WHERE owner=?',[$owner],['data'],$budget);},'oversize export is blocked');
+echo "PRIVACY_ACCOUNT_EXPORT_ISOLATION_OK\n";
