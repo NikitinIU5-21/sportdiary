@@ -28,7 +28,7 @@ const auditedSource=fs.readFileSync(web+'/smart-catalog.js','utf8');
 const audited=vm.runInNewContext(auditedSource.replace(/export const audited\s*=/,'globalThis.audited =')+'\n;audited');
 for(const e of catalog) assert(Object.hasOwn(audited,e.id),'No tracking audit: '+e.id);
 const callbacks={}; const cached=[];
-const sandbox={URL,Request,self:{location:{origin:'https://example.invalid'},skipWaiting:async()=>{},addEventListener:(name,fn)=>{callbacks[name]=fn;}},caches:{open:async()=>({addAll:async urls=>cached.push(...urls.map(u=>typeof u==="string"?u:u.url))})}};
+const sandbox={URL,fetch:async()=>({ok:true}),self:{location:{origin:'https://example.invalid'},skipWaiting:async()=>{},addEventListener:(name,fn)=>{callbacks[name]=fn;}},caches:{open:async()=>({put:async path=>cached.push(path),addAll:async urls=>cached.push(...urls)})}};
 vm.runInNewContext(fs.readFileSync(web+'/sw.js','utf8'),sandbox,{timeout:1000});
 let installation; callbacks.install({waitUntil:p=>{installation=p;}}); await installation;
 assert(cached.length>0);

@@ -3,9 +3,19 @@ const assets=[...new Set(["/app.js?v=20261205-body2-extra2&rev=smart21-avatar-cs
 // Bypass the browser's long HTTP cache for executable assets on each release.
 self.addEventListener("install",event=>event.waitUntil((async()=>{
  const shell=await caches.open(CACHE);
- const files=assets.map(path=>path==="/"||/\.(js|css|html|webmanifest)(\?|$)/.test(path)
-   ? new Request(new URL(path,self.location.origin),{cache:"reload"}) : path);
- await shell.addAll(files);
+ const code=path=>path==='/'||/\.(js|css|html|webmanifest)(\?|$)/.test(path);
+ const pending=assets.filter(code);
+ async function refresh(){
+  while(pending.length){
+   const path=pending.pop();
+   const url=new URL(path,self.location.origin);
+   url.searchParams.set('_shell',CACHE.slice(-24));
+   const response=await fetch(url,{cache:'no-store'});
+   if(!response.ok)throw Error('Failed to refresh '+path);
+   await shell.put(path,response);
+  }
+ }
+ await Promise.all([shell.addAll(assets.filter(path=>!code(path))),...Array.from({length:6},refresh)]);
  await self.skipWaiting();
 })()));
 // Large atlas files have their own cache and must not block shell upgrades.

@@ -33,7 +33,7 @@ const server=http.createServer((req,res)=>{
  await p.waitForFunction(()=>navigator.serviceWorker.controller);
  old=false;
  await p.evaluate(async()=>{const reg=await navigator.serviceWorker.ready;await reg.update()});
- await p.waitForFunction(async()=>!(await caches.has('lift-shell-stale')),null,{timeout:60000});
+ await p.waitForFunction(async()=>!!await caches.match('/pwa.js?v=20261203-pwa2')&&!(await caches.has('lift-shell-stale')),null,{timeout:60000});
  await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
  console.log('CACHE_REFRESH_CHECK',await p.evaluate(async()=>Promise.all(['/gym.js?v=3','/pwa.js?v=20261203-pwa2'].map(async url=>!!await caches.match(url)))));
  await p.context().setOffline(true);
