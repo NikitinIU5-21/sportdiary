@@ -26,12 +26,16 @@ for(const config of [devices['iPhone 13'],devices['Pixel 5'],{viewport:{width:32
  await page.getByRole('button',{name:'Добавить: Мой зал',exact:true}).click();
  await page.getByRole('button',{name:'Выше: Мой зал',exact:true}).click();
  assert.deepEqual(await page.locator('[data-nb-row]').evaluateAll(nodes=>nodes.map(n=>n.dataset.nbRow)),['overview','gym','progress']);
- await page.getByRole('button',{name:'Сохранить панель',exact:true}).click();
+ await page.locator('.bottom-nav a[href="#gym"]').waitFor();
+ await page.waitForFunction(()=>document.querySelector('[data-nb-status]')?.textContent==='Сохранено автоматически');
+ await page.locator('.bottom-nav a[href="#more"]').click();
+ await page.locator('.more-menu').waitFor();
  await page.locator('.bottom-nav a[href="#gym"]').waitFor();assert.equal(await page.locator('.bottom-nav a[href="#plan"]').count(),0);
  await page.reload();await page.locator('.bottom-nav a[href="#gym"]').waitFor();
  await page.locator('.bottom-nav a[href="#more"]').click();await page.locator('.more-row[href="#plan"]').waitFor();
  await page.locator('.bottom-configure-link').click();await page.getByRole('button',{name:'По умолчанию',exact:true}).click();
- await page.getByRole('button',{name:'Отмена',exact:true}).click();await page.locator('.bottom-nav a[href="#gym"]').waitFor();
+ await page.locator('.bottom-nav a[href="#plan"]').waitFor();await page.waitForFunction(()=>document.querySelector('[data-nb-status]')?.textContent==='Сохранено автоматически');
+ await page.getByRole('button',{name:'Готово',exact:true}).click();await page.locator('.bottom-nav a[href="#plan"]').waitFor();
  assert.deepEqual(errors,[]);await page.close();
 }
 delete state.bottomNavigation;

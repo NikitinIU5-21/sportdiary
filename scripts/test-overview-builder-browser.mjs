@@ -4,7 +4,7 @@ import {chromium,webkit} from 'playwright';
 const root=new URL('../www/mysportdairy.ru/',import.meta.url);
 const js=await fs.readFile(new URL('overview-builder.js',root),'utf8');
 const css=await fs.readFile(new URL('overview-builder.css',root),'utf8');
-const html='<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/builder.css"><style>body{margin:8px}.overview-widget-content{padding:10px;min-height:44px}.actions{display:flex;gap:6px;flex-wrap:wrap}</style><main></main><script type="module">import {widgetNames,cleanLayout,overviewMarkup,mountOverviewEditor} from "/builder.js";let saved=cleanLayout(["body","week","last"]),items=[...saved],editing=false,selectedId=null,catalogState={};const widgets=Object.fromEntries(Object.keys(widgetNames).map(id=>[id,()=>"<section>"+id+"</section>"]));function render(){const main=document.querySelector("main");main.innerHTML=overviewMarkup({items,editing,editable:true,widgets});mountOverviewEditor(main.firstElementChild,{items,editing,onEdit:()=>{editing=true;render()},onChange:v=>{items=v},selectedId,catalogState,onCatalogState:v=>{catalogState=v},exerciseOptions:[["bench","Жим"],["squat","Присед"]],onAdd:id=>{selectedId=id;render()},onSave:async v=>{saved=v;items=v;editing=false;render()},onCancel:()=>{items=[...saved];editing=false;render()}})}render();</script>';
+const html='<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/builder.css"><style>body{margin:8px}.overview-widget-content{padding:10px;min-height:44px}.actions{display:flex;gap:6px;flex-wrap:wrap}</style><main></main><script type="module">import {widgetNames,cleanLayout,overviewMarkup,mountOverviewEditor} from "/builder.js";let saved=cleanLayout(["body","week","last"]),items=[...saved],editing=false,selectedId=null,catalogState={};const widgets=Object.fromEntries(Object.keys(widgetNames).map(id=>[id,()=>"<section>"+id+"</section>"]));function render(){const main=document.querySelector("main");main.innerHTML=overviewMarkup({items,editing,editable:true,widgets});mountOverviewEditor(main.firstElementChild,{items,editing,onEdit:()=>{editing=true;render()},onChange:v=>{items=v;saved=v;localStorage.setItem("saved",JSON.stringify(v))},selectedId,catalogState,onCatalogState:v=>{catalogState=v},exerciseOptions:[["bench","Жим"],["squat","Присед"]],onAdd:id=>{selectedId=id;render()},onDone:()=>{editing=false;render()}})}render();</script>';
 const engine=process.env.OVERVIEW_ENGINE==='webkit'?'webkit':'chromium';
 const browser=await (engine==='webkit'?webkit:chromium).launch();
 try{
@@ -42,7 +42,8 @@ try{
   if(await page.getByRole('button',{name:'Настроить Календарь',exact:true}).getAttribute('aria-pressed')!=='true')await page.getByRole('button',{name:'Настроить Календарь',exact:true}).click();
   await page.getByRole('button',{name:'Выше: Календарь'}).click();
   assert.deepEqual(await order(),['week','calendar','body']);
-  await page.getByRole('button',{name:'Сохранить обзор'}).click();
+  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('saved')).map(x=>x.id)),['week','calendar','body']);
+  await page.getByRole('button',{name:'Готово',exact:true}).click();
   assert.deepEqual(await order(),['week','calendar','body']);
   await page.getByRole('button',{name:'Настроить обзор'}).click();
   await page.getByRole('button',{name:'Аналитика',exact:true}).click();
@@ -73,8 +74,9 @@ try{
   assert.equal(await page.locator('[data-ov-setting=period]').inputValue(),'30');
   await page.getByRole('button',{name:'По умолчанию'}).click();
   assert.equal((await order()).length,7);
-  await page.getByRole('button',{name:'Отмена',exact:true}).click();
-  assert.deepEqual(await order(),['week','calendar','body']);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('saved')).length),7);
+  await page.getByRole('button',{name:'Готово',exact:true}).click();
+  assert.equal((await order()).length,7);
   await context.close();
  }
  console.log('OVERVIEW_BUILDER_BROWSER_OK',engine);
