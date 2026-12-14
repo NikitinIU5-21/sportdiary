@@ -471,6 +471,9 @@ function handleRequest(array $config): void
             return;
         }
     }
+    if (in_array($path,['/api/gym/qr/public','/api/gym/qr/photo'],true)) {
+        require_once __DIR__.'/gym-qr.php';gymQrPublicEndpoint(connectDatabase($config),$path,$post);return;
+    }
     if ($path === '/api/registration') {
         $docs=publicRegistrationDocuments($config);
         if (!$post) {
@@ -554,6 +557,9 @@ function handleRequest(array $config): void
         require_once __DIR__ . '/workout-generator.php';
         generatorPreferences($db,$user,$post,$body);
         return;
+    }
+    if ($path==='/api/gym/qr/admin') {
+        require_once __DIR__.'/gym-qr.php';gymQrAdminEndpoint($db,$user,$post,$body);return;
     }
     if ($path==='/api/gym/instances/admin') {
         require_once __DIR__.'/gym-instances.php';gymRegistryEndpoint($db,$user,$post,$body);return;

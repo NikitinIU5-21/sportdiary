@@ -78,6 +78,7 @@ function gymRegistryChange(PDO $db,stdClass $b): array {
    if((int)$row['revision']!==$rev)gymRegistryError('Запись уже изменена.',409);
    if(!$archived&&(!$available||($row['archived']&&$snap['activeCount']>=$snap['quantity'])))gymRegistryError('Восстановление невозможно: проверь карточку и количество.',409);
    query($db,'UPDATE gym_equipment_instances SET zone=?,archived=?,revision=revision+1 WHERE id=?',trim($zone),(int)$archived,$instance);
+   if($archived&&(int)query($db,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_qr_passports'")->fetchColumn())query($db,'UPDATE gym_qr_passports SET revoked_at=CURRENT_TIMESTAMP WHERE instance_id=? AND revoked_at IS NULL',$instance);
   }else{
    $rev=$b->revision??null;$catalogRev=$b->catalogRevision??null;
    if(!is_int($rev)||$rev<0||!is_int($catalogRev))gymRegistryError('Некорректная версия.');

@@ -152,3 +152,6 @@ assert(cached.includes("/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-
 
 for(const p of ['/gym.js?v=4','/gym-instances.js?v=1',"/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-gymqr01"])assert(cached.includes(p),'Missing gym registry resource '+p);
 await import('./test-gym-instances.mjs');
+
+for(const p of ['/gym.js?v=5','/gym-instances.js?v=2','/gym-qr.js?v=1',"/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-gymqr01-gymqr02"])assert(cached.includes(p));
+await import('./test-gym-qr.mjs');
