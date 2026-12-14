@@ -25,6 +25,7 @@ SHA = re.compile(r"[0-9a-f]{64}")
 COMMIT = re.compile(r"[0-9a-f]{40}")
 GYM_INSTALL_FILES = {"gym.sql","migrate-gym.php","gym.php","gym-seed.json"} | {"gym-seed-media/boomerang-%03d-%d.webp"%(i,j) for i in range(1,5) for j in (1,2)}
 BODY_V6_SQL = {"lift-diary-private/body-photos.sql","lift-diary-private/body-photos-back-migration.sql"}
+GYM_PASS_BACKUP_FILES = tuple(ROOTS[0]+"/"+n for n in ("gym.js","app.js","index.html","sw.js"))
 GYM_MIGRATION_FILES = {ROOTS[1]+"/"+n for n in ("gym.sql","migrate-gym.php")}
 
 def require(ok, message):
@@ -1029,6 +1030,237 @@ def run_retention_cli(php,script,apply):
             require(int(found[0].split("=")[1])<=10000,"Unexpected retention deletion count")
     for line in lines:print(line,flush=True)
 
+def backup_inventory(home,store,payload):
+    """Read backup metadata and verify hashes without exporting backup contents."""
+    require(set(payload)=={"operation","apply","baseline_commit","baseline","gym_pass_baseline"}
+            and payload["operation"]=="backup_inventory" and payload["apply"] is False,
+            "Invalid read-only backup inventory payload")
+    require(COMMIT.fullmatch(payload["baseline_commit"]),"Invalid backup inventory baseline")
+    expected=manifest(payload["baseline"])
+    require(expected and all(current(safe_path(home,name))==value for name,value in expected.items()),
+            "Installed application differs from reviewed baseline")
+    gym_expected=payload["gym_pass_baseline"]
+    require(isinstance(gym_expected,dict) and set(gym_expected)==set(GYM_PASS_BACKUP_FILES)
+            and all(isinstance(v,str) and SHA.fullmatch(v) for v in gym_expected.values()),
+            "Invalid one-off backup reference manifest")
+    uid=os.getuid()
+    issues=0
+    checksum_ok=0
+    checksum_failed=0
+    permission_issues=0
+    total_bytes=0
+    dates=[]
+
+    def metadata(path,kind,mode):
+        try:
+            st=os.lstat(path)
+        except OSError:
+            return None,False
+        type_ok=stat.S_ISDIR(st.st_mode) if kind=="dir" else stat.S_ISREG(st.st_mode)
+        return st, bool(type_ok and st.st_uid==uid and stat.S_IMODE(st.st_mode)==mode)
+
+    active_id=None
+    active_state="missing"
+    active_target=None
+    active_pointer_safe=False
+    active_file=store/"active.json"
+    if os.path.lexists(active_file):
+        st,ok=metadata(active_file,"file",0o600)
+        if ok and st.st_size<=4096:
+            try:
+                pointer=read_json(active_file)
+                candidate=pointer.get("id") if isinstance(pointer,dict) else None
+                if isinstance(candidate,str) and ID.fullmatch(candidate):
+                    active_id=candidate
+                    active_dir=store/candidate
+                    dst,dok=metadata(active_dir,"dir",0o700)
+                    journal=active_dir/"journal.json"
+                    jst,jok=metadata(journal,"file",0o600)
+                    if dok and jok and jst.st_size<=16384:
+                        j=read_json(journal)
+                        state=j.get("state") if isinstance(j,dict) else None
+                        target=j.get("target_commit") if isinstance(j,dict) else None
+                        if state in {"applying","deployed","rolled_back"}:
+                            active_state=state
+                            active_target=target if isinstance(target,str) and COMMIT.fullmatch(target) else None
+                            active_pointer_safe=state in {"deployed","rolled_back"} and active_target is not None
+            except (OSError,ValueError,TypeError):
+                active_pointer_safe=False
+        if not active_pointer_safe:
+            issues+=1
+            permission_issues+=1
+
+    candidates=[]
+    non_backup_entries=0
+    with os.scandir(store) as entries:
+        for entry in entries:
+            if ID.fullmatch(entry.name):
+                candidates.append(entry.name)
+            elif entry.name not in {"active.json","operation.lock","staged-release-v1"}:
+                non_backup_entries+=1
+    candidates.sort()
+    for index,name in enumerate(candidates,1):
+        folder=store/name
+        dst,dir_ok=metadata(folder,"dir",0o700)
+        if not dir_ok:
+            issues+=1
+            permission_issues+=1
+            print("BACKUP_ITEM_%02d=UNSAFE_DIRECTORY"%index,flush=True)
+            continue
+        names=set()
+        try:
+            with os.scandir(folder) as children:
+                names={child.name for child in children}
+        except OSError:
+            names=set()
+        required={"files.tar.gz","database.sql","checksums.json"}
+        unknown=names-required-{"journal.json","previous"}
+        if unknown:
+            issues+=1
+        file_stats={}
+        item_permission_ok=True
+        for filename in sorted(required):
+            st,ok=metadata(folder/filename,"file",0o600)
+            if not ok or st is None or st.st_size<=0:
+                item_permission_ok=False
+            else:
+                file_stats[filename]=st
+        if "journal.json" in names:
+            jst,jok=metadata(folder/"journal.json","file",0o600)
+            if not jok or jst is None or jst.st_size>16384:
+                item_permission_ok=False
+        if "previous" in names:
+            pst,pok=metadata(folder/"previous","dir",0o700)
+            if not pok:
+                item_permission_ok=False
+        if not item_permission_ok:
+            permission_issues+=1
+            issues+=1
+        item_total=sum(st.st_size for st in file_stats.values())
+        total_bytes+=item_total
+        checksums_valid=False
+        if set(file_stats)==required and file_stats["checksums.json"].st_size<=4096:
+            try:
+                checks=read_json(folder/"checksums.json")
+                if isinstance(checks,dict) and set(checks)=={"files.tar.gz","database.sql"} and all(
+                    isinstance(checks[k],str) and SHA.fullmatch(checks[k]) for k in checks
+                ):
+                    checksums_valid=all(digest(folder/k)==checks[k] for k in ("files.tar.gz","database.sql"))
+            except (OSError,ValueError,TypeError):
+                checksums_valid=False
+        if checksums_valid:
+            checksum_ok+=1
+        else:
+            checksum_failed+=1
+            issues+=1
+        try:
+            created=datetime.datetime.strptime(name[:16],"%Y%m%dT%H%M%SZ").replace(tzinfo=datetime.timezone.utc)
+            dates.append(created)
+            created_text=created.strftime("%Y-%m-%dT%H:%M:%SZ")
+            age_days=max(0,int((datetime.datetime.now(datetime.timezone.utc)-created).total_seconds()//86400))
+        except ValueError:
+            created_text="UNKNOWN"
+            age_days=-1
+            issues+=1
+        pointer_mark="ACTIVE_POINTER" if name==active_id else "OTHER"
+        checksum_mark="HASH_OK" if checksums_valid else "HASH_FAILED"
+        permission_mark="PRIVATE" if item_permission_ok and dir_ok else "CHECK"
+        print("BACKUP_ITEM_%02d=%s|%d|%d|%d|%s|%s|%s|%d"%(index,created_text,age_days,
+              file_stats.get("files.tar.gz").st_size if "files.tar.gz" in file_stats else 0,
+              file_stats.get("database.sql").st_size if "database.sql" in file_stats else 0,
+              checksum_mark,permission_mark,pointer_mark,1 if "previous" in names else 0),flush=True)
+
+    gym_count=0
+    gym_verified=0
+    gym_failed=0
+    gym_permission_issues=0
+    gym_total_bytes=0
+    gym_mode_hardening=0
+    gym_dates=[]
+    with os.scandir(home) as entries:
+        gym_names=sorted(e.name for e in entries if e.name.startswith(".gym-pass-"))
+    for index,name in enumerate(gym_names,1):
+        gym_count+=1
+        folder=home/name
+        st,dir_ok=metadata(folder,"dir",0o700)
+        if not dir_ok or st is None:
+            gym_failed+=1
+            gym_permission_issues+=1
+            issues+=1
+            print("GYM_PASS_ITEM_%02d=UNSAFE_DIRECTORY"%index,flush=True)
+            continue
+        try:
+            created=datetime.datetime.fromtimestamp(st.st_mtime,datetime.timezone.utc)
+            gym_dates.append(created)
+            created_text=created.strftime("%Y-%m-%dT%H:%M:%SZ")
+        except (OverflowError,OSError,ValueError):
+            created_text="UNKNOWN"
+        names=set()
+        with os.scandir(folder) as children:
+            names={child.name for child in children}
+        matched=set()
+        total=0
+        files_ok=True
+        hardening=False
+        for filename,expected_hash in gym_expected.items():
+            short=filename.rsplit("/",1)[1]
+            st_file,ok=metadata(folder/short,"file",0o600)
+            # These legacy snapshots were made with copy2; a private 0700 parent
+            # prevents traversal, but file modes may still need hardening.
+            if st_file is None or not stat.S_ISREG(st_file.st_mode) or st_file.st_uid!=uid or st_file.st_size<=0:
+                files_ok=False
+                continue
+            total+=st_file.st_size
+            if stat.S_IMODE(st_file.st_mode)&0o077:
+                hardening=True
+            if digest(folder/short)==expected_hash:
+                matched.add(short)
+            else:
+                files_ok=False
+        extra=names-set(n.rsplit("/",1)[1] for n in gym_expected)
+        if extra:
+            files_ok=False
+        gym_total_bytes+=total
+        if hardening:
+            gym_mode_hardening+=1
+        if files_ok and len(matched)==len(gym_expected):
+            gym_verified+=1
+            hash_mark="HASH_MATCH"
+        else:
+            gym_failed+=1
+            issues+=1
+            hash_mark="HASH_MISMATCH"
+        mode_mark="PARENT_PRIVATE" if dir_ok else "CHECK"
+        if hardening:
+            mode_mark+="_FILE_MODE_HARDENING"
+        print("GYM_PASS_ITEM_%02d=%s|%d|%s|%s|%s"%(index,created_text,len(matched),hash_mark,mode_mark,total),flush=True)
+
+    print("BACKUP_INVENTORY_CURRENT_FILES_MATCH_BASELINE=1",flush=True)
+    print("BACKUP_INVENTORY_MANAGED_COUNT="+str(len(candidates)),flush=True)
+    print("BACKUP_INVENTORY_MANAGED_TOTAL_BYTES="+str(total_bytes),flush=True)
+    print("BACKUP_INVENTORY_CHECKSUM_OK="+str(checksum_ok),flush=True)
+    print("BACKUP_INVENTORY_CHECKSUM_FAILED="+str(checksum_failed),flush=True)
+    print("BACKUP_INVENTORY_PERMISSION_ISSUES="+str(permission_issues),flush=True)
+    print("BACKUP_INVENTORY_NON_BACKUP_ENTRIES="+str(non_backup_entries),flush=True)
+    print("BACKUP_INVENTORY_ACTIVE_POINTER_PRESENT="+str(int(active_id is not None)),flush=True)
+    print("BACKUP_INVENTORY_ACTIVE_JOURNAL_STATE="+active_state,flush=True)
+    print("BACKUP_INVENTORY_ACTIVE_JOURNAL_TARGET_MATCHES_CURRENT="+str(int(active_target==payload["baseline_commit"])),flush=True)
+    print("BACKUP_INVENTORY_ACTIVE_POINTER_SAFE="+str(int(active_pointer_safe)),flush=True)
+    print("BACKUP_INVENTORY_GYM_PASS_COUNT="+str(gym_count),flush=True)
+    print("BACKUP_INVENTORY_GYM_PASS_TOTAL_BYTES="+str(gym_total_bytes),flush=True)
+    print("BACKUP_INVENTORY_GYM_PASS_HASH_MATCH="+str(gym_verified),flush=True)
+    print("BACKUP_INVENTORY_GYM_PASS_HASH_FAILED="+str(gym_failed),flush=True)
+    print("BACKUP_INVENTORY_GYM_PASS_FILE_MODE_HARDENING="+str(gym_mode_hardening),flush=True)
+    if dates:
+        print("BACKUP_INVENTORY_OLDEST_UTC="+min(dates).strftime("%Y-%m-%dT%H:%M:%SZ"),flush=True)
+        print("BACKUP_INVENTORY_NEWEST_UTC="+max(dates).strftime("%Y-%m-%dT%H:%M:%SZ"),flush=True)
+    if gym_dates:
+        print("GYM_PASS_SNAPSHOT_OLDEST_UTC="+min(gym_dates).strftime("%Y-%m-%dT%H:%M:%SZ"),flush=True)
+        print("GYM_PASS_SNAPSHOT_NEWEST_UTC="+max(gym_dates).strftime("%Y-%m-%dT%H:%M:%SZ"),flush=True)
+    print("BACKUP_INVENTORY_ISSUES="+str(issues),flush=True)
+    print("BACKUP_INVENTORY_READ_ONLY",flush=True)
+
+
 def retention_cron(home,store,payload):
     require(set(payload)=={"operation","apply","baseline_commit","baseline"} and type(payload["apply"]) is bool,"Invalid retention cron payload")
     require(COMMIT.fullmatch(payload["baseline_commit"]),"Invalid installed baseline")
@@ -1084,6 +1316,8 @@ def dispatch(home,store,payload):
         auth_schema(home,store,payload)
     elif mode == "retention_cron":
         retention_cron(home,store,payload)
+    elif mode == "backup_inventory":
+        backup_inventory(home,store,payload)
     elif mode == "gym_inventory":
         gym_inventory(home,store,payload)
     elif mode == "gym_links":
