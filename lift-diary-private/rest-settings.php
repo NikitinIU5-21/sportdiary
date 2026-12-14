@@ -169,3 +169,35 @@ function saveOverviewConfig(PDO $db,array $user,stdClass $body): void {
     if ($result['conflict']) { respond(['error'=>'Обзор уже изменён на другом устройстве. Отмени редактирование и обнови страницу.','overviewConfig'=>$result['items']],409); return; }
     respond(['overviewConfig'=>$result['items']]);
 }
+
+function defaultBottomNavigation(): array { return ['overview','plan','progress']; }
+function cleanBottomNavigation(mixed $value): ?array {
+    if (!is_array($value)||!array_is_list($value)||count($value)<1||count($value)>3) return null;
+    $allowed=['overview','plan','progress','history','achievements','templates','generator','catalog','gym','body','anatomy','settings','help'];
+    $seen=[];
+    foreach ($value as $id) {
+        if (!is_string($id)||!in_array($id,$allowed,true)||isset($seen[$id])) return null;
+        $seen[$id]=true;
+    }
+    return $value;
+}
+function bottomNavigationConfig(PDO $db,string $owner): array {
+    $raw=query($db,'SELECT settings FROM rest_settings WHERE owner=?',$owner)->fetchColumn();
+    $settings=$raw===false?null:json_decode($raw);
+    return cleanBottomNavigation($settings->bottomNavV1??null)??defaultBottomNavigation();
+}
+function saveBottomNavigation(PDO $db,array $user,stdClass $body): void {
+    $items=cleanBottomNavigation($body->items??null);$base=cleanBottomNavigation($body->base??null);
+    if ($items===null||$base===null||($body->owner??null)!==$user['login']) { fail('Проверь настройки нижней панели.');return; }
+    $owner=$user['login'];
+    $result=transaction($db,function() use($db,$owner,$base,$items) {
+        query($db,'INSERT INTO rest_settings (owner,settings) VALUES (?,?) ON DUPLICATE KEY UPDATE settings=settings',$owner,encodeJson(defaultRestSettings()));
+        $raw=query($db,'SELECT settings FROM rest_settings WHERE owner=? FOR UPDATE',$owner)->fetchColumn();
+        $settings=json_decode($raw);$current=cleanBottomNavigation($settings->bottomNavV1??null)??defaultBottomNavigation();
+        if ($current!==$base&&$current!==$items) return ['conflict'=>true,'items'=>$current];
+        query($db,'UPDATE rest_settings SET settings=JSON_MERGE_PATCH(settings,?) WHERE owner=?',encodeJson(['bottomNavV1'=>$items]),$owner);
+        return ['conflict'=>false,'items'=>$items];
+    });
+    if ($result['conflict']) { respond(['error'=>'Панель изменена на другом устройстве. Открой раздел заново после обновления страницы.','bottomNavigation'=>$result['items']],409);return; }
+    respond(['bottomNavigation'=>$result['items']]);
+}

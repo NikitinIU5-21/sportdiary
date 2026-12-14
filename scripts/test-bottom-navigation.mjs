@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {defaultBottomLayout,cleanBottomLayout,bottomActive,bottomSlots,extraMainSections,bottomNavigation,readBottomPending,saveBottomPending,clearBottomPending} from '../www/mysportdairy.ru/navigation-ui.js';
+import {reorderBottom,navigationPresets} from '../www/mysportdairy.ru/bottom-navigation-builder.js';
+assert.deepEqual(bottomSlots(),['overview','plan','start','progress','more']);
+assert.deepEqual(bottomSlots(['gym']),['gym','start','more']);
+assert.equal(cleanBottomLayout([]),null);assert.equal(cleanBottomLayout(['start']),null);assert.equal(cleanBottomLayout(['body','body']),null);assert.equal(cleanBottomLayout(['admin']),null);assert.equal(cleanBottomLayout(['body','gym','plan','history']),null);
+assert.deepEqual(extraMainSections(),[]);
+assert.deepEqual(extraMainSections(['gym','history','body']),['overview','plan','progress','achievements']);
+assert.equal(bottomActive('history',['history','progress','body']),'history');
+assert.equal(bottomActive('history',['gym','progress']),'progress');assert.equal(bottomActive('overview',['gym']),'more');
+assert.equal(bottomActive('settings-navigation',['settings']),'settings');
+assert.deepEqual(reorderBottom(['body','gym','plan'],'body','plan'),['gym','plan','body']);
+for(const preset of Object.values(navigationPresets))assert.deepEqual(cleanBottomLayout(preset.items),preset.items);
+const markup=bottomNavigation('gym',()=>'', ['gym','body','plan']);
+assert.equal((markup.match(/aria-current="page"/g)||[]).length,1);assert(markup.includes('href="#gym" aria-label="Мой зал" aria-current="page"'));
+const map=new Map(),storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
+saveBottomPending('a',{base:defaultBottomLayout,items:['gym']},storage);assert.deepEqual(readBottomPending('a',storage).items,['gym']);assert.equal(readBottomPending('b',storage),null);clearBottomPending('a',storage);assert.equal(readBottomPending('a',storage),null);
+console.log('BOTTOM_NAVIGATION_BUILDER_OK');
