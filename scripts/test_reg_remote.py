@@ -205,6 +205,79 @@ class Operations(unittest.TestCase):
             payload=json.loads(run.call_args.kwargs["input"].splitlines()[1])
             self.assertEqual(payload,{"operation":"schema_inventory","apply":False})
 
+    def test_backup_inventory_is_read_only_and_verifies_managed_and_oneoff_snapshots(self):
+        baseline={"baseline_commit":"b"*40,"apply":False,"operation":"backup_inventory",
+                  "baseline":{self.name:h(b"old")},
+                  "gym_pass_baseline":{n:h(("old-"+n).encode()) for n in r.GYM_PASS_BACKUP_FILES}}
+        folder=self.store/"20261214T173620Z-abcdef123456"
+        folder.mkdir(mode=0o700)
+        r.atomic_write(folder/"files.tar.gz",b"archive-fixture")
+        r.atomic_write(folder/"database.sql",b"sql-fixture")
+        r.write_json(folder/"checksums.json",{n:r.digest(folder/n) for n in ("files.tar.gz","database.sql")})
+        r.write_json(folder/"journal.json",{"state":"deployed","target_commit":"b"*40})
+        (folder/"previous").mkdir(mode=0o700)
+        r.write_json(self.store/"active.json",{"id":folder.name})
+        gym=self.home/".gym-pass-fixture"
+        gym.mkdir(mode=0o700)
+        for n in r.GYM_PASS_BACKUP_FILES:
+            (gym/n.rsplit("/",1)[1]).write_bytes(("old-"+n).encode())
+        before={str(p.relative_to(self.home)):r.digest(p) for p in self.home.rglob("*") if p.is_file()}
+        output=io.StringIO()
+        with patch.object(r.sys,"stdout",output):
+            r.backup_inventory(self.home,self.store,baseline)
+        after={str(p.relative_to(self.home)):r.digest(p) for p in self.home.rglob("*") if p.is_file()}
+        self.assertEqual(before,after)
+        out=output.getvalue()
+        self.assertIn("BACKUP_INVENTORY_CHECKSUM_OK=1",out)
+        self.assertIn("BACKUP_INVENTORY_GYM_PASS_HASH_MATCH=1",out)
+        self.assertIn("BACKUP_INVENTORY_ACTIVE_JOURNAL_TARGET_MATCHES_CURRENT=1",out)
+        self.assertIn("BACKUP_INVENTORY_READ_ONLY",out)
+        self.assertIn("GYM_PASS_ITEM_01=",out)
+        self.assertNotIn(folder.name,out)
+        self.assertNotIn("database.sql",out)
+
+    def test_backup_inventory_reports_checksum_mismatch_without_mutation(self):
+        payload={"baseline_commit":"b"*40,"apply":False,"operation":"backup_inventory",
+                 "baseline":{self.name:h(b"old")},
+                 "gym_pass_baseline":{n:h(("old-"+n).encode()) for n in r.GYM_PASS_BACKUP_FILES}}
+        folder=self.store/"20261214T173620Z-abcdef123456"
+        folder.mkdir(mode=0o700)
+        r.atomic_write(folder/"files.tar.gz",b"archive-fixture")
+        r.atomic_write(folder/"database.sql",b"sql-fixture")
+        r.write_json(folder/"checksums.json",{"files.tar.gz":"0"*64,"database.sql":r.digest(folder/"database.sql")})
+        output=io.StringIO()
+        with patch.object(r.sys,"stdout",output):
+            r.backup_inventory(self.home,self.store,payload)
+        self.assertIn("BACKUP_INVENTORY_CHECKSUM_FAILED=1",output.getvalue())
+        self.assertTrue((folder/"files.tar.gz").exists())
+
+    def test_backup_inventory_rejects_live_file_drift_and_apply(self):
+        payload={"baseline_commit":"b"*40,"apply":False,"operation":"backup_inventory",
+                 "baseline":{self.name:h(b"other")},
+                 "gym_pass_baseline":{n:h(("old-"+n).encode()) for n in r.GYM_PASS_BACKUP_FILES}}
+        with self.assertRaisesRegex(RuntimeError,"differs from reviewed baseline"):
+            r.backup_inventory(self.home,self.store,payload)
+        payload["baseline"]={self.name:h(b"old")}
+        payload["apply"]=True
+        with self.assertRaisesRegex(RuntimeError,"read-only"):
+            r.backup_inventory(self.home,self.store,payload)
+
+    def test_backup_inventory_driver_is_read_only(self):
+        env={"GITHUB_REF":"refs/heads/main","OPERATION":"backup_inventory","APPLY":"false",
+             "BASELINE":"a"*40,"GITHUB_SHA":"b"*40,"SSH_HOST":"example.invalid","SSH_PORT":"22",
+             "SSH_USER":"fixture","SSH_PRIVATE_KEY":"fixture-key","SSH_KNOWN_HOSTS":"fixture-host-key"}
+        app_tree={self.name:"oid"}
+        gym_tree={n:"oid-"+str(i) for i,n in enumerate(d.GYM_PASS_BACKUP_FILES)}
+        with patch.dict(d.os.environ,env,clear=True),patch.object(d,"git",return_value=b"b"*40),patch.object(d,"tree",side_effect=[app_tree,app_tree,gym_tree]),patch.object(d,"manifest",side_effect=[{self.name:h(b"old")},{n:h(("old-"+n).encode()) for n in d.GYM_PASS_BACKUP_FILES}]),patch.object(d.subprocess,"run") as run:
+            run.return_value.returncode=0
+            d.main()
+            args=run.call_args.args[0]
+            self.assertIn("StrictHostKeyChecking=yes",args)
+            payload=json.loads(run.call_args.kwargs["input"].splitlines()[1])
+            self.assertEqual(payload["operation"],"backup_inventory")
+            self.assertFalse(payload["apply"])
+            self.assertEqual(set(payload["gym_pass_baseline"]),set(d.GYM_PASS_BACKUP_FILES))
+
     def test_retention_cron_preserves_unrelated_entries_and_is_idempotent(self):
         original=b"# user jobs\nMAILTO=example.invalid\n*/5 * * * * php /home/fixture/push-cron.php\n"
         line=r.retention_cron_line("/usr/bin/php","/home/fixture/lift-diary-private/maintenance-cron.php")
