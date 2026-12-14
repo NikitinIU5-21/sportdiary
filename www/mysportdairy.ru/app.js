@@ -53,7 +53,7 @@ const dialog = document.querySelector("#dialog");
 const notification = document.querySelector("#notification");
 let catalog=[], sharedTemplates=[], account, adminAccounts=[], pendingImport=[], importOffered=false, generatorModule;
 const exercises = new Map();
-const adminNav={"onboarding-report":["Аналитика обучения","chart"],"gym-admin":["Оборудование залов","gymAdmin"],"anatomy-extra-admin":["Шуточный режим","extraAccess"],"photo-admin":["Фотодневник","camera"],"help-admin":["Редактор справки","bookEdit"],"coach-admin":["Тренеры","coach"],"achievement-settings":["Настройки достижений","awardSettings"],users:["Пользователи","users"],common:["Общий каталог","library"],"shared-templates":["Общие шаблоны","shared"]};
+const adminNav={"onboarding-report":["Аналитика обучения","chart"],"gym-admin":["Оборудование залов","gymAdmin"],"anatomy-extra-admin":["Шуточный режим","extraAccess"],"photo-admin":["Фотодневник","camera"],"help-admin":["Редактор справки","bookEdit"],"coach-admin":["Тренеры","coach"],"achievement-settings":["Настройки достижений","awardSettings"],users:["Пользователи","users"],common:["Общий каталог","library"],"shared-templates":["Готовые тренировки","shared"]};
 let bottomLayout=[...defaultBottomLayout],bottomBase=[...defaultBottomLayout];
 let overviewLayout=[...defaultLayout],overviewBase=[...defaultLayout],overviewDraft=null;
 const overviewOwner=()=>!getAthlete()&&account&&!account.temporary?(offlineOwner??account.login):null;
@@ -296,9 +296,9 @@ function templates() {
  <section class="panel stack"><h2>Генератор тренировок 2.0</h2><p class="muted">Пошаговый подбор тренировки или программы.</p><div class="actions">${navButton("generator","Открыть генератор","template-generator")}</div></section></div>`;
 }
 function sharedTemplatesAdmin() {
- return heading("Общие шаблоны",button("shared-new","Создать общий шаблон",{symbol:"plus",variant:"primary"}))+
+ return heading("Готовые тренировки",button("shared-new","Создать готовую тренировку",{symbol:"plus",variant:"primary"}))+
   `<div class="stack">${draftCards("template",true)}${sharedTemplates.length?templateCards(sharedTemplates,"admin"):
-   panel(empty("Общих шаблонов пока нет","Создай шаблон из общего каталога упражнений."))}</div>`;
+   panel(empty("Готовых тренировок пока нет","Создай тренировку из общего каталога упражнений."))}</div>`;
 }
 function history() {
  const workouts=sortedWorkouts(diary), months=new Map();
@@ -492,8 +492,18 @@ function schedulePreview(start,schedule) {
   <ul class="repeat-preview-dates">${dates.slice(0,4).map(day=>`<li><time datetime="${day}">${fmt(day,{weekday:"short",day:"numeric",month:"short"})}</time></li>`).join("")}</ul>
   ${dates.length>4?`<small>Ещё ${dates.length-4}</small>`:""}`;
 }
+let planCalendarMonth="";
+function planCalendarMarkup(month,selected){
+ const first=month+"-01",day0=recurrenceWeekday(first),last=new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7)),0)).getUTCDate();
+ const days=Array.from({length:day0+last},(_,i)=>{
+  if(i<day0)return '<span aria-hidden="true"></span>';
+  const date=plus(first,i-day0);
+  return `<button type="button" class="plan-calendar-day" data-action="plan-pick-date" data-value="${date}" aria-label="${esc(fmt(date,{weekday:"long",day:"numeric",month:"long",year:"numeric"}))}" aria-pressed="${date===selected}" ${date===today()?'aria-current="date"':""}>${i-day0+1}</button>`;
+ }).join("");
+ return `<div class="plan-calendar-head">${button("plan-calendar-month","‹",{value:"-1",aria:"Предыдущий месяц"})}<strong aria-live="polite">${fmt(first,{month:"long",year:"numeric"})}</strong>${button("plan-calendar-month","›",{value:"1",aria:"Следующий месяц"})}</div><div class="plan-calendar-grid">${weekdays.map(d=>`<small>${d}</small>`).join("")}${days}</div>`;
+}
 function planDateRow(){
- return `<label class="plan-date-row"><span id="plan-date-label">${draft.schedule.mode==="once"?"Дата тренировки":"Первая тренировка"}</span><input name="date" type="date" value="${esc(draft.date)}" required></label><div class="actions plan-date-quick">${button("plan-quick-date","Сегодня",{value:today(),variant:"quiet"})}${button("plan-quick-date","Завтра",{value:plus(today(),1),variant:"quiet"})}</div>`;
+ return `<button type="button" class="schedule-row" data-action="plan-open-date" aria-haspopup="dialog">${icon("calendar")}<span id="plan-date-label">${draft.schedule.mode==="once"?"Дата тренировки":"Первая тренировка"}</span><strong id="plan-date-value">${fmt(draft.date,{day:"numeric",month:"short",year:"numeric"})}</strong>${icon("chevronRight")}</button><input type="hidden" name="date" value="${esc(draft.date)}"><dialog id="plan-date-sheet" class="schedule-sheet" aria-labelledby="plan-date-title"><div class="schedule-sheet-body stack"><div class="schedule-grip" aria-hidden="true"></div><div class="section-head"><h2 id="plan-date-title">Дата тренировки</h2>${button("plan-close-sheet","Готово",{variant:"quiet",value:"date"})}</div><div class="plan-date-quick actions">${button("plan-pick-date","Сегодня",{value:today()})}${button("plan-pick-date","Завтра",{value:plus(today(),1)})}</div><div id="plan-calendar"></div></div></dialog>`;
 }
 function repeatSummary(schedule){
  if(schedule.mode==="once")return "Не повторять";
@@ -506,7 +516,7 @@ function recurrenceForm() {
  const rule=scheduleRule(schedule);
  const custom=schedule.mode==="custom";
  const next=rule?.frequency==="weekly";
- return `<details class="schedule-repeat"><summary><span>Повторение</span><strong id="repeat-summary">${repeatSummary(schedule)}</strong></summary><fieldset class="repeat-form stack">
+ return `<button type="button" class="schedule-row" data-action="plan-open-repeat" aria-haspopup="dialog">${icon("clock")}<span>Повторение</span><strong id="repeat-summary">${repeatSummary(schedule)}</strong>${icon("chevronRight")}</button><dialog id="plan-repeat-sheet" class="schedule-sheet" aria-labelledby="plan-repeat-title"><div class="schedule-sheet-body stack"><div class="schedule-grip" aria-hidden="true"></div><div class="section-head"><h2 id="plan-repeat-title">Повторение</h2>${button("plan-close-sheet","Готово",{variant:"quiet",value:"repeat"})}</div><fieldset class="repeat-form stack">
   <div class="choices repeat-modes">${repeatModes.map(([id,label])=>`<label><input type="radio" name="repeatMode" value="${id}" ${schedule.mode===id?"checked":""}>${label}</label>`).join("")}</div>
   <fieldset class="stack repeat-parameters" id="repeat-options" ${rule?"":"hidden disabled"}>
    <fieldset class="stack repeat-parameters" id="repeat-custom" ${custom?"":"hidden disabled"}>
@@ -515,11 +525,11 @@ function recurrenceForm() {
    </fieldset>
    <fieldset id="repeat-days" ${next?"":"hidden disabled"}><legend>Дни недели</legend>
     <div class="choices">${weekdays.map((label,day)=>`<label><input type="checkbox" name="weekday" value="${day}" aria-label="${fullWeekdays[day]}" ${schedule.weekdays.includes(day)?"checked":""}>${label}</label>`).join("")}</div>
-    <small>Без выбора используется день недели даты первой тренировки.</small>
+    <small>Если дни не выбраны, используется день недели первой тренировки.</small>
    </fieldset>
    ${input("Повторять до","until",schedule.until,"date",`required min="${draft.date}" max="${plus(draft.date,recurrenceMaxDays)}"`)}
   </fieldset>
-  <div class="repeat-preview" ${rule?"":"hidden"}><small>Предпросмотр серии</small><div id="repeat-preview" aria-live="polite">${rule?schedulePreview(draft.date,schedule):""}</div></div></fieldset></details>`;
+  <div class="repeat-preview" ${rule?"":"hidden"}><small>Предпросмотр серии</small><div id="repeat-preview" aria-live="polite">${rule?schedulePreview(draft.date,schedule):""}</div></div></fieldset></div></dialog>`;
 }
 function refreshSchedule(form,modeChanged) {
  const schedule=readSchedule(form);
@@ -535,7 +545,7 @@ function refreshSchedule(form,modeChanged) {
  until.min=start;
  until.max=start?plus(start,recurrenceMaxDays):"";
  if(modeChanged&&rule&&start&&!until.value)until.value=plus(start,28);
- const current=readSchedule(form); form.querySelector("#repeat-summary").textContent=repeatSummary(current); form.querySelector("#plan-date-label").textContent=rule?"Первая тренировка":"Дата тренировки"; const preview=form.querySelector("#repeat-preview");preview.parentElement.hidden=!rule;preview.innerHTML=rule?schedulePreview(start,current):"";
+ const current=readSchedule(form); form.querySelector("#repeat-summary").textContent=repeatSummary(current); form.querySelector("#plan-date-label").textContent=rule?"Первая тренировка":"Дата тренировки"; form.querySelector("#plan-date-value").textContent=fmt(start,{day:"numeric",month:"short",year:"numeric"}); const preview=form.querySelector("#repeat-preview");preview.parentElement.hidden=!rule;preview.innerHTML=rule?schedulePreview(start,current):"";
 }
 const exerciseExpanded=new WeakMap();
 const commentExpanded=new WeakMap();
@@ -588,7 +598,7 @@ function editorPage() {
  const kind=draft.kind;
  const titles={workout:draft.editing?"Изменить тренировку":"Запись тренировки",plan:draft.editing?"Изменить план":"План тренировки",template:draft.editing?"Изменить тренировку в каталоге":"Новая тренировка для каталога"};
  const plannedEditor=kind==="plan"&&draft.editing;
- const title=draft.shared?(draft.editing?"Изменить общий шаблон":"Новый общий шаблон"):titles[kind];
+ const title=draft.shared?(draft.editing?"Изменить готовую тренировку":"Новая готовая тренировка"):titles[kind];
  return heading(title)+(plannedEditor?'<p class="muted">Запланирована · тренировка ещё не начата.</p>':"")+(kind==="workout"&&!draft.editing&&restSettings.enabled?'<section id="rest-panel" class="rest-panel" aria-label="Таймер отдыха"></section>':"")+ `<form id="editor" autocomplete="off">
   <div class="form-layout">
    <section class="panel stack"><h2>Параметры</h2>
@@ -599,7 +609,7 @@ function editorPage() {
     ${kind==="plan"&&!draft.editing&&getAthlete()? `<details><summary>Назначить также другим подопечным</summary>${coachInfo.athletes.filter(a=>a.id!==getAthlete()).map(a=>`<label class="body-check"><input type="checkbox" name="batchAthlete" value="${esc(a.id)}" ${draft.batchAthletes?.includes(a.id)?"checked":""}>${esc(a.login)}</label>`).join("")}</details>`:""}
     ${getAthlete()&&kind!=="template"?`<label>Комментарий тренера<textarea name="coachNote" maxlength="1000">${esc(draft.coachNote)}</textarea></label>`:draft.coachNote?`<p class="coach-warning">Комментарий тренера: ${esc(draft.coachNote)}</p>`:""}
     ${kind!=="workout"?'<small>Вес и повторы можно заполнить во время тренировки.</small>':""}
-    ${draft.shared?'<small>Шаблон увидят все пользователи. Упражнения выбираются из общего каталога.</small>':""}
+    ${draft.shared?'<small>Тренировку увидят все пользователи. Упражнения выбираются из общего каталога.</small>':""}
     ${isAutosaved(draft)?'<small>Черновик сохраняется в этом браузере.</small>':""}
    </section>
    <div class="stack">
@@ -707,7 +717,7 @@ async function finishEditor(form,startAfterSave=false,destination=null) {
   }
   if(finishHost||event==="week")mountMotivatorFinish(finishHost??document.body,offlineOwner??login,{event});
  }
- notify(entry.shared?"Общий шаблон сохранён":kind==="workout"&&own&&sameEditor&&!entry.editing&&personalName()?personalName()+", отличная работа! Тренировка сохранена.":kind==="workout"?(own&&sameEditor&&!entry.editing&&isWinterSeason(today())&&winterEnabled(onboardingClient()?.get())?"Тренировка сохранена. Держишь ритм даже зимой!":"Тренировка сохранена"):kind==="plan"?"План сохранён":"Тренировка сохранена в каталог");
+ notify(entry.shared?"Готовая тренировка сохранена":kind==="workout"&&own&&sameEditor&&!entry.editing&&personalName()?personalName()+", отличная работа! Тренировка сохранена.":kind==="workout"?(own&&sameEditor&&!entry.editing&&isWinterSeason(today())&&winterEnabled(onboardingClient()?.get())?"Тренировка сохранена. Держишь ритм даже зимой!":"Тренировка сохранена"):kind==="plan"?"План сохранён":"Тренировка сохранена в каталог");
 }
 function details(workout) {
  const stats=workoutStats(workout);
@@ -1260,7 +1270,14 @@ async function onClick(event) {
   if(action==="workout-catalog-tab"&&["all","mine","ready"].includes(value)){workoutCatalogTab=value;render();return;}
  if(action==="workout-catalog-picker"){openWorkoutCatalogPicker();return;}
  if(action==="workout-catalog-add"){appendWorkoutCatalogItems(value,day);return;}
- if(action==="plan-quick-date"&&draft?.kind==="plan"){const form=root.querySelector("#editor");form.elements.date.value=value;refreshSchedule(form,false);rememberForm(form);saveDraft();return;}
+ if(draft?.kind==="plan"&&action.startsWith("plan-")){
+  const form=root.querySelector("#editor");
+  if(action==="plan-open-date"){planCalendarMonth=form.elements.date.value.slice(0,7);form.querySelector("#plan-date-title").textContent=form.querySelector("#plan-date-label").textContent;form.querySelector("#plan-calendar").innerHTML=planCalendarMarkup(planCalendarMonth,form.elements.date.value);form.querySelector("#plan-date-sheet").showModal();return;}
+  if(action==="plan-calendar-month"){const date=new Date(planCalendarMonth+"-01T00:00:00Z");date.setUTCMonth(date.getUTCMonth()+Number(value));planCalendarMonth=date.toISOString().slice(0,7);form.querySelector("#plan-calendar").innerHTML=planCalendarMarkup(planCalendarMonth,form.elements.date.value);form.querySelector('[data-action="plan-calendar-month"][data-value="'+value+'"]')?.focus();return;}
+  if(action==="plan-pick-date"){form.elements.date.value=value;refreshSchedule(form,false);rememberForm(form);saveDraft();form.querySelector("#plan-date-sheet").close();return;}
+  if(action==="plan-open-repeat"){form.querySelector("#plan-repeat-sheet").showModal();return;}
+  if(action==="plan-close-sheet"&&["date","repeat"].includes(value)){rememberForm(form);saveDraft();form.querySelector("#plan-"+value+"-sheet").close();return;}
+ }
  if(action==="picker")openPicker();
   if(action==="close-dialog"&&!returnToReplacement())dialog.close();
   if(action==="add-exercise")addExerciseToDraft(value);
@@ -1337,7 +1354,8 @@ function onField(event) {
  }
 }
 document.addEventListener("click",onClick);
-document.addEventListener("invalid",event=>{const details=event.target.closest?.(".schedule-repeat");if(details)details.open=true;},true);
+document.addEventListener("invalid",event=>{const sheet=event.target.closest?.(".schedule-sheet");if(sheet&&!sheet.open)sheet.showModal();},true);
+document.addEventListener("keydown",event=>{if(event.key==="Enter"&&event.target.closest?.(".schedule-sheet")&&event.target.matches("input,select"))event.preventDefault();},true);
 document.addEventListener("toggle",event=>{const el=event.target;if(el.matches?.("[data-exercise-comment]")&&el.isConnected&&draft){const item=draft.items[Number(el.dataset.exerciseComment)];if(item)commentExpanded.set(item,el.open);}},true);
 function resetVideoPlayers(container){
  container.querySelectorAll(".exercise-video-frame").forEach(frame=>{
