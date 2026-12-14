@@ -73,3 +73,10 @@ rejects(fn()=>vkVerifiedToken(['state'=>'other','access_token'=>'fixture-token',
 ensure(vkIdentity(['user'=>['user_id'=>'123','first_name'=>'Анна','email'=>'ignored@example.invalid']],$tk['subject'])===['provider'=>'vk','subject'=>'123','firstName'=>'Анна'],'VK minimal identity');
 rejects(fn()=>vkIdentity(['user'=>['user_id'=>'456']],$tk['subject']),'VK profile identity mismatch');
 echo "VK_OAUTH_PKCE_DEVICE_STATE_SUBJECT_OK\n";
+
+ensure(externalLoginEnabled(['vk_login_enabled'=>true,'origin'=>YANDEX_ID_ORIGIN],$host,'vk'),'VK independent enable flag');
+ensure(!externalLoginEnabled($cfg,$host,'vk'),'Yandex flag does not enable VK');
+ensure(!externalLoginEnabled(['vk_login_enabled'=>'true','origin'=>YANDEX_ID_ORIGIN],$host,'vk'),'VK strict flag');
+ensure(!externalLoginEnabled(['vk_login_enabled'=>true,'origin'=>YANDEX_ID_ORIGIN],$host,'unknown'),'unknown provider disabled');
+ensure(externalOAuthCookie('vk')!==externalOAuthCookie('yandex'),'independent OAuth cookies');
+echo "DUAL_PROVIDER_FLAGS_AND_SESSION_NAMES_OK\n";
