@@ -45,7 +45,9 @@ function registerPublicAthlete(PDO $db,stdClass $body,string $ip,array $config,?
     $docs=publicRegistrationDocuments($config,$webRoot);
     if($docs===null)return ['status'=>403,'error'=>'Самостоятельная регистрация пока недоступна.'];
     $fields=get_object_vars($body);
-    try{$proof=externalRegistrationProof($fields,$docs);}
+    // Optional QR analytics fields are not part of mandatory document acceptance.
+    $proofFields=$fields;unset($proofFields['qrToken'],$proofFields['qrAnalyticsConsent']);
+    try{$proof=externalRegistrationProof($proofFields,$docs);}
     catch(DomainException $e){return ['status'=>400,'error'=>'Прочитай действующие документы и подтверди каждый пункт.'];}
     $base=(object)array_intersect_key($fields,array_flip(['login','password','confirm','firstName']));
     return registerAthlete($db,$base,$ip,$proof);

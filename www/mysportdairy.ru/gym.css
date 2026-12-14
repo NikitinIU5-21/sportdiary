@@ -8,3 +8,19 @@
 .gym-link{display:flex;gap:.75rem;align-items:center;min-width:0}
 .gym-link img{width:76px;height:76px;object-fit:contain;background:var(--subtle);border-radius:8px}
 .gym-link>div{min-width:0;overflow-wrap:anywhere}
+
+/* QR labels: preview is responsive; print dimensions stay physical. */
+.qr-label-preview{display:flex;justify-content:center;padding:1rem;background:#e6e8eb;border-radius:12px}
+.qr-label-preview svg{max-width:100%;height:auto;max-height:300px}
+#gym-qr-print{display:none}
+@page qrSheet{size:A4 portrait;margin:10mm}
+@media print{
+ body.qr-printing{display:block!important;background:#fff!important;padding:0!important;margin:0!important;min-height:0!important}
+ body.qr-printing>*:not(#gym-qr-print){display:none!important}
+ body.qr-printing #gym-qr-print{display:block!important;page:qrSheet;background:#fff;color:#000}
+ .qr-print-sheet{display:grid;justify-content:start;align-content:start;gap:3mm;break-after:page;page-break-after:always;break-inside:avoid}
+ .qr-print-sheet:last-child{break-after:auto;page-break-after:auto}
+ .qr-large .qr-print-sheet{grid-template-columns:repeat(3,50mm)}
+ .qr-small .qr-print-sheet{grid-template-columns:repeat(4,40mm)}
+ .qr-print-sheet svg{display:block;max-width:none;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}

@@ -6,7 +6,10 @@ import {analytics,analyticsContext,analyticsConsentPanel,analyticsOffline} from 
 import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings,loadMotivatorSettings} from './motivator.js?v=5.1.48-breath-tour1';
 import {weeklyPlanComplete,completionEvent} from './motivator-engine.js?v=2.20';
 import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
-import {mountGym,mountGymExercise} from './gym.js?v=3';
+import {mountGym,mountGymExercise} from './gym.js?v=9';
+import {parseQrHash,mountQrCard,fetchQrCard} from './gym-qr.js?v=6';
+import {qrSignupFields,clearQrAnalytics} from './gym-qr-analytics.js?v=1';
+import {qrDraftChoices,qrAppend,qrPrevious} from './gym-qr-workout.js?v=1';
 import {muscles as smartMuscles} from './muscle-classification-data.js?v=20261204-muscles1';
 import {types as trackingTypes,fields as trackingFields,typeOf,candidates,replaceItem,formatSet,levels as smartLevels} from './smart-editor.js?v=1';
 import {mountLoadMap} from "./plan-map.js?v=2";
@@ -47,7 +50,7 @@ import {hasRepeatedWorkout} from "./smart-hints-engine.js?v=3-catalog5";
 
 import {setTableHead,setMetricInput} from "./workout-set-ui.js?v=1";
 import {filterPicker,pickerRow,pickerSearch} from "./workout-picker-ui.js?v=1";
-import {mountExternalLogin} from "./yandex-login.js?v=5";
+import {mountExternalLogin} from "./yandex-login.js?v=5-qr05b";
 const root = document.querySelector("#app");
 const dialog = document.querySelector("#dialog");
 const notification = document.querySelector("#notification");
@@ -151,7 +154,12 @@ const planOpenButton=(id,day)=>button("open-plan","Открыть",{value:id,day
 const startButton=(id,day="")=>button("start","Начать",{value:id,day,symbol:"play",variant:"primary"});
 const collection=kind=>({workout:"workouts",plan:"plans",template:"templates"})[kind];
 const pageFor=kind=>({workout:"history",plan:"plan",template:"templates"})[kind];
+const qrReturnKey="lift.qr.return.v1";let qrAuth=false;
+const qrRoute=()=>parseQrHash(location.hash);
+function rememberQr(){const token=qrRoute();if(token)try{sessionStorage.setItem(qrReturnKey,JSON.stringify({token,at:Date.now()}));}catch{}}
+function restoreQr(){try{const saved=JSON.parse(sessionStorage.getItem(qrReturnKey)||"null"),valid=saved&&Number.isFinite(saved.at)&&Date.now()>=saved.at&&Date.now()-saved.at<30*60*1000&&parseQrHash("#gym-qr/"+saved.token);if(valid&&(!location.hash||location.hash==="#overview"||qrRoute()===saved.token)){history.replaceState(null,"","#gym-qr/"+saved.token);qrAuth=true;}else sessionStorage.removeItem(qrReturnKey);}catch{}}
 const page=()=>{
+ if(qrRoute()&&!getAthlete())return "gym-qr";
  const id=location.hash.slice(1);
  return id==="more"||Object.hasOwn(nav,id)||settingsRoutes.includes(id)&&!getAthlete()||id==="character"&&!getAthlete()||id==="coach"&&coachInfo.role||account?.admin&&Object.hasOwn(adminNav,id)?id:"overview";
 };
@@ -842,6 +850,20 @@ function addExerciseToDraft(id) {
  render();
  root.querySelector('[name="kg-'+(draft.items.length-1)+'-0"]')?.focus();
 }
+async function addQrExercise(token,id,choice,scope,host) {
+ const valid=()=>host.isConnected&&account&&!account.temporary&&!getAthlete()&&currentScope()===scope&&qrRoute()===token&&!draft;
+ if(!valid())throw Error("Сменился аккаунт или тренировка.");
+ const card=await fetchQrCard(token);
+ if(!valid())throw Error("Сменился аккаунт или тренировка.");
+ const exercise=getExercise(id);
+ if(!exercise||exercise.personal||exercise.archived||exercise.removed||!card.exercises.some(e=>e.id===id))throw Error("Упражнение больше недоступно.");
+ const tracking=typeOf(exercise),fields=trackingFields[tracking];
+ if(choice==="new")openEditor("workout");
+ else{const saved=qrDraftChoices(readDrafts()).find(e=>e.id===choice);if(!saved)throw Error("Черновик больше недоступен. Обнови страницу.");draft=saved;}
+ const added=qrAppend(draft,exercise,tracking,fields);
+ if(added){exerciseExpanded.set(draft.items.at(-1),true);saveDraft();}
+ render(true);if(!added)notify("Это упражнение уже есть в тренировке.");else if(!draftStorageError)notify("Упражнение добавлено. Запиши фактический подход.");
+}
 function notify(text) {
  clearTimeout(toastTimer);
  notification.textContent=text;
@@ -853,13 +875,13 @@ function render(focus=false) {
  pauseContextTour();
  reconcileOnboarding(!account||account.temporary||getAthlete()||draft||!onboardingSettings().intro?null:(offlineOwner??account.login));
  if(!account||account.temporary||getAthlete())setOnboardingAccount(null);
- if(!account||account.temporary){root.classList.remove("winter-active");clearMotivator();mountRest(null,restSettings,null);renderAuth();return;}
+ if(!account||account.temporary){root.classList.remove("winter-active");clearMotivator();mountRest(null,restSettings,null);if(!account&&qrRoute()&&!qrAuth){analyticsContext(null);root.innerHTML='<main id="content" class="auth-content stack"><header class="page-head"><h2>MySportDiary</h2></header><div id="public-qr-card"></div></main>';void mountQrCard(root.querySelector("#public-qr-card"),{token:qrRoute(),onLogin:async mode=>{const token=qrRoute();rememberQr();qrAuth=true;authMode="login";if(mode==="register"){try{const result=await request("registration");const docs=result.documents;registrationDocuments=result.enabled===true&&typeof docs?.version==="string"&&/^[a-f0-9]{64}$/.test(docs?.revision??"")?docs:null;registrationAvailable=!!registrationDocuments;if(registrationAvailable)authMode="register";}catch{}}if(qrRoute()===token&&!account)renderAuth();}});return;}renderAuth();return;}
  applyWinter();
  const current=page();
  if(current!=="overview"||draft||overviewDraft?.owner!==overviewOwner())overviewDraft=null;
  analyticsContext(!getAthlete()&&!account.admin?currentScope():null);
- if(!draft&&!getAthlete()&&!account.admin)analytics.page(current);
- const pages={more:()=>heading("Ещё")+moreMenu({nav,adminNav,admin:!!account.admin,coach:!!coachInfo.role,own:!getAthlete(),login:account.login,icon,esc,bottomLayout:overviewOwner()?bottomLayout:defaultBottomLayout,pendingImport:!getAthlete()&&pendingImport.length?button("show-import","Перенести записи",{variant:"quiet"}):""}),"onboarding-report":()=>heading("Аналитика обучения")+'<div id="onboarding-report" class="stack"></div>',character:()=>heading("Персонаж-помощник",navButton("settings","← Настройки"))+'<div id="motivator-settings" class="stack"></div>',generator:()=>heading("Генератор тренировок")+'<div id="workout-generator"></div>',gym:()=>heading("Мой зал")+'<div id="gym-page" class="stack"></div>',"gym-admin":()=>heading("Оборудование залов")+'<div id="gym-admin" class="stack"></div>',"anatomy-extra-admin":()=>heading("Шуточный режим")+'<div id="anatomy-extra-admin"></div>',anatomy:()=>heading("Анатомия")+'<div id="anatomy-page"></div>',"photo-admin":()=>heading("Фотодневник")+'<div id="photo-admin"></div>',help:()=>heading("О приложении")+'<div id="help-page" class="stack"></div>',"help-admin":()=>heading("Редактор справки")+'<div id="help-admin" class="stack"></div>',overview,coach:()=>heading("Мои подопечные")+'<div id="coach-summary" class="stack">Загрузка…</div>',"coach-admin":()=>heading("Тренеры")+'<div id="coach-admin">Загрузка…</div>',body:()=>heading("Моё тело")+(!getAthlete()?'<section class="panel stack"><div class="section-head"><div><h2>Мой персонаж</h2><small>Настрой внешний вид и имя напарника.</small></div>'+navButton("character","Настроить")+'</div></section>':"")+'<div id="body-page" class="stack">Загрузка…</div>',settings:settingsHome,...Object.fromEntries(settingsRoutes.map(id=>[id,()=>settingsPage(id)])),"achievement-settings":achievementSettingsPage,achievements:achievementsPage,plan:planCards,templates,history,progress:progressPanel,catalog:catalogPage,users:accountsPage,common:()=>catalogPage(true),
+ if(!draft&&!getAthlete()&&!account.admin&&current!=="gym-qr")analytics.page(current);
+ const pages={"gym-qr":()=>'<div id="public-qr-card" class="stack"></div>',more:()=>heading("Ещё")+moreMenu({nav,adminNav,admin:!!account.admin,coach:!!coachInfo.role,own:!getAthlete(),login:account.login,icon,esc,bottomLayout:overviewOwner()?bottomLayout:defaultBottomLayout,pendingImport:!getAthlete()&&pendingImport.length?button("show-import","Перенести записи",{variant:"quiet"}):""}),"onboarding-report":()=>heading("Аналитика обучения")+'<div id="onboarding-report" class="stack"></div>',character:()=>heading("Персонаж-помощник",navButton("settings","← Настройки"))+'<div id="motivator-settings" class="stack"></div>',generator:()=>heading("Генератор тренировок")+'<div id="workout-generator"></div>',gym:()=>heading("Мой зал")+'<div id="gym-page" class="stack"></div>',"gym-admin":()=>heading("Оборудование залов")+'<div id="gym-admin" class="stack"></div>',"anatomy-extra-admin":()=>heading("Шуточный режим")+'<div id="anatomy-extra-admin"></div>',anatomy:()=>heading("Анатомия")+'<div id="anatomy-page"></div>',"photo-admin":()=>heading("Фотодневник")+'<div id="photo-admin"></div>',help:()=>heading("О приложении")+'<div id="help-page" class="stack"></div>',"help-admin":()=>heading("Редактор справки")+'<div id="help-admin" class="stack"></div>',overview,coach:()=>heading("Мои подопечные")+'<div id="coach-summary" class="stack">Загрузка…</div>',"coach-admin":()=>heading("Тренеры")+'<div id="coach-admin">Загрузка…</div>',body:()=>heading("Моё тело")+(!getAthlete()?'<section class="panel stack"><div class="section-head"><div><h2>Мой персонаж</h2><small>Настрой внешний вид и имя напарника.</small></div>'+navButton("character","Настроить")+'</div></section>':"")+'<div id="body-page" class="stack">Загрузка…</div>',settings:settingsHome,...Object.fromEntries(settingsRoutes.map(id=>[id,()=>settingsPage(id)])),"achievement-settings":achievementSettingsPage,achievements:achievementsPage,plan:planCards,templates,history,progress:progressPanel,catalog:catalogPage,users:accountsPage,common:()=>catalogPage(true),
   "shared-templates":sharedTemplatesAdmin};
  const desktop=desktopNavigation({nav,adminNav,current,coach:!!coachInfo.role,admin:!!account.admin,own:!getAthlete(),icon});
  const profile= getAthlete()?"more":"settings-account";
@@ -873,6 +895,14 @@ function render(focus=false) {
  const learningAllowed=!draft&&!getAthlete()&&!overviewDraft&&onboardingSettings().intro;
  const learningOptions={accountId:offlineOwner??account.login,characterOwner:offlineOwner??account.login,catalog,typeOf,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isContextActive(),appRoot:root,startReal:()=>{if(account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()&&!isContextActive())openEditor('workout');}};
  const content=root.querySelector("#content");
+ if(current==="gym-qr"&&!draft&&!getAthlete()){
+  const host=content.querySelector("#public-qr-card"),token=qrRoute(),scope=currentScope(),drafts=qrDraftChoices(readDrafts());
+  void mountQrCard(host,{token,signedIn:true,draftChoices:drafts.map(e=>({id:e.id,label:(e.name.trim()||"Черновик тренировки")+" · "+e.date+" · "+e.items.length+" упр."})),
+   previous:id=>qrPrevious(lastSets(diary,id,today()),set=>formatSet(set)),
+   available:id=>{const e=getExercise(id);return !!e&&!e.archived&&!e.removed&&!e.personal;},
+   onExercise:id=>{const e=getExercise(id);if(e)openDialog(esc(e.name),exerciseDescription(e));},
+   onAdd:(id,choice)=>addQrExercise(token,id,choice,scope,host)});
+ }
  if(current==="settings-navigation"&&!draft&&overviewOwner()){
   const owner=overviewOwner(),valid=()=>overviewOwner()===owner&&page()==="settings-navigation"&&!draft;
   mountBottomBuilder(content.querySelector("#bottom-navigation-builder"),{items:bottomLayout,icon,status:layoutClients.bottom.message(owner),onDone:()=>{if(valid())go("settings");},onChange:items=>{
@@ -907,6 +937,7 @@ function render(focus=false) {
    if(learningAllowed)mountOnboardingEntry(settingsHost,{...learningOptions,surface:"settings"});
   }
   if(current==="settings-privacy"){const owner=offlineOwner??account.login;void mountPrivacy(root.querySelector("#settings-privacy"),{request,valid:()=>!!account&&!getAthlete()&&(offlineOwner??account.login)===owner,refresh:async()=>{await synchronize(false);render();},pending:()=>syncingQueue||!!draft||!!(currentScope()&&pending(currentScope()).length),onDeletion:()=>{syncVersion++;analyticsOffline();analyticsContext(null);clearSnapshot();try{sessionStorage.removeItem("lift-body-session:"+owner);}catch{}setAthlete("");location.replace(location.pathname);}});}
+  if(current==="settings-privacy"&&!account.admin){const area=document.createElement("section");area.className="panel stack";content.append(area);const scope=currentScope();request("gym/qr/activation").then(r=>{if(!area.isConnected||scope!==currentScope()||!r.pending){area.remove();return;}area.innerHTML="<h3>QR-аналитика</h3><p>Разрешён временный учёт первой тренировки (до 24 часов после регистрации).</p><button class=\"button\" type=\"button\">Отказаться от учёта</button>";area.querySelector("button").onclick=async()=>{if(scope!==currentScope()||!area.isConnected)return;try{await request("gym/qr/activation",{action:"withdraw"});if(area.isConnected)area.remove();notify("Временная связь удалена.");}catch(e){notify(e.message);}};}).catch(()=>area.remove());}
   if(current==="settings-backup"){
    const owner=offlineOwner??account.login;
    mountPersonalBackup(root.querySelector("#settings-backup"),{owner,request,valid:()=>!!account&&!getAthlete()&&(offlineOwner??account.login)===owner,pending:()=>currentScope()?pending(currentScope()).length:0,refresh:()=>synchronize(false)});
@@ -1117,6 +1148,7 @@ async function onClick(event) {
  }
  const {action,value,day}=control.dataset;
  try {
+  if(action==="qr-back"&&!account&&qrRoute()){qrAuth=false;try{sessionStorage.removeItem(qrReturnKey);}catch{}render();return;}
   if(action==="register-mode"&&!account&&registrationAvailable){
    if(root.querySelector('#access-form [type="submit"]')?.disabled)return;
    authMode="register";renderAuth();root.querySelector('[name="firstName"]')?.focus();return;
@@ -1409,8 +1441,9 @@ function renderAuth() {
   ${registration?signupConsentFields():""}
   ${saveButton(temporary?"Сохранить пароль":registration?"Создать аккаунт":"Войти")}
   ${temporary?button("logout","Выйти",{variant:"quiet"}):registration?button("login-mode","Уже есть аккаунт? Войти",{variant:"quiet"}):'<div data-registration-entry hidden></div>'}
-  <p class="error" role="alert"></p></form>${!account&&!registration?'<section class="panel stack" data-yandex-login hidden></section><section class="panel stack" data-vk-login hidden></section>':""}</section></main>`;
- if(!account&&!registration)for(const provider of ["yandex","vk"])void mountExternalLogin(root.querySelector("[data-"+provider+"-login]"),{provider,mode:"login",refresh:async()=>{try{await synchronize(true);}catch(e){if(e.status!==401)throw e;renderAuth();return;}maybeImport();syncQueue();if(!account)renderAuth();}});
+  <p class="error" role="alert"></p>${qrRoute()&&!temporary?button("qr-back","← К тренажёру",{variant:"quiet"}):""}</form>${!account&&!registration?'<section class="panel stack" data-yandex-login hidden></section><section class="panel stack" data-vk-login hidden></section>':""}</section></main>`;
+ if(qrRoute())rememberQr();
+ if(!account&&!registration)for(const provider of ["yandex","vk"])void mountExternalLogin(root.querySelector("[data-"+provider+"-login]"),{provider,mode:"login",signupFields:()=>qrSignupFields(qrRoute()),refresh:async()=>{try{await synchronize(true);}catch(e){if(e.status!==401)throw e;renderAuth();return;}if(account){clearQrAnalytics();qrAuth=false;try{sessionStorage.removeItem(qrReturnKey);}catch{}}maybeImport();syncQueue();if(!account)renderAuth();}});
  const entry=root.querySelector("[data-registration-entry]");
  if(entry){
   registrationAvailable=false;
@@ -1433,10 +1466,12 @@ async function submitAccess(form) {
  }else if(registering){
   if(values.password!==values.confirm)throw new Error("Пароли не совпадают.");
   if(!registrationDocuments||!["terms","privacy","consent"].every(k=>values[k]==="on"))throw new Error("Прочитай и подтверди каждый документ.");
-  await request("registration",{...values,terms:true,privacy:true,consent:true,version:registrationDocuments.version,revision:registrationDocuments.revision});
+  await request("registration",{...values,terms:true,privacy:true,consent:true,version:registrationDocuments.version,revision:registrationDocuments.revision,...qrSignupFields(qrRoute())});
+  clearQrAnalytics();
   authMode="login";registrationAvailable=false;registrationDocuments=null;
   clearSnapshot();
  }else {await request("login",values);}
+ clearQrAnalytics();qrAuth=false;try{sessionStorage.removeItem(qrReturnKey);}catch{}
  await synchronize(true);
  if(!wasTemporary&&account&&!account.temporary&&!account.admin&&!getAthlete())analytics.goal("login_complete");
  maybeImport();syncQueue();
@@ -1683,12 +1718,12 @@ async function submitExercise(form,allowSimilar) {
  }
 }
 async function boot() {
+ restoreQr();
  try{await synchronize(false);}
  catch(error){
   if(error.status===401)clearSnapshot();
   if(error.status!==401){
-   root.textContent="Дневник временно недоступен. Обнови страницу чуть позже.";
-   return;
+   if(!qrRoute()){root.textContent="Дневник временно недоступен. Обнови страницу чуть позже.";return;}
   }
  }
  render();
@@ -1737,6 +1772,7 @@ document.addEventListener("submit",async event=>{
  }
 });
 window.addEventListener("hashchange",async()=>{
+ clearQrAnalytics();qrAuth=false;try{sessionStorage.removeItem(qrReturnKey);}catch{}
  pauseContextTour();
  pauseOnboarding();
  if(isAutosaved(draft)){

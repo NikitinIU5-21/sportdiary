@@ -158,3 +158,21 @@ assert.equal(pwaLaunchInfo({host:'mysportdiary.ru',standalone:true}).installed,t
 assert.equal(pwaLaunchInfo({host:'mysportdiary.ru',displayStandalone:true}).installed,true);
 assert.equal(pwaLaunchInfo({host:'mysportdairy.ru'}).canonical,false);
 assert.equal(pwaLaunchInfo({host:'mysportdiary.ru',ios:true}).installed,false);
+
+for(const p of ['/gym.js?v=4','/gym-instances.js?v=1',"/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-gymqr01"])assert(cached.includes(p),'Missing gym registry resource '+p);
+await import('./test-gym-instances.mjs');
+
+for(const p of ['/gym.js?v=5','/gym-instances.js?v=2','/gym-qr.js?v=1',"/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-gymqr01-gymqr02"])assert(cached.includes(p));
+await import('./test-gym-qr.mjs');
+
+for(const p of ['/gym.js?v=6','/gym.css?v=2','/gym-qr-center.js?v=1','/gym-qr-labels.js?v=1','/vendor/qrcode-generator.js?v=2.0.4-pinned1',"/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-gymqr01-gymqr02-gymqr03"])assert(cached.includes(p));
+await import('./test-gym-qr-labels.mjs');
+
+for(const p of ['/gym-qr.js?v=2','/gym-qr-workout.js?v=1',"/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-gymqr01-gymqr02-gymqr03-gymqr04"])assert(cached.includes(p));
+await import('./test-gym-qr-workout.mjs');
+
+for(const p of ['/gym.js?v=7','/gym-qr-center.js?v=2','/gym-qr.js?v=3','/gym-qr-analytics.js?v=1',"/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-catalogschedule5-gymqr04-gymqr05a"])assert(cached.includes(p));
+
+for(const p of ["/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-catalogschedule5-pwacanonical1-gymqr05a-gymqr05b","/gym.js?v=8","/gym-qr-center.js?v=3","/gym-qr.js?v=4","/yandex-login.js?v=5-qr05b"])assert(cached.includes(p));
+
+for(const p of ["/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-catalogschedule5-pwacanonical1-acl1-gymqr05b-analyticsgate1-aggregateon1","/gym.js?v=9","/gym-qr-center.js?v=4","/gym-qr.js?v=6"])assert(cached.includes(p));

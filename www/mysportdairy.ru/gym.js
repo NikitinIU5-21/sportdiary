@@ -1,4 +1,6 @@
 import {request,getAthlete} from "./account.js?v=20261204-video7";
+import {mountGymInstances} from "./gym-instances.js?v=2";
+import {mountQrCenter} from "./gym-qr-center.js?v=4";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const groups=["Грудь","Спина","Ноги","Плечи","Руки","Корпус","Кардио","Другое"];
 const resistance=["Свободные диски","Весовой стек","Собственный вес","Свободные веса","Кардио","Другое"];
@@ -33,16 +35,17 @@ export async function mountGym(host,{owner,admin=false,catalog=[],onExercise=()=
  if(getAthlete()){host.textContent="Оборудование доступно в личном дневнике. Вернись к своему профилю.";return;}
  if(!admin&&owner)mountPass(host,owner);
  const endpoint=admin?"gym/admin":"gym",exercises=new Map(catalog.filter(x=>!x.personal&&!x.archived&&!x.removed).map(x=>[x.id,x]));
- let data,gymId="",search="",group="",detail="",editor=null,busy=false;
+ let data,gymId="",search="",group="",detail="",editor=null,busy=false,qrMode=false;
  host.innerHTML='<p class="muted" role="status">Загрузка оборудования…</p><p data-gym-error role="alert" class="error"></p>';
  const load=async()=>{data=await request(endpoint);if(!host.isConnected)return;if(gymId&&!data.gyms.some(g=>g.id===gymId))gymId="";render();};
  function render(){
   if(!host.isConnected)return;
   host.innerHTML='<p class="error" data-gym-error role="alert"></p>';
   if(editor){renderEditor();return;}
+  if(qrMode&&admin&&gymId){host.insertAdjacentHTML("beforeend",btn("qr-back","← К оборудованию"));const section=document.createElement("div");host.append(section);void mountQrCenter(section,gymId);return;}
   const machine=data.machines.find(m=>m.id===detail);
   if(machine){renderDetail(machine);return;}
-  host.insertAdjacentHTML("beforeend",'<section class="panel stack"><div class="section-head"><h2>Оборудование залов</h2>'+(admin?btn("new-gym","Добавить зал","","primary"):"")+'</div><label>Зал<select data-gym-filter="gymId">'+opt("","Все залы",gymId)+data.gyms.map(g=>opt(g.id,g.name+(g.archived?" (архив)":""),gymId)).join("")+'</select></label><div class="filters"><label>Поиск<input type="search" data-gym-filter="search" value="'+esc(search)+'" placeholder="Название, модель, зона"></label><label>Группа мышц<select data-gym-filter="group">'+opt("","Все группы",group)+groups.map(g=>opt(g,g,group)).join("")+'</select></label></div>'+(admin?'<div class="actions">'+btn("new-machine","Добавить тренажёр","","primary")+(gymId?btn("edit-gym","Редактировать зал",gymId):"")+'</div>':'')+'<p class="muted" data-gym-count></p><div class="cards" data-gym-list></div></section>');
+  host.insertAdjacentHTML("beforeend",'<section class="panel stack"><div class="section-head"><h2>Оборудование залов</h2>'+(admin?btn("new-gym","Добавить зал","","primary"):"")+'</div><label>Зал<select data-gym-filter="gymId">'+opt("","Все залы",gymId)+data.gyms.map(g=>opt(g.id,g.name+(g.archived?" (архив)":""),gymId)).join("")+'</select></label><div class="filters"><label>Поиск<input type="search" data-gym-filter="search" value="'+esc(search)+'" placeholder="Название, модель, зона"></label><label>Группа мышц<select data-gym-filter="group">'+opt("","Все группы",group)+groups.map(g=>opt(g,g,group)).join("")+'</select></label></div>'+(admin?'<div class="actions">'+btn("new-machine","Добавить тренажёр","","primary")+(gymId?btn("edit-gym","Редактировать зал",gymId)+btn("qr-center","QR-паспорта",gymId,"primary"):"")+'</div>':'')+'<p class="muted" data-gym-count></p><div class="cards" data-gym-list></div></section>');
   renderList();
  }
  function renderList(){
@@ -52,6 +55,7 @@ export async function mountGym(host,{owner,admin=false,catalog=[],onExercise=()=
  }
  function renderDetail(m){
   host.insertAdjacentHTML("beforeend",'<section class="panel stack">'+btn("back","К списку")+'<h2>'+esc(m.name)+'</h2><p class="muted">'+esc(m.brand+" "+m.model)+'</p><p class="pill">'+esc(m.verified?"Подтверждён":"Требует уточнения")+'</p>'+(!admin&&m.photoCount?'<div class="exercise-gallery">'+Array.from({length:m.photoCount},(_,i)=>photoHTML(m,i)).join("")+'</div>':'<p class="muted">'+(m.photoCount?m.photoCount+" фото; доступны в редакторе":"Фотографии ещё не добавлены.")+'</p>')+'<p>'+esc(m.zone)+' · '+esc(m.resistance)+' · '+m.quantity+' шт.</p><p>'+esc(m.groups.join(", "))+'</p>'+ (m.setup?'<h3>Настройка</h3><p>'+esc(m.setup)+'</p>':'')+(m.notes?'<h3>Примечание</h3><p>'+esc(m.notes)+'</p>':'')+'<h3>Связанные упражнения</h3><div class="actions">'+m.exerciseIds.filter(id=>exercises.has(id)).map(id=>btn("exercise",esc(exercises.get(id).name),id)).join("")+'</div>'+(!m.exerciseIds.some(id=>exercises.has(id))?'<p class="muted">Подтверждённых упражнений пока нет.</p>':'')+(admin?btn("edit-machine","Редактировать",m.id,"primary"):"")+'</section>');
+  if(admin){const section=document.createElement("div");host.append(section);void mountGymInstances(section,m.id);}
  }
  function renderEditor(){
   const m=editor.value,isGym=editor.kind==="gym";
@@ -81,6 +85,8 @@ export async function mountGym(host,{owner,admin=false,catalog=[],onExercise=()=
   const control=e.target.closest("[data-gym-action]");if(!control||busy)return;
   const {gymAction:a,id}=control.dataset;
   try{
+   if(a==="qr-center"&&admin&&data.gyms.some(g=>g.id===id)){gymId=id;qrMode=true;render();}
+   if(a==="qr-back"){qrMode=false;render();}
    if(a==="detail"){detail=id;render();}
    if(a==="back"){detail="";render();}
    if(a==="exercise"){onExercise(id);return;}

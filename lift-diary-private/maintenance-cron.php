@@ -17,7 +17,7 @@ const RETENTION_MAX_BATCHES = 20;
  */
 function retentionExpiryColumn(string $table): string
 {
-    $columns = ['sessions' => 'expires', 'login_attempts' => 'expires'];
+    $columns = ['sessions' => 'expires', 'login_attempts' => 'expires', 'gym_qr_activation_pending' => 'expires'];
     if (!isset($columns[$table])) {
         throw new InvalidArgumentException('Unsupported retention table');
     }
@@ -35,10 +35,13 @@ function retentionCountExpiredTechnicalRows(PDO $db, string $table, int $cutoffM
 
 function retentionPreview(PDO $db, int $cutoffMs): array
 {
-    return [
+    $result=[
         'sessions' => retentionCountExpiredTechnicalRows($db, 'sessions', $cutoffMs),
         'login_attempts' => retentionCountExpiredTechnicalRows($db, 'login_attempts', $cutoffMs),
     ];
+    if(query($db,"SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_qr_activation_pending'")->fetchColumn())
+        $result['gym_qr_activation_pending']=retentionCountExpiredTechnicalRows($db,'gym_qr_activation_pending',$cutoffMs);
+    return $result;
 }
 
 /**
@@ -72,11 +75,9 @@ function retentionRun(PDO $db, string $mode, int $cutoffMs): array
         throw new InvalidArgumentException('Use --preview or --apply');
     }
     $before = retentionPreview($db, $cutoffMs);
-    $deleted = ['sessions' => 0, 'login_attempts' => 0];
-    if ($mode === '--apply') {
-        $deleted['sessions'] = retentionDeleteExpiredTechnicalRows($db, 'sessions', $cutoffMs);
-        $deleted['login_attempts'] = retentionDeleteExpiredTechnicalRows($db, 'login_attempts', $cutoffMs);
-    }
+    $deleted=array_fill_keys(array_keys($before),0);
+    if ($mode === '--apply') foreach(array_keys($before) as $table)
+        $deleted[$table]=retentionDeleteExpiredTechnicalRows($db,$table,$cutoffMs);
     $remaining = retentionPreview($db, $cutoffMs);
     return ['before' => $before, 'deleted' => $deleted, 'remaining' => $remaining];
 }
@@ -120,7 +121,7 @@ function retentionCliMain(array $argv): int
         $db = connectDatabase($config);
         $result = retentionRun($db, $mode, nowMs());
         echo 'RETENTION_MODE=' . ($mode === '--apply' ? 'apply' : 'preview') . "\n";
-        foreach (['sessions', 'login_attempts'] as $table) {
+        foreach (array_keys($result['before']) as $table) {
             echo 'RETENTION_EXPIRED_' . strtoupper($table) . '=' . $result['before'][$table] . "\n";
             if ($mode === '--apply') {
                 echo 'RETENTION_DELETED_' . strtoupper($table) . '=' . $result['deleted'][$table] . "\n";

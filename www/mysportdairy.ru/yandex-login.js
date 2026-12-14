@@ -15,7 +15,7 @@ export function trustedVkUrl(value){
  try{const u=new URL(value);return u.origin==='https://id.vk.ru'&&u.pathname==='/authorize'&&!u.username&&!u.password?u.href:null;}
  catch{return null;}
 }
-export async function mountExternalLogin(host,{mode,refresh,provider='yandex'}){
+export async function mountExternalLogin(host,{mode,refresh,provider='yandex',signupFields=()=>({})}){
  if(!['yandex','vk'].includes(provider))return;
  const labelName=provider==='vk'?'VK ID':'Яндекс ID';
  const safeUrl=provider==='vk'?trustedVkUrl:trustedYandexUrl;
@@ -65,7 +65,7 @@ export async function mountExternalLogin(host,{mode,refresh,provider='yandex'}){
      for(const f of [name,login,pass,confirm])if(!f.reportValidity())return;
      if(pass.value!==confirm.value)throw Error('Пароли не совпадают.');
      if(!Object.values(checks).every(c=>c.checked))throw Error('Ознакомься с документами и подтверди каждый пункт.');
-     const payload={firstName:name.value,login:login.value,password:pass.value,confirm:confirm.value,version:reg.version,revision:reg.revision,terms:true,privacy:true,consent:true};
+     const payload={firstName:name.value,login:login.value,password:pass.value,confirm:confirm.value,version:reg.version,revision:reg.revision,terms:true,privacy:true,consent:true,...signupFields()};
      pass.value='';confirm.value='';
      try{await call(provider,'finish',payload);if(host.isConnected)await refresh();}
      catch(e){if(host.isConnected){message.textContent=e.message;host.append(btn('Начать заново',async()=>{if(host.isConnected)await refresh();}));} }
