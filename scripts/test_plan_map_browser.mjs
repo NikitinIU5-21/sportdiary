@@ -1271,7 +1271,14 @@ try{
  await af.waitFor({state:'attached'});
  assert.equal(await af.getAttribute('sandbox'),'allow-scripts');
  const handle=await af.elementHandle(),child=await handle.contentFrame();
- await child.waitForFunction(()=>window.__metrikaMock===true);
+ // WebKit's waitForFunction uses string evaluation under CSP; poll via
+ // direct browser evaluation without adding unsafe-eval to production policy.
+ let metrikaMockReady=false;
+ for(let attempt=0;attempt<100;attempt++){
+  if(await child.evaluate(()=>window.__metrikaMock===true)){metrikaMockReady=true;break;}
+  await new Promise(resolve=>setTimeout(resolve,100));
+ }
+ assert(metrikaMockReady,'Isolated analytics tag did not initialize');
  const events=await child.evaluate(()=>({queue:window.ym.a.map(x=>Array.from(x)),parentBlocked:(()=>{try{return !parent.document;}catch{return true;}})()}));
  assert(events.parentBlocked);
  assert.equal(events.queue[0][0],115065761);
