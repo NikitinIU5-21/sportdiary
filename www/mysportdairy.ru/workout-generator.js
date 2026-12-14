@@ -260,7 +260,7 @@ export function mountGenerator(host,{catalog,workouts,scope,coach,today,onEdit,o
     ${item.progression?`<small>В прошлом выполнено ${item.progression} повторений с этим весом. Можно повторить этот результат.</small>`:""}
     <small>${item.related.map(x=>esc(x.name)+(x.direct?" · целевая":" · дополнительная")).join(" / ")}</small>
     ${state.place==="gym"?`<small>${esc((selectedGym()?.links.get(item.id)??[]).join(" · "))}</small>`:""}<details class="gw-item-menu"><summary>${locks.some(x=>x.id===item.id)?"Закреплено · ":""}Действия с упражнением</summary><div class="actions">${btn("lock",locks.some(x=>x.id===item.id)?"Открепить":"Закрепить",'data-index="'+i+'"')}${btn("swap","Заменить",'data-index="'+i+'"')}${btn("info","Техника",'data-index="'+i+'"')}${btn("progress","Прогресс",'data-index="'+i+'"')}</div><div data-gen-alts="${i}"></div></details></article>`).join("")}</div>
-    ${plan.items.length?`<div class="stack">${btn("workout","Начать тренировку")}<div class="actions">${btn("heat","Карта нагрузки")}${btn("edit","В шаблоны")}${week?"":btn("calendar","В план")}</div></div>`:""}
+    ${plan.items.length?`<div class="stack">${btn("workout","Начать тренировку")}<div class="actions">${btn("heat","Карта нагрузки")}${btn("edit","В каталог тренировок")}${week?"":btn("calendar","В план")}</div></div>`:""}
     ${week&&rows.some(r=>r.items.length)?`<div class="actions">${btn("weekHeat","Нагрузка за неделю")}${btn("calendarWeek","Добавить программу в план")}</div>`:""}<div data-gen-calendar></div>`;
     reflectStale();
     if(atlasHeat)paintAtlasLoad();

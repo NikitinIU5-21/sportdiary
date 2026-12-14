@@ -1,6 +1,6 @@
-import {defaultLayout,cleanLayout,metricMarkup,overviewMarkup,mountOverviewEditor,readOverviewPending,saveOverviewPending,clearOverviewPending} from './overview-builder.js?v=5';
+import {defaultLayout,cleanLayout,metricMarkup,overviewMarkup,mountOverviewEditor,readOverviewPending,saveOverviewPending,clearOverviewPending} from './overview-builder.js?v=5-catalog4';
 import {periodStats,exerciseWidget,measurementWidget} from './overview-analytics.js?v=1.2';
-import {periods} from './overview-builder.js?v=5';
+import {periods} from './overview-builder.js?v=5-catalog4';
 import {weeklySummary,weeklyMarkup} from './training-overview.js?v=1';
 import {analytics,analyticsContext,analyticsConsentPanel,analyticsOffline} from './analytics.js?v=3';
 import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings,loadMotivatorSettings} from './motivator.js?v=5.1.48-breath-tour1';
@@ -19,8 +19,8 @@ import {mountHelp,mountHelpAdmin,setHelpTopic,compressHelpImage} from "./help.js
 import {mountPush} from "./push-ui.js?v=20261203-pwa";
 import {scopeKey,enqueue,pending,flush,saveSnapshot,readSnapshot,clearSnapshot,mountStatus} from "./pwa.js?v=20261203-pwa2";
 import {deriveInsights} from "./smart-hints-stats.js?v=1";
-import {planEntries} from "./planner.js?v=20261208-loadmap1-tour1";
-import {mountPlanner} from "./planner.js?v=20261208-loadmap1-tour1";
+import {planEntries} from "./planner.js?v=20261208-loadmap1-tour1-catalog4";
+import {mountPlanner} from "./planner.js?v=20261208-loadmap1-tour1-catalog4";
 import {coachBar,mountCoachSummary,mountCoachAdmin,mountCoachConsent} from "./coach.js?v=20261204-training1-tour1";
 import { mountBody } from "./body.js?v=20261214-overview2-privacy1-retention1-ov3";
 import {settingsRoutes,settingsMenu,mountTimerSettings,mountLearningPreferences} from "./settings-ui.js?v=5";
@@ -995,7 +995,7 @@ function schedulePageHints(){
 async function mountWorkoutGenerator(){
  const host=root.querySelector("#workout-generator");
  if(!host)return;
- try{generatorModule??=await import("./workout-generator.js?v=20261212-wizard2");}
+ try{generatorModule??=await import("./workout-generator.js?v=20261212-wizard2-catalog4");}
  catch{host.textContent="Не удалось загрузить генератор тренировок.";return;}
  if(!host.isConnected)return;
  const athlete=getAthlete(), actor=offlineOwner??actorAccount?.login??account.login;

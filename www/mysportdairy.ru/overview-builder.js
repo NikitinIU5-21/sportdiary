@@ -13,7 +13,7 @@ const catalogInfo=Object.freeze({
  body:["body","Сводка включённых параметров тела","82,4 кг","metric","вес замеры"],
  measurement:["body","График выбранного замера","84 см","line","вес талия обхват жир мышцы динамика"],
  achievements:["motivation","Прогресс по достижениям","5 / 8","bars","рекорды мотивация награды"],
- quick:["tools","Переход к генератору и шаблонам","Шаблоны","shortcut","генератор программы действия"]
+ quick:["tools","Переход к генератору и каталогу тренировок","Каталог тренировок","shortcut","генератор программы действия"]
 });
 const normalizeSearch=s=>String(s??"").toLocaleLowerCase("ru").replace(/ё/g,"е").trim();
 export function catalogEntries(items,category="all",query=""){
