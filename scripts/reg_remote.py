@@ -889,6 +889,57 @@ def gym_inventory(home,store,payload):
         health()
         print("GYM_INVENTORY_VERIFIED",flush=True)
 
+def run_auth_schema(home,store,payload,apply):
+    code=payload.get("auth_schema_code")
+    require(isinstance(code,str) and 0<len(code)<24000,"Missing reviewed auth schema migration")
+    config=home/ROOTS[1]/"config.php"
+    require(config.is_file() and not config.is_symlink(),"Missing server config")
+    with tempfile.TemporaryDirectory(prefix=".auth-schema-migration-",dir=store) as tmp:
+        target=Path(tmp)/"migrate.php"
+        atomic_write(target,code.encode("utf-8"))
+        try:
+            p=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0",str(target),"--apply" if apply else "--preview",str(config)],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=180,check=True)
+            result=json.loads(p.stdout)
+        except Exception:
+            raise RuntimeError("Auth schema migration refused; inspect schema and backups locally") from None
+        allowed=["external_identities","external_registration_consents"]
+        require(isinstance(result,dict) and set(result)=={"pending","applied","ready"},"Invalid auth schema result")
+        pending,applied,ready=result["pending"],result["applied"],result["ready"]
+        require(isinstance(pending,list) and pending==[n for n in allowed if n in pending],"Invalid pending auth tables")
+        require(isinstance(applied,list) and applied==(pending if apply else []) and ready is (apply or not pending),"Invalid auth schema postcondition")
+        print("AUTH_SCHEMA_PENDING="+str(len(pending)),flush=True)
+        for name in pending:print("AUTH_SCHEMA_TABLE="+name,flush=True)
+        print("AUTH_SCHEMA_READY" if ready else "AUTH_SCHEMA_PREVIEW_OK",flush=True)
+        return pending
+
+def auth_schema(home,store,payload):
+    require(type(payload.get("apply")) is bool,"Explicit preview/apply required")
+    require(COMMIT.fullmatch(payload.get("baseline_commit","")),"Invalid baseline commit")
+    old=manifest(payload["baseline"])
+    require("target" not in payload and "blobs" not in payload,"Schema-only operation cannot upload files")
+    def check_baseline():
+        require(all(current(safe_path(home,n))==h for n,h in old.items()),"Auth schema baseline differs")
+    prior=active(store)
+    if prior:
+        require(read_json(prior/"journal.json")["state"] in {"deployed","rolled_back"},"Incomplete deployment")
+    check_baseline()
+    pending=run_auth_schema(home,store,payload,False)
+    if not payload["apply"]:
+        print("AUTH_SCHEMA_PREVIEW_ONLY",flush=True)
+        return
+    if not pending:
+        print("AUTH_SCHEMA_ALREADY_READY",flush=True)
+        return
+    health()
+    dest=backup(home,store)
+    verify_backup(dest)
+    check_baseline()
+    require(run_auth_schema(home,store,payload,False)==pending,"Auth schema changed since preflight")
+    run_auth_schema(home,store,payload,True)
+    check_baseline()
+    health()
+    print("AUTH_SCHEMA_APPLY_OK",flush=True)
+
 def dispatch(home,store,payload):
     mode = payload["operation"]
     if mode == "backup":
@@ -901,6 +952,8 @@ def dispatch(home,store,payload):
         verify_restore(home,store,payload)
     elif mode == "schema_audit":
         schema_audit(home,payload)
+    elif mode == "auth_schema":
+        auth_schema(home,store,payload)
     elif mode == "gym_inventory":
         gym_inventory(home,store,payload)
     elif mode == "gym_links":

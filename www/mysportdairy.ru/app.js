@@ -1240,7 +1240,12 @@ function passwordInput(label,name,autocomplete) {
   <button type="button" class="button quiet" data-action="toggle-password" aria-pressed="false">Показать</button></span></label>`;
 }
 const saveButton=(label,value="")=>`<button type="submit" class="button primary" value="${value}">${label}</button>`;
-let authMode="login", registrationAvailable=false;
+let authMode="login", registrationAvailable=false, registrationDocuments=null;
+const signupConsentFields=()=>[
+ ["terms","Принимаю условия использования","/legal/terms.html"],
+ ["privacy","Ознакомился с политикой конфиденциальности","/legal/privacy.html"],
+ ["consent","Даю отдельное согласие на обработку персональных данных","/legal/consent.html"]
+].map(([key,label,path])=>'<label class="settings-switch"><span><a href="'+path+'" target="_blank" rel="noopener noreferrer">'+label+'</a></span><input type="checkbox" name="'+key+'" required></label>').join("");
 function renderAuth() {
  analyticsContext(null);
  const temporary=account?.temporary;
@@ -1255,6 +1260,7 @@ function renderAuth() {
    passwordInput("Повтори пароль","confirm","new-password"):input("Логин","login","","text",registration?'autocomplete="username" minlength="3" maxlength="48" required':'autocomplete="username" maxlength="48" required')+
    passwordInput("Пароль","password",registration?"new-password":"current-password")+
    (registration?passwordInput("Повтори пароль","confirm","new-password")+'<small>Логин: от 3 до 48 букв, цифр, точек, дефисов или подчёркиваний. Пароль: от 8 символов. Сохрани пароль в надёжном месте.</small>':"")}
+  ${registration?signupConsentFields():""}
   ${saveButton(temporary?"Сохранить пароль":registration?"Создать аккаунт":"Войти")}
   ${temporary?button("logout","Выйти",{variant:"quiet"}):registration?button("login-mode","Уже есть аккаунт? Войти",{variant:"quiet"}):'<div data-registration-entry hidden></div>'}
   <p class="error" role="alert"></p></form>${!account&&!registration?'<section class="panel stack" data-yandex-login hidden></section><section class="panel stack" data-vk-login hidden></section>':""}</section></main>`;
@@ -1264,7 +1270,9 @@ function renderAuth() {
   registrationAvailable=false;
   request("registration").then(result=>{
    if(!entry.isConnected||account)return;
-   registrationAvailable=result.enabled===true;
+   const docs=result.documents;
+   registrationDocuments=result.enabled===true&&typeof docs?.version==="string"&&/^[a-f0-9]{64}$/.test(docs?.revision??"")?docs:null;
+   registrationAvailable=!!registrationDocuments;
    if(registrationAvailable){entry.innerHTML=button("register-mode","Создать бесплатный аккаунт",{variant:"quiet"});entry.hidden=false;}
   }).catch(()=>{});
  }
@@ -1278,8 +1286,9 @@ async function submitAccess(form) {
   await request("password",{password:values.password});
  }else if(registering){
   if(values.password!==values.confirm)throw new Error("Пароли не совпадают.");
-  await request("registration",values);
-  authMode="login";registrationAvailable=false;
+  if(!registrationDocuments||!["terms","privacy","consent"].every(k=>values[k]==="on"))throw new Error("Прочитай и подтверди каждый документ.");
+  await request("registration",{...values,terms:true,privacy:true,consent:true,version:registrationDocuments.version,revision:registrationDocuments.revision});
+  authMode="login";registrationAvailable=false;registrationDocuments=null;
   clearSnapshot();
  }else {await request("login",values);}
  await synchronize(true);
