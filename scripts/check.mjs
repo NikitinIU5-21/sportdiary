@@ -83,3 +83,9 @@ assert(cached.includes('/analytics.js?v=3'));
 
 assert.equal(new Set(cached).size,cached.length,'Duplicate URLs in precache');
 assert(!cached.some(p=>p.startsWith('/metrika/')),'Analytics frame must not be cached');
+
+// Personal avatar is intentionally retired from body UI, not deleted from storage.
+const retiredBodySource=fs.readFileSync(web+'/body.js','utf8');
+assert(!retiredBodySource.includes('mountWardrobe')&&!retiredBodySource.includes('mountAvatar')&&!retiredBodySource.includes('Мой аватар'));
+for(const p of ['/body.js?v=20261214-noavatar1','/onboarding-context.js?v=12','/help.js?v=20261214-noavatar1','/help-data.js?v=20261214-noavatar1'])assert(cached.includes(p));
+assert(!cached.some(p=>p.startsWith('/avatar/wardrobe/')),'Wardrobe must stay out of precache');

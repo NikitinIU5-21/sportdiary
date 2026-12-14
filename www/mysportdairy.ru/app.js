@@ -11,14 +11,14 @@ import {mountPhotoAdmin} from "./body-photos.js?v=20261213-guide6";
 import {matchesClassification,muscleLabels,classificationFields,mountClassification,readClassification,classificationFilter,updateClassificationFilter} from "./muscle-classification.js?v=20261204-muscles1";
 import {matchesExercise,equipment,gallery,alternatives} from "./catalog-enhance.js?v=20261209-media1";
 import {mountExerciseDrag,moveItem} from "./exercise-drag.js?v=20261204-planedit";
-import {mountHelp,mountHelpAdmin,setHelpTopic,compressHelpImage} from "./help.js?v=20261212-generator2";
+import {mountHelp,mountHelpAdmin,setHelpTopic,compressHelpImage} from "./help.js?v=20261214-noavatar1";
 import {mountPush} from "./push-ui.js?v=20261203-pwa";
 import {scopeKey,enqueue,pending,flush,saveSnapshot,readSnapshot,clearSnapshot,mountStatus} from "./pwa.js?v=20261203-pwa2";
 import {deriveInsights} from "./smart-hints-stats.js?v=1";
 import {planEntries} from "./planner.js?v=20261208-loadmap1-tour1";
 import {mountPlanner} from "./planner.js?v=20261208-loadmap1-tour1";
 import {coachBar,mountCoachSummary,mountCoachAdmin,mountCoachConsent} from "./coach.js?v=20261204-training1-tour1";
-import { mountBody } from "./body.js?v=20261213-settings1";
+import { mountBody } from "./body.js?v=20261214-noavatar1";
 import {settingsRoutes,settingsMenu,mountTimerSettings,mountLearningPreferences} from "./settings-ui.js?v=3";
 import {winterEnabled,isWinterSeason,winterGarland,winterCard,winterAwards,winterPreferenceRow,mountWinterPreference,mountWinterPortrait,winterFinishGreeting} from "./winter-theme.js?v=2";
 import {bottomNavigation,moreMenu,progressNavigation,desktopNavigation} from "./navigation-ui.js?v=2";
@@ -31,7 +31,7 @@ import { sortedWorkouts, plannedDates, lastSets, lastExercise, fillMissingSets, 
 import { exerciseVideo, exerciseVideoSearch } from "./exercise-videos.js?v=20261204-video7";
 
 import { mountOnboardingEntry, reconcileOnboarding, pauseOnboarding, isOnboardingActive } from "./onboarding-flow.js?v=15";
-import { mountContextEntry, pauseContextTour, isContextActive } from "./onboarding-context.js?v=11";
+import { mountContextEntry, pauseContextTour, isContextActive } from "./onboarding-context.js?v=12";
 import { setOnboardingAccount, onboardingSettings, onboardingClient, mountLearningSettings, mountWelcome } from "./onboarding-settings.js?v=7";
 import {mountHintSettings,mountInfoHints} from "./smart-hints-ui.js?v=3";
 import {mountPersonalBackup} from "./personal-backup.js?v=1";

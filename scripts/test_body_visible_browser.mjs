@@ -3,7 +3,7 @@ import {chromium} from 'playwright';
 import fs from 'node:fs/promises';
 import http from 'node:http';
 const root='www/mysportdairy.ru/';
-const fixture=`<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/style.css"><main id="body"></main><script type="module">import {mountBody} from '/body.js?v=20261213-visible1';mountBody(document.querySelector('#body'),false,false,{owner:'qa'});</script>`;
+const fixture=`<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/style.css"><main id="body"></main><script type="module">import {mountBody} from '/body.js?v=20261214-noavatar1';mountBody(document.querySelector('#body'),false,false,{owner:'qa'});</script>`;
 const keys=['weight','neck','shoulderWidth','shoulders','chest','waist','abdomen','hips','bicepsL','bicepsR','forearmL','forearmR','thighL','thighR','calfL','calfR','fat','muscle'];
 const hidden=['shoulders','fat','muscle'],enabled=keys.filter(k=>!hidden.includes(k));
 const day='2025-11-20',draftDay='2025-11-21';
@@ -24,10 +24,15 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 let browser;
 try{
  browser=await chromium.launch();const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'}),errors=[];
+ const avatarRequests=[];page.on('request',r=>{if(/\/avatar\//.test(new URL(r.url()).pathname))avatarRequests.push(r.url());});
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+server.address().port);
  const prefs=page.locator('[data-body-form=profile]');
  await prefs.waitFor();
+ assert.deepEqual(await page.locator('.body-tabs [data-body=tab]').evaluateAll(xs=>xs.map(x=>x.dataset.value)),['overview','measure','progress']);
+ assert.equal(await page.locator('[data-avatar-host],[data-wardrobe-host]').count(),0);
+ await page.evaluate(()=>{const b=document.createElement('button');b.dataset.body='tab';b.dataset.value='avatar';document.querySelector('#body').append(b);b.click();b.remove();});
+ assert.equal(await prefs.isVisible(),true);
  for(const k of hidden)await prefs.locator('[name=fields][value='+k+']').uncheck();
  await prefs.locator('[type=submit]').click();
  await page.waitForFunction(()=>!document.querySelector('[data-body-form=profile]')?.inert);
@@ -82,6 +87,11 @@ try{
  assert.ok(await form.locator('.photo-fields').isVisible());
  await form.locator('[data-body=tab][data-value=overview]').click();
  assert.equal(await prefs.locator('[name=fields]:checked').count(),0);
+ await page.locator('[data-body=tab][data-value=progress]').click();
+ assert.equal(await page.getByRole('heading',{name:'Динамика'}).count(),1);
+ assert.equal(await page.locator('[data-avatar-host],[data-wardrobe-host]').count(),0);
+ assert.deepEqual(avatarRequests,[]);
  assert.deepEqual(errors,[]);
+ console.log('BODY_AVATAR_HIDDEN_WITHOUT_NETWORK_OK');
  console.log('BODY_VISIBLE_MEASUREMENTS_OK: 15 steps, quick, draft, old records, re-enable, zero fields');
 }finally{await browser?.close();server.close();}
