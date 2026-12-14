@@ -49,7 +49,8 @@ export async function mountExternalLogin(host,{mode,refresh,provider='yandex'}){
      const el=document.createElement('input');el.type=type;el.autocomplete=autocomplete;el.maxLength=max;el.value=value;el.required=true;
      label.append(el);host.append(label);return el;
     };
-    const name=field('Как тебя зовут?','text','given-name',typeof reg.firstName==='string'?reg.firstName:'',40);
+    const name=field('Как вас называть? (необязательно)','text','off','',40);name.required=false;name.placeholder='Например, Атлет77';
+    const note=document.createElement('small');note.textContent='Можно придумать никнейм или оставить поле пустым. Настоящее имя не требуется.';host.append(note);
     const login=field('Придумай логин','text','username','',48);login.minLength=3;
     const pass=field('Пароль для независимого входа','password','new-password');pass.minLength=8;
     const confirm=field('Повтори пароль','password','new-password');confirm.minLength=8;
@@ -62,7 +63,6 @@ export async function mountExternalLogin(host,{mode,refresh,provider='yandex'}){
     }
     host.append(btn('Создать бесплатный аккаунт',async()=>{
      for(const f of [name,login,pass,confirm])if(!f.reportValidity())return;
-     if(!name.value.trim())throw Error('Укажи имя.');
      if(pass.value!==confirm.value)throw Error('Пароли не совпадают.');
      if(!Object.values(checks).every(c=>c.checked))throw Error('Ознакомься с документами и подтверди каждый пункт.');
      const payload={firstName:name.value,login:login.value,password:pass.value,confirm:confirm.value,version:reg.version,revision:reg.revision,terms:true,privacy:true,consent:true};
