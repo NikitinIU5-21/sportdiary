@@ -233,6 +233,7 @@ class Operations(unittest.TestCase):
         self.assertIn("BACKUP_INVENTORY_ACTIVE_JOURNAL_TARGET_MATCHES_CURRENT=1",out)
         self.assertIn("BACKUP_INVENTORY_READ_ONLY",out)
         self.assertIn("GYM_PASS_ITEM_01=",out)
+        self.assertIn("GYM_PASS_ITEM_01_FILES=",out)
         self.assertNotIn(folder.name,out)
         self.assertNotIn("database.sql",out)
 
