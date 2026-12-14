@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      REVIEWED: 'a4a5e6395edf53ccbe10619ca563cd78f50e9314'
+      REVIEWED: '34ee3d3d98e93fc5893f83e0bff9fd0272598ff6'
       BASELINE: 'c3f83f78b5d465240a41709d5fa7bb2386dc2698'
     steps:
       - uses: actions/checkout@v4
