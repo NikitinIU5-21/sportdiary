@@ -68,12 +68,14 @@ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=inner
 const signup=await browser.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true,serviceWorkers:'block'});
 const signupErrors=[];signup.on('pageerror',e=>signupErrors.push(e.message));
 let enabled=false,authenticated=false,attempts=[],failCode=409,firstName='Кирилл';
+const legalDocs={version:'fixture-v1',revision:'a'.repeat(64),paths:{terms:'/legal/terms.html',privacy:'/legal/privacy.html',consent:'/legal/consent.html'}};
+const checkSignupConsent=async auth=>{for(const key of ['terms','privacy','consent'])await auth.locator('[name='+key+']').check();};
 await signup.route('**/api/**',async route=>{
  const req=route.request(),p=new URL(req.url()).pathname;
  const json=(data,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
  if(p==='/api/state')return authenticated?json({...state,account:{login:'new-athlete',admin:false,temporary:false,firstName},offlineOwner:'new-athlete'}):json({error:'Войди'},401);
  if(p==='/api/registration'){
-  if(req.method()==='GET')return json({enabled});
+  if(req.method()==='GET')return json(enabled?{enabled:true,documents:legalDocs}:{enabled:false});
   attempts.push(req.postDataJSON());
   if(failCode)return json({error:failCode===409?'Этот логин недоступен.':'Слишком много попыток.'},failCode);
   authenticated=true;return json({account:{login:'new-athlete',admin:false,temporary:false}});
@@ -91,17 +93,23 @@ assert.equal(await auth.locator('h1').textContent(),'Создать беспла
 await auth.locator('[name=firstName]').fill('Кирилл');await auth.locator('[name=login]').fill('new-athlete');
 await auth.locator('[name=password]').fill('Fixture-password-1');
 await auth.locator('[name=confirm]').fill('Fixture-password-2');
+assert.equal(await auth.locator('input[type=checkbox]:checked').count(),0);
+await auth.locator('[type=submit]').click();
+assert.equal(attempts.length,0);
+assert.equal(await auth.locator('[name=consent]').evaluate(el=>el.validity.valueMissing),true);
+await checkSignupConsent(auth);
 await auth.locator('[type=submit]').click();
 await auth.getByText('Пароли не совпадают.').waitFor();
 assert.equal(attempts.length,0);
 await auth.locator('[name=confirm]').fill('Fixture-password-1');
 await auth.locator('[type=submit]').click();
 await auth.getByText('Этот логин недоступен.').waitFor();
-assert.deepEqual(attempts[0],{login:'new-athlete',password:'Fixture-password-1',confirm:'Fixture-password-1',firstName:'Кирилл'});
+assert.deepEqual(attempts[0],{login:'new-athlete',password:'Fixture-password-1',confirm:'Fixture-password-1',firstName:'Кирилл',terms:true,privacy:true,consent:true,version:legalDocs.version,revision:legalDocs.revision});
 failCode=429;await auth.locator('[type=submit]').click();await auth.getByText('Слишком много попыток.').waitFor();
 await auth.locator('[data-action=login-mode]').click();await auth.getByRole('heading',{name:'Вход в дневник'}).waitFor();
 await auth.locator('[data-action=register-mode]').click();await auth.locator('[name=firstName]').fill('Кирилл');await auth.locator('[name=login]').fill('new-athlete');await auth.locator('[name=password]').fill('Fixture-password-1');await auth.locator('[name=confirm]').fill('Fixture-password-1');
 assert.equal(await signup.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+assert.equal(await auth.locator('input[type=checkbox]:checked').count(),0);await checkSignupConsent(auth);
 failCode=0;await auth.locator('[type=submit]').click();await signup.locator('.hero').waitFor();
 assert.equal(await signup.locator('#access-form').count(),0);
 assert.match(await signup.locator('.hero h1').textContent(),/Кирилл/);
