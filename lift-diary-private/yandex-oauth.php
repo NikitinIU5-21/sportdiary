@@ -20,7 +20,7 @@ function yandexAuthorizationUrl(string $clientId,array $attempt): string {
        !preg_match('/^[a-zA-Z0-9_-]{43}$/D',$attempt['state']??'')) throw new InvalidArgumentException('Invalid OAuth attempt');
     return 'https://oauth.yandex.ru/authorize?'.http_build_query([
         'response_type'=>'code','client_id'=>$clientId,'redirect_uri'=>YANDEX_ID_CALLBACK,
-        'scope'=>'login:info','optional_scope'=>'login:email','state'=>$attempt['state'],
+        'scope'=>'login:info','state'=>$attempt['state'],
         'code_challenge'=>yandexBase64Url(hash('sha256',$attempt['verifier'],true)), 'code_challenge_method'=>'S256',
     ],'', '&',PHP_QUERY_RFC3986);
 }
@@ -71,11 +71,7 @@ function yandexIdentity(array $profile,string $clientId): array {
     $id=$profile['id']??null;
     if(!is_string($id)||!preg_match('/^[0-9]{1,64}$/D',$id)||($profile['client_id']??null)!==$clientId)
         throw new RuntimeException('Invalid Yandex ID identity');
-    $name=$profile['first_name']??null;
-    $email=$profile['default_email']??null;
-    return ['provider'=>'yandex','subject'=>$id,
-        'firstName'=>is_string($name)&&strlen($name)<=240?$name:null,
-        'email'=>is_string($email)&&strlen($email)<=254&&filter_var($email,FILTER_VALIDATE_EMAIL)?$email:null];
+    return ['provider'=>'yandex','subject'=>$id];
 }
 
 function yandexExchangeIdentity(string $clientId,string $code,string $verifier,?string $secret=null): array {
