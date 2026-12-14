@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+// Product policy: photos remain until manual deletion. The legacy max_days setting is intentionally ignored.
 function photoPolicy(PDO $db,string $owner,bool $coach=false,bool $lock=false): array {
     $s=query($db,'SELECT * FROM body_photo_settings WHERE id=1'.($lock?' FOR UPDATE':''))->fetch();
     $a=query($db,'SELECT * FROM body_photo_access WHERE owner=?'.($lock?' FOR UPDATE':''),$owner)->fetch();

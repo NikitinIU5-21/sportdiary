@@ -48,3 +48,4 @@ Thumbs.db
 /lift-diary-private/admin-first-login.txt
 /lift-diary-private/push-keys.php
 /lift-diary-private/.push-cron.lock
+/lift-diary-private/.maintenance-cron.lock

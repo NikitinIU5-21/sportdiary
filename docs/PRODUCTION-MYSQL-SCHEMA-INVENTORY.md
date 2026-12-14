@@ -63,7 +63,7 @@ Important relationships:
 | Sessions | Expire after 7 days (`SESSION_SECONDS=604800`); expired rows are cleaned during successful login | No dedicated scheduled cleanup found |
 | Login/registration attempt buckets | User/IP buckets use 15 minutes; global registration bucket uses 1 hour | Expired rows are cleaned opportunistically during API/authentication activity, not by a dedicated scheduled job |
 | Push events | `push-cron.php` deletes events older than 30 days | Depends on the push cron actually being scheduled |
-| Body photos | Explicit user/admin deletion and FK cascade are implemented | `body_photo_settings.max_days` defaults to 52 but is not enforced by the inspected photo policy; no automatic photo expiry found |
+| Body photos | Manual user/admin deletion and FK cascade are implemented | Automatic age-based deletion is explicitly disabled; legacy `max_days` is ignored |
 | Training records | Soft deletion via `records.deleted` | No physical retention cleanup found |
 | Coach/photo audit | Audit rows are written | No expiry cleanup found; cross-account references need a deliberate policy |
 | Release backups | `.lift-release-backups` stores a files archive and SQL dump with SHA-256 checksums; directory permissions are restricted | Checksums provide integrity, not encryption; no automatic expiry/pruning found in the release script |
@@ -78,9 +78,14 @@ The fixture purge routine already treats the current set of production tables as
 ## Recommended next steps — not yet activated
 
 1. Add a scheduled, idempotent cleanup for already-expired sessions and login/registration attempt buckets. Their expiry is already defined by the application; this does not establish a retention period for diary content.
-2. Decide whether the existing 52-day body-photo setting should become an enforced automatic expiry. Do not enable it without an explicit product decision and user-facing notice.
+2. Preserve the approved manual-only photo policy; keep the legacy `max_days` field inert and test that old photos/draft photos survive scheduled cleanup.
 3. Approve separate retention periods and minimization rules for `coach_audit`, `body_photo_audit`, consent evidence, and login-attempt data.
 4. Confirm the retention and encryption of release backups, hosting backups, and server logs with REG.RU. Propose a finite release-backup window only after confirming rollback and recovery requirements.
 5. Add and review the deletion-request migration, then re-audit the production schema before any account-deletion flag is enabled.
 
 **Status:** read-only production schema inventory completed successfully. Production database and application files were not modified.
+
+
+## Confirmed photo-retention decision
+
+The product owner confirmed on 2026-12-14 that photos in «Моё тело» are stored until the athlete manually deletes them. There is no automatic age-based expiry. The historical body_photo_settings.max_days column remains only for schema compatibility and is not read by photo policy code; its existing production value of 52 is inert. New installations default this legacy field to 0. The total storage quota remains active. Deleting a measurement day also deletes its associated photos through the existing foreign-key cascade; explicit photo removal remains available in the photo form and administrator tools.

@@ -9,7 +9,7 @@ const tracked = execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\
 const deploy = tracked.filter(p=>p.startsWith(web+'/')||p.startsWith(privateDir+'/'));
 assert(deploy.length > 0);
 for (const p of deploy) {
-  assert(!/(^|\/)(?:\.env(?:\..*)?|config(?:\.local)?\.php|secrets\.php|push-keys\.php|admin-first-login\.txt|\.push-cron\.lock|logs|sessions|uploads|user-data|backups?|\.ssh)(\/|$)/i.test(p), 'Forbidden release path: '+p);
+  assert(!/(^|\/)(?:\.env(?:\..*)?|config(?:\.local)?\.php|secrets\.php|push-keys\.php|admin-first-login\.txt|\.push-cron\.lock|\.maintenance-cron\.lock|logs|sessions|uploads|user-data|backups?|\.ssh)(\/|$)/i.test(p), 'Forbidden release path: '+p);
   assert(!/\.(?:pem|key|p12|pfx|log|sqlite3?|db|dump|bak|zip|tar|gz)$/i.test(p), 'Forbidden release file: '+p);
   assert(fs.lstatSync(p).isFile(), 'Not a regular file: '+p);
   if(p.endsWith('.php')) execFileSync('php',['-l',p],{stdio:'inherit'});
@@ -124,3 +124,5 @@ assert(cached.includes('/privacy.js?v=3'),'Missing account data export UI module
 
 assert(cached.includes('/body.js?v=20261214-overview2-privacy1'));
 assert(cached.some(p=>p.includes('rev=')&&p.endsWith('trainingoverview1-authprivacy1')));
+
+await import('./test_retention_policy.mjs');
