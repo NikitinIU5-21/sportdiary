@@ -89,3 +89,6 @@ const retiredBodySource=fs.readFileSync(web+'/body.js','utf8');
 assert(!retiredBodySource.includes('mountWardrobe')&&!retiredBodySource.includes('mountAvatar')&&!retiredBodySource.includes('Мой аватар'));
 for(const p of ['/body.js?v=20261214-noavatar1','/onboarding-context.js?v=12','/help.js?v=20261214-noavatar1','/help-data.js?v=20261214-noavatar1'])assert(cached.includes(p));
 assert(!cached.some(p=>p.startsWith('/avatar/wardrobe/')),'Wardrobe must stay out of precache');
+
+await import('./test_body_overview.mjs');
+for(const p of ['/body.js?v=20261214-overview1','/body-overview.js?v=1','/style.css?v=20261214-bodyoverview1','/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-bodyoverview1'])assert(cached.includes(p));
