@@ -105,7 +105,29 @@ echo "ACCOUNT_NAME_PERSISTENCE_AND_ISOLATION_OK\n";
 // Yandex ID: isolated synthetic fixture, no real provider tokens or users.
 require_once __DIR__.'/../lift-diary-private/yandex-accounts.php';
 require_once __DIR__.'/../lift-diary-private/yandex-probe.php';
-$db->exec(file_get_contents(__DIR__.'/yandex-identities-schema.sql'));
+require_once __DIR__.'/auth-schema-migration.php';
+foreach(['external_identities'=>'yandex-identities-schema.sql','external_registration_consents'=>'external-registration-consents.sql'] as $table=>$file){
+    $sql=trim(preg_replace('/^--.*$/m','',file_get_contents(__DIR__.'/'.$file)));
+    ensure(trim(authSchemaStatements()[$table])===$sql,'migration matches reviewed SQL');
+}
+$rejectSchema=function(callable $fn):void{try{$fn();}catch(DomainException $e){return;}throw new RuntimeException('Unexpected schema accepted');};
+authSchemaClosed([]);
+$rejectSchema(fn()=>authSchemaClosed(['vk_login_enabled'=>true]));
+$accountBefore=query($db,'SELECT * FROM accounts ORDER BY login')->fetchAll();
+$expectedTables=['external_identities','external_registration_consents'];
+ensure(authSchemaMigrate($db,false)['pending']===$expectedTables,'read-only preview sees both tables');
+ensure(authSchemaEngine($db,'external_identities')===null,'preview creates no table');
+$db->exec('CREATE TABLE external_registration_consents (wrong INT PRIMARY KEY) ENGINE=InnoDB');
+$rejectSchema(fn()=>authSchemaMigrate($db,true));
+ensure(authSchemaEngine($db,'external_identities')===null,'drift blocks all DDL');
+$db->exec('DROP TABLE external_registration_consents');
+$db->exec(authSchemaStatements()['external_identities']);
+ensure(authSchemaMigrate($db,false)['pending']===['external_registration_consents'],'partial migration detected');
+$done=authSchemaMigrate($db,true);
+ensure($done['applied']===['external_registration_consents']&&$done['ready'],'partial migration safely resumed');
+ensure(authSchemaMigrate($db,true)['applied']===[],'idempotent migration');
+ensure(query($db,'SELECT * FROM accounts ORDER BY login')->fetchAll()===$accountBefore,'all preexisting accounts unchanged');
+echo "AUTH_SCHEMA_MIGRATION_PREVIEW_DRIFT_RESUME_IDEMPOTENCY_OK\n";
 function rejectsYandex(callable $fn,string $message):void{
     try{$fn();}catch(DomainException|InvalidArgumentException $e){return;}
     throw new RuntimeException($message);
@@ -162,7 +184,7 @@ rejectsYandex(fn()=>externalAccount($db,['provider'=>'other','subject'=>'8000000
 echo "VK_YANDEX_PROVIDER_NAMESPACE_MYSQL_OK\n";
 
 
-$db->exec(file_get_contents(__DIR__.'/external-registration-consents.sql'));
+ensure(authSchemaPlan($db)===[],'external schema still valid');
 $proof=['version'=>'fixture-v1','revision'=>str_repeat('a',64),'hashes'=>['terms'=>str_repeat('b',64),'privacy'=>str_repeat('c',64),'consent'=>str_repeat('d',64)],'terms'=>true,'privacy'=>true,'consent'=>true];
 $newIdentity=['provider'=>'vk','subject'=>'800000099'];
 $newAthlete=externalCreateAthlete($db,$newIdentity,'External-QA-Consent',$yandexPassword,'Анна',$proof);
