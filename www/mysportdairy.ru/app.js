@@ -6,8 +6,8 @@ import {analytics,analyticsContext,analyticsConsentPanel,analyticsOffline} from 
 import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings,loadMotivatorSettings} from './motivator.js?v=5.1.48-breath-tour1';
 import {weeklyPlanComplete,completionEvent} from './motivator-engine.js?v=2.20';
 import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
-import {mountGym,mountGymExercise} from './gym.js?v=7';
-import {parseQrHash,mountQrCard,fetchQrCard} from './gym-qr.js?v=3';
+import {mountGym,mountGymExercise} from './gym.js?v=8';
+import {parseQrHash,mountQrCard,fetchQrCard} from './gym-qr.js?v=4';
 import {qrSignupFields,clearQrAnalytics} from './gym-qr-analytics.js?v=1';
 import {qrDraftChoices,qrAppend,qrPrevious} from './gym-qr-workout.js?v=1';
 import {muscles as smartMuscles} from './muscle-classification-data.js?v=20261204-muscles1';
@@ -50,7 +50,7 @@ import {hasRepeatedWorkout} from "./smart-hints-engine.js?v=3-catalog5";
 
 import {setTableHead,setMetricInput} from "./workout-set-ui.js?v=1";
 import {filterPicker,pickerRow,pickerSearch} from "./workout-picker-ui.js?v=1";
-import {mountExternalLogin} from "./yandex-login.js?v=5";
+import {mountExternalLogin} from "./yandex-login.js?v=5-qr05b";
 const root = document.querySelector("#app");
 const dialog = document.querySelector("#dialog");
 const notification = document.querySelector("#notification");
@@ -937,6 +937,7 @@ function render(focus=false) {
    if(learningAllowed)mountOnboardingEntry(settingsHost,{...learningOptions,surface:"settings"});
   }
   if(current==="settings-privacy"){const owner=offlineOwner??account.login;void mountPrivacy(root.querySelector("#settings-privacy"),{request,valid:()=>!!account&&!getAthlete()&&(offlineOwner??account.login)===owner,refresh:async()=>{await synchronize(false);render();},pending:()=>syncingQueue||!!draft||!!(currentScope()&&pending(currentScope()).length),onDeletion:()=>{syncVersion++;analyticsOffline();analyticsContext(null);clearSnapshot();try{sessionStorage.removeItem("lift-body-session:"+owner);}catch{}setAthlete("");location.replace(location.pathname);}});}
+  if(current==="settings-privacy"&&!account.admin){const area=document.createElement("section");area.className="panel stack";content.append(area);const scope=currentScope();request("gym/qr/activation").then(r=>{if(!area.isConnected||scope!==currentScope()||!r.pending){area.remove();return;}area.innerHTML="<h3>QR-аналитика</h3><p>Разрешён временный учёт первой тренировки (до 24 часов после регистрации).</p><button class=\"button\" type=\"button\">Отказаться от учёта</button>";area.querySelector("button").onclick=async()=>{if(scope!==currentScope()||!area.isConnected)return;try{await request("gym/qr/activation",{action:"withdraw"});if(area.isConnected)area.remove();notify("Временная связь удалена.");}catch(e){notify(e.message);}};}).catch(()=>area.remove());}
   if(current==="settings-backup"){
    const owner=offlineOwner??account.login;
    mountPersonalBackup(root.querySelector("#settings-backup"),{owner,request,valid:()=>!!account&&!getAthlete()&&(offlineOwner??account.login)===owner,pending:()=>currentScope()?pending(currentScope()).length:0,refresh:()=>synchronize(false)});
@@ -1442,7 +1443,7 @@ function renderAuth() {
   ${temporary?button("logout","Выйти",{variant:"quiet"}):registration?button("login-mode","Уже есть аккаунт? Войти",{variant:"quiet"}):'<div data-registration-entry hidden></div>'}
   <p class="error" role="alert"></p>${qrRoute()&&!temporary?button("qr-back","← К тренажёру",{variant:"quiet"}):""}</form>${!account&&!registration?'<section class="panel stack" data-yandex-login hidden></section><section class="panel stack" data-vk-login hidden></section>':""}</section></main>`;
  if(qrRoute())rememberQr();
- if(!account&&!registration)for(const provider of ["yandex","vk"])void mountExternalLogin(root.querySelector("[data-"+provider+"-login]"),{provider,mode:"login",refresh:async()=>{try{await synchronize(true);}catch(e){if(e.status!==401)throw e;renderAuth();return;}if(account){clearQrAnalytics();qrAuth=false;try{sessionStorage.removeItem(qrReturnKey);}catch{}}maybeImport();syncQueue();if(!account)renderAuth();}});
+ if(!account&&!registration)for(const provider of ["yandex","vk"])void mountExternalLogin(root.querySelector("[data-"+provider+"-login]"),{provider,mode:"login",signupFields:()=>qrSignupFields(qrRoute()),refresh:async()=>{try{await synchronize(true);}catch(e){if(e.status!==401)throw e;renderAuth();return;}if(account){clearQrAnalytics();qrAuth=false;try{sessionStorage.removeItem(qrReturnKey);}catch{}}maybeImport();syncQueue();if(!account)renderAuth();}});
  const entry=root.querySelector("[data-registration-entry]");
  if(entry){
   registrationAvailable=false;
