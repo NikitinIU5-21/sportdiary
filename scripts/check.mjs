@@ -28,7 +28,7 @@ const auditedSource=fs.readFileSync(web+'/smart-catalog.js','utf8');
 const audited=vm.runInNewContext(auditedSource.replace(/export const audited\s*=/,'globalThis.audited =')+'\n;audited');
 for(const e of catalog) assert(Object.hasOwn(audited,e.id),'No tracking audit: '+e.id);
 const callbacks={}; const cached=[];
-const sandbox={URL,Request,self:{location:{origin:'https://example.invalid'},skipWaiting:async()=>{},addEventListener:(name,fn)=>{callbacks[name]=fn;}},caches:{open:async()=>({addAll:async urls=>cached.push(...urls.map(u=>{const url=new URL(typeof u==="string"?u:u.url,"https://example.invalid");assert.equal(url.origin,"https://example.invalid");if(typeof u!=="string")assert.equal(u.cache,"reload");return url.pathname+url.search;}))})}};
+const refreshed=new Set();const sandbox={URL,fetch:async(url,options)=>{assert.equal(url.origin,'https://example.invalid');assert.equal(options.cache,'no-store');assert(url.searchParams.has('_shell'));url.searchParams.delete('_shell');refreshed.add(url.pathname+url.search);return {ok:true};},self:{location:{origin:'https://example.invalid'},skipWaiting:async()=>{},addEventListener:(name,fn)=>{callbacks[name]=fn;}},caches:{open:async()=>({put:async path=>{assert(refreshed.has(path),'Missing network refresh: '+path);cached.push(path);},addAll:async urls=>cached.push(...urls)})}};
 vm.runInNewContext(fs.readFileSync(web+'/sw.js','utf8'),sandbox,{timeout:1000});
 let installation; callbacks.install({waitUntil:p=>{installation=p;}}); await installation;
 assert(cached.length>0);
