@@ -5,7 +5,7 @@ const server=http.createServer(async(req,res)=>{try{const p=new URL(req.url,'htt
 await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
 try{browser=await chromium.launch();const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});const errors=[];page.on('pageerror',e=>errors.push(e.message));const base='http://127.0.0.1:'+server.address().port;
 await page.goto(base+'/#settings');await page.locator('.settings-menu').waitFor();
-assert.equal(await page.locator('#content form').count(),0);assert.equal(await page.locator('.settings-row').count(),12);assert.equal(bodyCalls,0);assert.equal(backupCalls,0);
+assert.equal(await page.locator('#content form').count(),0);assert.equal(await page.locator('.settings-row').count(),13);assert.equal(bodyCalls,0);assert.equal(backupCalls,0);
 await page.locator('.settings-row[href="#settings-privacy"]').click();await page.locator('#settings-privacy button').first().waitFor();
 assert.equal(await page.locator('#settings-privacy').getByRole('heading',{name:'Доступ к замерам и фото'}).count(),1);
 assert.equal(await page.locator('[data-analytics-choice=no]').count(),1);
