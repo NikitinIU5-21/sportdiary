@@ -12,6 +12,7 @@ import tempfile
 import time
 
 ROOTS = ["www/mysportdairy.ru", "lift-diary-private"]
+GYM_PASS_BACKUP_FILES = tuple(ROOTS[0]+"/"+n for n in ("gym.js","app.js","index.html","sw.js"))
 def git(*args):
     return subprocess.check_output(["git",*args])
 def tree(commit):
@@ -186,7 +187,7 @@ def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
     operation = os.environ["OPERATION"]
-    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","body_v6_release","auth_schema","retention_cron"}:
+    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","body_v6_release","auth_schema","retention_cron","backup_inventory"}:
         raise RuntimeError("Invalid operation")
     # Temporary removal of manual support-confirmation gate; pinned host verification remains mandatory.
     print("NOTICE: external SSH fingerprint not independently confirmed; strict pinned host verification remains enabled", flush=True)
@@ -220,6 +221,22 @@ def main():
             payload["preview_files"] = {name:Path("scripts",name).read_text(encoding="utf-8") for name in ("migration_engine.php","mysql_schema_metadata.php","migration_preview.php","migrations.json")}
             if operation == "onboarding_release":
                 payload["preview_files"]["onboarding_migration_apply.php"] = Path("scripts/onboarding_migration_apply.php").read_text(encoding="utf-8")
+    elif operation == "backup_inventory":
+        baseline = os.environ["BASELINE"]
+        target = git("rev-parse","HEAD").decode().strip()
+        if not re.fullmatch(r"[0-9a-f]{40}",baseline) or target != os.environ["GITHUB_SHA"]:
+            raise RuntimeError("Exact installed backup inventory baseline and main checkout required")
+        if os.environ.get("APPLY") == "true":
+            raise RuntimeError("Backup inventory is strictly read-only")
+        subprocess.run(["git","merge-base","--is-ancestor",baseline,target],check=True)
+        if tree(baseline) != tree(target):
+            raise RuntimeError("Backup inventory requires unchanged installed application files")
+        gym_baseline = "4c100b42fd1ac888777425fcd06fc6d6d1d3892c"
+        gym_tree = tree(gym_baseline)
+        if not set(GYM_PASS_BACKUP_FILES) <= set(gym_tree):
+            raise RuntimeError("Missing one-off rollback source manifest")
+        payload.update(baseline_commit=baseline,baseline=manifest(tree(baseline)),
+                       gym_pass_baseline=manifest({n:gym_tree[n] for n in GYM_PASS_BACKUP_FILES}))
     elif operation == "retention_cron":
         baseline = os.environ["BASELINE"]
         target = git("rev-parse","HEAD").decode().strip()

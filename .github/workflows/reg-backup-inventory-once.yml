@@ -1,0 +1,56 @@
+name: REG.RU Read-only backup inventory
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/reg-backup-inventory-once.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  inventory:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && startsWith(github.event.head_commit.message, 'Run read-only REG.RU backup inventory')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      REVIEWED: '34ee3d3d98e93fc5893f83e0bff9fd0272598ff6'
+      BASELINE: 'c3f83f78b5d465240a41709d5fa7bb2386dc2698'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require exact reviewed package and unchanged live application files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$REVIEWED" HEAD
+          git diff --exit-code "$REVIEWED" HEAD -- . ':(exclude).github/workflows/reg-backup-inventory-once.yml'
+          git merge-base --is-ancestor "$BASELINE" "$REVIEWED"
+          git diff --exit-code "$BASELINE" HEAD -- www/mysportdairy.ru lift-diary-private
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
+          python3 -m py_compile scripts/reg_driver.py scripts/reg_remote.py
+          echo BACKUP_INVENTORY_CODE_CHECKS_OK
+      - name: Inventory backup metadata and verify hashes without exporting data
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: backup_inventory
+          APPLY: 'false'
+          BASELINE: ${{ env.BASELINE }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/backup-inventory.log"
+          grep -Fxq 'BACKUP_INVENTORY_CURRENT_FILES_MATCH_BASELINE=1' "$RUNNER_TEMP/backup-inventory.log"
+          grep -Fxq 'BACKUP_INVENTORY_READ_ONLY' "$RUNNER_TEMP/backup-inventory.log"
+          grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/backup-inventory.log"
+          echo REG_BACKUP_INVENTORY_COMPLETED

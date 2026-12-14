@@ -24,6 +24,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
       - run: node scripts/check.mjs
       - run: node scripts/test_plan_map.mjs
       - run: node scripts/test_body_guide.mjs
