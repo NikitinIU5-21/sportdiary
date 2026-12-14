@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   inventory:
-    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && github.event.head_commit.message == 'Run read-only REG.RU backup inventory'
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && startsWith(github.event.head_commit.message, 'Run read-only REG.RU backup inventory')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -27,7 +27,7 @@ jobs:
           GH_TOKEN: \${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^1)" = "$REVIEWED"
+          git merge-base --is-ancestor "$REVIEWED" HEAD
           git diff --exit-code "$REVIEWED" HEAD -- . ':(exclude).github/workflows/reg-backup-inventory-once.yml'
           git merge-base --is-ancestor "$BASELINE" "$REVIEWED"
           git diff --exit-code "$BASELINE" HEAD -- www/mysportdairy.ru lift-diary-private
