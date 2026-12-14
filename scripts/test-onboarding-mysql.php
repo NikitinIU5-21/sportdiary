@@ -144,3 +144,17 @@ query($db,'UPDATE accounts SET temporary=0 WHERE login=?',$owner);
 for($i=0;$i<5;$i++)ensure(!yandexProbeRateLimited($db,'192.0.2.91'),'probe rate allowance');
 ensure(yandexProbeRateLimited($db,'192.0.2.91'),'probe rate limit');
 echo "YANDEX_IDENTITY_MYSQL_ATOMIC_LINK_ISOLATION_OK\n";
+
+
+// External provider namespaces are independent even for identical numeric IDs.
+$vkSame=['provider'=>'vk','subject'=>'800000001'];
+$vkOther=['provider'=>'vk','subject'=>'800000002'];
+ensure(externalAccount($db,$vkSame)===null,'VK never resolves a Yandex subject');
+externalLinkAccount($db,$vkSame,$secondOwner,0,$yandexPassword);
+ensure(externalAccount($db,$vkSame)['login']===$secondOwner,'VK identity resolves independently');
+ensure(yandexAccount($db,$identity)['login']===$owner,'Yandex identity remains unchanged');
+externalLinkAccount($db,$vkOther,$owner,0,$yandexPassword);
+ensure(externalAccount($db,$vkOther)['login']===$owner,'two distinct providers on one owner');
+rejectsYandex(fn()=>externalLinkAccount($db,$vkSame,$owner,0,$yandexPassword),'VK identity cannot be reassigned');
+rejectsYandex(fn()=>externalAccount($db,['provider'=>'other','subject'=>'800000001']),'unknown provider rejected');
+echo "VK_YANDEX_PROVIDER_NAMESPACE_MYSQL_OK\n";
