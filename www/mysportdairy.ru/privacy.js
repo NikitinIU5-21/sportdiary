@@ -1,5 +1,5 @@
 // Personal privacy controls. Server status contains no external subject IDs.
-export function mountPrivacy(host,{request,valid,refresh}){
+export function mountPrivacy(host,{request,valid,refresh,pending=()=>false,onDeletion=()=>{}}){
  if(!host)return;
  const el=(tag,text='',cls='')=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;};
  const active=()=>host.isConnected&&valid();
@@ -44,7 +44,26 @@ export function mountPrivacy(host,{request,valid,refresh}){
    }));
   }
   links.append(el('small','Отключение не удаляет аккаунт у внешнего провайдера и не отзывает ранее предоставленные ему данные.','muted'));
-  host.replaceChildren(panel,links,status);
+  const deletion=el('section','','panel stack');deletion.append(el('h2','Удаление аккаунта'));
+  if(data.canRequestDeletion!==true)deletion.append(el('p','Запрос на удаление пока недоступен.','muted'));
+  else{
+   deletion.append(el('p','Заявка сразу блокирует доступ к аккаунту на всех устройствах. Окончательная очистка выполняется отдельно. Сначала скачай резервную копию; уже скачанные файлы и копии на других устройствах не удаляются автоматически.','muted'));
+   const password=el('input');password.type='password';password.autocomplete='current-password';password.maxLength=128;
+   const passwordLabel=el('label','Текущий пароль');passwordLabel.append(password);
+   const phrase=el('input');phrase.type='text';phrase.autocomplete='off';phrase.maxLength=7;
+   const phraseLabel=el('label','Введи УДАЛИТЬ для подтверждения');phraseLabel.append(phrase);
+   const submit=btn('Подать заявку на удаление',async()=>{
+    if(pending())throw Error('Сначала синхронизируй ожидающие записи и скачай копию.');
+    if(!password.value||phrase.value!=='УДАЛИТЬ')throw Error('Введи пароль и слово УДАЛИТЬ.');
+    if(!confirm('Подать заявку на удаление? Вход в этот дневник будет закрыт.'))return;
+    const value=password.value;password.value='';
+    const result=await request('privacy',{action:'request-deletion',confirm:'УДАЛИТЬ',password:value});
+    if(result.deletionRequested!==true)throw Error('Не удалось подтвердить принятие заявки.');
+    await onDeletion();
+   });submit.classList.add('danger');
+   deletion.append(passwordLabel,phraseLabel,submit);
+  }
+  host.replaceChildren(panel,links,deletion,status);
  }
  void draw();
 }
