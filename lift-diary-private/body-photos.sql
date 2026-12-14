@@ -1,6 +1,6 @@
 CREATE TABLE IF NOT EXISTS body_photo_settings (
  id TINYINT UNSIGNED PRIMARY KEY, enabled TINYINT NOT NULL DEFAULT 1,
- -- Legacy compatibility field; age-based photo deletion is disabled by policy.
+ /* Legacy compatibility field; age-based photo deletion is disabled by policy. */
  max_days INT UNSIGNED NOT NULL DEFAULT 0, max_bytes INT UNSIGNED NOT NULL DEFAULT 20000000
 ) ENGINE=InnoDB;
 INSERT IGNORE INTO body_photo_settings(id) VALUES(1);
