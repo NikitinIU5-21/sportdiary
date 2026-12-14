@@ -57,7 +57,7 @@ const adminNav={"onboarding-report":["Аналитика обучения","char
 let bottomLayout=[...defaultBottomLayout],bottomBase=[...defaultBottomLayout];
 let overviewLayout=[...defaultLayout],overviewBase=[...defaultLayout],overviewDraft=null;
 const overviewOwner=()=>!getAthlete()&&account&&!account.temporary?(offlineOwner??account.login):null;
-const layoutClients={};
+const layoutClients={};let layoutSyncDepth=0;
 function buildLayoutClient(kind,{read,write,clear,clean,endpoint,key}){
  const isOverview=kind==="overview",selector=isOverview?"[data-ov-status]":"[data-nb-status]";
  return createLayoutAutosave({
@@ -69,7 +69,7 @@ function buildLayoutClient(kind,{read,write,clear,clean,endpoint,key}){
    if(isOverview){overviewBase=base;overviewLayout=items;if(overviewDraft?.owner===owner)overviewDraft.items=items;}
    else{bottomBase=base;bottomLayout=items;}
    const snapshot=readSnapshot();if(snapshot?.offlineOwner===owner)saveSnapshot({...snapshot,[key]:base});
-   if(conflict){notify(isOverview?"Обзор изменился на другом устройстве. Загружена версия из аккаунта.":"Нижняя панель изменена на другом устройстве. Загружена версия из аккаунта.");if(!draft)render();}
+   if(conflict){notify(isOverview?"Обзор изменился на другом устройстве. Загружена версия из аккаунта.":"Нижняя панель изменена на другом устройстве. Загружена версия из аккаунта.");if(!draft&&!layoutSyncDepth&&diary)render();}
   }
  });
 }
@@ -1389,7 +1389,7 @@ async function synchronize(redraw) {
   if(pendingBottom)bottomLayout=pendingBottom.items;
   if(pendingOverview)overviewLayout=pendingOverview.items;
   if(overviewDraft?.owner===owner)overviewDraft.items=overviewLayout;
-  if(fromNetwork){await flushLayouts(owner);if(version!==syncVersion||overviewOwner()!==owner)return;}
+  if(fromNetwork){layoutSyncDepth++;try{await flushLayouts(owner);}finally{layoutSyncDepth--;}if(version!==syncVersion||overviewOwner()!==owner)return;}
  }
  if(!getAthlete()&&fromNetwork)hydrateMotivatorSettings(offlineOwner??account.login,state.characterSettings);
  if(state.diary){
