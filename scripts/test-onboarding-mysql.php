@@ -263,3 +263,40 @@ ensure((int)query($db,'SELECT COUNT(*) FROM body_measurements WHERE owner=?',$pr
 ensure((bool)query($db,'SELECT active FROM accounts WHERE login=?',$owner)->fetchColumn(),'other account remains active');
 rejectsYandex(fn()=>accountRequestDeletion($db,$updated,$deleteToken,$yandexPassword),'replay rejected');
 echo "ACCOUNT_DELETION_REQUEST_ISOLATION_OK\n";
+
+
+// Actual purge is tested on the synthetic fixture only.
+require_once __DIR__.'/account-purge.php';
+$purgeOwner=$privacyOwner;
+$otherOwner=$owner;
+$mediaShared=hash('sha256','privacy-shared-fixture');
+$mediaPrivate=hash('sha256','privacy-private-fixture');
+foreach([$purgeOwner,$otherOwner] as $id)
+    query($db,'INSERT INTO exercises(owner,id,name,canonical,muscle,description) VALUES (?,?,?,?,?,?)',$id,'privacy-fixture-media','Privacy media fixture','privacy-media-fixture','Грудь','Synthetic');
+foreach([$mediaShared,$mediaPrivate] as $hash)query($db,'INSERT INTO exercise_media_blobs(hash,bytes) VALUES (?,?)',$hash,'synthetic');
+query($db,'INSERT INTO exercise_media_links(owner,exercise_id,position,hash,caption) VALUES (?,?,?,?,?)',$purgeOwner,'privacy-fixture-media',0,$mediaShared,'fixture');
+query($db,'INSERT INTO exercise_media_links(owner,exercise_id,position,hash,caption) VALUES (?,?,?,?,?)',$purgeOwner,'privacy-fixture-media',1,$mediaPrivate,'fixture');
+query($db,'INSERT INTO exercise_media_links(owner,exercise_id,position,hash,caption) VALUES (?,?,?,?,?)',$otherOwner,'privacy-fixture-media',0,$mediaShared,'fixture');
+query($db,'INSERT INTO coach_audit(actor,athlete,kind,record_id,action,at_ms) VALUES (?,?,?,?,?,?)',$purgeOwner,$otherOwner,'workout','purge-fixture','edit',nowMs());
+$plan=accountPurgePlan($db,$purgeOwner);
+ensure(count($plan['blockers'])===1,'cross-account audit blocks purge');
+rejectsYandex(fn()=>accountPurgeFixture($db,$purgeOwner,$plan['digest']),'cross-account audit preserved');
+query($db,'DELETE FROM coach_audit WHERE actor=? AND athlete=? AND record_id=?',$purgeOwner,$otherOwner,'purge-fixture');
+$db->exec('CREATE TABLE privacy_unknown_fixture (id INT PRIMARY KEY) ENGINE=InnoDB');
+try{rejectsYandex(fn()=>accountPurgePlan($db,$purgeOwner),'unknown schema blocks purge');}
+finally{$db->exec('DROP TABLE privacy_unknown_fixture');}
+rejectsYandex(fn()=>accountPurgePlan($db,$otherOwner),'active unrelated account cannot be purged');
+$plan=accountPurgePlan($db,$purgeOwner);
+ensure($plan['blockers']===[]&&$plan['counts']['exercises']===1&&$plan['counts']['body_measurements']===1,'preview of owned data');
+rejectsYandex(fn()=>accountPurgeFixture($db,$purgeOwner,str_repeat('0',64)),'invalid plan confirmation rejected');
+ensure(accountDeletionPending($db,$purgeOwner),'preview and rejected apply leave account');
+$done=accountPurgeFixture($db,$purgeOwner,$plan['digest']);
+ensure($done['purged']===true,'fixture purge succeeds');
+ensure(!query($db,'SELECT 1 FROM accounts WHERE login=?',$purgeOwner)->fetchColumn(),'account removed');
+ensure(!query($db,'SELECT 1 FROM external_registration_consents WHERE owner=?',$purgeOwner)->fetchColumn(),'consent removed under fixture policy');
+ensure(!query($db,'SELECT 1 FROM exercise_media_blobs WHERE hash=?',$mediaPrivate)->fetchColumn(),'unshared owned media removed');
+ensure((bool)query($db,'SELECT 1 FROM exercise_media_blobs WHERE hash=?',$mediaShared)->fetchColumn(),'shared media preserved');
+ensure((bool)query($db,'SELECT 1 FROM exercise_media_links WHERE owner=? AND hash=?',$otherOwner,$mediaShared)->fetchColumn(),'other athlete media link preserved');
+ensure((bool)query($db,'SELECT active FROM accounts WHERE login=?',$otherOwner)->fetchColumn(),'other account untouched');
+rejectsYandex(fn()=>accountPurgeFixture($db,$purgeOwner,$plan['digest']),'purge replay rejected');
+echo "ACCOUNT_PURGE_FIXTURE_FAIL_CLOSED_ISOLATION_OK\n";
