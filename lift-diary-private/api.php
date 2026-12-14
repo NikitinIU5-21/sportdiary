@@ -475,10 +475,10 @@ function handleRequest(array $config): void
         }
     }
     if ($path==='/api/gym/qr/analytics/event') {
-        require_once __DIR__.'/gym-qr-analytics.php';gymQrAnalyticsEndpoint(connectDatabase($config),$path,$post,$body);return;
+        require_once __DIR__.'/gym-qr-analytics.php';gymQrAnalyticsEndpoint(connectDatabase($config),$path,$post,$body,[],gymQrAnalyticsEnabled($config));return;
     }
     if (in_array($path,['/api/gym/qr/public','/api/gym/qr/photo'],true)) {
-        require_once __DIR__.'/gym-qr.php';gymQrPublicEndpoint(connectDatabase($config),$path,$post);return;
+        require_once __DIR__.'/gym-qr-analytics.php';gymQrPublicEndpoint(connectDatabase($config),$path,$post,gymQrAnalyticsEnabled($config));return;
     }
     if ($path === '/api/registration') {
         $docs=publicRegistrationDocuments($config);
@@ -500,7 +500,7 @@ function handleRequest(array $config): void
         query($db,'DELETE FROM login_attempts WHERE expires<=?',nowMs());
         $result=registerPublicAthlete($db,$body,$_SERVER['REMOTE_ADDR']??'unknown',$config);
         if($result['status']!==201){fail($result['error'],$result['status']);return;}
-        if(($body->qrAnalyticsConsent??null)===true){require_once __DIR__.'/gym-qr-analytics.php';gymQrCountRegistration($db,$body,$result['user']);}
+        if(($body->qrAnalyticsConsent??null)===true){require_once __DIR__.'/gym-qr-analytics.php';if(gymQrAnalyticsEnabled($config))gymQrCountRegistration($db,$body,$result['user']);}
         issueSession($db,$result['user']);
         return;
     }
@@ -569,7 +569,7 @@ function handleRequest(array $config): void
         require_once __DIR__.'/gym-qr-analytics.php';gymQrActivationEndpoint($db,$user,$post,$body);return;
     }
     if ($path==='/api/gym/qr/analytics/admin') {
-        require_once __DIR__.'/gym-qr-analytics.php';gymQrAnalyticsEndpoint($db,$path,$post,$body,$user);return;
+        require_once __DIR__.'/gym-qr-analytics.php';gymQrAnalyticsEndpoint($db,$path,$post,$body,$user,gymQrAnalyticsEnabled($config));return;
     }
     if ($path==='/api/gym/qr/admin') {
         require_once __DIR__.'/gym-qr.php';gymQrAdminEndpoint($db,$user,$post,$body);return;

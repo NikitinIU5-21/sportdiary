@@ -7,7 +7,7 @@ import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountM
 import {weeklyPlanComplete,completionEvent} from './motivator-engine.js?v=2.20';
 import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
 import {mountGym,mountGymExercise} from './gym.js?v=8';
-import {parseQrHash,mountQrCard,fetchQrCard} from './gym-qr.js?v=4';
+import {parseQrHash,mountQrCard,fetchQrCard} from './gym-qr.js?v=5';
 import {qrSignupFields,clearQrAnalytics} from './gym-qr-analytics.js?v=1';
 import {qrDraftChoices,qrAppend,qrPrevious} from './gym-qr-workout.js?v=1';
 import {muscles as smartMuscles} from './muscle-classification-data.js?v=20261204-muscles1';

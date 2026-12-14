@@ -9,7 +9,7 @@ const squat={id:'squat',name:'Приседания со штангой',group:'�
 const history={id:'fixture-history',name:'Предыдущий жим',date:'2025-01-02',createdAt:'2025-01-02T10:00:00Z',items:[{id:'bench',tracking:'strength',sets:[{kg:40,reps:10}]}]};
 const state={account:{login:'qa',admin:false,temporary:false},offlineOwner:'qa',exercises:[bench,squat],diary:{workouts:[history],plans:[],templates:[]},restSettings:{enabled:false},characterSettings:{enabled:false},coachInfo:{role:false,athletes:[],coaches:[]}};
 const docs={version:'fixture-v1',revision:'a'.repeat(64),paths:{terms:'/legal/terms.html',privacy:'/legal/privacy.html',consent:'/legal/consent.html'}};
-let signed=false,revoked=false,events=[],signups=[],records=[];
+let signed=false,revoked=false,analyticsEnabled=true,events=[],signups=[],records=[];
 const card={code:'MSD-000001',gym:'Тестовый зал',name:'Тестовый тренажёр',brand:'Test',model:'A',zone:'Силовая',groups:['Грудь'],resistance:'Блочный',setup:'Настрой сиденье',photoCount:0,exercises:[{id:'bench',name:bench.name,description:bench.description}]};
 const server=http.createServer(async(req,res)=>{try{
  const url=new URL(req.url,'http://localhost'),p=url.pathname;
@@ -19,7 +19,7 @@ const server=http.createServer(async(req,res)=>{try{
   if(p==='/api/state')return signed?json(state):json({error:'Войди в дневник.'},401);
   if(p==='/api/registration'){if(req.method==='GET')return json({enabled:true,documents:docs});signups.push(b);signed=true;return json({account:state.account});}
   if(p==='/api/login'){signed=true;return json({account:state.account});}
-  if(p==='/api/gym/qr/public')return url.searchParams.get('token')!==token||revoked?json({error:'QR-паспорт недоступен.'},404):json(card);
+  if(p==='/api/gym/qr/public')return url.searchParams.get('token')!==token||revoked?json({error:'QR-паспорт недоступен.'},404):json({...card,analyticsEnabled});
   if(p==='/api/gym/qr/analytics/event'){events.push(b);return json({counted:true});}
   if(p==='/api/record'){records.push(b);return json({ok:true});}
   if(p==='/api/onboarding')return json({onboarding:{version:1,revision:0,welcome:'legacy',settings:{intro:false,contextual:false,mascot:false},tours:{}}});
@@ -83,5 +83,10 @@ try{
  await guest.locator('#access-form button[type=submit]').click();await guest.locator('[data-qr-add]').waitFor();
  assert.equal(Object.hasOwn(signups.at(-1),'qrToken'),false);assert.equal(Object.hasOwn(signups.at(-1),'qrAnalyticsConsent'),false);
  await guest.goto(base+'/#gym-qr/'+unknown);await guest.getByRole('heading',{name:'QR-паспорт недоступен',exact:true}).waitFor();await guest.close();
+ // Production gate: disabled analytics must not render consent or send an event.
+ signed=false;analyticsEnabled=false;const disabled=await browser.newPage({...config,serviceWorkers:'block'});const before=events.length;
+ await disabled.goto(href);await disabled.getByRole('heading',{name:card.name,exact:true}).waitFor();
+ assert.equal(await disabled.locator('[data-qr-analytics-consent]').count(),0);
+ assert.equal(events.length,before);await disabled.close();
  console.log('GYM_QR_BROWSER_GUEST_REGISTRATION_DRAFT_REVOCATION_OK '+(process.env.QR_ENGINE||'chromium'));
 }finally{await browser?.close();server.close();}

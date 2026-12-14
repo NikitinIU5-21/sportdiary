@@ -136,13 +136,13 @@ function gymQrRateLimited(PDO $db,string $ip): bool {
   return false;
  });
 }
-function gymQrPublicEndpoint(PDO $db,string $path,bool $post): void {
+function gymQrPublicEndpoint(PDO $db,string $path,bool $post,bool $analyticsEnabled=false): void {
  header('Cache-Control: no-store, private');header('X-Robots-Tag: noindex, nofollow');header('Referrer-Policy: no-referrer');
  $token=$_GET['token']??null;
  if($post||!gymQrToken($token)||isset($_GET['athlete'])){fail('QR-паспорт недоступен.',404);return;}
  try{if(gymQrState($db)!=='ready'){fail('QR-паспорт недоступен.',404);return;}}catch(RuntimeException $e){fail('QR-паспорт недоступен.',404);return;}
  if(gymQrRateLimited($db,(string)($_SERVER['REMOTE_ADDR']??'unknown'))){fail('Слишком много запросов. Попробуй позже.',429);return;}
- if($path==='/api/gym/qr/public'){$card=gymQrPublicCard($db,$token);if(!$card){fail('QR-паспорт недоступен.',404);return;}respond($card);return;}
+ if($path==='/api/gym/qr/public'){$card=gymQrPublicCard($db,$token);if(!$card){fail('QR-паспорт недоступен.',404);return;}respond($card+['analyticsEnabled'=>$analyticsEnabled]);return;}
  $pos=$_GET['position']??null;if(!is_string($pos)||!preg_match('/^[0-4]$/D',$pos)){fail('QR-паспорт недоступен.',404);return;}
  $r=gymQrPublicRow($db,$token,true);$src=$r&&$r['photos_allowed']?(json_decode($r['photos'],true)[(int)$pos]??null):null;
  if(!gymPhotoValid($src)){fail('QR-паспорт недоступен.',404);return;}

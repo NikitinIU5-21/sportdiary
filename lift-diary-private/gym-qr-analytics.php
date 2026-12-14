@@ -1,6 +1,13 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/gym-qr.php';
+// Fail closed. Enabling this feature requires a separate reviewed configuration release
+// and verified disclosure/retention. A checkbox alone is not authorization to collect data.
+function gymQrAnalyticsEnabled(array $config): bool {
+ return ($config['gym_qr_analytics_enabled']??false)===true
+  && function_exists('externalRegistrationDocuments')
+  && externalRegistrationDocuments($config)!==null;
+}
 function gymQrAnalyticsState(PDO $db): string {
  if(gymQrState($db)!=='ready')throw new RuntimeException('Passport schema required');
  $tables=query($db,"SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('gym_qr_daily','gym_qr_activation_pending')")->fetchAll(PDO::FETCH_KEY_PAIR);
@@ -54,12 +61,13 @@ function gymQrAnalyticsReport(PDO $db,string $gymId,int $days): array {
  foreach($rows as $r){$d=json_decode($r['data'],true,flags:JSON_THROW_ON_ERROR);$item=['code'=>gymInventoryCode($r['inventory_no']),'name'=>$d['name']];foreach(array_keys($totals) as $k){$item[$k]=(int)$r[$k];$totals[$k]+=$item[$k];}$items[]=$item;}
  return ['gymName'=>$gym,'days'=>$days,'since'=>$since,'totals'=>$totals,'items'=>$items,'firstWorkoutAvailable'=>true,'registrationCoverage'=>'local-and-external-opt-in','activationHours'=>24];
 }
-function gymQrAnalyticsEndpoint(PDO $db,string $path,bool $post,stdClass $body,array $user=[]): void {
+function gymQrAnalyticsEndpoint(PDO $db,string $path,bool $post,stdClass $body,array $user=[],bool $enabled=false): void {
  header('Cache-Control: no-store, private');header('X-Robots-Tag: noindex, nofollow');
  if($path==='/api/gym/qr/analytics/admin'){
   if(empty($user['admin'])||!empty($user['temporary'])||isset($_GET['athlete'])){fail('Недостаточно прав.',403);return;}
   if($post){fail('Метод недоступен.',405);return;}
  }elseif(!$post){fail('Метод недоступен.',405);return;}
+ if(!$enabled){fail('QR-аналитика пока отключена.',503);return;}
  try{if(gymQrAnalyticsState($db)!=='ready'){fail('Аналитика пока недоступна.',503);return;}}
  catch(RuntimeException $e){fail('Аналитика пока недоступна.',503);return;}
  if($path==='/api/gym/qr/analytics/admin'){
