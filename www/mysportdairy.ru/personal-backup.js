@@ -1,5 +1,5 @@
 const MAX=12000000;
-const labels={exercises:"Личные упражнения",workout:"Тренировки",plan:"Планы",template:"Шаблоны",measurements:"Замеры тела",photos:"Фотографии"};
+const labels={exercises:"Личные упражнения",workout:"Тренировки",plan:"Планы",template:"Каталог тренировок",measurements:"Замеры тела",photos:"Фотографии"};
 export function parseBackup(text){if(new Blob([text]).size>MAX)throw Error("Файл больше 12 МБ.");const b=JSON.parse(text);if(!b||b.format!=="mysportdairy-personal"||b.version!==1||typeof b.includesPhotos!=="boolean"||!["records","exercises","measurements","photos"].every(k=>Array.isArray(b[k])))throw Error("Это не резервная копия MySportDairy поддерживаемой версии.");return b;}
 function element(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;}
 function button(text){const b=element("button",text,"button");b.type="button";return b;}
@@ -9,7 +9,7 @@ export function mountPersonalBackup(host,{owner,request,valid,pending,refresh}){
  const key="lift.personal-backup."+encodeURIComponent(owner);let prefs={last:null,reminder:0};
  try{prefs={...prefs,...JSON.parse(localStorage.getItem(key))};}catch{}
  const savePrefs=()=>{try{localStorage.setItem(key,JSON.stringify(prefs));}catch{}};
- const title=element("h2","Резервное копирование"),info=element("p","Сохрани тренировки, планы, шаблоны, личные упражнения и замеры в JSON-файл. Пароли, черновики и настройки доступа не включаются.","muted");
+ const title=element("h2","Резервное копирование"),info=element("p","Сохрани тренировки, планы, записи каталога тренировок, личные упражнения и замеры в JSON-файл. Пароли, черновики и настройки доступа не включаются.","muted");
  const photoLabel=element("label","","body-check"),photo=document.createElement("input");photo.type="checkbox";photoLabel.append(photo,document.createTextNode(" Включить фотографии прогресса (до 12 МБ на копию)"));
  const download=button("Скачать резервную копию");download.classList.add("primary");
  const file=document.createElement("input");file.type="file";file.accept=".json,application/json";file.setAttribute("aria-label","Выбрать резервную копию");

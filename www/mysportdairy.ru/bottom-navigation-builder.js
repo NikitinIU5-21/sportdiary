@@ -1,4 +1,4 @@
-import {bottomSections,defaultBottomLayout,cleanBottomLayout,bottomSlots} from "./navigation-ui.js?v=3";
+import {bottomSections,defaultBottomLayout,cleanBottomLayout,bottomSlots} from "./navigation-ui.js?v=4";
 export const navigationPresets=Object.freeze({standard:{name:"Стандартная",items:["overview","plan","progress"]},training:{name:"Тренировки",items:["plan","history","gym"]},body:{name:"Форма",items:["body","progress","history"]}});
 export function reorderBottom(items,from,to){
  const valid=cleanBottomLayout(items);if(!valid||!valid.includes(from)||!valid.includes(to)||from===to)return valid;

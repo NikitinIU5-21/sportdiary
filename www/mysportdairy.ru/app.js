@@ -15,7 +15,7 @@ import {mountPhotoAdmin} from "./body-photos.js?v=20261214-retention1";
 import {matchesClassification,muscleLabels,classificationFields,mountClassification,readClassification,classificationFilter,updateClassificationFilter} from "./muscle-classification.js?v=20261204-muscles1";
 import {matchesExercise,equipment,gallery,alternatives} from "./catalog-enhance.js?v=20261209-media1";
 import {mountExerciseDrag,moveItem} from "./exercise-drag.js?v=20261204-planedit";
-import {mountHelp,mountHelpAdmin,setHelpTopic,compressHelpImage} from "./help.js?v=20261214-noavatar1";
+import {mountHelp,mountHelpAdmin,setHelpTopic,compressHelpImage} from "./help.js?v=20261214-noavatar1-catalog5";
 import {mountPush} from "./push-ui.js?v=20261203-pwa";
 import {scopeKey,enqueue,pending,flush,saveSnapshot,readSnapshot,clearSnapshot,mountStatus} from "./pwa.js?v=20261203-pwa2";
 import {deriveInsights} from "./smart-hints-stats.js?v=1";
@@ -27,7 +27,7 @@ import {settingsRoutes,settingsMenu,mountTimerSettings,mountLearningPreferences}
 import {mountPrivacy} from "./privacy.js?v=3";
 import {winterEnabled,isWinterSeason,winterGarland,winterCard,winterAwards,winterPreferenceRow,mountWinterPreference,mountWinterPortrait,winterFinishGreeting} from "./winter-theme.js?v=2";
 import {bottomNavigation,moreMenu,progressNavigation,desktopNavigation,defaultBottomLayout,cleanBottomLayout,readBottomPending,saveBottomPending,clearBottomPending} from "./navigation-ui.js?v=4";
-import {mountBottomBuilder} from "./bottom-navigation-builder.js?v=2";
+import {mountBottomBuilder} from "./bottom-navigation-builder.js?v=3-catalog5";
 import {createLayoutAutosave} from "./layout-autosave.js?v=1";
 import { mountWorkoutNames } from "./workout-names.js?v=20261203-names";
 import { defaults as restDefaults, mountRest, autoRest } from "./rest-timer.js?v=20261213-shared1";
@@ -38,12 +38,12 @@ import { sortedWorkouts, plannedDates, lastSets, lastExercise, fillMissingSets, 
 import { exerciseVideo, exerciseVideoSearch } from "./exercise-videos.js?v=20261204-video7";
 
 import { mountOnboardingEntry, reconcileOnboarding, pauseOnboarding, isOnboardingActive } from "./onboarding-flow.js?v=15";
-import { mountContextEntry, pauseContextTour, isContextActive } from "./onboarding-context.js?v=12";
+import { mountContextEntry, pauseContextTour, isContextActive } from "./onboarding-context.js?v=13-catalog5";
 import { setOnboardingAccount, onboardingSettings, onboardingClient, mountLearningSettings, mountWelcome } from "./onboarding-settings.js?v=7";
 import {mountHintSettings,mountInfoHints} from "./smart-hints-ui.js?v=3";
-import {mountPersonalBackup} from "./personal-backup.js?v=1";
-import {clearSmartHints,queueSmartHint,markSmartFeature} from "./smart-hints-controller.js?v=4";
-import {hasRepeatedWorkout} from "./smart-hints-engine.js?v=2";
+import {mountPersonalBackup} from "./personal-backup.js?v=2-catalog5";
+import {clearSmartHints,queueSmartHint,markSmartFeature} from "./smart-hints-controller.js?v=5-catalog5";
+import {hasRepeatedWorkout} from "./smart-hints-engine.js?v=3-catalog5";
 
 import {setTableHead,setMetricInput} from "./workout-set-ui.js?v=1";
 import {filterPicker,pickerRow,pickerSearch} from "./workout-picker-ui.js?v=1";
