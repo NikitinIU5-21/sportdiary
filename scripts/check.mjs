@@ -97,3 +97,5 @@ assert.equal(trustedVkUrl('https://id.vk.ru/authorize?state=test'),'https://id.v
 for(const u of ['https://id.vk.ru.example.invalid/authorize','http://id.vk.ru/authorize','https://oauth.yandex.ru/authorize','https://id.vk.ru/oauth2/auth','javascript:alert(1)'])assert.equal(trustedVkUrl(u),null);
 assert(cached.includes('/yandex-login.js?v=2'),'Missing dual provider UI cache entry');
 console.log('VK_UI_TRUSTED_REDIRECT_OK');
+
+assert(cached.includes('/yandex-login.js?v=3'),'Missing social registration module in PWA cache');
