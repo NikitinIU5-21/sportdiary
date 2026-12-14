@@ -21,7 +21,7 @@ function yandexProbeStartAllowed(array $server): bool {
 
 function yandexProbeRateLimited(PDO $db,string $ip): bool {
     $now=nowMs();
-    $key='yandex-probe:'.hash('sha256',registrationBucket($ip));
+    $key='ydp:'.hash('sha256',registrationBucket($ip));
     return transaction($db,function()use($db,$now,$key){
         $sql='INSERT INTO login_attempts(bucket,expires,attempts) VALUES (?,?,1)
             ON DUPLICATE KEY UPDATE attempts=IF(expires<=?,1,attempts+1), expires=IF(expires<=?,?,expires)';
