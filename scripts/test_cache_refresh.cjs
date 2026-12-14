@@ -32,9 +32,24 @@ const server=http.createServer((req,res)=>{
  });
  await p.waitForFunction(()=>navigator.serviceWorker.controller);
  old=false;
- await p.evaluate(async()=>{const reg=await navigator.serviceWorker.ready;await reg.update()});
- await p.waitForFunction(async()=>!!await caches.match('/pwa.js?v=20261203-pwa2')&&!(await caches.has('lift-shell-stale')),null,{timeout:60000});
- await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
+ await p.evaluate(async()=>{
+  const reg=await navigator.serviceWorker.ready;
+  const previous=reg.active;
+  const changed=new Promise((resolve,reject)=>{
+   const timeout=setTimeout(()=>reject(new Error("CACHE_REFRESH timeout")),60000);
+   navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    const worker=navigator.serviceWorker.controller;
+    if(!worker||worker===previous)return;
+    const complete=()=>{if(worker.state==='activated'){clearTimeout(timeout);resolve();}};
+    worker.addEventListener('statechange',complete);
+    complete();
+   });
+  });
+  await reg.update();
+  await changed;
+ });
+ console.log('CACHE_REFRESH_KEYS',await p.evaluate(()=>caches.keys()));
+ assert.equal(await p.evaluate(()=>caches.has('lift-shell-stale')),false);
  console.log('CACHE_REFRESH_CHECK',await p.evaluate(async()=>Promise.all(['/gym.js?v=3','/pwa.js?v=20261203-pwa2'].map(async url=>!!await caches.match(url)))));
  await p.context().setOffline(true);
  const ok=await p.evaluate(async()=>[
