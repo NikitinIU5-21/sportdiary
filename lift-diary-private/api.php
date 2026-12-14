@@ -486,6 +486,11 @@ function handleRequest(array $config): void
         }else yandexLiveEndpoint($config,$path);
         return;
     }
+    if(str_starts_with($path,'/api/auth/vk/')){
+        require_once __DIR__.'/yandex-login.php';
+        externalLiveEndpoint($config,$path,'vk');
+        return;
+    }
     $post = $method === 'POST';
     $body = new stdClass();
     if ($post) {
