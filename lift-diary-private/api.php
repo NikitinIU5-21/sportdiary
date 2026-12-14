@@ -15,6 +15,7 @@ require_once __DIR__ . '/exercise-media.php';
 require_once __DIR__ . '/onboarding.php';
 
 require_once __DIR__ . '/personal-backup.php';
+require_once __DIR__ . '/registration.php';
 
 const SESSION_SECONDS = 604800;
 
@@ -496,6 +497,28 @@ function handleRequest(array $config): void
             fail('Некорректный запрос.');
             return;
         }
+    }
+    if ($path === '/api/registration') {
+        if (!$post) {
+            respond(['enabled' => registrationEnabled($config)]);
+            return;
+        }
+        if (!registrationEnabled($config)) {
+            fail('Самостоятельная регистрация пока недоступна.', 403);
+            return;
+        }
+        if (strlen($raw) > 4096) { fail('Запрос слишком большой.', 413); return; }
+        $db=connectDatabase($config);
+        $session=$_COOKIE['lift_session']??null;
+        if(is_string($session)&&preg_match('/^[0-9a-f]{64}$/D',$session)
+            &&query($db,'SELECT 1 FROM sessions s JOIN accounts a ON a.login=s.login AND a.generation=s.generation WHERE s.token=? AND s.expires>? AND a.active=1',hash('sha256',$session),nowMs())->fetchColumn()){
+            fail('Сначала выйди из текущего аккаунта.',409);return;
+        }
+        query($db,'DELETE FROM login_attempts WHERE expires<=?',nowMs());
+        $result=registerAthlete($db,$body,$_SERVER['REMOTE_ADDR']??'unknown');
+        if($result['status']!==201){fail($result['error'],$result['status']);return;}
+        issueSession($db,$result['user']);
+        return;
     }
     if ($path === '/api/login' && $post) {
         logIn(connectDatabase($config), $body);

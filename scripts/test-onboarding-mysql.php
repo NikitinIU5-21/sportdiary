@@ -54,3 +54,29 @@ ensure($responseStatus===400,'third claim blocked');
 onboardingEndpoint($db,$b,false,new stdClass());
 ensure($responseStatus===200&&$response['onboarding']['hints']['count']===0,'hint account isolation');
 echo "SMART_HINTS_MYSQL_CAS_DAILY_CAP_ISOLATION_OK\n";
+
+
+// Self-registration on the already migrated synthetic database.
+require_once __DIR__.'/../lift-diary-private/registration.php';
+ensure(!registrationEnabled([])&&!registrationEnabled(['self_registration_enabled'=>'true'])&&registrationEnabled(['self_registration_enabled'=>true]),'registration closed by default');
+ensure(registrationBucket('2001:db8:1:2::1')===registrationBucket('2001:db8:1:2::2'),'IPv6 prefix limit');
+ensure(registrationBucket('192.0.2.1')===registrationBucket('::ffff:192.0.2.1'),'mapped IPv4 limit');
+$make=fn($login,$password='Fixture-password-1')=>(object)['login'=>$login,'password'=>$password,'confirm'=>$password];
+$r=registerAthlete($db,$make('СпортсменQA'),'192.0.2.10');
+ensure($r['status']===201,'registration success');
+$u=query($db,'SELECT * FROM accounts WHERE login=?',$r['user']['login'])->fetch();
+ensure($u&&$u['login_key']==='спортсменqa'&&!(bool)$u['admin']&&(bool)$u['active']&&!(bool)$u['temporary'],'ordinary account');
+ensure(password_verify(passwordInput('Fixture-password-1'),$u['hash']),'password hashed');
+ensure(onboardingRead($u['onboarding_data'])['welcome']==='pending','new onboarding');
+ensure(registerAthlete($db,$make('СПОРТСМЕНqa'),'192.0.2.10')['status']===409,'case insensitive duplicate');
+ensure(registerAthlete($db,$make('admin'),'192.0.2.10')['status']===400,'admin reserved');
+$bad=$make('role-attack');$bad->admin=true;
+ensure(registerAthlete($db,$bad,'192.0.2.10')['status']===400,'reject privilege fields');
+ensure(registerAthlete($db,$make('short-pass','short'),'192.0.2.10')['status']===400,'short password rejected');
+ensure(registerAthlete($db,$make('sixth-attempt'),'192.0.2.10')['status']===429,'rate limit enforced');
+query($db,'INSERT INTO accounts(login,hash,active) VALUES (?,?,0)','legacy-register-qa','synthetic');
+ensure(registerAthlete($db,$make('Legacy-register-QA'),'192.0.2.11')['status']===409,'legacy inactive collision');
+$bad=$make('mismatch-qa');$bad->confirm='other';
+ensure(registerAthlete($db,$bad,'192.0.2.11')['status']===400,'password mismatch');
+ensure((int)query($db,'SELECT COUNT(*) FROM accounts WHERE login_key=?','role-attack')->fetchColumn()===0,'no forged role account');
+echo "SELF_REGISTRATION_MYSQL_ROLE_DUPLICATE_LIMIT_OK\n";

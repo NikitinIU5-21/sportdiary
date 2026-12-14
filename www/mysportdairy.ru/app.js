@@ -979,6 +979,14 @@ async function onClick(event) {
  }
  const {action,value,day}=control.dataset;
  try {
+  if(action==="register-mode"&&!account&&registrationAvailable){
+   if(root.querySelector('#access-form [type="submit"]')?.disabled)return;
+   authMode="register";renderAuth();root.querySelector('[name="login"]')?.focus();return;
+  }
+  if(action==="login-mode"&&!account){
+   if(root.querySelector('#access-form [type="submit"]')?.disabled)return;
+   authMode="login";renderAuth();root.querySelector('[name="login"]')?.focus();return;
+  }
   if(action==="toggle-exercise"&&draft){const i=Number(value);setExerciseExpanded(i,!(exerciseExpanded.get(draft.items[i])??false));return;}
   if(["expand-exercises","collapse-exercises"].includes(action)&&draft){draft.items.forEach((_,i)=>setExerciseExpanded(i,action==="expand-exercises"));return;}
   if(["expand-history","collapse-history"].includes(action)){dialog.querySelectorAll(".history-exercise").forEach(d=>d.open=action==="expand-history");return;}
@@ -1221,25 +1229,46 @@ function passwordInput(label,name,autocomplete) {
   <button type="button" class="button quiet" data-action="toggle-password" aria-pressed="false">Показать</button></span></label>`;
 }
 const saveButton=(label,value="")=>`<button type="submit" class="button primary" value="${value}">${label}</button>`;
+let authMode="login", registrationAvailable=false;
 function renderAuth() {
  analyticsContext(null);
  const temporary=account?.temporary;
+ if(temporary)authMode="login";
+ const registration=!account&&authMode==="register"&&registrationAvailable;
  root.innerHTML=`<main id="content" class="auth" tabindex="-1">
   <div class="auth-visual"><span class="auth-brand"><i aria-hidden="true"></i>Дневник тренировок</span></div>
-  <section class="auth-content"><form id="access-form" class="panel stack">
-  <h1>${temporary?"Смена временного пароля":"Вход в дневник"}</h1>
+  <section class="auth-content"><form id="access-form" class="panel stack" data-auth-mode="${registration?"register":"login"}">
+  <h1>${temporary?"Смена временного пароля":registration?"Создать бесплатный аккаунт":"Вход в дневник"}</h1>
+  ${registration?'<p class="muted">Личный дневник спортсмена. Зал и тренер не обязательны.</p>':""}
   ${temporary?'<p class="muted">Установи новый пароль от 8 символов.</p>'+passwordInput("Новый пароль","password","new-password")+
-   passwordInput("Повтори пароль","confirm","new-password"):input("Логин","login","","text",'autocomplete="username" maxlength="48" required')+
-   passwordInput("Пароль","password","current-password")}
-  ${saveButton(temporary?"Сохранить пароль":"Войти")}
-  ${temporary?button("logout","Выйти",{variant:"quiet"}):""}<p class="error" role="alert"></p></form></section></main>`;
+   passwordInput("Повтори пароль","confirm","new-password"):input("Логин","login","","text",registration?'autocomplete="username" minlength="3" maxlength="48" required':'autocomplete="username" maxlength="48" required')+
+   passwordInput("Пароль","password",registration?"new-password":"current-password")+
+   (registration?passwordInput("Повтори пароль","confirm","new-password")+'<small>Логин: от 3 до 48 букв, цифр, точек, дефисов или подчёркиваний. Пароль: от 8 символов. Сохрани пароль в надёжном месте.</small>':"")}
+  ${saveButton(temporary?"Сохранить пароль":registration?"Создать аккаунт":"Войти")}
+  ${temporary?button("logout","Выйти",{variant:"quiet"}):registration?button("login-mode","Уже есть аккаунт? Войти",{variant:"quiet"}):'<div data-registration-entry hidden></div>'}
+  <p class="error" role="alert"></p></form></section></main>`;
+ const entry=root.querySelector("[data-registration-entry]");
+ if(entry){
+  registrationAvailable=false;
+  request("registration").then(result=>{
+   if(!entry.isConnected||account)return;
+   registrationAvailable=result.enabled===true;
+   if(registrationAvailable){entry.innerHTML=button("register-mode","Создать бесплатный аккаунт",{variant:"quiet"});entry.hidden=false;}
+  }).catch(()=>{});
+ }
 }
 async function submitAccess(form) {
  const values=Object.fromEntries(new FormData(form));
  const wasTemporary=!!account?.temporary;
+ const registering=!account&&form.dataset.authMode==="register";
  if(account?.temporary){
   if(values.password!==values.confirm)throw new Error("Пароли не совпадают.");
   await request("password",{password:values.password});
+ }else if(registering){
+  if(values.password!==values.confirm)throw new Error("Пароли не совпадают.");
+  await request("registration",values);
+  authMode="login";registrationAvailable=false;
+  clearSnapshot();
  }else {await request("login",values);}
  await synchronize(true);
  if(!wasTemporary&&account&&!account.temporary&&!account.admin&&!getAthlete())analytics.goal("login_complete");
