@@ -25,3 +25,18 @@ rejects(fn()=>yandexIdentity($p,'different-client'),'wrong client');
 rejects(fn()=>yandexIdentity(array_replace($p,['id'=>'']), 'fixture-client'),'missing subject');
 ensure(yandexIdentity(array_diff_key($p,['default_email'=>1]),'fixture-client')['email']===null,'optional email');
 echo "YANDEX_OAUTH_STATE_PKCE_IDENTITY_OK\n";
+
+require_once __DIR__.'/../lift-diary-private/yandex-probe.php';
+$host=['HTTP_HOST'=>'mysportdiary.ru','HTTPS'=>'on'];
+ensure(!yandexProbeEnabled([],$host),'disabled by default');
+ensure(!yandexProbeEnabled(['yandex_oauth_probe_enabled'=>'true'],$host),'strict flag');
+ensure(yandexProbeEnabled(['yandex_oauth_probe_enabled'=>true],$host),'canonical HTTPS pilot');
+ensure(!yandexProbeEnabled(['yandex_oauth_probe_enabled'=>true],array_replace($host,['HTTP_HOST'=>'mysportdairy.ru'])),'reject other domain');
+ensure(!yandexProbeEnabled(['yandex_oauth_probe_enabled'=>true],array_replace($host,['HTTPS'=>'off'])),'reject HTTP');
+ensure(yandexProbeStartAllowed(['REQUEST_METHOD'=>'POST','HTTP_ORIGIN'=>YANDEX_ID_ORIGIN]),'same-origin POST');
+ensure(!yandexProbeStartAllowed(['REQUEST_METHOD'=>'GET','HTTP_ORIGIN'=>YANDEX_ID_ORIGIN]),'reject GET start');
+ensure(!yandexProbeStartAllowed(['REQUEST_METHOD'=>'POST','HTTP_ORIGIN'=>'https://example.invalid']),'reject foreign origin');
+$session=['attempt'=>$a];
+ensure(yandexProbeConsume($session)===$a&&yandexProbeConsume($session)===[],'one-time consumption');
+ensure(yandexValidClientId(YANDEX_ID_CLIENT),'configured client ID');
+echo "YANDEX_OAUTH_PROBE_GATES_OK\n";
