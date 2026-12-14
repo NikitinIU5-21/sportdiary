@@ -161,7 +161,15 @@ async function scanPass(file){
 function mountPass(host,owner){
  const key='gym-pass:v1:'+owner;
  const section=document.createElement('section');
- section.className='stack';host.before(section);
+ section.className='panel stack';
+ section.setAttribute('aria-label','Пропуск в зал');
+ const title=document.createElement('h2');
+ title.textContent='Пропуск в зал';
+ const hint=document.createElement('p');
+ hint.className='muted';
+ hint.textContent='Добавь штрихкод абонемента со скриншота или введи номер карты. Пропуск сохранится на этом устройстве.';
+ section.append(title,hint);
+ host.before(section);
  const button=document.createElement('button');
  button.type='button';button.className='button primary';
  const dialog=document.createElement('dialog');
@@ -170,7 +178,7 @@ function mountPass(host,owner){
  let value='';
  try{value=localStorage.getItem(key)||'';}catch{}
  if(!/^\d{4,18}$/.test(value))value='';
- function label(){button.textContent=value?'Показать штрихкод':'Добавить пропуск в зал';}
+ function label(){hint.hidden=!!value;button.textContent=value?'Показать штрихкод':'Добавить пропуск в зал';}
  function save(n){
   if(!section.isConnected||getAthlete())return;
   try{if(n)localStorage.setItem(key,n);else localStorage.removeItem(key);}

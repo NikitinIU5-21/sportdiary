@@ -6,7 +6,7 @@ import {analytics,analyticsContext,analyticsConsentPanel,analyticsOffline} from 
 import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings,loadMotivatorSettings} from './motivator.js?v=5.1.48-breath-tour1';
 import {weeklyPlanComplete,completionEvent} from './motivator-engine.js?v=2.20';
 import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
-import {mountGym,mountGymExercise} from './gym.js?v=1';
+import {mountGym,mountGymExercise} from './gym.js?v=3';
 import {muscles as smartMuscles} from './muscle-classification-data.js?v=20261204-muscles1';
 import {types as trackingTypes,fields as trackingFields,typeOf,candidates,replaceItem,formatSet,levels as smartLevels} from './smart-editor.js?v=1';
 import {mountLoadMap} from "./plan-map.js?v=2";
@@ -848,7 +848,7 @@ function render(focus=false) {
  mountWorkoutGenerator();
  mountHelp(root.querySelector("#help-page"),{admin:!!(actorAccount??account).admin,coach:!!coachInfo.role});
  mountHelpAdmin(root.querySelector("#help-admin"));
- for(const [id,admin] of [["#gym-page",false],["#gym-admin",true]])mountGym(root.querySelector(id),{owner:offlineOwner??account?.login,admin,catalog,onExercise:id=>{const e=getExercise(id);if(e)openDialog(esc(e.name),exerciseDescription(e));}});
+ for(const [id,admin] of [["#gym-page",false],["#gym-admin",true]])mountGym(root.querySelector(id),{owner:offlineOwner||account?.login,admin,catalog,onExercise:id=>{const e=getExercise(id);if(e)openDialog(esc(e.name),exerciseDescription(e));}});
  mountStatus(root.querySelector("#connection-status"),currentScope());
  mountBody(root.querySelector("#body-page"),false,!!getAthlete(),{
   owner:offlineOwner??account.login,workouts:diary.workouts,getGroup:id=>exercises.get(id)?.group, catalog, openExercise:id=>{const e=getExercise(id);if(e)openDialog(esc(e.name),exerciseDescription(e));}
