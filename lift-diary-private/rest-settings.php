@@ -67,3 +67,40 @@ function saveCharacterSettings(PDO $db,array $user,stdClass $body): void {
         $user['login'],encodeJson(defaultRestSettings()+$patch),encodeJson($patch));
     respond(['characterSettings'=>$settings]);
 }
+
+
+// A versioned, allow-listed list; empty means intentionally no widgets.
+function defaultOverviewLayout(): array {
+    return ['week','next','last','calendar','body','quick','achievements'];
+}
+function cleanOverviewLayout(mixed $value): ?array {
+    if (!is_array($value) || !array_is_list($value) || count($value)>count(defaultOverviewLayout())) return null;
+    $seen=[];
+    foreach ($value as $id) {
+        if (!is_string($id) || !in_array($id,defaultOverviewLayout(),true) || isset($seen[$id])) return null;
+        $seen[$id]=true;
+    }
+    return $value;
+}
+function overviewLayout(PDO $db,string $owner): array {
+    $raw=query($db,'SELECT settings FROM rest_settings WHERE owner=?',$owner)->fetchColumn();
+    $settings=$raw===false?null:json_decode($raw);
+    return cleanOverviewLayout($settings->overviewV1??null)??defaultOverviewLayout();
+}
+function saveOverviewLayout(PDO $db,array $user,stdClass $body): void {
+    $items=cleanOverviewLayout($body->items??null);
+    $base=cleanOverviewLayout($body->base??null);
+    if ($items===null || $base===null || ($body->owner??null)!==$user['login']) { fail('Проверь настройки обзора.'); return; }
+    $owner=$user['login'];
+    $result=transaction($db,function() use($db,$owner,$base,$items) {
+        query($db,'INSERT INTO rest_settings (owner,settings) VALUES (?,?) ON DUPLICATE KEY UPDATE settings=settings',$owner,encodeJson(defaultRestSettings()));
+        $raw=query($db,'SELECT settings FROM rest_settings WHERE owner=? FOR UPDATE',$owner)->fetchColumn();
+        $settings=json_decode($raw);
+        $current=cleanOverviewLayout($settings->overviewV1??null)??defaultOverviewLayout();
+        if ($current!==$base && $current!==$items) return ['conflict'=>true,'items'=>$current];
+        query($db,'UPDATE rest_settings SET settings=JSON_MERGE_PATCH(settings,?) WHERE owner=?',encodeJson(['overviewV1'=>$items]),$owner);
+        return ['conflict'=>false,'items'=>$items];
+    });
+    if ($result['conflict']) { respond(['error'=>'Обзор уже изменён на другом устройстве. Отмени редактирование и обнови страницу.','overviewLayout'=>$result['items']],409); return; }
+    respond(['overviewLayout'=>$result['items']]);
+}
