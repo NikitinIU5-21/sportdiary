@@ -28,9 +28,10 @@ export async function compressGymPhoto(file){
  }
  throw Error("Не удалось сжать фотографию.");
 }
-export async function mountGym(host,{admin=false,catalog=[],onExercise=()=>{}}={}){
+export async function mountGym(host,{owner,admin=false,catalog=[],onExercise=()=>{}}={}){
  if(!host)return;
  if(getAthlete()){host.textContent="Оборудование доступно в личном дневнике. Вернись к своему профилю.";return;}
+ if(!admin&&owner)mountPass(host,owner);
  const endpoint=admin?"gym/admin":"gym",exercises=new Map(catalog.filter(x=>!x.personal&&!x.archived&&!x.removed).map(x=>[x.id,x]));
  let data,gymId="",search="",group="",detail="",editor=null,busy=false;
  host.innerHTML='<p class="muted" role="status">Загрузка оборудования…</p><p data-gym-error role="alert" class="error"></p>';
@@ -108,4 +109,101 @@ export async function mountGymExercise(host,exerciseId){
   if(!matches.length)return;
   host.innerHTML='<section class="panel stack"><h3>На чём выполнять</h3>'+matches.map(m=>'<div class="gym-link">'+(m.photoCount?photoHTML(m,0):'')+'<div><strong>'+esc(m.name)+'</strong><p class="muted">'+esc(data.gyms.find(g=>g.id===m.gymId)?.name)+' · '+esc(m.model)+'</p></div></div>').join("")+'</section>';
  }catch{/* The gym is optional; offline exercise technique remains available. */}
+}
+
+// Code 128 module widths, including the stop symbol.
+const widths=["212222", "222122", "222221", "121223", "121322", "131222", "122213", "122312", "132212", "221213", "221312", "231212", "112232", "122132", "122231", "113222", "123122", "123221", "223211", "221132", "221231", "213212", "223112", "312131", "311222", "321122", "321221", "312212", "322112", "322211", "212123", "212321", "232121", "111323", "131123", "131321", "112313", "132113", "132311", "211313", "231113", "231311", "112133", "112331", "132131", "113123", "113321", "133121", "313121", "211331", "231131", "213113", "213311", "213131", "311123", "311321", "331121", "312113", "312311", "332111", "314111", "221411", "431111", "111224", "111422", "121124", "121421", "141122", "141221", "112214", "112412", "122114", "122411", "142112", "142211", "241211", "221114", "413111", "241112", "134111", "111242", "121142", "121241", "114212", "124112", "124211", "411212", "421112", "421211", "212141", "214121", "412121", "111143", "111341", "131141", "114113", "114311", "411113", "411311", "113141", "114131", "311141", "411131", "211412", "211214", "211232", "2331112"];
+function symbols(number){
+ const codes=[105];
+ for(let i=0;i+1<number.length;i+=2)codes.push(Number(number.slice(i,i+2)));
+ if(number.length%2)codes.push(100,16+Number(number.slice(-1)));
+ codes.push(codes.reduce((s,n,i)=>s+n*(i||1),0)%103,106);
+ return codes;
+}
+function readLine(pixels){
+ const runs=[];
+ let dark=false;
+ for(let i=0;i<pixels.length;i+=4){
+  const next=pixels[i]<85&&pixels[i+3]>200;
+  if(next!==dark){runs.push(0);dark=next;}
+  if(runs.length)runs[runs.length-1]++;
+ }
+ if(!dark)runs.pop();
+ if(runs.length<31||runs.length>85||(runs.length-7)%6)return;
+ const codes=[];
+ for(let i=0;i<runs.length;){
+  const end=i===runs.length-7, part=runs.slice(i,i+(end?7:6));
+  const unit=part.reduce((a,b)=>a+b)/(end?13:11);
+  codes.push(widths.indexOf(part.map(n=>Math.round(n/unit)).join('')));
+  i+=part.length;
+ }
+ let number='';
+ for(let i=1;i<codes.length-2;i++){
+  if(codes[i]===100&&i===codes.length-4)number+=String(codes[++i]-16);
+  else number+=String(codes[i]).padStart(2,'0');
+ }
+ if(/^\d{4,18}$/.test(number)&&symbols(number).join()===codes.join())return number;
+}
+async function scanPass(file){
+ const url=URL.createObjectURL(file);
+ try{
+  const image=new Image();image.src=url;await image.decode();
+  if(image.width*image.height>20000000)return;
+  const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=1;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  for(let y=0;y<image.height;y+=Math.max(1,Math.floor(image.height/120))){
+   ctx.drawImage(image,0,y,image.width,1,0,0,image.width,1);
+   const result=readLine(ctx.getImageData(0,0,image.width,1).data);
+   if(result)return result;
+  }
+ }finally{URL.revokeObjectURL(url);}
+}
+function mountPass(host,owner){
+ const key='gym-pass:v1:'+owner;
+ const section=document.createElement('section');
+ section.className='stack';host.before(section);
+ const button=document.createElement('button');
+ button.type='button';button.className='button primary';
+ const dialog=document.createElement('dialog');
+ dialog.setAttribute('aria-label','Пропуск в зал');
+ section.append(button,dialog);
+ let value='';
+ try{value=localStorage.getItem(key)||'';}catch{}
+ if(!/^\d{4,18}$/.test(value))value='';
+ function label(){button.textContent=value?'Показать штрихкод':'Добавить пропуск в зал';}
+ function save(n){
+  if(!section.isConnected||getAthlete())return;
+  try{if(n)localStorage.setItem(key,n);else localStorage.removeItem(key);}
+  catch{alert('Не удалось сохранить изменения. Проверь доступ к памяти браузера.');return;}
+  value=n;label();if(n)show();else dialog.close();
+ }
+ function edit(){
+  dialog.innerHTML='<div class="stack"><h2>Пропуск в зал</h2><p>Карта останется только в этом браузере. Выбери скриншот с увеличенным штрихкодом Code 128 или введи номер.</p><label>Скриншот<input type="file" accept="image/*"></label><label>Номер карты<input inputmode="numeric" autocomplete="off" maxlength="18"></label><p role="status"></p><button class="button primary" type="button">Сохранить</button><button type="button" class="button">Отмена</button></div>';
+  const [file,input]=dialog.querySelectorAll('input'),status=dialog.querySelector('[role=status]');
+  file.onchange=async()=>{
+   if(!file.files[0])return;
+   input.value='';status.textContent='Читаю штрихкод…';
+   try{input.value=await scanPass(file.files[0])||'';}catch{}
+   status.textContent=input.value?'Сверь номер и нажми «Сохранить».':'Не удалось прочитать код. Введи номер вручную.';
+  };
+  const [ok,cancel]=dialog.querySelectorAll('button');
+  ok.onclick=()=>{if(/^\d{4,18}$/.test(input.value))save(input.value);else status.textContent='Введи от 4 до 18 цифр.';};
+  cancel.onclick=()=>dialog.close();
+ }
+ function show(){
+  dialog.innerHTML='<div class="stack"><h2>Пропуск в зал</h2><canvas aria-label="Штрихкод для сканирования"></canvas><strong></strong><button type="button" class="button primary">Закрыть</button><button type="button" class="button">Заменить</button><button type="button" class="button">Удалить с устройства</button></div>';
+  const canvas=dialog.querySelector('canvas'),bars=symbols(value).map(n=>widths[n]).join('');
+  const w=24+[...bars].reduce((s,n)=>s+Number(n),0);
+  canvas.width=w*8;canvas.height=480;canvas.style.cssText='display:block;width:100%;height:min(45vh,220px);image-rendering:pixelated';
+  const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,480);ctx.fillStyle='black';
+  let x=96;[...bars].forEach((n,i)=>{if(!(i%2))ctx.fillRect(x,16,n*8,448);x+=n*8;});
+  dialog.querySelector('strong').textContent=value;
+  const [close,change,remove]=dialog.querySelectorAll('button');
+  close.onclick=()=>dialog.close();change.onclick=edit;
+  remove.onclick=()=>{if(confirm('Удалить пропуск с этого устройства?'))save('');};
+ }
+ dialog.style.cssText='width:min(96vw,640px);max-width:96vw;max-height:94dvh;padding:14px;box-sizing:border-box;border:0;border-radius:20px;margin:auto;background:var(--surface);color:inherit;overflow:auto;text-align:center';
+ dialog.onclose=()=>dialog.replaceChildren();
+ button.onclick=()=>{if(getAthlete())return;value?show():edit();dialog.showModal();};
+ label();
 }

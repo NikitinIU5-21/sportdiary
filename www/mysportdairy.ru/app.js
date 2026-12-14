@@ -817,7 +817,7 @@ function render(focus=false) {
  mountWorkoutGenerator();
  mountHelp(root.querySelector("#help-page"),{admin:!!(actorAccount??account).admin,coach:!!coachInfo.role});
  mountHelpAdmin(root.querySelector("#help-admin"));
- for(const [id,admin] of [["#gym-page",false],["#gym-admin",true]])mountGym(root.querySelector(id),{admin,catalog,onExercise:id=>{const e=getExercise(id);if(e)openDialog(esc(e.name),exerciseDescription(e));}});
+ for(const [id,admin] of [["#gym-page",false],["#gym-admin",true]])mountGym(root.querySelector(id),{owner:offlineOwner??account?.login,admin,catalog,onExercise:id=>{const e=getExercise(id);if(e)openDialog(esc(e.name),exerciseDescription(e));}});
  mountStatus(root.querySelector("#connection-status"),currentScope());
  mountBody(root.querySelector("#body-page"),false,!!getAthlete(),{
   owner:offlineOwner??account.login,workouts:diary.workouts,getGroup:id=>exercises.get(id)?.group, catalog, openExercise:id=>{const e=getExercise(id);if(e)openDialog(esc(e.name),exerciseDescription(e));}

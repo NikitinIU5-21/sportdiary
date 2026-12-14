@@ -1,0 +1,22 @@
+const {chromium}=require('playwright-core');
+const fs=require('fs');
+(async()=>{
+ const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome'});
+ try{
+ const p=await browser.newPage({viewport:{width:390,height:844}});
+ p.setDefaultTimeout(5000);
+ await p.route('**/*',r=>r.fulfill({contentType:'text/html',body:'<div id="gym"></div>'}));
+ await p.goto('https://example.test/');
+ const js=fs.readFileSync('www/mysportdairy.ru/gym.js','utf8').split('const widths=')[1];
+ await p.addScriptTag({content:'const getAthlete=()=>false;const widths='+js+';mountPass(document.querySelector("#gym"),"fixture");'});
+ await p.locator('section>button').click();
+ await p.locator('input[inputmode]').fill('012345678');
+ await p.getByText('Сохранить').click();
+ if(!await p.evaluate(()=>{const c=document.querySelector('canvas');return c.clientWidth>250&&readLine(c.getContext('2d').getImageData(0,200,c.width,1).data)==='012345678';}))throw Error('Barcode mismatch');
+ await p.getByText('Закрыть').click();
+ await p.getByText('Показать штрихкод').click();
+ p.on('dialog',d=>d.accept());
+ await p.getByText('Удалить с устройства').click();
+ if(await p.evaluate(()=>localStorage.length))throw Error('Deletion failed');
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

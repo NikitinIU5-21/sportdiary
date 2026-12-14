@@ -1,0 +1,31 @@
+name: Gym pass release
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/gym-pass-release.yml]
+permissions:
+  contents: read
+jobs:
+  switch:
+    if: github.event.head_commit.message == 'Release local gym pass' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    concurrency: reg-production-operations
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 6
+      - run: |
+          node scripts/test_gym.mjs
+          node --check www/mysportdairy.ru/app.js
+          npm install --prefix "$RUNNER_TEMP" --ignore-scripts playwright-core@1.52.0
+          NODE_PATH="$RUNNER_TEMP/node_modules" node scripts/test_gym_pass.cjs
+          python3 -m py_compile scripts/gym_pass_*.py
+          curl -fsS -o /dev/null https://mysportdiary.ru/
+      - run: python3 scripts/gym_pass_release.py
+        env:
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
