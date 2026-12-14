@@ -80,3 +80,32 @@ ensure(!externalLoginEnabled(['vk_login_enabled'=>'true','origin'=>YANDEX_ID_ORI
 ensure(!externalLoginEnabled(['vk_login_enabled'=>true,'origin'=>YANDEX_ID_ORIGIN],$host,'unknown'),'unknown provider disabled');
 ensure(externalOAuthCookie('vk')!==externalOAuthCookie('yandex'),'independent OAuth cookies');
 echo "DUAL_PROVIDER_FLAGS_AND_SESSION_NAMES_OK\n";
+
+require_once __DIR__.'/../lift-diary-private/external-registration.php';
+$dir=sys_get_temp_dir().'/lift-legal-'.bin2hex(random_bytes(6));
+mkdir($dir);mkdir($dir.'/legal');
+try{
+    $approval=['external_registration_enabled'=>true,'external_registration_version'=>'fixture-v1','external_registration_hashes'=>[]];
+    ensure(externalRegistrationDocuments($approval,$dir)===null,'missing documents fail closed');
+    foreach(['terms','privacy','consent'] as $name){
+        $path=$dir.'/legal/'.$name.'.html';file_put_contents($path,'synthetic fixture '.$name);
+        $approval['external_registration_hashes'][$name]=hash_file('sha256',$path);
+    }
+    $docs=externalRegistrationDocuments($approval,$dir);
+    ensure(is_array($docs),'approved fixture docs');
+    ensure(externalRegistrationDocuments(array_replace($approval,['external_registration_enabled'=>'true']),$dir)===null,'strict signup flag');
+    $form=['firstName'=>'Анна','login'=>'fixture-athlete','password'=>'fixture-password','confirm'=>'fixture-password','version'=>$docs['version'],'revision'=>$docs['revision'],'terms'=>true,'privacy'=>true,'consent'=>true];
+    $proof=externalRegistrationProof($form,$docs);
+    ensure($proof['hashes']===$docs['hashes']&&$proof['revision']===$docs['revision'],'exact consent evidence');
+    foreach(['terms','privacy','consent'] as $key)rejects(fn()=>externalRegistrationProof(array_replace($form,[$key=>false]),$docs),'unchecked document rejected');
+    rejects(fn()=>externalRegistrationProof(array_replace($form,['version'=>'obsolete']),$docs),'obsolete version rejected');
+    rejects(fn()=>externalRegistrationProof(array_replace($form,['revision'=>str_repeat('0',64)]),$docs),'obsolete hash revision rejected');
+    rejects(fn()=>externalRegistrationProof(array_replace($form,['confirm'=>'mismatch']),$docs),'password mismatch');
+    rejects(fn()=>externalRegistrationProof($form+['admin'=>true],$docs),'role injection rejected');
+    file_put_contents($dir.'/legal/privacy.html','changed');
+    ensure(externalRegistrationDocuments($approval,$dir)===null,'changed document fails closed');
+}finally{
+    foreach(glob($dir.'/legal/*') as $file)unlink($file);
+    rmdir($dir.'/legal');rmdir($dir);
+}
+echo "EXTERNAL_SIGNUP_DOCUMENT_APPROVAL_OK\n";
