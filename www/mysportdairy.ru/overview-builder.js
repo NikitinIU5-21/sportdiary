@@ -1,61 +1,100 @@
-export const widgetNames=Object.freeze({week:"Итоги недели",next:"Ближайшая тренировка",last:"Последняя тренировка",calendar:"Календарь",body:"Моё тело",quick:"Быстрые действия",achievements:"Мои достижения"});
-export const defaultLayout=Object.freeze(Object.keys(widgetNames));
+export const widgetNames=Object.freeze({week:"Итоги недели",next:"Ближайшая тренировка",last:"Последняя тренировка",calendar:"Календарь",body:"Моё тело",quick:"Быстрые действия",achievements:"Мои достижения",count:"Тренировки за неделю",sets:"Подходы за неделю",volume:"Тоннаж за неделю",time:"Время тренировок"});
+const original=["week","next","last","calendar","body","quick","achievements"];
+const compact=new Set(["count","sets","volume","time"]);
+export const widgetSizes=type=>compact.has(type)?["compact","wide"]:["wide"];
+export const makeWidget=type=>({id:type,type,size:widgetSizes(type)[0],settings:{}});
+export const defaultLayout=Object.freeze(original.map(type=>Object.freeze(makeWidget(type))));
+export const presets=Object.freeze({
+ universal:{name:"Универсальный",types:original},
+ strength:{name:"Силовой атлет",types:["count","volume","sets","week","achievements","next","last"]},
+ body:{name:"Трансформация тела",types:["body","count","week","next"]},
+ regular:{name:"Регулярность",types:["count","time","week","calendar","next"]},
+ minimal:{name:"Минималистичный",types:["next","count","last"]}
+});
+export function presetLayout(key){return (presets[key]?.types??original).map(makeWidget);}
 export function cleanLayout(value){
- return Array.isArray(value)&&value.length<=defaultLayout.length&&new Set(value).size===value.length&&value.every(id=>typeof id==="string"&&Object.hasOwn(widgetNames,id))?[...value]:null;
+ if(!Array.isArray(value)||value.length>Object.keys(widgetNames).length)return null;
+ const seen=new Set(),out=[];
+ for(const raw of value){
+  const row=typeof raw==="string"&&original.includes(raw)?makeWidget(raw):raw;
+  if(!row||typeof row!=="object"||Array.isArray(row)||!Object.hasOwn(widgetNames,row.type)||row.id!==row.type||seen.has(row.id)||!widgetSizes(row.type).includes(row.size)||!row.settings||typeof row.settings!=="object"||Array.isArray(row.settings)||Object.keys(row.settings).length)return null;
+  seen.add(row.id);out.push({id:row.id,type:row.type,size:row.size,settings:{}});
+ }
+ return out;
 }
 export function moveWidget(items,from,to){
- const valid=cleanLayout(items);
- if(!valid||!valid.includes(from)||!valid.includes(to)||from===to)return valid??[...defaultLayout];
- const index=valid.indexOf(to);valid.splice(valid.indexOf(from),1);valid.splice(index,0,from);return valid;
+ const valid=cleanLayout(items),a=valid?.findIndex(x=>x.id===from)??-1,b=valid?.findIndex(x=>x.id===to)??-1;
+ if(!valid||a<0||b<0||a===b)return valid??presetLayout("universal");
+ const [row]=valid.splice(a,1);valid.splice(b,0,row);return valid;
 }
 const pendingKey=owner=>"lift.overview.pending.v1."+encodeURIComponent(owner);
 export function readOverviewPending(owner,storage){
  try{const p=JSON.parse(storage.getItem(pendingKey(owner))||"null");const base=cleanLayout(p?.base),items=cleanLayout(p?.items);return base&&items?{base,items}:null;}catch{return null;}
 }
 export function saveOverviewPending(owner,value,storage){
- if(!cleanLayout(value?.base)||!cleanLayout(value?.items))throw Error("Некорректная конфигурация обзора.");
- storage.setItem(pendingKey(owner),JSON.stringify(value));
+ const base=cleanLayout(value?.base),items=cleanLayout(value?.items);
+ if(!base||!items)throw Error("Некорректная конфигурация обзора.");
+ storage.setItem(pendingKey(owner),JSON.stringify({base,items}));
 }
 export function clearOverviewPending(owner,storage){try{storage.removeItem(pendingKey(owner));}catch{}}
 const control=(action,caption,label=caption)=>'<button type="button" class="button" data-ov="'+action+'" aria-label="'+label+'">'+caption+'</button>';
-export function overviewMarkup({items,editing,editable,widgets}){
- const selected=cleanLayout(items)??[...defaultLayout];
- const order=editing?[...selected,...defaultLayout.filter(id=>!selected.includes(id))]:selected;
- const toolbar=editable?'<div class="section-head overview-builder-toolbar"><h2>Мой обзор</h2>'+(!editing?control("edit","Настроить обзор"):control("save","Готово","Сохранить обзор"))+'</div>':"";
- const tools=editing?'<p class="muted">Удерживай ручку блока и перемести его. Можно также использовать стрелки.</p><div class="actions">'+control("reset","По умолчанию")+control("cancel","Отмена")+'</div><p role="status" data-ov-status></p>':"";
- const grid=order.map(id=>'<div class="overview-widget" data-widget="'+id+'" '+(!selected.includes(id)?"hidden":"")+'>'+(editing?'<div class="overview-widget-controls"><button type="button" class="button overview-drag" data-ov="drag" aria-label="Переместить '+widgetNames[id]+'">⠿</button><strong>'+widgetNames[id]+'</strong>'+control("up","↑","Выше: "+widgetNames[id])+control("down","↓","Ниже: "+widgetNames[id])+control("remove","×","Убрать: "+widgetNames[id])+'</div>':"")+'<div class="overview-widget-content" '+(editing?"inert":"")+'>'+widgets[id]()+'</div></div>').join("");
- return '<section class="stack overview-builder" data-overview-builder '+(editing?'data-editing="true"':'')+'>'+toolbar+tools+'<div class="overview-widget-grid" data-ov-grid>'+grid+'</div><p class="muted" data-ov-empty '+(selected.length?"hidden":"")+'>Пока нет виджетов. Добавь нужные через настройку обзора.</p>'+(editing?'<section class="panel stack"><h3>Добавить виджет</h3><div class="actions" data-ov-catalog></div></section>':"")+'</section>';
+export function metricMarkup(label,value,note){
+ return '<section class="panel stack overview-metric"><small>'+label+'</small><strong>'+value+'</strong><small>'+note+'</small><a class="button" href="#progress">Прогресс</a></section>';
 }
-export function mountOverviewEditor(host,{items,editing,onEdit,onChange,onSave,onCancel}){
+export function overviewMarkup({items,editing,editable,widgets}){
+ const selected=cleanLayout(items)??presetLayout("universal");
+ const toolbar=editable?'<div class="section-head overview-builder-toolbar"><h2>Мой обзор</h2>'+(!editing?control("edit","Настроить обзор"):control("save","Готово","Сохранить обзор"))+'</div>':"";
+ const tools=editing?'<p class="muted">Перетащи карточку за ручку или выбери её для настройки.</p><div class="actions">'+control("reset","По умолчанию")+control("cancel","Отмена")+'</div><p role="status" data-ov-status></p>':"";
+ const renderWidget=row=>'<div class="overview-widget" data-widget="'+row.id+'" data-size="'+row.size+'">'+(editing?'<div class="overview-widget-controls"><button type="button" class="button overview-drag" data-ov="drag" aria-label="Переместить '+widgetNames[row.type]+'">⠿</button><button type="button" class="button overview-select" data-ov="select" aria-pressed="false" aria-label="Настроить '+widgetNames[row.type]+'">'+widgetNames[row.type]+'</button></div>':"")+'<div class="overview-widget-content" '+(editing?"inert":"")+'>'+widgets[row.type]()+'</div></div>';
+ const grid=selected.map(renderWidget).join("");
+ // Inactive cards are not rendered or mounted. Adding a card creates it on demand.
+ const panel=editing?'<div class="panel stack overview-context" data-ov-context hidden><h3 data-ov-context-title></h3><div class="actions" data-ov-context-actions></div></div><section class="panel stack"><h3>Добавить виджет</h3><div class="actions" data-ov-catalog></div><h3>Готовые обзоры</h3><div class="actions" data-ov-presets>'+Object.entries(presets).map(([id,p])=>'<button type="button" class="button" data-ov="preset" data-id="'+id+'">'+p.name+'</button>').join("")+'</div></section>':"";
+ return '<section class="stack overview-builder" data-overview-builder '+(editing?'data-editing="true"':'')+'>'+toolbar+tools+'<div class="overview-widget-grid" data-ov-grid>'+grid+'</div><p class="muted" data-ov-empty '+(selected.length?"hidden":"")+'>Пока нет виджетов. Добавь нужные через настройку обзора.</p>'+panel+'</section>';
+}
+export function mountOverviewEditor(host,{items,editing,onEdit,onChange,onSave,onCancel,onAdd}){
  if(!host)return;
  if(!editing){host.querySelector('[data-ov="edit"]')?.addEventListener("click",onEdit);return;}
- let current=cleanLayout(items)??[...defaultLayout],drag=null,busy=false;
- const grid=host.querySelector("[data-ov-grid]"),catalog=host.querySelector("[data-ov-catalog]"),status=host.querySelector("[data-ov-status]");
+ let current=cleanLayout(items)??presetLayout("universal"),drag=null,busy=false,active=null;
+ const grid=host.querySelector("[data-ov-grid]"),catalog=host.querySelector("[data-ov-catalog]"),status=host.querySelector("[data-ov-status]"),context=host.querySelector("[data-ov-context]");
  const nodes=new Map([...grid.children].map(node=>[node.dataset.widget,node]));
  function refresh(){
-  for(const id of current){const node=nodes.get(id);node.hidden=false;grid.append(node);}
-  for(const [id,node] of nodes)if(!current.includes(id))node.hidden=true;
-  current.forEach((id,i)=>{const node=nodes.get(id);node.querySelector('[data-ov="up"]').disabled=i===0;node.querySelector('[data-ov="down"]').disabled=i===current.length-1;});
+  for(const row of current){const node=nodes.get(row.id);if(!node)continue;node.hidden=false;node.dataset.size=row.size;grid.append(node);node.classList.toggle("overview-selected",active===row.id);node.querySelector('[data-ov="select"]').setAttribute("aria-pressed",String(active===row.id));}
+  for(const [id,node] of nodes)if(!current.some(x=>x.id===id))node.hidden=true;
+  const row=current.find(x=>x.id===active),i=current.indexOf(row);
+  context.hidden=!row;
+  if(row){
+   context.querySelector("[data-ov-context-title]").textContent=widgetNames[row.type];
+   const actions=context.querySelector("[data-ov-context-actions]");
+   actions.innerHTML=control("up","↑","Выше: "+widgetNames[row.type])+control("down","↓","Ниже: "+widgetNames[row.type])+(widgetSizes(row.type).length>1?control("size",row.size==="compact"?"На всю ширину":"Компактный","Изменить размер"):"")+control("remove","Убрать","Убрать: "+widgetNames[row.type]);
+   actions.querySelector('[data-ov="up"]').disabled=i===0;actions.querySelector('[data-ov="down"]').disabled=i===current.length-1;
+  }
   host.querySelector("[data-ov-empty]").hidden=current.length>0;
   catalog.replaceChildren();
-  for(const id of defaultLayout.filter(id=>!current.includes(id))){
+  for(const id of Object.keys(widgetNames).filter(id=>!current.some(x=>x.id===id))){
    const b=document.createElement("button");b.type="button";b.className="button";b.dataset.ov="add";b.dataset.id=id;b.textContent="+ "+widgetNames[id];catalog.append(b);
   }
   if(!catalog.children.length)catalog.textContent="Все виджеты добавлены.";
  }
- function change(next){if(busy)return;current=next;onChange([...current]);refresh();status.textContent="Есть несохранённые изменения.";}
+ function change(next){
+  if(busy)return;current=next;onChange(cleanLayout(current));
+  if(current.some(row=>!nodes.has(row.id))){onAdd?.();return;}
+  refresh();status.textContent="Есть несохранённые изменения.";
+ }
  host.addEventListener("click",async e=>{
   const b=e.target.closest("[data-ov]");if(!b||busy)return;
-  const action=b.dataset.ov,id=b.closest("[data-widget]")?.dataset.widget,i=current.indexOf(id);
-  if(action==="add"&&!current.includes(b.dataset.id))change([...current,b.dataset.id]);
-  if(action==="remove")change(current.filter(x=>x!==id));
-  if(action==="up"&&i>0)change(moveWidget(current,id,current[i-1]));
-  if(action==="down"&&i>=0&&i<current.length-1)change(moveWidget(current,id,current[i+1]));
-  if(action==="reset")change([...defaultLayout]);
+  const action=b.dataset.ov,id=b.closest("[data-widget]")?.dataset.widget??active,i=current.findIndex(x=>x.id===id);
+  if(action==="select"||action==="drag"){active=active===id?null:id;refresh();return;}
+  if(action==="add"&&Object.hasOwn(widgetNames,b.dataset.id)&&!current.some(x=>x.id===b.dataset.id))change([...current,makeWidget(b.dataset.id)]);
+  if(action==="preset"&&Object.hasOwn(presets,b.dataset.id)){active=null;change(presetLayout(b.dataset.id));}
+  if(action==="remove"){active=null;change(current.filter(x=>x.id!==id));}
+  if(action==="size"&&i>=0&&widgetSizes(current[i].type).length>1)change(current.map(x=>x.id===id?{...x,size:x.size==="compact"?"wide":"compact"}:x));
+  if(action==="up"&&i>0)change(moveWidget(current,id,current[i-1].id));
+  if(action==="down"&&i>=0&&i<current.length-1)change(moveWidget(current,id,current[i+1].id));
+  if(action==="reset"){active=null;change(presetLayout("universal"));}
   if(action==="cancel")onCancel();
   if(action==="save"){
    busy=true;host.inert=true;status.textContent="Сохранение…";
-   try{await onSave([...current]);}catch(error){status.textContent=error.message||"Не удалось сохранить обзор.";}
+   try{await onSave(cleanLayout(current));}catch(error){status.textContent=error.message||"Не удалось сохранить обзор.";}
    finally{busy=false;host.inert=false;}
   }
  });
@@ -63,18 +102,20 @@ export function mountOverviewEditor(host,{items,editing,onEdit,onChange,onSave,o
  function clearDrag(){for(const node of nodes.values())node.classList.remove("overview-drop-target");drag=null;}
  host.addEventListener("pointerdown",e=>{
   const handle=e.target.closest('[data-ov="drag"]');if(!handle||busy||e.button!==0)return;
-  drag={id:handle.closest("[data-widget]").dataset.widget,pointer:e.pointerId};
+  drag={id:handle.closest("[data-widget]").dataset.widget,pointer:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
   handle.setPointerCapture(e.pointerId);e.preventDefault();
  });
  host.addEventListener("pointermove",e=>{
   if(!drag||drag.pointer!==e.pointerId)return;
+  if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5)drag.moved=true;
   const target=targetAt(e);
-  for(const node of nodes.values())node.classList.toggle("overview-drop-target",node===target&&node.dataset.widget!==drag.id);
+  for(const node of nodes.values())node.classList.toggle("overview-drop-target",drag.moved&&node===target&&node.dataset.widget!==drag.id);
+  if(drag.moved&&(e.clientY<75||e.clientY>window.innerHeight-75))window.scrollBy(0,e.clientY<75?-18:18);
  });
  host.addEventListener("pointerup",e=>{
   if(!drag||drag.pointer!==e.pointerId)return;
-  const id=drag.id,target=targetAt(e)?.dataset.widget;clearDrag();
-  if(current.includes(target)&&target!==id)change(moveWidget(current,id,target));
+  const {id,moved}=drag,target=targetAt(e)?.dataset.widget;clearDrag();
+  if(moved&&current.some(x=>x.id===target)&&target!==id){active=id;change(moveWidget(current,id,target));}
  });
  host.addEventListener("pointercancel",clearDrag);
  host.addEventListener("lostpointercapture",clearDrag);

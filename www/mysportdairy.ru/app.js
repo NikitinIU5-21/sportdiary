@@ -1,4 +1,4 @@
-import {defaultLayout,cleanLayout,overviewMarkup,mountOverviewEditor,readOverviewPending,saveOverviewPending,clearOverviewPending} from './overview-builder.js?v=1';
+import {defaultLayout,cleanLayout,metricMarkup,overviewMarkup,mountOverviewEditor,readOverviewPending,saveOverviewPending,clearOverviewPending} from './overview-builder.js?v=2';
 import {weeklySummary,weeklyMarkup} from './training-overview.js?v=1';
 import {analytics,analyticsContext,analyticsConsentPanel,analyticsOffline} from './analytics.js?v=3';
 import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings,loadMotivatorSettings} from './motivator.js?v=5.1.48-breath-tour1';
@@ -233,7 +233,8 @@ function greeting(){const hour=new Date().getHours();return hour<5?"Доброй
 function overview() {
  const now=today(), plans=plannedDates(diary), workouts=sortedWorkouts(diary);
  const next=plans.find(slot=>slot.date>=now);
- const widgets={week:()=>weeklyMarkup(weeklySummary(diary,now)),next:()=>`<section class="panel stack"><h2>Ближайшая тренировка</h2>
+ const week=weeklySummary(diary,now),number=new Intl.NumberFormat("ru",{maximumFractionDigits:2});
+ const widgets={count:()=>metricMarkup("Тренировки",number.format(week.count),"Завершено за неделю"),sets:()=>metricMarkup("Подходы",number.format(week.sets),"Записано за неделю"),volume:()=>metricMarkup("Тоннаж",number.format(week.volume)+" кг","Вес × повторы"),time:()=>metricMarkup("Время",week.timed?number.format(week.minutes)+" мин":"—",week.timed?week.timed+" из "+week.count+" с длительностью":"Нет записанной длительности"),week:()=>weeklyMarkup(week),next:()=>`<section class="panel stack"><h2>Ближайшая тренировка</h2>
    ${next?`<div><h3>${esc(next.plan.name)}</h3><small>${fmt(next.date)}</small></div><div class="actions">${planOpenButton(next.plan.id,next.date)}${startButton(next.plan.id,next.date)}${navButton("plan","Мой план")}</div>`:
     empty("План пока свободен","Выбери дату для следующей тренировки.",button("new","Добавить в план",{value:"plan"}))}</section>`,last:()=>`<section class="panel stack"><h2>Последняя тренировка</h2>
    ${workouts.length?`<div><h3>${esc(workouts[0].name)}</h3><small>${fmt(workouts[0].date)}</small></div><div class="actions">${button("detail","Результат",{value:workouts[0].id})}${navButton("history","Вся история")}</div>`:
@@ -789,15 +790,16 @@ function render(focus=false) {
    items:overviewDraft?.items??overviewLayout,editing:!!overviewDraft,
    onEdit:()=>{if(valid()){overviewDraft={owner,items:[...overviewLayout]};render();}},
    onChange:items=>{if(valid()&&overviewDraft)overviewDraft.items=items;},
+   onAdd:()=>{if(valid())render();},
    onCancel:()=>{if(valid()){overviewDraft=null;render();}},
    onSave:async items=>{
     if(!valid())throw Error("Сменился аккаунт или раздел.");
     if(navigator.onLine){
-     const result=await request("overview/settings",{owner,base:overviewBase,items});
+     const result=await request("overview/config",{owner,base:overviewBase,items});
      if(!valid())return;
-     overviewBase=cleanLayout(result.overviewLayout)??[...defaultLayout];overviewLayout=[...overviewBase];
+     overviewBase=cleanLayout(result.overviewConfig)??[...defaultLayout];overviewLayout=[...overviewBase];
      clearOverviewPending(owner,localStorage);
-     const snapshot=readSnapshot();if(snapshot?.offlineOwner===owner)saveSnapshot({...snapshot,overviewLayout:overviewBase});
+     const snapshot=readSnapshot();if(snapshot?.offlineOwner===owner)saveSnapshot({...snapshot,overviewConfig:overviewBase});
      notify("Обзор сохранён в аккаунте.");
     }else{
      saveOverviewPending(owner,{base:overviewBase,items},localStorage);
@@ -1337,7 +1339,7 @@ async function synchronize(redraw) {
  offlineOwner=state.offlineOwner??null;account=state.account;actorAccount=state.actor??state.account;coachInfo=state.coachInfo??{role:false,athletes:[],coaches:[]};
  if(getAthlete())account={...account,admin:false};
  restSettings={...restDefaults,...state.restSettings};
- overviewBase=cleanLayout(state.overviewLayout)??[...defaultLayout];overviewLayout=[...overviewBase];
+ overviewBase=cleanLayout(state.overviewConfig??state.overviewLayout)??[...defaultLayout];overviewLayout=[...overviewBase];
  const owner=overviewOwner();
  if(owner){
   const pendingOverview=readOverviewPending(owner,localStorage);
@@ -1347,15 +1349,15 @@ async function synchronize(redraw) {
     try{
      if(JSON.stringify(overviewBase)===JSON.stringify(pendingOverview.items)){clearOverviewPending(owner,localStorage);}
      else{
-      const result=await request("overview/settings",{owner,base:pendingOverview.base,items:pendingOverview.items});
+      const result=await request("overview/config",{owner,base:pendingOverview.base,items:pendingOverview.items});
       if(version!==syncVersion||overviewOwner()!==owner)return;
-      overviewBase=cleanLayout(result.overviewLayout)??[...defaultLayout];overviewLayout=[...overviewBase];
+      overviewBase=cleanLayout(result.overviewConfig)??[...defaultLayout];overviewLayout=[...overviewBase];
       clearOverviewPending(owner,localStorage);
-      const snapshot=readSnapshot();if(snapshot?.offlineOwner===owner)saveSnapshot({...snapshot,overviewLayout:overviewBase});
+      const snapshot=readSnapshot();if(snapshot?.offlineOwner===owner)saveSnapshot({...snapshot,overviewConfig:overviewBase});
      }
     }catch(error){
      if(version!==syncVersion||overviewOwner()!==owner)return;
-     if(error.status===409){clearOverviewPending(owner,localStorage);overviewBase=cleanLayout(error.result?.overviewLayout)??overviewBase;overviewLayout=[...overviewBase];notify("Обзор изменился на другом устройстве. Загружена версия из аккаунта.");}
+     if(error.status===409){clearOverviewPending(owner,localStorage);overviewBase=cleanLayout(error.result?.overviewConfig)??overviewBase;overviewLayout=[...overviewBase];notify("Обзор изменился на другом устройстве. Загружена версия из аккаунта.");}
     }
    }
   }

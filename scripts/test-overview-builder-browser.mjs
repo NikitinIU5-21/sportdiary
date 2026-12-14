@@ -4,7 +4,7 @@ import {chromium} from 'playwright';
 const root=new URL('../www/mysportdairy.ru/',import.meta.url);
 const js=await fs.readFile(new URL('overview-builder.js',root),'utf8');
 const css=await fs.readFile(new URL('overview-builder.css',root),'utf8');
-const html='<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/builder.css"><style>body{margin:8px}.overview-widget-content{padding:10px;min-height:44px}.actions{display:flex;gap:6px;flex-wrap:wrap}</style><main></main><script type="module">import {defaultLayout,overviewMarkup,mountOverviewEditor} from "/builder.js";let saved=["body","week","last"],items=[...saved],editing=false;const widgets=Object.fromEntries(defaultLayout.map(id=>[id,()=>"<section>"+id+"</section>"]));function render(){const main=document.querySelector("main");main.innerHTML=overviewMarkup({items,editing,editable:true,widgets});mountOverviewEditor(main.firstElementChild,{items,editing,onEdit:()=>{editing=true;render()},onChange:v=>{items=v},onSave:async v=>{saved=v;items=v;editing=false;render()},onCancel:()=>{items=[...saved];editing=false;render()}})}render();</script>';
+const html='<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/builder.css"><style>body{margin:8px}.overview-widget-content{padding:10px;min-height:44px}.actions{display:flex;gap:6px;flex-wrap:wrap}</style><main></main><script type="module">import {widgetNames,cleanLayout,overviewMarkup,mountOverviewEditor} from "/builder.js";let saved=cleanLayout(["body","week","last"]),items=[...saved],editing=false;const widgets=Object.fromEntries(Object.keys(widgetNames).map(id=>[id,()=>"<section>"+id+"</section>"]));function render(){const main=document.querySelector("main");main.innerHTML=overviewMarkup({items,editing,editable:true,widgets});mountOverviewEditor(main.firstElementChild,{items,editing,onEdit:()=>{editing=true;render()},onChange:v=>{items=v},onAdd:render,onSave:async v=>{saved=v;items=v;editing=false;render()},onCancel:()=>{items=[...saved];editing=false;render()}})}render();</script>';
 const browser=await chromium.launch();
 try{
  for(const mobile of [false,true]){
@@ -34,14 +34,21 @@ try{
    await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(tx,ty,{steps:10});await page.mouse.up();
   }
   assert.deepEqual(await order(),['week','last','body']);
+  await page.getByRole('button',{name:'Настроить Последняя тренировка',exact:true}).click();
   await page.getByRole('button',{name:'Убрать: Последняя тренировка'}).click();
   await page.getByRole('button',{name:'+ Календарь',exact:true}).click();
   assert.deepEqual(await order(),['week','body','calendar']);
+  await page.getByRole('button',{name:'Настроить Календарь',exact:true}).click();
   await page.getByRole('button',{name:'Выше: Календарь'}).click();
   assert.deepEqual(await order(),['week','calendar','body']);
   await page.getByRole('button',{name:'Сохранить обзор'}).click();
   assert.deepEqual(await order(),['week','calendar','body']);
   await page.getByRole('button',{name:'Настроить обзор'}).click();
+  await page.getByRole('button',{name:'+ Тоннаж за неделю',exact:true}).click();
+  await page.getByRole('button',{name:'Настроить Тоннаж за неделю',exact:true}).click();
+  assert.equal(await page.locator('[data-widget=volume]').getAttribute('data-size'),'compact');
+  await page.getByRole('button',{name:'Изменить размер'}).click();
+  assert.equal(await page.locator('[data-widget=volume]').getAttribute('data-size'),'wide');
   await page.getByRole('button',{name:'По умолчанию'}).click();
   assert.equal((await order()).length,7);
   await page.getByRole('button',{name:'Отмена',exact:true}).click();

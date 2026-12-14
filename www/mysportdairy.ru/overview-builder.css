@@ -2,15 +2,20 @@
 .overview-builder-toolbar h2{margin:0}
 .overview-widget-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .overview-widget{grid-column:1/-1;min-width:0}
-.overview-widget[data-widget="next"],.overview-widget[data-widget="last"]{grid-column:auto}
-.overview-widget[hidden],[data-ov-empty][hidden]{display:none!important}
+.overview-widget[data-size="compact"]{grid-column:span 1}
+.overview-widget[hidden],[data-ov-empty][hidden],[data-ov-context][hidden]{display:none!important}
 .overview-widget-content{height:100%;min-width:0}
 .overview-widget-content>.panel{height:100%;box-sizing:border-box}
-.overview-builder[data-editing] .overview-widget{grid-column:1/-1;border:1px dashed currentColor;border-radius:14px;padding:8px;box-sizing:border-box}
+.overview-metric strong{font-size:clamp(1.25rem,4vw,2rem);line-height:1.15;overflow-wrap:anywhere}
+.overview-metric small{overflow-wrap:anywhere}
+.overview-builder[data-editing] .overview-widget{border:1px dashed currentColor;border-radius:14px;padding:8px;box-sizing:border-box}
 .overview-builder[data-editing] .overview-widget-content{height:auto;opacity:.85}
-.overview-widget-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
-.overview-widget-controls strong{flex:1;min-width:80px}
+.overview-builder[data-editing] .overview-selected{border:2px solid currentColor;padding:7px}
+.overview-widget-controls{display:flex;align-items:center;gap:6px;margin-bottom:8px}
 .overview-widget-controls .button{min-width:36px;padding:8px}
-.overview-drag{touch-action:none;cursor:grab;user-select:none}
+.overview-select{flex:1;min-width:0;white-space:normal;text-align:left;overflow-wrap:anywhere}
+.overview-drag{touch-action:none;cursor:grab;user-select:none;flex:none}
 .overview-drop-target{outline:3px solid currentColor;outline-offset:2px}
-@media(max-width:680px){.overview-widget-grid{grid-template-columns:minmax(0,1fr)}}
+.overview-context{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:5;box-shadow:0 4px 16px #0002}
+@media(min-width:1000px){.overview-widget-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.overview-widget[data-size="compact"]{grid-column:span 2}.overview-context{bottom:12px}}
+@media(max-width:359px){.overview-widget-grid{grid-template-columns:minmax(0,1fr)}}
