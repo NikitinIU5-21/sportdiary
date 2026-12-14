@@ -31,10 +31,18 @@ function coachAdmin(PDO $db,stdClass $b): void {
 function coachAdminState(PDO $db): void {
  respond(['roles'=>query($db,'SELECT coach FROM coach_roles')->fetchAll(PDO::FETCH_COLUMN),'links'=>query($db,'SELECT coach,athlete FROM coach_links')->fetchAll(),'accounts'=>query($db,'SELECT login AS id,display_login AS login FROM accounts WHERE admin=0 ORDER BY display_login')->fetchAll()]);
 }
+function coachConsentState(PDO $db,array $u): array {
+ return ['coaches'=>coachInfo($db,$u)['coaches']];
+}
 function coachConsent(PDO $db,array $u,stdClass $b): void {
  if(!is_string($b->coach??null)||!preg_match('/^[a-zA-Z0-9~._-]{1,48}$/D',$b->coach)||!is_bool($b->consent??null)){fail('Некорректное согласие.');return;}
- if(!query($db,'SELECT 1 FROM coach_links WHERE athlete=? AND coach=?',$u['login'],$b->coach)->fetchColumn()){fail('Тренер не назначен.',404);return;}
- query($db,'UPDATE coach_links SET body_consent=? WHERE athlete=? AND coach=?',(int)$b->consent,$u['login'],$b->coach);respond(['ok'=>true]);
+ $saved=transaction($db,function()use($db,$u,$b){
+  if(!query($db,'SELECT 1 FROM coach_links l JOIN coach_roles r ON r.coach=l.coach JOIN accounts c ON c.login=l.coach WHERE l.athlete=? AND l.coach=? AND c.active=1 AND c.temporary=0 FOR UPDATE',$u['login'],$b->coach)->fetchColumn())return false;
+  query($db,'UPDATE coach_links SET body_consent=? WHERE athlete=? AND coach=?',(int)$b->consent,$u['login'],$b->coach);
+  return true;
+ });
+ if(!$saved){fail('Тренер не назначен или его аккаунт недоступен.',404);return;}
+ respond(['ok'=>true]+coachConsentState($db,$u));
 }
 function coachAudit(PDO $db,?string $actor,string $owner,string $kind,string $id,string $action): void {
  if($actor!==null)query($db,'INSERT INTO coach_audit(actor,athlete,kind,record_id,action,at_ms) VALUES (?,?,?,?,?,?)',$actor,$owner,$kind,$id,$action,nowMs());

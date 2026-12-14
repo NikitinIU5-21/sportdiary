@@ -14,7 +14,7 @@ export function mountCoachSummary(host,onSelect){
  const selected=athletes.filter(a=>!filter||a.id===filter);
  const workouts=selected.flatMap(a=>a.workouts.map(w=>({...w,athlete:a.login,idOwner:a.id}))).sort((a,b)=>b.date.localeCompare(a.date)||String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
  const plans=selected.flatMap(a=>a.plans.map(w=>({...w,athlete:a.login,idOwner:a.id}))).sort((a,b)=>a.date.localeCompare(b.date));
- host.innerHTML=`<section class="panel stack"><h2>Подопечные</h2><label>Фильтр<select data-coach-filter data-tour-id="coach-filter">${opt("","Все подопечные")}${athletes.map(a=>opt(a.id,a.login)).join("")}</select></label><div class="coach-list" data-tour-id="coach-list">${selected.map(a=>`<div class="panel"><strong>${esc(a.login)}</strong><p>${a.workouts.length} тренировок · ${a.plans.length} планов</p><button class="button" data-coach-open="${esc(a.id)}">Открыть дневник</button></div>`).join("")||"<p>Нет подопечных.</p>"}</div></section><section class="panel stack"><h2>Последние завершённые тренировки</h2>${workouts.slice(0,100).map(w=>`<div class="coach-entry"><span>${esc(w.date)} · <strong>${esc(w.athlete)}</strong> · ${esc(w.name)}</span><button class="button quiet" data-coach-open="${esc(w.idOwner)}" data-coach-page="history">История</button></div>`).join("")||"<p>Нет тренировок.</p>"}</section><section class="panel stack"><h2>Назначенные планы</h2>${plans.slice(0,100).map(w=>`<div class="coach-entry"><span>${esc(w.date)} · <strong>${esc(w.athlete)}</strong> · ${esc(w.name)}</span><button class="button quiet" data-coach-open="${esc(w.idOwner)}" data-coach-page="plan">План</button></div>`).join("")||"<p>Нет планов.</p>"}</section>`;
+ host.innerHTML=`<section class="panel stack"><h2>Подопечные</h2><label>Фильтр<select data-coach-filter data-tour-id="coach-filter">${opt("","Все подопечные")}${athletes.map(a=>opt(a.id,a.login)).join("")}</select></label><div class="coach-list" data-tour-id="coach-list">${selected.map(a=>`<div class="panel"><strong>${esc(a.login)}</strong><p>${a.workouts.length} тренировок · ${a.plans.length} планов</p><p><small>${Number(a.consent)?"Замеры доступны":"Замеры закрыты"}</small></p><div class="actions"><button class="button" data-coach-open="${esc(a.id)}">Открыть дневник</button><button class="button quiet" data-coach-open="${esc(a.id)}" data-coach-page="body">Замеры</button></div></div>`).join("")||"<p>Нет подопечных.</p>"}</div></section><section class="panel stack"><h2>Последние завершённые тренировки</h2>${workouts.slice(0,100).map(w=>`<div class="coach-entry"><span>${esc(w.date)} · <strong>${esc(w.athlete)}</strong> · ${esc(w.name)}</span><button class="button quiet" data-coach-open="${esc(w.idOwner)}" data-coach-page="history">История</button></div>`).join("")||"<p>Нет тренировок.</p>"}</section><section class="panel stack"><h2>Назначенные планы</h2>${plans.slice(0,100).map(w=>`<div class="coach-entry"><span>${esc(w.date)} · <strong>${esc(w.athlete)}</strong> · ${esc(w.name)}</span><button class="button quiet" data-coach-open="${esc(w.idOwner)}" data-coach-page="plan">План</button></div>`).join("")||"<p>Нет планов.</p>"}</section>`;
  host.querySelector("[data-coach-filter]").value=filter;
  }
  draw();host.addEventListener("change",e=>{if(e.target.matches("[data-coach-filter]")){filter=e.target.value;draw();}});
@@ -36,9 +36,35 @@ export function mountCoachAdmin(host){
  host.addEventListener("submit",async e=>{e.preventDefault();const f=e.target;const d=new FormData(f);const b=f.querySelector("button[type=submit]");if(data.roles.includes(selected)&&!d.has("enabled")&&!confirm("Снять роль тренера и открепить подопечных?"))return;b.disabled=true;try{await request("coach/admin",{coach:selected,enabled:d.has("enabled"),athletes:d.getAll("athletes")});data=await request("coach/admin");draw();host.querySelector("[role=alert]").textContent="Сохранено";}catch(err){f.querySelector("[role=alert]").textContent=err.message;}finally{b.disabled=false;}});
  }).catch(e=>{if(host.isConnected)host.textContent=e.message;});
 }
-export function mountCoachConsent(host,info){
- if(!host)return;
- host.innerHTML=`<h2>Мои тренеры</h2>${info?.coaches?.length?info.coaches.map(c=>`<label class="body-check"><input type="checkbox" data-consent="${esc(c.id)}" ${Number(c.consent)?"checked":""}>Разрешить ${esc(c.login)} просмотр моих замеров и профиля тела</label>`).join(""):"<p>Тренер не назначен.</p>"}<p class="error" role="alert"></p>`;
- request("coach/audit").then(({entries})=>{if(!host.isConnected||!entries.length)return;const section=document.createElement("div");section.innerHTML=`<h3>Изменения тренера</h3>${entries.map(x=>`<p><small>${esc(new Date(Number(x.at_ms)).toLocaleString("ru-RU"))} · ${esc(x.coach)} · ${esc(({create:"Добавление",edit:"Изменение",delete:"Удаление"})[x.action])} · ${esc(({plan:"план",workout:"тренировка",template:"шаблон"})[x.kind])}</small></p>`).join("")}`;host.append(section);}).catch(()=>{});
- host.addEventListener("change",async e=>{const input=e.target;if(!input.dataset.consent)return;input.disabled=true;try{await request("coach/consent",{coach:input.dataset.consent,consent:input.checked});host.querySelector("[role=alert]").textContent="Сохранено";}catch(err){input.checked=!input.checked;host.querySelector("[role=alert]").textContent=err.message;}finally{input.disabled=false;}});
+export function mountCoachConsent(host,{audit=false}={}){
+ if(!host||getAthlete())return;
+ host.innerHTML='<h2>Доступ тренеров к моим замерам</h2><p class="muted">Разрешение действует отдельно для каждого назначенного тренера. Фотографии требуют отдельного согласия.</p><div data-consent-list class="stack">Проверяем разрешения…</div><p data-consent-status role="status" aria-live="polite"></p>';
+ const list=host.querySelector("[data-consent-list]"),status=host.querySelector("[data-consent-status]");
+ const active=()=>host.isConnected&&!getAthlete();
+ let busy=false;
+ function draw(coaches){
+  if(!Array.isArray(coaches))throw Error("Не удалось получить разрешения.");
+  if(!active())return;
+  list.innerHTML=coaches.length?coaches.map(c=>`<label class="body-check"><input type="checkbox" data-consent="${esc(c.id)}" ${Number(c.consent)?"checked":""}>Разрешить ${esc(c.login)} просмотр замеров и профиля тела</label>`).join(""):"<p>Тренер не назначен.</p>";
+ }
+ async function refresh(){
+  if(!active()||busy)return;
+  busy=true;list.textContent="Проверяем разрешения…";
+  try{const data=await request("coach/consent");draw(data.coaches);if(active())status.textContent="";}
+  catch(err){if(active()){list.innerHTML='<p>Не удалось проверить разрешения.</p><button type="button" class="button" data-consent-retry>Повторить</button>';status.textContent=err.message;}}
+  finally{busy=false;}
+ }
+ host.addEventListener("click",e=>{if(e.target.closest("[data-consent-retry]"))void refresh();});
+ host.addEventListener("change",async e=>{
+  const input=e.target;if(!input.dataset.consent||busy||!active())return;
+  busy=true;for(const control of list.querySelectorAll("input"))control.disabled=true;
+  status.textContent="Сохраняем…";
+  try{const data=await request("coach/consent",{coach:input.dataset.consent,consent:input.checked});draw(data.coaches);if(active())status.textContent="Разрешения сохранены.";}
+  catch(err){if(active()){list.innerHTML='<p>Состояние не подтверждено сервером.</p><button type="button" class="button" data-consent-retry>Проверить снова</button>';status.textContent=err.message;}}
+  finally{busy=false;}
+ });
+ void refresh();
+ const onFocus=()=>{if(!active()){window.removeEventListener("focus",onFocus);return;}void refresh();};
+ window.addEventListener("focus",onFocus);
+ if(audit)request("coach/audit").then(({entries})=>{if(!active()||!entries?.length)return;const section=document.createElement("div");section.innerHTML=`<h3>Изменения тренера</h3>${entries.map(x=>`<p><small>${esc(new Date(Number(x.at_ms)).toLocaleString("ru-RU"))} · ${esc(x.coach)} · ${esc(({create:"Добавление",edit:"Изменение",delete:"Удаление"})[x.action])} · ${esc(({plan:"план",workout:"тренировка",template:"шаблон"})[x.kind])}</small></p>`).join("")}`;host.append(section);}).catch(()=>{});
 }

@@ -7,13 +7,16 @@ const fixture=`<!doctype html><meta name="viewport" content="width=device-width,
 const keys=['weight','neck','shoulderWidth','shoulders','chest','waist','abdomen','hips','bicepsL','bicepsR','forearmL','forearmR','thighL','thighR','calfL','calfR','fat','muscle'];
 const hidden=['shoulders','fat','muscle'],enabled=keys.filter(k=>!hidden.includes(k));
 const day='2025-11-20',draftDay='2025-11-21';
+let coachConsent=false,photoConsent=false;
 let profile={sex:'male',fields:[...keys],age:30,height:175,activity:1.55,goal:'lose',reminder:0};
 let rows=[{day,revision:1,values:{weight:80,neck:38,shoulders:112,fat:20,muscle:35},comment:'old'}],drafts=[{day:draftDay,revision:1,data:{values:Object.fromEntries(keys.map(k=>[k,k==='weight'?'79':k==='fat'?'19':''])),baseRevision:0,comment:'draft'},photos:null}],saves=[];
 const server=http.createServer(async(req,res)=>{try{
  const p=new URL(req.url,'http://localhost').pathname;
  if(p==='/'){res.setHeader('content-type','text/html');res.end(fixture);return;}
  if(p.startsWith('/api/')){res.setHeader('content-type','application/json');const parts=[];for await(const chunk of req)parts.push(chunk);const b=parts.length?JSON.parse(Buffer.concat(parts)):null;let result={ok:true};
-  if(p==='/api/body')result={profile,measurements:rows,photoPolicy:{mode:'full',epoch:1},photos:{}};
+  if(p==='/api/coach/consent'){if(b)coachConsent=b.consent;result={coaches:[{id:'fixture-coach',login:'Тестовый тренер',consent:Number(coachConsent)}]};}
+  if(p==='/api/body/photo-consent'&&b)photoConsent=b.shareCoach;
+  if(p==='/api/body'){const target=new URL(req.url,'http://localhost').searchParams.get('athlete');if(target&&(!coachConsent||target!=='fixture-athlete')){res.statusCode=403;res.end(JSON.stringify({error:'Нет разрешения'}));return;}result={profile,measurements:rows,photoPolicy:{mode:target?(photoConsent?'view':'none'):'full',epoch:1,shareCoach:photoConsent},photos:{}};}
   if(p==='/api/body/profile')profile={...profile,...b};
   if(p==='/api/body/draft'){if(req.method==='GET')result={drafts};else{const revision=(drafts.find(x=>x.day===b.day)?.revision??0)+1;drafts=drafts.filter(x=>x.day!==b.day);if(!b.remove)drafts.push({day:b.day,revision,data:b.data,photos:null});result={ok:true,revision};}}
   if(p==='/api/body/measurement'){saves.push(b);rows=[...rows.filter(x=>x.day!==b.day),{day:b.day,revision:b.revision+1,values:b.values,comment:b.comment}];drafts=drafts.filter(x=>x.day!==b.day);}
@@ -33,6 +36,18 @@ try{
  assert.equal(await page.locator('[data-body-profile-details]').getAttribute('open'),null);
  assert.equal(await page.locator('[data-body-calculations]').count(),1);
  assert(await page.locator('[data-body-calculations]').evaluate(e=>e.getBoundingClientRect().top<document.querySelector('[data-body-profile-details]').getBoundingClientRect().top));
+ const consent=page.locator('[data-body-coach-consent] [data-consent=fixture-coach]');await consent.waitFor();
+ assert.equal(await consent.isChecked(),false);
+ await consent.check();await page.waitForFunction(()=>document.querySelector('[data-consent-status]')?.textContent.includes('сохранены'));
+ assert.equal(coachConsent,true);assert.equal(photoConsent,false);
+ await page.locator('[data-photo-consent]').check();await page.waitForFunction(()=>document.querySelector('[data-photo-consent-status]')?.textContent.includes('сохранено'));assert.equal(photoConsent,true);
+ const viewer=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});await viewer.goto('http://127.0.0.1:'+server.address().port);
+ await viewer.evaluate(async()=>{const {setAthlete}=await import('/account.js?v=20261204-video7');const {mountBody}=await import('/body.js?v=20261214-overview2-privacy1-retention1-ov3-acl1');setAthlete('fixture-athlete');const host=document.createElement('main');host.id='coach-view';document.body.replaceChildren(host);mountBody(host,false,true);});
+ await viewer.locator('#coach-view [data-body-dashboard]').waitFor();assert.equal(await viewer.locator('#coach-view [data-body-kpi=weight] strong').innerText(),'80 кг');assert.equal(await viewer.locator('#coach-view [data-body-form]').count(),0);
+ await consent.uncheck();await page.waitForFunction(()=>document.querySelector('[data-consent-status]')?.textContent.includes('сохранены'));assert.equal(coachConsent,false);assert.equal(photoConsent,true);
+ await viewer.evaluate(()=>window.dispatchEvent(new Event('focus')));await viewer.getByText('Замеры закрыты.',{exact:false}).waitFor();assert.equal(await viewer.locator('#coach-view [data-body-kpi]').count(),0);
+ await consent.check();await page.waitForFunction(()=>document.querySelector('[data-consent-status]')?.textContent.includes('сохранены'));
+ await viewer.getByRole('button',{name:'Проверить доступ снова'}).click();await viewer.locator('#coach-view [data-body-dashboard]').waitFor();await viewer.close();
  await page.locator('[data-body-profile-details] summary').click();
  await prefs.waitFor();
  assert.deepEqual(await page.locator('.body-tabs [data-body=tab]').evaluateAll(xs=>xs.map(x=>x.dataset.value)),['overview','measure','progress']);
