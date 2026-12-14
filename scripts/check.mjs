@@ -99,3 +99,5 @@ assert(cached.includes('/yandex-login.js?v=2'),'Missing dual provider UI cache e
 console.log('VK_UI_TRUSTED_REDIRECT_OK');
 
 assert(cached.includes('/yandex-login.js?v=3'),'Missing social registration module in PWA cache');
+
+assert(cached.includes('/yandex-login.js?v=4'),'Missing nickname privacy module');
