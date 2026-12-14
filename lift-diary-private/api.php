@@ -16,6 +16,7 @@ require_once __DIR__ . '/onboarding.php';
 
 require_once __DIR__ . '/personal-backup.php';
 require_once __DIR__ . '/registration.php';
+require_once __DIR__ . '/account-deletion.php';
 
 const SESSION_SECONDS = 604800;
 
@@ -454,15 +455,21 @@ function accountAdmin(PDO $db, stdClass $body): void
     if (!$target) { fail('Пользователь не найден.',404); return; }
     if ($action === 'reset') {
         $hash = makePasswordHash($body->password);
-        transaction($db, function () use ($db, $target, $hash) {
+        $changed=transaction($db, function () use ($db, $target, $hash) {
+            if(!accountAdminMutable($db,$target))return false;
             query($db, 'UPDATE accounts SET hash=?,temporary=1,generation=generation+1 WHERE login=? AND admin=0', $hash, $target);
             query($db, 'DELETE FROM sessions WHERE login=?', $target);
+            return true;
         });
+        if(!$changed){fail('Аккаунт недоступен для изменения: возможна заявка на удаление.',409);return;}
     } elseif ($action === 'access' && is_bool($body->active ?? null)) {
-        transaction($db, function () use ($db, $target, $body) {
+        $changed=transaction($db, function () use ($db, $target, $body) {
+            if(!accountAdminMutable($db,$target))return false;
             query($db, 'UPDATE accounts SET active=?,generation=generation+1 WHERE login=? AND admin=0', (int) $body->active, $target);
             query($db, 'DELETE FROM sessions WHERE login=?', $target);
+            return true;
         });
+        if(!$changed){fail('Аккаунт недоступен для изменения: возможна заявка на удаление.',409);return;}
     } else { fail('Неизвестное действие.'); return; }
     respond(['ok'=>true]);
 }
@@ -582,7 +589,7 @@ function handleRequest(array $config): void
         fail('Сначала смени временный пароль.', 403);
         return;
     }
-    if ($path === '/api/privacy') { require_once __DIR__.'/privacy.php'; privacyEndpoint($db,$user,$post,$body); return; }
+    if ($path === '/api/privacy') { require_once __DIR__.'/privacy.php'; privacyEndpoint($db,$user,$post,$body,$config,$token); return; }
     if ($path === '/api/profile/name' && $post) { updateAccountFirstName($db,$user,$body); return; }
     if (str_starts_with($path,'/api/anatomy-extra/')) {
         require_once __DIR__ . '/anatomy-extra/api.php';
