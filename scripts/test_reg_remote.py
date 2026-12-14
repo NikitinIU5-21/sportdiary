@@ -79,6 +79,43 @@ class Operations(unittest.TestCase):
         p=self.body_v6_payload();p["operation"]="deploy"
         with self.assertRaisesRegex(RuntimeError,"Manual review required"):r.plan(self.home,p)
 
+    def auth_schema_payload(self,apply=False):
+        return {"operation":"auth_schema","baseline_commit":"a"*40,"baseline":{self.name:h(b"old")},"apply":apply}
+    def test_auth_schema_preview_never_applies_or_backs_up(self):
+        p=self.auth_schema_payload()
+        with patch.object(r,"run_auth_schema",return_value=["external_identities"]) as m,patch.object(r,"backup") as b:
+            r.auth_schema(self.home,self.store,p)
+            m.assert_called_once_with(self.home,self.store,p,False)
+            b.assert_not_called()
+        self.assertEqual(self.path.read_bytes(),b"old")
+    def test_auth_schema_requires_verified_backup_before_apply(self):
+        p=self.auth_schema_payload(True)
+        events=[]
+        def migration(home,store,payload,apply):
+            events.append("apply" if apply else "preview")
+            return ["external_identities","external_registration_consents"]
+        def backup(*args):
+            events.append("backup")
+            return self.fake_backup()
+        with patch.object(r,"run_auth_schema",side_effect=migration),patch.object(r,"backup",side_effect=backup),patch.object(r,"health"):
+            r.auth_schema(self.home,self.store,p)
+        self.assertEqual(events,["preview","backup","preview","apply"])
+        self.assertEqual(self.path.read_bytes(),b"old")
+    def test_auth_schema_invalid_baseline_stops_before_ddl(self):
+        p=self.auth_schema_payload(True);self.path.write_bytes(b"drift")
+        with patch.object(r,"run_auth_schema") as m,patch.object(r,"backup") as b:
+            with self.assertRaisesRegex(RuntimeError,"baseline differs"):r.auth_schema(self.home,self.store,p)
+            m.assert_not_called();b.assert_not_called()
+    def test_auth_schema_no_file_upload(self):
+        p=self.auth_schema_payload(True);p["target"]={}
+        with patch.object(r,"run_auth_schema") as m:
+            with self.assertRaisesRegex(RuntimeError,"cannot upload"):r.auth_schema(self.home,self.store,p)
+            m.assert_not_called()
+    def test_auth_schema_no_apply_if_preflight_changed(self):
+        p=self.auth_schema_payload(True)
+        with patch.object(r,"run_auth_schema",side_effect=[["external_identities"],[]]) as m,patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
+            with self.assertRaisesRegex(RuntimeError,"changed since preflight"):r.auth_schema(self.home,self.store,p)
+            self.assertEqual([x.args[-1] for x in m.call_args_list],[False,False])
     def test_onboarding_preview_does_not_apply(self):
         p={**self.payload,"operation":"onboarding_release"}
         with patch.object(r,"run_onboarding_migration") as m,patch.object(r,"backup") as b:
