@@ -1,4 +1,4 @@
-// Analytics boundary: no identifier, payload, network or storage until a reviewed transport is configured.
+// Explicitly opted-in analytics; only fixed event names cross the sandbox boundary.
 export const pages=Object.freeze(['overview','plan','templates','generator','achievements','history','progress','catalog','gym','body','anatomy','settings','character','help','more']);
 export const goals=Object.freeze(['login_complete','workout_start','workout_complete','template_create']);
 export const counterId=115065761;
@@ -20,7 +20,8 @@ export function createAnalytics({active=false,consent=()=>false,send=null}={}){
 // Consent is local to this browser AND the current diary scope. Never sent to Yandex.
 const key=scope=>'lift.analytics.consent.v1:'+encodeURIComponent(scope);
 export function consentValue(scope,storage){try{if(!scope)return null;return storage.getItem(key(scope))==='yes'?true:storage.getItem(key(scope))==='no'?false:null;}catch{return null;}}
-export function setConsent(scope,value,storage){try{if(!scope)return false;storage.setItem(key(scope),value?'yes':'no');return true;}catch{return false;}}
+export function setConsent(scope,value,storage){try{if(!scope||typeof value!=='boolean')return false;storage.setItem(key(scope),value?'yes':'no');return true;}catch{return false;}}
+export const invalidatesConsent=(event,scope)=>!!scope&&(event.key===null||event.key===key(scope))&&event.newValue!=='yes';
 export function makeBridge(doc,win){
  let frame=null,ready=false,queue=[];
  const close=()=>{queue=[];ready=false;frame?.remove();frame=null;};
@@ -52,6 +53,8 @@ export function analyticsContext(next){
  if(!consent()){bridge?.close();analytics.reset();}
 }
 export function analyticsOffline(){bridge?.close();analytics.reset();}
+// Other tabs can revoke consent while this one is still open. Fail closed.
+if(typeof window!=='undefined')window.addEventListener('storage',event=>{if(invalidatesConsent(event,scope)&&!consent()){analyticsOffline();}});
 export function analyticsConsentPanel(host,{scope:owner,force=false,onChange=()=>{}}={}){
  if(!host||!owner)return;
  const choice=consentValue(owner,storage);

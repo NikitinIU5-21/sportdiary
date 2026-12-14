@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createAnalytics,analytics,enabled,pages,goals,counterId,consentValue,setConsent} from '../www/mysportdairy.ru/analytics.js';
+import {createAnalytics,analytics,enabled,pages,goals,counterId,consentValue,setConsent,invalidatesConsent} from '../www/mysportdairy.ru/analytics.js';
 assert.equal(enabled,true);
 assert.equal(counterId,115065761);
 assert.equal(analytics.page('overview'),false);
@@ -15,7 +15,15 @@ assert.deepEqual(calls,[{type:'pageview',name:'overview'},{type:'pageview',name:
 consent=false;assert.equal(a.goal('login_complete'),false);assert.equal(a.page('overview'),false);assert.equal(calls.length,3);
 assert.equal(createAnalytics({active:true,consent:()=>true,send:()=>{throw Error('offline');}}).goal('workout_start'),false);
 assert(pages.includes('templates'));assert(goals.includes('template_create'));
-console.log('ANALYTICS_DISABLED_ALLOWLIST_CONSENT_OK');
+console.log('ANALYTICS_ALLOWLIST_CONSENT_OK');
 
 const mem=new Map(),storage={getItem:k=>mem.get(k),setItem:(k,v)=>mem.set(k,v)};
 assert.equal(consentValue('alice',storage),null);assert(setConsent('alice',true,storage));assert.equal(consentValue('alice',storage),true);assert.equal(consentValue('bob',storage),null);assert(setConsent('alice',false,storage));assert.equal(consentValue('alice',storage),false);
+
+assert.equal(setConsent('alice','yes',storage),false);
+assert.equal(invalidatesConsent({key:'lift.analytics.consent.v1:alice',newValue:'no'},'alice'),true);
+assert.equal(invalidatesConsent({key:'lift.analytics.consent.v1:alice',newValue:null},'alice'),true);
+assert.equal(invalidatesConsent({key:null,newValue:null},'alice'),true);
+assert.equal(invalidatesConsent({key:'lift.analytics.consent.v1:bob',newValue:'no'},'alice'),false);
+assert.equal(invalidatesConsent({key:'lift.analytics.consent.v1:alice',newValue:'yes'},'alice'),false);
+console.log('ANALYTICS_SCOPE_REVOCATION_OK');

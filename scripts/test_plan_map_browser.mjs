@@ -1259,7 +1259,7 @@ try{
  // Analytics boundary: mock external tag only, never send real traffic from CI.
  await page.route('https://mc.yandex.ru/metrika/tag.js',route=>route.fulfill({contentType:'application/javascript',body:'window.__metrikaMock=true;'}));
  const result=await page.evaluate(async()=>{
-  const {analytics,analyticsContext,analyticsConsentPanel}=await import('/analytics.js?v=2');
+  const {analytics,analyticsContext,analyticsConsentPanel}=await import('/analytics.js?v=3');
   analyticsContext('synthetic-test');
   const box=document.createElement('div');box.id='analytics-fixture';document.body.append(box);
   analyticsConsentPanel(box,{scope:'synthetic-test',onChange:()=>analytics.page('overview')});
@@ -1279,6 +1279,15 @@ try{
  assert.equal(events.queue[0][2].clickmap,false);
  assert.equal(events.queue[1][1],'hit');
  assert.equal(events.queue[1][2],'https://mysportdairy.ru/#overview');
+ // Simulate another tab revoking consent, then confirm explicit opt-in can restore it.
+ await page.evaluate(()=>{
+  const key='lift.analytics.consent.v1:synthetic-test';
+  localStorage.setItem(key,'no');
+  window.dispatchEvent(new StorageEvent('storage',{key,newValue:'no'}));
+ });
+ assert.equal(await af.count(),0);
+ await page.locator('#analytics-fixture [data-analytics-choice=yes]').click();
+ await af.waitFor({state:'attached'});
  await page.locator('#analytics-fixture [data-analytics-choice=no]').click();
  assert.equal(await af.count(),0);
  await page.evaluate(()=>document.getElementById('analytics-fixture').remove());

@@ -1,4 +1,4 @@
-import {analytics,analyticsContext,analyticsConsentPanel,analyticsOffline} from './analytics.js?v=2';
+import {analytics,analyticsContext,analyticsConsentPanel,analyticsOffline} from './analytics.js?v=3';
 import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings,loadMotivatorSettings} from './motivator.js?v=5.1.48-breath-tour1';
 import {weeklyPlanComplete,completionEvent} from './motivator-engine.js?v=2.20';
 import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
@@ -1236,12 +1236,13 @@ function renderAuth() {
 }
 async function submitAccess(form) {
  const values=Object.fromEntries(new FormData(form));
+ const wasTemporary=!!account?.temporary;
  if(account?.temporary){
   if(values.password!==values.confirm)throw new Error("Пароли не совпадают.");
   await request("password",{password:values.password});
  }else {await request("login",values);}
  await synchronize(true);
- if(account&&!account.temporary&&!account.admin&&!getAthlete())analytics.goal("login_complete");
+ if(!wasTemporary&&account&&!account.temporary&&!account.admin&&!getAthlete())analytics.goal("login_complete");
  maybeImport();syncQueue();
 }
 let syncVersion=0, syncingQueue=false, offlineOwner=null;
