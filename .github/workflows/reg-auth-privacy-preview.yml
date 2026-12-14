@@ -1,0 +1,78 @@
+name: REG.RU Auth and Privacy preview
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/reg-auth-privacy-preview.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && github.event.head_commit.message == 'Preview reviewed auth and privacy release on REG.RU'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      REVIEWED: 'e5a85b99e758f1f9b4bee612c7e3a7e6eb0df45f'
+      BASELINE: 'a0cdbeacff3fd99bdf18aed68205b2e1e8318e09'
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: fixture-root-password
+          MYSQL_DATABASE: lift_fixture
+          MYSQL_USER: lift_fixture
+          MYSQL_PASSWORD: fixture-only-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require exact reviewed package and successful main checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^1)" = "$REVIEWED"
+          git diff --exit-code "$REVIEWED" HEAD -- . ':(exclude).github/workflows/reg-auth-privacy-preview.yml'
+          git merge-base --is-ancestor "$BASELINE" "$REVIEWED"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          for run in 49325945983 49325945965 49325946120; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg sha "$REVIEWED" '.head_sha == $sha and .head_branch == "main" and .event == "push" and .status == "completed" and .conclusion == "success"' >/dev/null
+          done
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Build expected schema using isolated synthetic MySQL
+        run: php scripts/export_fixture_schema.php > "$RUNNER_TEMP/lift-expected-schema.json"
+      - name: Verify live baseline and preview onboarding release without apply
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: onboarding_release
+          APPLY: 'false'
+          EXPECTED_SCHEMA_PATH: ${{ runner.temp }}/lift-expected-schema.json
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/auth-privacy-preview.log"
+          grep -Fxq 'PREVIEW_ONLY' "$RUNNER_TEMP/auth-privacy-preview.log"
+          grep -Fxq 'DETAILED_SCHEMA_CONTRACT_OK' "$RUNNER_TEMP/auth-privacy-preview.log"
+          grep -Eq '^ONBOARDING_MIGRATION_PENDING=[01]$' "$RUNNER_TEMP/auth-privacy-preview.log"
+          grep -Fxq 'STAGE_FINISH_OK' "$RUNNER_TEMP/auth-privacy-preview.log"
+          grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/auth-privacy-preview.log"
+          echo AUTH_PRIVACY_PREVIEW_OK
