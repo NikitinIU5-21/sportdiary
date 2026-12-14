@@ -61,7 +61,7 @@ function externalLinkAccount(PDO $db,array $identity,string $owner,int $generati
 // For a new athlete, use the app's normal independent login/password.
 // A verified OAuth identity alone must not silently create an account.
 // Call after explicit registration confirmation and legal consent handling.
-function externalCreateAthlete(PDO $db,array $identity,string $login,string $password,string $firstName): array {
+function externalCreateAthlete(PDO $db,array $identity,string $login,string $password,string $firstName,?array $consents=null): array {
     $subject=externalSubject($identity);$provider=$identity['provider'];
     $name=normalizeFirstName($firstName);
     $display=displayLogin($login);
@@ -70,7 +70,7 @@ function externalCreateAthlete(PDO $db,array $identity,string $login,string $pas
         throw new DomainException('Invalid athlete registration');
     $hash=makePasswordHash($password);
     try{
-        return transaction($db,function()use($db,$provider,$subject,$name,$display,$key,$hash){
+        return transaction($db,function()use($db,$provider,$subject,$name,$display,$key,$hash,$consents){
             if(query($db,'SELECT 1 FROM external_identities WHERE provider=? AND subject=?',$provider,$subject)->fetchColumn())
                 throw new DomainException('External identity already linked');
             if(query($db,'SELECT 1 FROM accounts WHERE login_key=? LIMIT 1',$key)->fetchColumn()
@@ -81,6 +81,7 @@ function externalCreateAthlete(PDO $db,array $identity,string $login,string $pas
                 $owner,$hash,$display,$key,encodeJson(onboardingDefaults(true)));
             saveAccountFirstName($db,$owner,$name);
             query($db,'INSERT INTO external_identities(provider,subject,owner) VALUES (?,?,?)',$provider,$subject,$owner);
+            if($consents!==null)query($db,'INSERT INTO external_registration_consents(owner,provider,documents) VALUES (?,?,?)',$owner,$provider,encodeJson($consents));
             return ['login'=>$owner,'display_login'=>$display,'admin'=>0,'active'=>1,'temporary'=>0,'generation'=>0];
         });
     }catch(PDOException $e){
