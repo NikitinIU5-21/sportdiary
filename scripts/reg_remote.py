@@ -1048,6 +1048,7 @@ def backup_inventory(home,store,payload):
     checksum_ok=0
     checksum_failed=0
     permission_issues=0
+    unknown_backup_children=0
     total_bytes=0
     dates=[]
 
@@ -1089,6 +1090,8 @@ def backup_inventory(home,store,payload):
         if not active_pointer_safe:
             issues+=1
             permission_issues+=1
+        elif active_target != payload["baseline_commit"]:
+            issues+=1
 
     candidates=[]
     non_backup_entries=0
@@ -1116,6 +1119,7 @@ def backup_inventory(home,store,payload):
         required={"files.tar.gz","database.sql","checksums.json"}
         unknown=names-required-{"journal.json","previous"}
         if unknown:
+            unknown_backup_children+=len(unknown)
             issues+=1
         file_stats={}
         item_permission_ok=True
@@ -1223,6 +1227,7 @@ def backup_inventory(home,store,payload):
         gym_total_bytes+=total
         if hardening:
             gym_mode_hardening+=1
+            issues+=1
         if files_ok and len(matched)==len(gym_expected):
             gym_verified+=1
             hash_mark="HASH_MATCH"
@@ -1242,6 +1247,7 @@ def backup_inventory(home,store,payload):
     print("BACKUP_INVENTORY_CHECKSUM_FAILED="+str(checksum_failed),flush=True)
     print("BACKUP_INVENTORY_PERMISSION_ISSUES="+str(permission_issues),flush=True)
     print("BACKUP_INVENTORY_NON_BACKUP_ENTRIES="+str(non_backup_entries),flush=True)
+    print("BACKUP_INVENTORY_UNKNOWN_BACKUP_CHILDREN="+str(unknown_backup_children),flush=True)
     print("BACKUP_INVENTORY_ACTIVE_POINTER_PRESENT="+str(int(active_id is not None)),flush=True)
     print("BACKUP_INVENTORY_ACTIVE_JOURNAL_STATE="+active_state,flush=True)
     print("BACKUP_INVENTORY_ACTIVE_JOURNAL_TARGET_MATCHES_CURRENT="+str(int(active_target==payload["baseline_commit"])),flush=True)
@@ -1251,6 +1257,7 @@ def backup_inventory(home,store,payload):
     print("BACKUP_INVENTORY_GYM_PASS_HASH_MATCH="+str(gym_verified),flush=True)
     print("BACKUP_INVENTORY_GYM_PASS_HASH_FAILED="+str(gym_failed),flush=True)
     print("BACKUP_INVENTORY_GYM_PASS_FILE_MODE_HARDENING="+str(gym_mode_hardening),flush=True)
+    print("BACKUP_INVENTORY_GYM_PASS_PERMISSION_ISSUES="+str(gym_permission_issues),flush=True)
     if dates:
         print("BACKUP_INVENTORY_OLDEST_UTC="+min(dates).strftime("%Y-%m-%dT%H:%M:%SZ"),flush=True)
         print("BACKUP_INVENTORY_NEWEST_UTC="+max(dates).strftime("%Y-%m-%dT%H:%M:%SZ"),flush=True)
