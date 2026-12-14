@@ -87,7 +87,9 @@ ensure(normalizeFirstName(' Анна-Мария ')==='Анна-Мария','hyph
 ensure(normalizeFirstName("O'Connor")==="O'Connor",'apostrophe');
 ensure(normalizeFirstName('<script>')===null&&normalizeFirstName('123')===null&&normalizeFirstName('')===null,'reject invalid name');
 $missing=$make('missing-name');unset($missing->firstName);
-ensure(registerAthlete($db,$missing,'192.0.2.12')['status']===400,'name required');
+$optional=registerAthlete($db,$missing,'192.0.2.12');
+ensure($optional['status']===201&&accountFirstName($db,$optional['user']['login'])==='','nickname optional');
+ensure(normalizeNickname('Атлет77_Pro')==='Атлет77_Pro'&&normalizeNickname('')===''&&normalizeNickname('<script>')===null,'nickname validation');
 require_once __DIR__.'/../lift-diary-private/body.php';
 bodySaveProfile($db,$r['user'],(object)['sex'=>'male','age'=>30,'height'=>180]);
 ensure(accountFirstName($db,$r['user']['login'])==='Кирилл','body settings preserve name');
@@ -173,3 +175,9 @@ rejectsYandex(fn()=>externalCreateAthlete($db,$newIdentity,'External-QA-Replay',
 ensure(!query($db,'SELECT 1 FROM accounts WHERE login_key=?','external-qa-replay')->fetchColumn(),'replay cannot create an orphan account');
 ensure((int)query($db,'SELECT COUNT(*) FROM external_registration_consents')->fetchColumn()===$before,'replay cannot create extra consent');
 echo "EXTERNAL_SIGNUP_CONSENT_MYSQL_OK\n";
+
+updateAccountFirstName($db,$newAthlete,(object)['firstName'=>'']);
+ensure($responseStatus===200&&accountFirstName($db,$newAthlete['login'])==='','nickname removable');
+$noNick=externalCreateAthlete($db,['provider'=>'vk','subject'=>'800000100'],'External-QA-NoNick',$yandexPassword,'',$proof);
+ensure(accountFirstName($db,$noNick['login'])==='','external signup without nickname');
+echo "OPTIONAL_NICKNAME_MINIMIZATION_OK\n";
