@@ -1,6 +1,6 @@
-import {defaultLayout,cleanLayout,metricMarkup,overviewMarkup,mountOverviewEditor,readOverviewPending,saveOverviewPending,clearOverviewPending} from './overview-builder.js?v=3';
-import {periodStats,exerciseWidget,measurementWidget} from './overview-analytics.js?v=1';
-import {periods} from './overview-builder.js?v=3';
+import {defaultLayout,cleanLayout,metricMarkup,overviewMarkup,mountOverviewEditor,readOverviewPending,saveOverviewPending,clearOverviewPending} from './overview-builder.js?v=3.1';
+import {periodStats,exerciseWidget,measurementWidget} from './overview-analytics.js?v=1.1';
+import {periods} from './overview-builder.js?v=3.1';
 import {weeklySummary,weeklyMarkup} from './training-overview.js?v=1';
 import {analytics,analyticsContext,analyticsConsentPanel,analyticsOffline} from './analytics.js?v=3';
 import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings,loadMotivatorSettings} from './motivator.js?v=5.1.48-breath-tour1';
@@ -237,7 +237,7 @@ function overview() {
  const next=plans.find(slot=>slot.date>=now);
  const week=weeklySummary(diary,now),number=new Intl.NumberFormat("ru",{maximumFractionDigits:2});
  const cache=new Map(),stats=row=>{const p=row.settings.period;if(!cache.has(p))cache.set(p,periodStats(diary,now,p));return cache.get(p);};
- const widgets={count:row=>metricMarkup("Тренировки",number.format(stats(row).count),periods[row.settings.period]),sets:row=>metricMarkup("Подходы",number.format(stats(row).sets),periods[row.settings.period]),volume:row=>metricMarkup("Тоннаж",number.format(stats(row).volume)+" кг",periods[row.settings.period]),time:row=>{const s=stats(row);return metricMarkup("Время",s.timed?number.format(s.minutes)+" мин":"—",periods[row.settings.period]+" · "+(s.timed?s.timed+" из "+s.count+" с длительностью":"Нет записанной длительности"));},exercise:row=>exerciseWidget(diary,row,now,getExercise),measurement:row=>'<section class="panel stack" data-overview-measurement="'+row.id+'"><p>Загрузка замеров…</p></section>',week:()=>weeklyMarkup(week),next:()=>`<section class="panel stack"><h2>Ближайшая тренировка</h2>
+ const widgets={count:row=>metricMarkup("Тренировки",number.format(stats(row).count),periods[row.settings.period]),sets:row=>metricMarkup("Подходы",number.format(stats(row).sets),periods[row.settings.period]),volume:row=>metricMarkup("Тоннаж",number.format(stats(row).volume)+" кг",periods[row.settings.period]),time:row=>{const s=stats(row);return metricMarkup("Время",s.timed?number.format(s.minutes)+" мин":"—",periods[row.settings.period]+" · "+(s.timed?s.timed+" из "+s.count+" с длительностью":"Нет записанной длительности"));},exercise:row=>exerciseWidget(diary,row,now,getExercise),measurement:row=>'<div data-overview-measurement="'+row.id+'"><section class="panel stack"><p>Загрузка замеров…</p></section></div>',week:()=>weeklyMarkup(week),next:()=>`<section class="panel stack"><h2>Ближайшая тренировка</h2>
    ${next?`<div><h3>${esc(next.plan.name)}</h3><small>${fmt(next.date)}</small></div><div class="actions">${planOpenButton(next.plan.id,next.date)}${startButton(next.plan.id,next.date)}${navButton("plan","Мой план")}</div>`:
     empty("План пока свободен","Выбери дату для следующей тренировки.",button("new","Добавить в план",{value:"plan"}))}</section>`,last:()=>`<section class="panel stack"><h2>Последняя тренировка</h2>
    ${workouts.length?`<div><h3>${esc(workouts[0].name)}</h3><small>${fmt(workouts[0].date)}</small></div><div class="actions">${button("detail","Результат",{value:workouts[0].id})}${navButton("history","Вся история")}</div>`:
@@ -862,7 +862,8 @@ function render(focus=false) {
  mountBody(bodyOverview,true,!!getAthlete(),{owner:offlineOwner??account.login,overviewData:sharedBody});
  if(sharedBody){
   void sharedBody.then(data=>{
-   if(overviewOwner()!==bodyOwner||getAthlete())return;
+   if(overviewOwner()!==bodyOwner||getAthlete()||!measurementHosts.some(host=>host.isConnected))return;
+   try{sessionStorage.setItem("lift-body-session:"+bodyOwner,JSON.stringify({at:Date.now(),data:{profile:data.profile,measurements:data.measurements}}));}catch{}
    for(const host of measurementHosts){if(!host.isConnected)continue;const row=visibleMeasurements.find(x=>x.id===host.dataset.overviewMeasurement);if(row)host.innerHTML=measurementWidget(data,row,today());}
   }).catch(error=>{
    let saved=null;try{if(!navigator.onLine&&!error.status){const x=JSON.parse(sessionStorage.getItem("lift-body-session:"+bodyOwner));if(x&&Date.now()-x.at<12*3600000)saved=x.data;}}catch{}

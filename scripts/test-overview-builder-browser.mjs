@@ -4,7 +4,7 @@ import {chromium} from 'playwright';
 const root=new URL('../www/mysportdairy.ru/',import.meta.url);
 const js=await fs.readFile(new URL('overview-builder.js',root),'utf8');
 const css=await fs.readFile(new URL('overview-builder.css',root),'utf8');
-const html='<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/builder.css"><style>body{margin:8px}.overview-widget-content{padding:10px;min-height:44px}.actions{display:flex;gap:6px;flex-wrap:wrap}</style><main></main><script type="module">import {widgetNames,cleanLayout,overviewMarkup,mountOverviewEditor} from "/builder.js";let saved=cleanLayout(["body","week","last"]),items=[...saved],editing=false;const widgets=Object.fromEntries(Object.keys(widgetNames).map(id=>[id,()=>"<section>"+id+"</section>"]));function render(){const main=document.querySelector("main");main.innerHTML=overviewMarkup({items,editing,editable:true,widgets});mountOverviewEditor(main.firstElementChild,{items,editing,onEdit:()=>{editing=true;render()},onChange:v=>{items=v},onAdd:render,onSave:async v=>{saved=v;items=v;editing=false;render()},onCancel:()=>{items=[...saved];editing=false;render()}})}render();</script>';
+const html='<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/builder.css"><style>body{margin:8px}.overview-widget-content{padding:10px;min-height:44px}.actions{display:flex;gap:6px;flex-wrap:wrap}</style><main></main><script type="module">import {widgetNames,cleanLayout,overviewMarkup,mountOverviewEditor} from "/builder.js";let saved=cleanLayout(["body","week","last"]),items=[...saved],editing=false,selectedId=null;const widgets=Object.fromEntries(Object.keys(widgetNames).map(id=>[id,()=>"<section>"+id+"</section>"]));function render(){const main=document.querySelector("main");main.innerHTML=overviewMarkup({items,editing,editable:true,widgets});mountOverviewEditor(main.firstElementChild,{items,editing,onEdit:()=>{editing=true;render()},onChange:v=>{items=v},selectedId,exerciseOptions:[["bench","Жим"],["squat","Присед"]],onAdd:id=>{selectedId=id;render()},onSave:async v=>{saved=v;items=v;editing=false;render()},onCancel:()=>{items=[...saved];editing=false;render()}})}render();</script>';
 const browser=await chromium.launch();
 try{
  for(const mobile of [false,true]){
@@ -38,7 +38,7 @@ try{
   await page.getByRole('button',{name:'Убрать: Последняя тренировка'}).click();
   await page.getByRole('button',{name:'+ Календарь',exact:true}).click();
   assert.deepEqual(await order(),['week','body','calendar']);
-  await page.getByRole('button',{name:'Настроить Календарь',exact:true}).click();
+  if(await page.getByRole('button',{name:'Настроить Календарь',exact:true}).getAttribute('aria-pressed')!=='true')await page.getByRole('button',{name:'Настроить Календарь',exact:true}).click();
   await page.getByRole('button',{name:'Выше: Календарь'}).click();
   assert.deepEqual(await order(),['week','calendar','body']);
   await page.getByRole('button',{name:'Сохранить обзор'}).click();
@@ -52,6 +52,17 @@ try{
   await page.getByRole('button',{name:'+ График упражнения',exact:true}).click();
   await page.getByRole('button',{name:'+ График упражнения',exact:true}).click();
   assert.equal(await page.locator('[data-widget^=exercise-]:not([hidden])').count(),2);
+  await page.locator('[data-ov-setting=exerciseId]').selectOption('squat');
+  await page.locator('[data-ov-setting=period]').selectOption('90');
+  assert.equal(await page.locator('[data-ov-setting=exerciseId]').inputValue(),'squat');
+  assert.equal(await page.locator('[data-ov-setting=period]').inputValue(),'90');
+  await page.locator('[data-widget=exercise-1] [data-ov=select]').click();
+  await page.locator('[data-ov-setting=exerciseId]').selectOption('bench');
+  assert.equal(await page.locator('[data-ov-setting=period]').inputValue(),'30');
+  await page.getByRole('button',{name:'Убрать: График упражнения'}).click();
+  await page.getByRole('button',{name:'+ График упражнения',exact:true}).click();
+  assert.equal(await page.locator('[data-ov-setting=exerciseId]').inputValue(),'');
+  assert.equal(await page.locator('[data-ov-setting=period]').inputValue(),'30');
   await page.getByRole('button',{name:'По умолчанию'}).click();
   assert.equal((await order()).length,7);
   await page.getByRole('button',{name:'Отмена',exact:true}).click();

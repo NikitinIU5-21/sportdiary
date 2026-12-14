@@ -36,3 +36,8 @@ assert.equal(periodStats(diary,'2026-12-14','7').volume,250);
 assert.deepEqual(exerciseSeries(diary,{exerciseId:'bench',metric:'weight',period:'7'},'2026-12-14'),[{day:'2026-12-10',value:50}]);
 assert(measurementWidget({profile:{fields:[]},measurements:[{day:'2026-12-10',values:{weight:99}}]},makeWidget('measurement','measurement-1'),'2026-12-14').includes('замер отключён'));
 console.log('OVERVIEW_ANALYTICS_OK');
+
+for(const key of ['universal','strength','body','regular','minimal'])assert.deepEqual(cleanLayout(presetLayout(key)),presetLayout(key));
+assert.equal(cleanLayout([{...makeWidget('count'),settings:{period:30}}]),null);
+assert.equal(cleanLayout([{...makeWidget('measurement','measurement-1'),settings:{period:'30',field:['weight']}}]),null);
+assert.equal(cleanLayout([{...makeWidget('exercise','exercise-1'),settings:{period:'30',exerciseId:'bench',metric:['weight']}}]),null);

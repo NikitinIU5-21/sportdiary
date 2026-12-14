@@ -17,9 +17,9 @@ function cleanSettings(type,s){
  const defaults=makeWidget(type).settings;
  if(Object.keys(s).some(k=>!Object.hasOwn(defaults,k)))return null;
  const v={...defaults,...s};
- if(Object.hasOwn(v,"period")&&!Object.hasOwn(periods,v.period))return null;
- if(type==="exercise"&&(typeof v.exerciseId!=="string"||!/^([a-z0-9-]{1,100})?$/.test(v.exerciseId)||!Object.hasOwn(exerciseMetrics,v.metric)))return null;
- if(type==="measurement"&&!Object.hasOwn(measurementFields,v.field))return null;
+ if(Object.hasOwn(v,"period")&&(typeof v.period!=="string"||!Object.hasOwn(periods,v.period)))return null;
+ if(type==="exercise"&&(typeof v.exerciseId!=="string"||!/^([a-z0-9-]{1,100})?$/.test(v.exerciseId)||typeof v.metric!=="string"||!Object.hasOwn(exerciseMetrics,v.metric)))return null;
+ if(type==="measurement"&&(typeof v.field!=="string"||!Object.hasOwn(measurementFields,v.field)))return null;
  return v;
 }
 export const defaultLayout=Object.freeze(original.map(type=>Object.freeze(makeWidget(type))));
@@ -30,13 +30,13 @@ export const presets=Object.freeze({
  regular:{name:"Регулярность",types:["count","time","week","calendar","next"]},
  minimal:{name:"Минималистичный",types:["next","count","last"]}
 });
-export function presetLayout(key){return (presets[key]?.types??original).map(makeWidget);}
+export function presetLayout(key){return (presets[key]?.types??original).map(type=>makeWidget(type));}
 export function cleanLayout(value){
  if(!Array.isArray(value)||value.length>24)return null;
  const seen=new Set(),out=[];
  for(const raw of value){
   const row=typeof raw==="string"&&original.includes(raw)?makeWidget(raw):raw;
-  if(!row||typeof row!=="object"||Array.isArray(row)||!Object.hasOwn(widgetNames,row.type)||typeof row.id!=="string"||(!repeatable.has(row.type)?row.id!==row.type:!new RegExp("^"+row.type+"-(?:[1-9]|1[0-9]|2[0-4])$").test(row.id))||seen.has(row.id)||!widgetSizes(row.type).includes(row.size))return null;
+  if(!row||typeof row!=="object"||Array.isArray(row)||typeof row.type!=="string"||!Object.hasOwn(widgetNames,row.type)||typeof row.id!=="string"||(!repeatable.has(row.type)?row.id!==row.type:!new RegExp("^"+row.type+"-(?:[1-9]|1[0-9]|2[0-4])$").test(row.id))||seen.has(row.id)||!widgetSizes(row.type).includes(row.size))return null;
   const settings=cleanSettings(row.type,row.settings);if(!settings)return null;
   seen.add(row.id);out.push({id:row.id,type:row.type,size:row.size,settings});
  }
@@ -117,13 +117,13 @@ export function mountOverviewEditor(host,{items,editing,onEdit,onChange,onSave,o
   const b=e.target.closest("[data-ov]");if(!b||busy)return;
   const action=b.dataset.ov,id=b.closest("[data-widget]")?.dataset.widget??active,i=current.findIndex(x=>x.id===id);
   if(action==="select"||action==="drag"){active=active===id?null:id;refresh();return;}
-  if(action==="add"){const next=addWidget(current,b.dataset.id);if(next!==current){active=next.at(-1).id;change(next);}}
-  if(action==="preset"&&Object.hasOwn(presets,b.dataset.id)){active=null;change(presetLayout(b.dataset.id));}
+  if(action==="add"){const next=addWidget(current,b.dataset.id);if(next!==current){active=next.at(-1).id;change(next,true);}}
+  if(action==="preset"&&Object.hasOwn(presets,b.dataset.id)){active=null;change(presetLayout(b.dataset.id),true);}
   if(action==="remove"){active=null;change(current.filter(x=>x.id!==id));}
   if(action==="size"&&i>=0&&widgetSizes(current[i].type).length>1)change(current.map(x=>x.id===id?{...x,size:widgetSizes(x.type)[(widgetSizes(x.type).indexOf(x.size)+1)%widgetSizes(x.type).length]}:x));
   if(action==="up"&&i>0)change(moveWidget(current,id,current[i-1].id));
   if(action==="down"&&i>=0&&i<current.length-1)change(moveWidget(current,id,current[i+1].id));
-  if(action==="reset"){active=null;change(presetLayout("universal"));}
+  if(action==="reset"){active=null;change(presetLayout("universal"),true);}
   if(action==="cancel")onCancel();
   if(action==="save"){
    busy=true;host.inert=true;status.textContent="Сохранение…";
