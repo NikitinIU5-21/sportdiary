@@ -3,7 +3,7 @@ import {mountPhotoCamera} from "./body-photo-camera.js?v=6";
 import {mountGuide} from "./body-guide.js?v=6";
 import {loadMotivatorSettings} from "./motivator.js?v=5.1.48-breath-tour1";
 import {photoForm,photoPayload,photoPair,mountPhotoProgress,compress} from "./body-photos.js?v=20261214-retention1-local1";
-import {localPhotoMode,setLocalPhotoMode,mountLocalPhotoDiary} from "./local-photo-diary.js?v=1";
+import {localPhotoMode,setLocalPhotoMode,mountLocalPhotoDiary,localPhotoList,localPhotoAdd} from "./local-photo-diary.js?v=2-copy";
 import {silhouette,hints,clinicalZones} from "./anatomy.js?v=20261213-guide1";
 import {request,getAthlete} from "./account.js?v=20261204-video7";
 import {mountCoachConsent} from "./coach.js?v=20261204-training1-tour1-acl1";
@@ -52,6 +52,33 @@ export function mountBody(host,overview=false,readonly=false,avatarContext={}){
  let storageMode=readonly?"server":"unknown";
  const deviceOwner=!readonly?avatarContext.owner:null;
  async function serverPhotoPayload(form){if(!deviceOwner||storageMode!=="server")return {};if(await localPhotoMode(deviceOwner)!=="server")throw new Error("Режим хранения изменился. Обнови страницу.");return photoPayload(form,policy);}
+ const digest=async blob=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');
+ function decodeTransfer(result,day,pose){
+  if(result.owner!==deviceOwner||result.day!==day||result.pose!==pose||typeof result.data!=='string'||result.data.length>4194304||!(/^[a-f0-9]{64}$/).test(result.sha256))throw new Error('Некорректный ответ сервера.');
+  return new Blob([Uint8Array.from(atob(result.data),c=>c.charCodeAt(0))],{type:'image/webp'});
+ }
+ async function copyFromServer(day,pose){
+  if(!active()||!deviceOwner||getAthlete()||!navigator.onLine)throw new Error('Открой личный дневник с интернетом.');
+  const result=await request('body/photo-transfer',{action:'download',owner:deviceOwner,day,pose});
+  const blob=decodeTransfer(result,day,pose);
+  if(await digest(blob)!==result.sha256)throw new Error('Контрольная сумма не совпала.');
+  if(!active()||getAthlete())throw new Error('Аккаунт изменился.');
+  const existing=(await localPhotoList(deviceOwner)).find(r=>r.day===day&&r.pose===pose);
+  if(existing){if(await digest(existing.blob)!==result.sha256)throw new Error('На устройстве есть другое фото.');return 'existing';}
+  await localPhotoAdd(deviceOwner,day,pose,blob);
+  const saved=(await localPhotoList(deviceOwner)).find(r=>r.day===day&&r.pose===pose);
+  if(!saved||await digest(saved.blob)!==result.sha256)throw new Error('Не удалось проверить сохранённую копию.');
+  return 'copied';
+ }
+ async function copyToServer(row){
+  if(!active()||!deviceOwner||getAthlete()||!navigator.onLine||await localPhotoMode(deviceOwner)!=='server')throw new Error('Сначала выбери серверный режим.');
+  const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=()=>reject(r.error);r.readAsDataURL(row.blob);});
+  if(!active()||getAthlete()||await localPhotoMode(deviceOwner)!=='server')throw new Error('Режим хранения изменился.');
+  const result=await request('body/photo-transfer',{action:'upload',owner:deviceOwner,day:row.day,pose:row.pose,data});
+  const verified=await request('body/photo-transfer',{action:'download',owner:deviceOwner,day:row.day,pose:row.pose});
+  const saved=decodeTransfer(verified,row.day,row.pose);
+  if(verified.sha256!==result.sha256||await digest(saved)!==result.sha256)throw new Error('Не удалось подтвердить сохранение. Локальный оригинал не удалён.');
+ }
  async function selectStorageMode(mode){clearTimeout(draftTimer);await chain;if(!active())return;await setLocalPhotoMode(deviceOwner,mode);if(!active())return;storageMode=mode;draw();}
  let drafts={},chosen=null,chain=Promise.resolve(),draftTimer;
  const draftKey=snapshot&&snapshot+":drafts";
@@ -122,7 +149,7 @@ export function mountBody(host,overview=false,readonly=false,avatarContext={}){
   if(tab==="measure"&&!readonly)mountPhotoCamera(host.querySelector('[data-body-form="measure"]'));
   if(tab==="measure"&&chosen)preview(host.querySelector('[data-body-form="measure"]'),drafts[chosen]);
   mountPhotoProgress(host.querySelector("[data-photo-progress]"),photos);
-  mountLocalPhotoDiary(host.querySelector("[data-local-photo-diary]"),{owner:deviceOwner,mode:storageMode,canAdd:!offlineBody&&policy.mode!=="none",canSwitch:storageMode==="local"||(!offlineBody&&policy.mode!=="none"),compress,onMode:selectStorageMode,active,today:date()});
+  mountLocalPhotoDiary(host.querySelector("[data-local-photo-diary]"),{owner:deviceOwner,mode:storageMode,canAdd:!offlineBody&&policy.mode!=="none",canSwitch:storageMode==="local"||(!offlineBody&&policy.mode!=="none"),compress,onMode:selectStorageMode,active,today:date(),serverPhotos:photos,copyFromServer:!offlineBody&&policy.mode!=='none'?copyFromServer:null,copyToServer:!offlineBody&&policy.mode==='full'&&storageMode==='server'?copyToServer:null});
  }
  function error(err){if(!active())return;if(readonly){rows=[];photos={};policy={mode:"none"};host.replaceChildren();const message=document.createElement("p");message.textContent=err.status===403?"Замеры закрыты. Подопечному нужно открыть «Моё тело» или «Настройки → Мои тренеры» и разрешить просмотр замеров для вашего аккаунта.":err.message;host.append(message);const retry=document.createElement("button");retry.className="button";retry.type="button";retry.textContent="Проверить доступ снова";retry.addEventListener("click",refreshReadonly);host.append(retry);return;}const out=host.querySelector("[data-body-error]");if(out)out.textContent=err.message;else host.textContent=err.message;}
  function refreshReadonly(){if(!active()||!readonly)return;const pending=load();const version=loadVersion;pending.catch(err=>{if(version===loadVersion)error(err);});}
