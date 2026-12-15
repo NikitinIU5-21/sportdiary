@@ -21,3 +21,6 @@ assert.equal(filterLibrary([{...rows[0],fit:{status:'unknown'}},{...rows[1],fit:
 const mem=new Map(),storage={getItem:k=>mem.get(k),setItem:(k,v)=>mem.set(k,v)};
 assert(saveLibrary('one',prefs,storage));assert.deepEqual(readLibrary('one',storage),prefs);assert.equal(readLibrary('two',storage).favorites.length,0);
 console.log('WORKOUT_CATALOG_2_CATEGORIES_FILTERS_AND_LOCAL_SCOPE_OK');
+
+const uiSource=fs.readFileSync(new URL('../www/mysportdairy.ru/workout-library-ui.js',import.meta.url),'utf8');
+assert(!/style=/.test(uiSource),'Inline styles are blocked by production CSP');
