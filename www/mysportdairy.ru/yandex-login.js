@@ -1,3 +1,5 @@
+export const signupLegalNotice=()=>'<small class="signup-legal-note">Создавая аккаунт, ты принимаешь <a href="/legal/terms.html" target="_blank" rel="noopener noreferrer">пользовательское соглашение</a> и знакомишься с <a href="/legal/privacy.html" target="_blank" rel="noopener noreferrer">политикой конфиденциальности</a>.</small>';
+export const signupConsentField=()=>'<label class="signup-legal-consent"><input type="checkbox" name="consent" required><span>Даю <a href="/legal/consent.html" target="_blank" rel="noopener noreferrer">согласие на обработку персональных данных</a>.</span></label>';
 // Same-origin adapter: no third-party JS, OAuth tokens or identities in browser storage.
 async function call(provider,path,body){
  const prefix='/api/auth/'+provider+'/';
@@ -54,22 +56,18 @@ export async function mountExternalLogin(host,{mode,refresh,provider='yandex',si
     const login=field('Придумай логин','text','username','',48);login.minLength=3;
     const pass=field('Пароль для независимого входа','password','new-password');pass.minLength=8;
     const confirm=field('Повтори пароль','password','new-password');confirm.minLength=8;
-    const checks={};
-    const documents=[['terms','Принимаю условия использования','/legal/terms.html'],['privacy','Ознакомился с политикой конфиденциальности','/legal/privacy.html'],['consent','Даю согласие на обработку персональных данных','/legal/consent.html']];
-    for(const [key,text,path] of documents){
-     const label=document.createElement('label');label.className='settings-switch';
-     const span=document.createElement('span');const link=document.createElement('a');link.textContent=text;link.href=path;link.target='_blank';link.rel='noopener noreferrer';span.append(link);
-     const cb=document.createElement('input');cb.type='checkbox';cb.required=true;label.append(span,cb);host.append(label);checks[key]=cb;
-    }
+    host.insertAdjacentHTML('beforeend',signupConsentField());
+    const consent=host.querySelector('input[name="consent"]');
     host.append(btn('Создать бесплатный аккаунт',async()=>{
      for(const f of [name,login,pass,confirm])if(!f.reportValidity())return;
      if(pass.value!==confirm.value)throw Error('Пароли не совпадают.');
-     if(!Object.values(checks).every(c=>c.checked))throw Error('Ознакомься с документами и подтверди каждый пункт.');
+     if(!consent.reportValidity())return;
      const payload={firstName:name.value,login:login.value,password:pass.value,confirm:confirm.value,version:reg.version,revision:reg.revision,terms:true,privacy:true,consent:true,...signupFields()};
      pass.value='';confirm.value='';
      try{await call(provider,'finish',payload);if(host.isConnected)await refresh();}
      catch(e){if(host.isConnected){message.textContent=e.message;host.append(btn('Начать заново',async()=>{if(host.isConnected)await refresh();}));} }
     }));
+    host.insertAdjacentHTML('beforeend',signupLegalNotice());
    }else message.textContent=labelName+' пока не привязан. Войди по логину и паролю, затем привяжи его в настройках аккаунта.';
   }else{
    message.textContent='Подтверди привязку паролем своего дневника.';
