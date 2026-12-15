@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/body-photo-consent-events.php';
+require_once __DIR__.'/photo-storage-cipher.php';
 // Product policy: photos remain until manual deletion. The legacy max_days setting is intentionally ignored.
 // Called exactly once inside the transaction that creates an ordinary account.
 // Do not use for login, linking an existing account or backfilling legacy accounts.
@@ -67,7 +68,7 @@ function photoChange(PDO $db,string $owner,string $day,stdClass $b,array $policy
     foreach(get_object_vars($b->photos) as $pose=>$value){
         if(!in_array($pose,['front','side','back'],true))throw new DomainException('Неизвестный ракурс.');
         if($value===null){query($db,'DELETE FROM body_photos WHERE owner=? AND day=? AND pose=?',$owner,$day,$pose);continue;}
-        $raw=photoDecode($value);
+        $raw=PhotoStorageCipher::seal(photoDecode($value),$owner,$day,$pose,'saved');
         query($db,'INSERT INTO body_photos(owner,day,pose,content,bytes) VALUES(?,?,?,?,?) ON DUPLICATE KEY UPDATE content=VALUES(content),bytes=VALUES(bytes)',$owner,$day,$pose,$raw,strlen($raw));
     }
 
@@ -80,6 +81,7 @@ function photoRead(PDO $db,array $u,bool $coach=false): void {
     if(!is_string($day)||!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$day)||!in_array($pose,['front','side','back'],true)){fail('Некорректный запрос.');return;}
     $raw=query($db,'SELECT content FROM body_photos WHERE owner=? AND day=? AND pose=?',$u['login'],$day,$pose)->fetchColumn();
     if($raw===false){fail('Фото не найдено.',404);return;}
+    $raw=PhotoStorageCipher::open($raw,$u['login'],$day,$pose,'saved');
     header('Content-Type: image/webp');header('Cache-Control: private, no-store, max-age=0');header('X-Content-Type-Options: nosniff');echo $raw;
 }
 function photoConsent(PDO $db,array $u,stdClass $b): void {
