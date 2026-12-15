@@ -1,0 +1,50 @@
+name: REG.RU read-only backup inventory
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/reg-backup-inventory.yml','scripts/reg_remote.py']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  inventory:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && startsWith(github.event.head_commit.message, 'Run read-only REG.RU backup inventory')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BASELINE: 'faa18b5d876d408b5f5b36be774101e51eafb02e'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Confirm deployed app tree is unchanged
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git merge-base --is-ancestor "$BASELINE" HEAD
+          git diff --exit-code "$BASELINE" HEAD -- www/mysportdairy.ru lift-diary-private
+          python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
+          python3 -m py_compile scripts/reg_driver.py scripts/reg_remote.py
+          echo BACKUP_INVENTORY_CODE_CHECKS_OK
+      - name: Inventory backups and verify hashes without exporting data
+        env:
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: backup_inventory
+          APPLY: 'false'
+        run: |
+          set -euo pipefail
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/backup-inventory.log"
+          grep -Fxq 'BACKUP_INVENTORY_CURRENT_FILES_MATCH_BASELINE=1' "$RUNNER_TEMP/backup-inventory.log"
+          grep -Fxq 'BACKUP_INVENTORY_ACTIVE_JOURNAL_TARGET_MATCHES_CURRENT=1' "$RUNNER_TEMP/backup-inventory.log"
+          grep -Fxq 'BACKUP_INVENTORY_ACTIVE_POINTER_SAFE=1' "$RUNNER_TEMP/backup-inventory.log"
+          grep -Fxq 'BACKUP_INVENTORY_READ_ONLY' "$RUNNER_TEMP/backup-inventory.log"
+          grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/backup-inventory.log"
+          echo REG_BACKUP_INVENTORY_COMPLETED

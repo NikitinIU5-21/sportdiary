@@ -1,0 +1,117 @@
+name: REG.RU privacy security preflight
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/reg-security-preflight.yml'
+      - 'scripts/reg-security-readonly.php'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/reg-security-preflight.yml'
+      - 'scripts/reg-security-readonly.php'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          php -l scripts/reg-security-readonly.php
+          php scripts/reg-security-readonly.php --self-test
+  diagnostic:
+    needs: fixture
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: reg-production-operations
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read-only PHP and schema diagnostic
+        shell: bash
+        env:
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          for name in SSH_HOST SSH_PORT SSH_USER SSH_PRIVATE_KEY SSH_KNOWN_HOSTS; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing required configuration: $name"
+              exit 1
+            fi
+          done
+          [[ "$SSH_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
+          [[ "$SSH_USER" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_-]*$ ]]
+          [[ "$SSH_PORT" =~ ^[0-9]{1,5}$ ]]
+          (( 10#$SSH_PORT >= 1 && 10#$SSH_PORT <= 65535 ))
+          umask 077
+          ssh_dir="$(mktemp -d)"
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$ssh_dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > "$ssh_dir/known_hosts"
+          unset SSH_PRIVATE_KEY SSH_KNOWN_HOSTS
+          ssh -F /dev/null -i "$ssh_dir/key" -p "$SSH_PORT" \
+            -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+            -o GlobalKnownHostsFile=/dev/null \
+            -o HostKeyAlgorithms=ssh-ed25519 \
+            -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no \
+            -o ForwardAgent=no -o ClearAllForwardings=yes \
+            -o ConnectTimeout=15 -o ConnectionAttempts=1 \
+            "$SSH_USER@$SSH_HOST" 'set -eu
+          seen=" "
+          for bin in php php8.1 php8.2 php8.3 php8.4 php81 php82 php83 php84 /usr/bin/php* /usr/local/bin/php* /opt/php*/bin/php /opt/php/*/bin/php; do
+            case "$bin" in *php-cgi*|*phpize*|*php-config*|*\*) continue;; esac
+            resolved="$(command -v "$bin" 2>/dev/null || true)"
+            if [ -z "$resolved" ] && [ -x "$bin" ]; then resolved="$bin"; fi
+            [ -n "$resolved" ] || continue
+            case "$seen" in *" $resolved "*) continue;; esac
+            seen="$seen$resolved "
+            printf "CLI_CANDIDATE=%s " "$(basename "$resolved")"
+            "$resolved" -r '\''echo PHP_VERSION,"|sodium=",extension_loaded("sodium")?"yes":"no","|pdo_mysql=",extension_loaded("pdo_mysql")?"yes":"no",PHP_EOL;'\'' 2>/dev/null || echo "probe=failed"
+          done
+          for bin in php-cgi /usr/bin/php-cgi* /usr/local/bin/php-cgi* /opt/php*/bin/php-cgi /opt/php/*/bin/php-cgi "$HOME/php-bin/mysportdairy.ru/php" "$HOME"/php-bin-php*/php; do
+            case "$bin" in *\*) continue;; esac
+            resolved="$(command -v "$bin" 2>/dev/null || true)"
+            if [ -z "$resolved" ] && [ -x "$bin" ]; then resolved="$bin"; fi
+            [ -n "$resolved" ] || continue
+            case "$resolved" in
+              /opt/php/*/bin/php-cgi) label="$(basename "$(dirname "$(dirname "$resolved")")")/php-cgi" ;;
+              *) label="$(basename "$(dirname "$resolved")")/$(basename "$resolved")" ;;
+            esac
+            info="$("$resolved" -i 2>&1 || true)"
+            sodium="$(printf "%s\\n" "$info" | grep -i "sodium support =>" | head -1 || true)"
+            pdo="$(printf "%s\\n" "$info" | grep -i "PDO drivers =>" | head -1 || true)"
+            version="$(printf "%s\\n" "$info" | grep -i "^PHP Version =>" | head -1 || true)"
+            if [ -n "$sodium" ]; then printf "FASTCGI_CANDIDATE=%s %s\\n" "$label" "$sodium"; else printf "FASTCGI_CANDIDATE=%s sodium=unknown\\n" "$label"; fi
+            if [ -n "$pdo" ]; then printf "FASTCGI_CANDIDATE=%s %s\\n" "$label" "$pdo"; fi
+            if [ -n "$version" ]; then printf "FASTCGI_CANDIDATE=%s %s\\n" "$label" "$version"; fi
+          done
+          for wrapper in "$HOME/php-bin/mysportdairy.ru/php" "$HOME"/php-bin-php*/php; do
+            [ -x "$wrapper" ] || continue
+            label="$(basename "$(dirname "$wrapper")")"
+            version="$("$wrapper" -v 2>&1 | grep -i -m1 '^PHP ' || true)"
+            ini="$(dirname "$wrapper")/php.ini"
+            target="$(readlink -f "$wrapper" 2>/dev/null || true)"
+            if [ -n "$target" ] && [ -x "$target" ] && [ "$target" != "$wrapper" ]; then
+              printf "DOMAIN_WRAPPER_TARGET=%s\\n" "$(basename "$(dirname "$(dirname "$target")")")/$(basename "$target")"
+              if [ -f "$ini" ]; then info="$("$target" -c "$ini" -i 2>&1 || true)"; else info="$("$target" -i 2>&1 || true)"; fi
+            elif [ -f "$ini" ]; then info="$("$wrapper" -c "$ini" -i 2>&1 || true)"
+            else info="$("$wrapper" -i 2>&1 || true)"; fi
+            sodium="$(printf "%s\\n" "$info" | grep -i "sodium support =>" | head -1 || true)"
+            pdo="$(printf "%s\\n" "$info" | grep -i "PDO drivers =>" | head -1 || true)"
+            printf "DOMAIN_PHP_WRAPPER=%s %s\\n" "$label" "${version:-version=unknown}"
+            if [ -n "$sodium" ]; then printf "DOMAIN_PHP_WRAPPER=%s %s\\n" "$label" "$sodium"; else printf "DOMAIN_PHP_WRAPPER=%s sodium=unknown\\n" "$label"; fi
+            if [ -n "$pdo" ]; then printf "DOMAIN_PHP_WRAPPER=%s %s\\n" "$label" "$pdo"; fi
+          done
+          exec php -d display_errors=0 -d log_errors=0' < scripts/reg-security-readonly.php
