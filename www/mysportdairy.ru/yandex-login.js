@@ -1,5 +1,7 @@
 export const signupLegalNotice=()=>'<small class="signup-legal-note">Создавая аккаунт, ты принимаешь <a href="/legal/terms.html" target="_blank" rel="noopener noreferrer">пользовательское соглашение</a> и знакомишься с <a href="/legal/privacy.html" target="_blank" rel="noopener noreferrer">политикой конфиденциальности</a>.</small>';
-export const signupConsentField=()=>'<label class="signup-legal-consent"><input type="checkbox" name="consent" required><span>Даю <a href="/legal/consent.html" target="_blank" rel="noopener noreferrer">согласие на обработку персональных данных</a>.</span></label>';
+export const signupConsentField=(documents={})=>documents.consentMode==='optional-photo'
+ ? '<label class="signup-legal-consent"><input type="checkbox" name="consent"><span>Разрешаю <a href="/legal/consent.html" target="_blank" rel="noopener noreferrer">хранение моих фото прогресса на сервере</a> (необязательно).</span></label>'
+ : '<label class="signup-legal-consent"><input type="checkbox" name="consent" required><span>Даю <a href="/legal/consent.html" target="_blank" rel="noopener noreferrer">согласие на обработку персональных данных</a>.</span></label>';
 // Same-origin adapter: no third-party JS, OAuth tokens or identities in browser storage.
 async function call(provider,path,body){
  const prefix='/api/auth/'+provider+'/';
@@ -56,13 +58,13 @@ export async function mountExternalLogin(host,{mode,refresh,provider='yandex',si
     const login=field('Придумай логин','text','username','',48);login.minLength=3;
     const pass=field('Пароль для независимого входа','password','new-password');pass.minLength=8;
     const confirm=field('Повтори пароль','password','new-password');confirm.minLength=8;
-    host.insertAdjacentHTML('beforeend',signupConsentField());
+    host.insertAdjacentHTML('beforeend',signupConsentField(reg));
     const consent=host.querySelector('input[name="consent"]');
     host.append(btn('Создать бесплатный аккаунт',async()=>{
      for(const f of [name,login,pass,confirm])if(!f.reportValidity())return;
      if(pass.value!==confirm.value)throw Error('Пароли не совпадают.');
      if(!consent.reportValidity())return;
-     const payload={firstName:name.value,login:login.value,password:pass.value,confirm:confirm.value,version:reg.version,revision:reg.revision,terms:true,privacy:true,consent:true,...signupFields()};
+     const payload={firstName:name.value,login:login.value,password:pass.value,confirm:confirm.value,version:reg.version,revision:reg.revision,terms:true,privacy:true,consent:consent.checked,...signupFields()};
      pass.value='';confirm.value='';
      try{await call(provider,'finish',payload);if(host.isConnected)await refresh();}
      catch(e){if(host.isConnected){message.textContent=e.message;host.append(btn('Начать заново',async()=>{if(host.isConnected)await refresh();}));} }
