@@ -279,5 +279,5 @@ assert(privacyUi.includes("consent.documents?.path==='/legal/photo-consent.html'
 assert(privacyUi.includes("a.href='/legal/photo-consent.html'"),'Photo consent link must not point to general consent');
 assert(cached.includes('/privacy.js?v=5-photo-document'),'Missing dedicated photo-consent UI offline asset');
 const shellHtml=fs.readFileSync(path.join(web,'index.html'),'utf8');
-const shellApp=shellHtml.match(/src="\\.\\/(app\\.js\\?[^"]+)"/)?.[1];
+const shellApp=shellHtml.match(/src="\.\/(app\.js\?[^"]+)"/)?.[1];
 assert(shellApp&&cached.includes('/'+shellApp),'Current app shell must be precached');
