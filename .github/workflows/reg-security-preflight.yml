@@ -85,7 +85,10 @@ jobs:
             resolved="$(command -v "$bin" 2>/dev/null || true)"
             if [ -z "$resolved" ] && [ -x "$bin" ]; then resolved="$bin"; fi
             [ -n "$resolved" ] || continue
-            label="$(basename "$(dirname "$resolved")")/$(basename "$resolved")"
+            case "$resolved" in
+              /opt/php/*/bin/php-cgi) label="$(basename "$(dirname "$(dirname "$resolved")")")/php-cgi" ;;
+              *) label="$(basename "$(dirname "$resolved")")/$(basename "$resolved")" ;;
+            esac
             info="$("$resolved" -i 2>&1 || true)"
             sodium="$(printf "%s\\n" "$info" | grep -i "sodium support =>" | head -1 || true)"
             pdo="$(printf "%s\\n" "$info" | grep -i "PDO drivers =>" | head -1 || true)"
@@ -99,7 +102,12 @@ jobs:
             label="$(basename "$(dirname "$wrapper")")"
             version="$("$wrapper" -v 2>&1 | grep -i -m1 '^PHP ' || true)"
             ini="$(dirname "$wrapper")/php.ini"
-            if [ -f "$ini" ]; then info="$("$wrapper" -c "$ini" -i 2>&1 || true)"; else info="$("$wrapper" -i 2>&1 || true)"; fi
+            target="$(readlink -f "$wrapper" 2>/dev/null || true)"
+            if [ -n "$target" ] && [ -x "$target" ] && [ "$target" != "$wrapper" ]; then
+              printf "DOMAIN_WRAPPER_TARGET=%s\\n" "$(basename "$(dirname "$(dirname "$target")")")/$(basename "$target")"
+              if [ -f "$ini" ]; then info="$("$target" -c "$ini" -i 2>&1 || true)"; else info="$("$target" -i 2>&1 || true)"; fi
+            elif [ -f "$ini" ]; then info="$("$wrapper" -c "$ini" -i 2>&1 || true)"
+            else info="$("$wrapper" -i 2>&1 || true)"; fi
             sodium="$(printf "%s\\n" "$info" | grep -i "sodium support =>" | head -1 || true)"
             pdo="$(printf "%s\\n" "$info" | grep -i "PDO drivers =>" | head -1 || true)"
             printf "DOMAIN_PHP_WRAPPER=%s %s\\n" "$label" "${version:-version=unknown}"
