@@ -22,14 +22,17 @@ function bodyDraft(PDO $db,array $u,bool $post,stdClass $b): void {
   $old=query($db,'SELECT * FROM body_drafts WHERE owner=? AND day=? FOR UPDATE',$owner,$day)->fetch();
   if((int)($old['revision']??0)!==$rev)throw new RuntimeException('draft_conflict');
   if($remove){query($db,'DELETE FROM body_drafts WHERE owner=? AND day=?',$owner,$day);return;}
-  $photos=$p['mode']==='full'&&$old&&(int)$old['photo_epoch']===$p['epoch']?json_decode($old['photo_data']??'{}',true):[];
+  // Text-only autosave must never discard hidden photo drafts when permissions change.
+  $photos=$old?json_decode($old['photo_data']??'{}',true):[];
   if(isset($b->photos)){
    if($p['mode']!=='full'||($b->photoEpoch??null)!==$p['epoch']||!$b->photos instanceof stdClass)throw new DomainException('Права фотодневника изменились.');
+   if($old&&$old['photo_data']!==null&&(int)$old['photo_epoch']!==$p['epoch'])throw new DomainException('Черновик содержит фото предыдущей версии прав. Сначала разреши конфликт черновика.');
    foreach(get_object_vars($b->photos) as $pose=>$v){if(!in_array($pose,['front','side','back'],true))throw new DomainException('Неизвестный ракурс.');if($v!==null)$v=base64_encode(photoDecode($v));$photos[$pose]=$v;}
   }
   $json=$photos?encodeJson($photos):null;
+  $epoch=isset($b->photos)?$p['epoch']:($old['photo_epoch']??$p['epoch']);
   $before=isset($b->photos)?photoUsage($db)['usedBytes']:null;
-  query($db,'INSERT INTO body_drafts(owner,day,data,photo_data,photo_epoch) VALUES(?,?,?,?,?) ON DUPLICATE KEY UPDATE data=VALUES(data),photo_data=VALUES(photo_data),photo_epoch=VALUES(photo_epoch),revision=revision+1',$owner,$day,encodeJson($data),$json,$p['epoch']);
+  query($db,'INSERT INTO body_drafts(owner,day,data,photo_data,photo_epoch) VALUES(?,?,?,?,?) ON DUPLICATE KEY UPDATE data=VALUES(data),photo_data=VALUES(photo_data),photo_epoch=VALUES(photo_epoch),revision=revision+1',$owner,$day,encodeJson($data),$json,$epoch);
   if($before!==null)photoCheckQuota($db,$before,$p['limitBytes']);
  });}catch(DomainException $e){fail($e->getMessage());return;}catch(RuntimeException $e){if($e->getMessage()!=='draft_conflict')throw $e;fail('Черновик изменён на другом устройстве.',409);return;}
  respond(['ok'=>true,'revision'=>$remove?0:$rev+1]);
