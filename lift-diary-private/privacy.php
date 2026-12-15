@@ -47,7 +47,7 @@ function privacyUnlink(PDO $db,array $u,string $provider,string $password): arra
 
 function privacyEndpoint(PDO $db,array $u,bool $post,stdClass $body,array $config=[],string $sessionToken=''): void {
     header('Cache-Control: private, no-store, max-age=0');
-    if(!$post){respond(privacyState($db,$u)+['canRequestDeletion'=>accountDeletionEnabled($db,$config,$u)]);return;}
+    if(!$post){respond(privacyState($db,$u)+['canRequestDeletion'=>accountDeletionEnabled($db,$config,$u),'photoConsent'=>photoConsentSettingsState($db,$u,$config)]);return;}
     $b=get_object_vars($body);$keys=array_keys($b);sort($keys);
     if($keys===['action','password']&&$b['action']==='export'&&is_string($b['password'])){
         if(rateLimited($db,'privacy-export:'.$u['login'],$_SERVER['REMOTE_ADDR']??'unknown')){
@@ -63,6 +63,11 @@ function privacyEndpoint(PDO $db,array $u,bool $post,stdClass $body,array $confi
             fail('Слишком много попыток. Попробуй позже.',429);return;
         }
         try{accountRequestDeletion($db,$u,$sessionToken,$b['password']);setSessionCookie('',-3600);respond(['deletionRequested'=>true],202);}
+        catch(DomainException $e){fail($e->getMessage(),409);}
+        return;
+    }
+    if(in_array($b['action']??null,['grant-photo-consent','withdraw-photo-consent'],true)){
+        try{photoConsentSettingsChange($db,$u,$body,$config);respond(['photoConsent'=>photoConsentSettingsState($db,$u,$config)]);}
         catch(DomainException $e){fail($e->getMessage(),409);}
         return;
     }
