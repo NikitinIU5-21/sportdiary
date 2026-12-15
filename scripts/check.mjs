@@ -224,3 +224,11 @@ const compactHtml=fs.readFileSync(web+'/index.html','utf8');
 for(const match of compactHtml.matchAll(/(?:src|href)="\.([^"]+-compactlegal1)"/g))assert(cached.includes(match[1]),'Missing compact signup cache '+match[1]);
 assert(cached.includes('/yandex-login.js?v=6-compact-legal'));
 console.log('COMPACT_SIGNUP_LEGAL_UI_OK');
+
+const optionalPhotoConsent=signupConsentField({consentMode:'optional-photo'});
+assert.equal((optionalPhotoConsent.match(/type="checkbox"/g)||[]).length,1);
+assert.doesNotMatch(optionalPhotoConsent,/\b(?:required|checked)\b/);
+assert.match(optionalPhotoConsent,/href="\/legal\/consent\.html"/);
+assert(cached.includes('/yandex-login.js?v=7-photo-consent'));
+assert(cached.includes("/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-catalogschedule5-pwacanonical1-acl1-gymqr05b-analyticsgate1-aggregateon1-hms1-library55-stretch-gymfit-hms1-catalog2-covers1-maps1-motionpass1-motionsettings1-motioncalibration1-longaxis1-relativepose1-motionresume1-compactlegal1-photoconsent1"));
+console.log('OPTIONAL_PHOTO_SIGNUP_UI_OK');
