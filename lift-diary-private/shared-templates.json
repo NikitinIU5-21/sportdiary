@@ -3949,5 +3949,398 @@
         ]
       }
     ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612160001",
+    "name": "Растяжка — всё тело",
+    "items": [
+      {
+        "id": "stretch-neck-side",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 25
+          },
+          {
+            "seconds": 25
+          }
+        ]
+      },
+      {
+        "id": "stretch-chest-open",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          }
+        ]
+      },
+      {
+        "id": "stretch-shoulder-cross",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 25
+          },
+          {
+            "seconds": 25
+          }
+        ]
+      },
+      {
+        "id": "stretch-hamstring-supine",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      },
+      {
+        "id": "stretch-hip-flexor",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      },
+      {
+        "id": "stretch-glute-figure4",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      },
+      {
+        "id": "stretch-calf-straight",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612160002",
+    "name": "Растяжка — ноги и таз",
+    "items": [
+      {
+        "id": "stretch-hamstring-supine",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      },
+      {
+        "id": "stretch-quad-standing",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 25
+          },
+          {
+            "seconds": 25
+          }
+        ]
+      },
+      {
+        "id": "stretch-hip-flexor",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      },
+      {
+        "id": "stretch-glute-figure4",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      },
+      {
+        "id": "stretch-butterfly",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          }
+        ]
+      },
+      {
+        "id": "stretch-calf-straight",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      },
+      {
+        "id": "stretch-calf-bent",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612160003",
+    "name": "Растяжка — верх тела и спина",
+    "items": [
+      {
+        "id": "stretch-neck-side",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 25
+          },
+          {
+            "seconds": 25
+          }
+        ]
+      },
+      {
+        "id": "stretch-chest-open",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          }
+        ]
+      },
+      {
+        "id": "stretch-shoulder-cross",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 25
+          },
+          {
+            "seconds": 25
+          }
+        ]
+      },
+      {
+        "id": "stretch-triceps-overhead",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 25
+          },
+          {
+            "seconds": 25
+          }
+        ]
+      },
+      {
+        "id": "stretch-forearm-flexor",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 25
+          },
+          {
+            "seconds": 25
+          }
+        ]
+      },
+      {
+        "id": "stretch-forearm-extensor",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 25
+          },
+          {
+            "seconds": 25
+          }
+        ]
+      },
+      {
+        "id": "stretch-lat-kneeling",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 25
+          },
+          {
+            "seconds": 25
+          }
+        ]
+      },
+      {
+        "id": "stretch-child-pose",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612160004",
+    "name": "Мобильность — динамическая разминка",
+    "items": [
+      {
+        "id": "stretch-shoulder-circles",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 8
+          },
+          {
+            "reps": 8
+          }
+        ]
+      },
+      {
+        "id": "stretch-cat-cow",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "stretch-open-book",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 8
+          },
+          {
+            "reps": 8
+          }
+        ]
+      },
+      {
+        "id": "stretch-hip-9090",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 8
+          }
+        ]
+      },
+      {
+        "id": "stretch-ankle-wall",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 8
+          },
+          {
+            "reps": 8
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612160005",
+    "name": "Растяжка — короткая заминка",
+    "items": [
+      {
+        "id": "stretch-chest-open",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          }
+        ]
+      },
+      {
+        "id": "stretch-lat-kneeling",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 25
+          },
+          {
+            "seconds": 25
+          }
+        ]
+      },
+      {
+        "id": "stretch-quad-standing",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 25
+          },
+          {
+            "seconds": 25
+          }
+        ]
+      },
+      {
+        "id": "stretch-hamstring-supine",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      },
+      {
+        "id": "stretch-calf-bent",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      }
+    ]
   }
 ]
