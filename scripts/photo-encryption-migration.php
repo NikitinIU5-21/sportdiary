@@ -3,16 +3,16 @@ declare(strict_types=1);
 // Fixture-only rehearsal: not an operational production migration.
 require_once __DIR__.'/../lift-diary-private/storage.php';
 require_once __DIR__.'/../lift-diary-private/body-photos.php';
-function photoMigrationRehearse(PDO $db,array $config,bool $apply=false,int $limit=20): array {
+function photoMigrationRehearse(PDO $db,array $config,string $owner,bool $apply=false,int $limit=20): array {
     if(PHP_SAPI!=='cli'||query($db,'SELECT DATABASE()')->fetchColumn()!=='lift_fixture')throw new DomainException('Fixture-only migration');
-    if(($config['photo_cipher_mode']??null)!=='write'||$limit<1||$limit>100)throw new DomainException('Invalid migration configuration');
+    if(($config['photo_cipher_mode']??null)!=='write'||$limit<1||$limit>20||!preg_match('/^[A-Za-z0-9~._-]{1,48}$/D',$owner))throw new DomainException('Invalid migration configuration');
     PhotoStorageCipher::configure($config);
     // Keep every batch bounded. For rehearsal, process all rows up to limit and
     // refuse oversized fixtures; production needs a durable keyset cursor.
-    return transaction($db,function()use($db,$apply,$limit){
+    return transaction($db,function()use($db,$apply,$limit,$owner){
         query($db,'SELECT id FROM body_photo_settings WHERE id=1 FOR UPDATE')->fetchColumn();
-        $saved=(int)query($db,'SELECT COUNT(*) FROM body_photos')->fetchColumn();
-        $drafts=(int)query($db,'SELECT COUNT(*) FROM body_drafts WHERE photo_data IS NOT NULL')->fetchColumn();
+        $saved=(int)query($db,'SELECT COUNT(*) FROM body_photos WHERE owner=?',$owner)->fetchColumn();
+        $drafts=(int)query($db,'SELECT COUNT(*) FROM body_drafts WHERE owner=? AND photo_data IS NOT NULL',$owner)->fetchColumn();
         if($saved+$drafts>$limit)throw new DomainException('Fixture exceeds bounded rehearsal size');
         $stats=['saved'=>0,'drafts'=>0,'alreadyEncrypted'=>0,'verified'=>0];
         $seal=function(string $raw,string $owner,string $day,string $pose,string $kind)use(&$stats):string{
@@ -24,7 +24,7 @@ function photoMigrationRehearse(PDO $db,array $config,bool $apply=false,int $lim
             if(!str_starts_with($encoded,PHOTO_CIPHER_MAGIC)||!hash_equals(hash('sha256',$plain),hash('sha256',PhotoStorageCipher::open($encoded,$owner,$day,$pose,$kind))))throw new RuntimeException('Photo verification failed');
             $stats['verified']++;return $encoded;
         };
-        foreach(query($db,'SELECT owner,day,pose,content FROM body_photos ORDER BY owner,day,pose FOR UPDATE')->fetchAll() as $r){
+        foreach(query($db,'SELECT owner,day,pose,content FROM body_photos WHERE owner=? ORDER BY day,pose FOR UPDATE',$owner)->fetchAll() as $r){
             $encoded=$seal($r['content'],$r['owner'],$r['day'],$r['pose'],'saved');
             if($encoded===$r['content'])continue;
             $stats['saved']++;
@@ -34,7 +34,7 @@ function photoMigrationRehearse(PDO $db,array $config,bool $apply=false,int $lim
                 if($stored!==$encoded)throw new RuntimeException('Photo write verification failed');
             }
         }
-        foreach(query($db,'SELECT owner,day,photo_data FROM body_drafts WHERE photo_data IS NOT NULL ORDER BY owner,day FOR UPDATE')->fetchAll() as $r){
+        foreach(query($db,'SELECT owner,day,photo_data FROM body_drafts WHERE owner=? AND photo_data IS NOT NULL ORDER BY day FOR UPDATE',$owner)->fetchAll() as $r){
             $data=json_decode($r['photo_data'],false,flags:JSON_THROW_ON_ERROR);
             if(!$data instanceof stdClass)throw new RuntimeException('Invalid draft structure');
             $changed=false;
