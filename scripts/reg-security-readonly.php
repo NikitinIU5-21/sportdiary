@@ -44,6 +44,30 @@ function regSecurityConfig(string $home):array{
     if(!is_array($config))throw new RuntimeException('Config unavailable');
     return $config;
 }
+function regReleasePointer(string $home):array{
+    $missing=['status'=>'missing','installedCommit'=>null,'previousCommit'=>null];
+    $store=$home.'/.lift-release-backups';
+    if(!is_dir($store)||is_link($store)||realpath($store)!==$store)return $missing;
+    $uid=function_exists('posix_geteuid')?posix_geteuid():null;
+    $dir=@lstat($store);
+    if(!$dir||!is_dir($store)||($dir['mode']&0170000)!==0040000||($dir['mode']&0777)!==0700||($uid!==null&&$dir['uid']!==$uid))return ['status'=>'unsafe','installedCommit'=>null,'previousCommit'=>null];
+    $active=$store.'/active.json';
+    if(!is_file($active)||is_link($active))return $missing;
+    $st=@lstat($active);
+    if(!$st||($st['mode']&0170000)!==0100000||($st['mode']&0777)!==0600||$st['size']>4096||($uid!==null&&$st['uid']!==$uid))return ['status'=>'unsafe','installedCommit'=>null,'previousCommit'=>null];
+    $pointer=json_decode((string)@file_get_contents($active),true);
+    $id=is_array($pointer)?($pointer['id']??null):null;
+    if(!is_string($id)||!preg_match('/^[0-9]{8}T[0-9]{6}Z-[a-f0-9]{12}$/D',$id))return ['status'=>'unsafe','installedCommit'=>null,'previousCommit'=>null];
+    $entry=$store.'/'.$id;$journal=$entry.'/journal.json';
+    if(!is_dir($entry)||is_link($entry))return ['status'=>'unsafe','installedCommit'=>null,'previousCommit'=>null];
+    $ds=@lstat($entry);$js=@lstat($journal);
+    if(!$ds||($ds['mode']&0170000)!==0040000||($ds['mode']&0777)!==0700||($uid!==null&&$ds['uid']!==$uid)||!is_file($journal)||is_link($journal)||!$js||($js['mode']&0170000)!==0100000||($js['mode']&0777)!==0600||$js['size']>16384||($uid!==null&&$js['uid']!==$uid))return ['status'=>'unsafe','installedCommit'=>null,'previousCommit'=>null];
+    $j=json_decode((string)@file_get_contents($journal),true);
+    if(!is_array($j)||!in_array($j['state']??null,['applying','deployed','rolled_back'],true)||!is_string($j['target_commit']??null)||!preg_match('/^[a-f0-9]{40}$/D',$j['target_commit']))return ['status'=>'unsafe','installedCommit'=>null,'previousCommit'=>null];
+    $previous=$j['baseline_commit']??null;
+    if(!is_string($previous)||!preg_match('/^[a-f0-9]{40}$/D',$previous))$previous=null;
+    return ['status'=>$j['state'],'installedCommit'=>$j['target_commit'],'previousCommit'=>$previous];
+}
 function regSecuritySchema(array $c):array{
     if(!extension_loaded('pdo_mysql'))return ['checked'=>false];
     $db=null;
@@ -88,7 +112,7 @@ try{
     $flags=[];
     foreach(['external_registration_enabled','self_registration_enabled','registration_photo_consent_mode','photo_consent_management_enabled'] as $name)$flags[$name]=($config[$name]??false)===true;
     $mode=$config['photo_cipher_mode']??'off';
-    $report=['crypto'=>regSecurityCrypto(),'keyDirectory'=>regSecurityDirectory($home),'publishedLegalV1'=>regLegalMatches($root,$expected),'photoConsentPageExists'=>is_file($root.'/legal/photo-consent.html'),'flags'=>$flags,'cipherMode'=>in_array($mode,['off','write','strict'],true)?$mode:'invalid','schema'=>regSecuritySchema($config),'webRuntimeChecked'=>false,'databaseRestoreTested'=>false];
+    $report=['crypto'=>regSecurityCrypto(),'keyDirectory'=>regSecurityDirectory($home),'publishedLegalV1'=>regLegalMatches($root,$expected),'photoConsentPageExists'=>is_file($root.'/legal/photo-consent.html'),'flags'=>$flags,'cipherMode'=>in_array($mode,['off','write','strict'],true)?$mode:'invalid','releasePointer'=>regReleasePointer($home),'schema'=>regSecuritySchema($config),'webRuntimeChecked'=>false,'databaseRestoreTested'=>false];
     echo json_encode($report,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES)."\nREG_SECURITY_PREFLIGHT_READ_ONLY_OK\n";
     if(!$report['schema']['checked'])exit(1);
 }catch(Throwable $e){fwrite(STDERR,"REG_SECURITY_PREFLIGHT_FAILED; details suppressed\n");exit(1);}
