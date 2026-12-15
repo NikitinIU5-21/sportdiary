@@ -24,3 +24,17 @@ try {
     ensureLibrary($snapshot===query($db,'SELECT id,data,revision FROM shared_templates ORDER BY id')->fetchAll(),'Repeated seeding changed templates');
     echo "WORKOUT_LIBRARY_MYSQL_SEED_AND_IDEMPOTENCY_OK\n";
 } finally {$db->rollBack();}
+
+$folder=sys_get_temp_dir().'/lift-library-'.bin2hex(random_bytes(8));
+mkdir($folder,0700);
+try {
+    foreach(['storage.php','validation.php','catalog.json','catalog-expansion.json','shared-templates.json'] as $name)copy(__DIR__.'/../lift-diary-private/'.$name,$folder.'/'.$name);
+    copy(__DIR__.'/workout_library_release.php',$folder.'/release.php');
+    require $folder.'/release.php';
+    $db->exec('SET TRANSACTION READ ONLY');
+    $plan=transaction($db,fn()=>libraryReleasePlan($db));
+    ensureLibrary($plan['templateCount']===55&&$plan['stretchCount']===20,'Wrong release count');
+    $db->beginTransaction();
+    try{seedSharedTemplates($db);$after=libraryReleasePlan($db);ensureLibrary(!$after['missingTemplates']&&!$after['missingExercises'],'Projected postcondition failed');}finally{$db->rollBack();}
+    echo "WORKOUT_LIBRARY_READ_ONLY_PREFLIGHT_OK\n";
+} finally {foreach(glob($folder.'/*') as $file)unlink($file);rmdir($folder);}
