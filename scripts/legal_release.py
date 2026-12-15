@@ -22,6 +22,7 @@ def run():
               "-o","KbdInteractiveAuthentication=no","-o","ForwardAgent=no","-o","ClearAllForwardings=yes",
               "-o","ConnectTimeout=15","-o","ConnectionAttempts=1","-o","ServerAliveInterval=20","-o","ServerAliveCountMax=3",
               user+"@"+host,remote_command()]
-        payload={}
+        import json
+        payload=json.loads(Path('scripts/legal_publication.json').read_text())
         subprocess.run(args,input=remote_input(Path('scripts/legal_remote.py').read_text(),payload),check=True,timeout=180)
 run()

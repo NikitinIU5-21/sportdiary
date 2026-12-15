@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   documents:
-    if: github.event.head_commit.message == 'Prepare legal pages transport' && github.run_attempt == 1
+    if: github.event.head_commit.message == 'Publish approved legal pages 1.0' && github.run_attempt == 1
     runs-on: ubuntu-latest
     concurrency: reg-production-operations
     steps:
