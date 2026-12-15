@@ -1,17 +1,87 @@
 name: CI
 on:
-  push:
-    branches: [main, develop, 'feature/**']
   pull_request:
     branches: [main, develop]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '20 0 * * *'
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish exact main SHA after full checks (otherwise test only)'
+        type: boolean
+        default: false
+      baseline:
+        description: 'Optional exact deployed SHA override after manual operation/rollback'
+        type: string
+        required: false
 permissions:
   contents: read
+  actions: read
+concurrency:
+  group: ci-v2-${{ github.event_name == 'push' && 'main-release' || github.event_name == 'workflow_dispatch' && 'main-release' || github.ref }}
+  cancel-in-progress: false
 jobs:
-  checks:
-    name: PHP 8.4 / JS / catalog / offline
+  classify:
+    name: Classify change risk
+    runs-on: ubuntu-latest
+    outputs:
+      risk: ${{ steps.risk.outputs.risk }}
+      deploy: ${{ steps.risk.outputs.deploy }}
+      special: ${{ steps.risk.outputs.special }}
+      baseline: ${{ steps.risk.outputs.baseline }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Determine exact tested diff and installed baseline
+        id: risk
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+          BASELINE_OVERRIDE: ${{ inputs.baseline }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          set -euo pipefail
+          baseline=''
+          base="${PR_BASE:-${BEFORE:-$GITHUB_SHA}}"
+          args=()
+          if [ "$GITHUB_EVENT_NAME" = schedule ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then args+=(--full); fi
+          if [ "$GITHUB_EVENT_NAME" = push ] || { [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$PUBLISH" = true ]; }; then
+            test "$GITHUB_REF" = refs/heads/main
+            if [ -n "$BASELINE_OVERRIDE" ]; then
+              baseline="$BASELINE_OVERRIDE"
+            else
+              # Only successful apply jobs, not passing test-only runs.
+              for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&status=success&per_page=100" --jq '.workflow_runs[] | select(.event=="push" or .event=="workflow_dispatch") | .id'); do
+                sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" --jq '.jobs[] | select(.name=="Publish REG.RU" and .conclusion=="success" and any(.steps[]; .name=="Apply verified package" and .conclusion=="success")) | .head_sha')
+                if [ -n "$sha" ]; then baseline="$sha"; break; fi
+              done
+              if [ -z "$baseline" ]; then
+                baseline='8a792b652682c013e942ff5162dd6ccc2ebae54b'
+                gh api "repos/$GITHUB_REPOSITORY/actions/runs/49444027476" | jq -e --arg sha "$baseline" '.head_sha==$sha and .conclusion=="success" and .head_branch=="main"' >/dev/null
+              fi
+            fi
+            [[ "$baseline" =~ ^[0-9a-f]{40}$ ]]
+            git merge-base --is-ancestor "$baseline" "$GITHUB_SHA"
+            args+=(--production-base "$baseline")
+          fi
+          if ! git cat-file -e "$base^{commit}" 2>/dev/null; then base="$GITHUB_SHA"; args+=(--full); fi
+          python3 scripts/release_risk.py "$base" "$GITHUB_SHA" "${args[@]}" | tee "$RUNNER_TEMP/risk.json"
+          python3 -m unittest discover -s scripts -p test_release_risk.py
+          for key in risk deploy special; do printf '%s=%s\n' "$key" "$(jq -r ".$key" "$RUNNER_TEMP/risk.json")" >> "$GITHUB_OUTPUT"; done
+          printf 'baseline=%s\n' "$baseline" >> "$GITHUB_OUTPUT"
+          echo "### Release classification" >> "$GITHUB_STEP_SUMMARY"
+          jq -r '"Risk: **"+.risk+"**; changed files: "+(.paths|length|tostring)' "$RUNNER_TEMP/risk.json" >> "$GITHUB_STEP_SUMMARY"
+  fast:
+    name: Fast / syntax, cache and gesture regression
+    needs: classify
+    if: needs.classify.outputs.risk == 'fast'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,56 +90,133 @@ jobs:
         with:
           php-version: '8.4'
           coverage: none
-          tools: composer:v2
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
-      - run: node scripts/check.mjs
-      - run: node scripts/test_plan_map.mjs
-      - run: node scripts/test_body_guide.mjs
-      - run: node scripts/test_workout_history_ux.mjs
+      - run: CI_CORE_ONLY=1 node scripts/check.mjs
+      - run: node scripts/test_motion_gym_pass.mjs
+      - run: node scripts/test_motion_calibration.mjs
       - run: npm install --no-save --package-lock=false playwright@1.58.2 jsqr@1.4.0
-      - run: node scripts/test-gym-qr-decode.mjs
       - run: npx playwright install --with-deps chromium
-      - run: node scripts/test_body_guide_browser.mjs
-      - run: node scripts/test_body_visible_browser.mjs
-      - run: node --test scripts/test-personal-backup.mjs
-      - run: node scripts/test_personal_backup_browser.mjs
-      - run: node scripts/test_settings_redesign_browser.mjs
-      - run: node scripts/test-overview-builder-browser.mjs
-      - run: node scripts/test_mobile_navigation_browser.mjs
       - run: node scripts/test_workout_history_browser.mjs
-      - run: node scripts/test-gym-qr-browser.mjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: workout-history-ux-screenshots
-          path: workout-ux-shots/
-          if-no-files-found: ignore
-      - run: node --test scripts/test-onboarding-context.mjs scripts/test-onboarding-engine.cjs scripts/test-onboarding-guide.mjs scripts/test-onboarding-practice.cjs scripts/test-onboarding-report.mjs scripts/test-onboarding-sync.mjs scripts/test-workout-set-ui.mjs scripts/test-workout-shared-ui.mjs scripts/test-onboarding-precache.mjs
-      - run: node --test scripts/test-smart-hints-engine.mjs scripts/test-smart-hints-stats.mjs
-      - run: php scripts/test-onboarding-state.php
-      - run: php scripts/test-smart-hints-state.php
-      - run: composer validate --no-check-publish
-        working-directory: lift-diary-private
-
-  overview-webkit:
-    name: Overview editor / WebKit
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
+      - run: node scripts/test_settings_redesign_browser.mjs
+  full:
+    needs: classify
+    if: needs.classify.outputs.risk == 'standard' || needs.classify.outputs.risk == 'major'
+    uses: ./.github/workflows/ci-full.yml
+  mysql:
+    needs: classify
+    if: needs.classify.outputs.risk == 'major'
+    uses: ./.github/workflows/mysql-migration-tests.yml
+  operations:
+    needs: classify
+    if: needs.classify.outputs.risk == 'major'
+    uses: ./.github/workflows/reg-operations-tests.yml
+  map:
+    needs: classify
+    if: needs.classify.outputs.risk == 'standard' || needs.classify.outputs.risk == 'major'
+    uses: ./.github/workflows/plan-map-tests.yml
+  gate:
+    name: CI release gate
+    needs: [classify, fast, full, mysql, operations, map]
+    if: always()
+    runs-on: ubuntu-latest
+    env:
+      RISK: ${{ needs.classify.outputs.risk }}
+      CLASSIFY: ${{ needs.classify.result }}
+      FAST: ${{ needs.fast.result }}
+      FULL: ${{ needs.full.result }}
+      MYSQL: ${{ needs.mysql.result }}
+      OPS: ${{ needs.operations.result }}
+      MAP: ${{ needs.map.result }}
+    steps:
+      - run: |
+          set -euo pipefail
+          test "$CLASSIFY" = success
+          case "$RISK" in
+            none) test "$FAST $FULL $MYSQL $OPS $MAP" = 'skipped skipped skipped skipped skipped' ;;
+            fast) test "$FAST $FULL $MYSQL $OPS $MAP" = 'success skipped skipped skipped skipped' ;;
+            standard) test "$FAST $FULL $MYSQL $OPS $MAP" = 'skipped success skipped skipped success' ;;
+            major) test "$FAST $FULL $MYSQL $OPS $MAP" = 'skipped success success success success' ;;
+            *) exit 1 ;;
+          esac
+  publish:
+    name: Publish REG.RU
+    needs: [classify, gate]
+    if: |
+      github.ref == 'refs/heads/main' && needs.gate.result == 'success' &&
+      needs.classify.outputs.deploy == 'true' && needs.classify.outputs.special == 'false' &&
+      ((github.event_name == 'push' && (needs.classify.outputs.risk == 'fast' || needs.classify.outputs.risk == 'standard')) ||
+      (github.event_name == 'workflow_dispatch' && inputs.publish))
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    concurrency:
+      group: reg-production-operations
+      cancel-in-progress: false
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: fixture-root-password
+          MYSQL_DATABASE: lift_fixture
+          MYSQL_USER: lift_fixture
+          MYSQL_PASSWORD: fixture-only-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s --health-timeout=5s --health-retries=12
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: shivammathur/setup-php@v2
         with:
-          node-version: '22'
-      - run: npm install --no-save --package-lock=false playwright@1.58.2
-      - run: npx playwright install --with-deps webkit
-      - run: node scripts/test-overview-builder-browser.mjs
+          php-version: '8.4'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Verify reviewed main and unchanged migration contract
         env:
-          OVERVIEW_ENGINE: webkit
-      - run: node scripts/test-gym-qr-browser.mjs
+          GH_TOKEN: ${{ github.token }}
+          BASELINE: ${{ needs.classify.outputs.baseline }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          git diff --exit-code "$BASELINE" HEAD -- scripts/migrations.json scripts/schema-contract.json scripts/reg_driver.py scripts/reg_remote.py scripts/workout_library_release.php
+          php scripts/export_fixture_schema.php > "$RUNNER_TEMP/lift-expected-schema.json"
+      - name: Read-only release preview
         env:
-          QR_ENGINE: webkit
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: onboarding_release
+          BASELINE: ${{ needs.classify.outputs.baseline }}
+          APPLY: 'false'
+          EXPECTED_SCHEMA_PATH: ${{ runner.temp }}/lift-expected-schema.json
+        run: |
+          set -euo pipefail
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/preview.log"
+          for marker in PREVIEW_ONLY ONBOARDING_MIGRATION_PENDING=0 DETAILED_SCHEMA_CONTRACT_OK STAGE_FINISH_OK SSH_REMOTE_OPERATION_OK; do grep -Fxq "$marker" "$RUNNER_TEMP/preview.log"; done
+      - name: Apply verified package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: onboarding_release
+          BASELINE: ${{ needs.classify.outputs.baseline }}
+          APPLY: 'true'
+          EXPECTED_SCHEMA_PATH: ${{ runner.temp }}/lift-expected-schema.json
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/apply.log"
+          grep -Eq '^BACKUP_ID=.+$' "$RUNNER_TEMP/apply.log"
+          for marker in ONBOARDING_MIGRATION_PENDING=0 ONBOARDING_MIGRATION_READY "DEPLOYED_COMMIT=$GITHUB_SHA" STAGE_FINISH_OK SSH_REMOTE_OPERATION_OK; do grep -Fxq "$marker" "$RUNNER_TEMP/apply.log"; done
+          echo "Published exact SHA $GITHUB_SHA with verified backup." >> "$GITHUB_STEP_SUMMARY"

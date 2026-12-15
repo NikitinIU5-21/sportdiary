@@ -1,9 +1,7 @@
 name: MySQL migration tests
 on:
-  push:
-    branches: [main, develop, 'feature/**']
-  pull_request:
-    branches: [main, develop]
+  workflow_call:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

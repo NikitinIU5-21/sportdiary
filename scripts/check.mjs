@@ -41,6 +41,8 @@ for(const value of cached) {
 }
 console.log('PASS: '+catalog.length+' exercises; '+cached.length+' offline entries; '+deploy.length+' tracked deployment files.');
 
+if(process.env.CI_CORE_ONLY==='1'){console.log('CI_CORE_SYNTAX_AND_PRECACHE_OK');process.exit(0);}
+
 await import('./test_gym.mjs');
 
 await import('./test_motivator.mjs');
