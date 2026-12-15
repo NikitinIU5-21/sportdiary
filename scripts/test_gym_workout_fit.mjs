@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import {fitGyms,workoutFit,adaptedWorkout,readTrainingGym,saveTrainingGym,isNoGearExercise} from '../www/mysportdairy.ru/gym-workout-fit.js';
+const catalog=['a','b','c','d','e','f'].map(id=>({id,name:id,group:'Грудь'})).concat([{id:'ext-95f1f26afd87386cf136',name:'Отжимания от пола'},{id:'private',name:'Личное',personal:true},{id:'archived',name:'Архив',archived:true}]);
+const gyms=fitGyms({gyms:[{id:'one',name:'Зал'},{id:'old',name:'Архив',archived:true}],machines:[{gymId:'one',name:'A',verified:true,quantity:1,exerciseIds:['a','c','d','private','archived']},{gymId:'one',name:'B',verified:false,quantity:1,exerciseIds:['b']},{gymId:'one',name:'E',verified:true,quantity:0,exerciseIds:['e']},{gymId:'one',name:'F',verified:true,quantity:1,archived:true,exerciseIds:['f']}]},catalog);
+assert.equal(gyms.length,1);const gym=gyms[0];assert.deepEqual([...gym.links.keys()],['a','c','d']);
+const item=id=>({id,sets:[{kg:50,reps:10,completed:true}]});
+const record={id:'template',name:'Test',items:[item('a'),item('b'),item('e')]};
+const compare=(a,b)=>({level:(a.id==='b'&&['c','d'].includes(b.id)||a.id==='e'&&b.id==='c')?'high':'none'}),tracking=()=> 'strength';
+const original=JSON.stringify(record),result=workoutFit(record,catalog,gym,{compare,tracking});
+assert.equal(result.status,'adapt');assert.equal(result.counts.replace,2);
+assert.deepEqual(result.rows.map(x=>x.replacement?.id),[undefined,'d','c']);
+const adapted=adaptedWorkout(record,result);
+assert.deepEqual(adapted.items.map(x=>x.id),['a','d','c']);
+assert.deepEqual(adapted.items[1].sets,[{kg:null,reps:10}]);assert.equal(JSON.stringify(record),original);
+const unknown=workoutFit({items:[item('f')]},catalog,gym,{compare,tracking});assert.equal(unknown.status,'unknown');assert.throws(()=>adaptedWorkout(record,unknown));
+assert.equal(workoutFit({items:[item('a')]},catalog,gym,{existing:['a']}).status,'empty');
+assert.equal(workoutFit({items:[item('ext-95f1f26afd87386cf136')]},catalog,gym).status,'fit');
+assert.equal(workoutFit({items:[item('private')]},catalog,gym).status,'unknown');
+assert.equal(workoutFit({items:[item('archived')]},catalog,gym).counts.unavailable,1);
+assert.equal(workoutFit({items:[{...item('b'),sets:[{kg:50,reps:10},{kg:40,reps:8,drop:true}]}]},catalog,gym,{compare,tracking}).status,'unknown');
+assert.equal(workoutFit({items:[item('b')]},catalog,gym,{compare,tracking,existing:['c','d']}).status,'unknown');
+assert.equal(workoutFit({items:[item('b')]},catalog,gym,{compare,tracking:()=> 'cardio'}).status,'unknown');
+console.log('GYM_WORKOUT_FIT_MATCH_AND_IMMUTABILITY_OK');
+
+const memory=new Map(),storage={getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)};
+assert(saveTrainingGym('user-a','one',storage));assert.equal(readTrainingGym('user-a',storage),'one');assert.equal(readTrainingGym('user-b',storage),'');assert(saveTrainingGym('user-a','',storage));assert.equal(readTrainingGym('user-a',storage),'');
+const grouped={items:[{...item('a'),superset:1,supersetRest:60},{...item('b'),superset:1,supersetRest:60}]};
+const split=adaptedWorkout(grouped,workoutFit(grouped,catalog,gym,{existing:['a'],compare,tracking}));
+assert.equal(split.items.length,1);assert.equal(split.items[0].superset,undefined);assert.equal(split.items[0].supersetRest,undefined);
+
+const stretch={id:'stretch-test',name:'Растяжка',group:'Растяжка и мобильность'},metadata={'stretch-test':{name:'Растяжка',equipment:'bodyweight'}};
+assert.equal(isNoGearExercise(stretch,metadata),true);
+assert.equal(isNoGearExercise({...stretch,name:'Другое'},metadata),false);
+assert.equal(isNoGearExercise({...stretch,personal:true},metadata),false);
+assert.equal(isNoGearExercise({...stretch,archived:true},metadata),false);

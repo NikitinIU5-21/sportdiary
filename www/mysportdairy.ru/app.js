@@ -6,12 +6,13 @@ import {analytics,analyticsContext,analyticsConsentPanel,analyticsOffline} from 
 import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings,loadMotivatorSettings} from './motivator.js?v=5.1.48-breath-tour1';
 import {weeklyPlanComplete,completionEvent} from './motivator-engine.js?v=2.20';
 import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
-import {mountGym,mountGymExercise} from './gym.js?v=9';
+import {mountWorkoutGymFit} from './gym-workout-fit-ui.js?v=1';
+import {mountGym,mountGymExercise} from './gym.js?v=10-gymfit';
 import {parseQrHash,mountQrCard,fetchQrCard} from './gym-qr.js?v=6';
 import {qrSignupFields,clearQrAnalytics} from './gym-qr-analytics.js?v=1';
 import {qrDraftChoices,qrAppend,qrPrevious} from './gym-qr-workout.js?v=1';
 import {muscles as smartMuscles} from './muscle-classification-data.js?v=20261204-muscles1';
-import {types as trackingTypes,fields as trackingFields,typeOf,candidates,replaceItem,formatSet,levels as smartLevels} from './smart-editor.js?v=1';
+import {types as trackingTypes,fields as trackingFields,typeOf,candidates,replaceItem,formatSet,levels as smartLevels} from './smart-editor.js?v=2-hms';
 import {mountLoadMap} from "./plan-map.js?v=2";
 import {mountPlanLoad} from "./plan-load.js?v=20261206-smart2";
 import {mountPhotoAdmin} from "./body-photos.js?v=20261214-retention1";
@@ -48,7 +49,7 @@ import {mountPersonalBackup} from "./personal-backup.js?v=2-catalog5";
 import {clearSmartHints,queueSmartHint,markSmartFeature} from "./smart-hints-controller.js?v=5-catalog5";
 import {hasRepeatedWorkout} from "./smart-hints-engine.js?v=3-catalog5";
 
-import {setTableHead,setMetricInput} from "./workout-set-ui.js?v=1";
+import {setTableHead,setMetricInput,formatDuration,parseDuration} from "./workout-set-ui.js?v=2-hms";
 import {filterPicker,pickerRow,pickerSearch} from "./workout-picker-ui.js?v=1";
 import {mountExternalLogin} from "./yandex-login.js?v=5-qr05b";
 const root = document.querySelector("#app");
@@ -295,13 +296,15 @@ function templateCards(rows,mode) {
  }).join("")}</div>`;
 }
 let workoutCatalogTab="all";
+function gymFitSources(tab){return [...(tab!=="ready"?diary.templates.map(record=>({record,origin:"personal"})):[]),...(tab!=="mine"?sharedTemplates.map(record=>({record,origin:"shared"})):[])];}
 function templates() {
  const tabs=[["all","Все"],["mine","Мои"],["ready","Готовые"]];
  return heading("Каталог тренировок",newButton("template","Создать тренировку","","template-new"))+`<div class="stack"><div class="actions workout-catalog-tabs" aria-label="Источник тренировок">${tabs.map(([id,label])=>`<button type="button" class="button ${workoutCatalogTab===id?"primary":""}" data-action="workout-catalog-tab" data-value="${id}" aria-pressed="${workoutCatalogTab===id}">${label}</button>`).join("")}</div>
  ${workoutCatalogTab!=="ready"?draftCards("template"):""}
+ ${!getAthlete()?'<div id="catalog-gym-fit"></div>':""}<div data-gym-fit-ordinary class="stack">
  ${workoutCatalogTab!=="ready"?`<section class="stack" data-tour-id="template-list"><h2>Мои тренировки</h2>${diary.templates.length?templateCards(diary.templates,"personal"):panel(empty("Создай первую тренировку для каталога","Сохрани набор упражнений. Вес и повторы можно оставить пустыми."))}</section>`:""}
  ${workoutCatalogTab!=="mine"?`<section class="stack"><h2>Готовые тренировки</h2>${sharedTemplates.length?templateCards(sharedTemplates,"shared"):panel(empty("Готовых тренировок пока нет","Можно создать собственную тренировку."))}</section>`:""}
- <section class="panel stack"><h2>Генератор тренировок 2.0</h2><p class="muted">Пошаговый подбор тренировки или программы.</p><div class="actions">${navButton("generator","Открыть генератор","template-generator")}</div></section></div>`;
+ </div><section class="panel stack"><h2>Генератор тренировок 2.0</h2><p class="muted">Пошаговый подбор тренировки или программы.</p><div class="actions">${navButton("generator","Открыть генератор","template-generator")}</div></section></div>`;
 }
 function sharedTemplatesAdmin() {
  return heading("Готовые тренировки",button("shared-new","Создать готовую тренировку",{symbol:"plus",variant:"primary"}))+
@@ -571,7 +574,7 @@ function openReplacement(index){
  openDialog("Замена упражнения",'<div class="stack">'+input("Поиск","smart-search",replacementFilters.search,"search")+select("Соответствие","smart-level",[["recommended","Рекомендуемые"],["all","Все"],...Object.entries(smartLevels)],replacementFilters.level)+select("Группа","smart-group",opts([...new Set(catalog.map(x=>x.group))]),replacementFilters.group)+select("Мышца","smart-muscle",[["","Все"],...Object.entries(smartMuscles).map(([k,v])=>[k,v.name]).sort((a,b)=>a[1].localeCompare(b[1],"ru"))],replacementFilters.muscle)+select("Оборудование","smart-equipment",opts([...new Set(catalog.map(equipment))]),replacementFilters.equipment)+select("Каталог","smart-scope",[["","Все"],["common","Общий"],["personal","Личный"]],replacementFilters.scope)+select("Тип учёта","smart-type",[["","Все"],...Object.entries(trackingTypes)],replacementFilters.type)+'<div id="smart-results" class="stack">'+replacementRows()+'</div></div>');
 }
 const staticTimers=new WeakMap();
-setInterval(()=>{if(!draft)return;for(const el of root.querySelectorAll("[data-static-time]")){const [i,j]=el.dataset.staticTime.split("-").map(Number);const set=draft.items[i]?.sets[j];const start=set&&staticTimers.get(set);el.textContent=start?Math.floor((Date.now()-start)/1000)+" с":"";}},250);
+setInterval(()=>{if(!draft)return;for(const el of root.querySelectorAll("[data-static-time]")){const [i,j]=el.dataset.staticTime.split("-").map(Number);const set=draft.items[i]?.sets[j];const start=set&&staticTimers.get(set);el.textContent=start?formatDuration(Math.floor((Date.now()-start)/1000)):"";}},250);
 function exerciseCard(item,index) {
  const exercise=getExercise(item.id);
  const prior=draft.kind==="workout"?lastExercise(diary,item.id,draft.date,draft.id):null;
@@ -593,11 +596,11 @@ function exerciseCard(item,index) {
   ${item.restSeconds!=null?input("Отдых, с","generator-rest-"+index,item.restSeconds,"number",'min="0" max="360" step="1" required'):""}
   ${prior&&(previous.length||difficultyBadge(prior.difficulty))?`<aside class="previous workout-previous"><div class="previous-head"><strong>${icon("clock")}В прошлый раз</strong>${difficultyBadge(prior.difficulty)}</div>${previous.length?`<div class="previous-sets">${previous.map(setText).join(" · ")}</div>`:""}</aside>`:""}
   <div class="special-set-controls" data-hint-info="superset"><label>Суперсет <select name="super-${index}"><option value="">Обычное упражнение</option>${Array.from({length:25},(_,i)=>`<option value="${i+1}" ${item.superset===i+1?"selected":""}>Группа ${i+1}</option>`).join("")}</select></label><label>Отдых после круга, с<input name="super-rest-${index}" type="number" min="1" max="3600" step="1" value="${item.supersetRest??90}"></label><small>Одинаковая группа, число обычных подходов и отдых у всех её упражнений.</small></div>
-  <table class="sets${draft.kind==="workout"&&!draft.editing?" active-sets":""}">${setTableHead(keys)}
+  <table class="sets${draft.kind==="workout"&&!draft.editing?" active-sets":""}">${setTableHead(keys,{hms:true})}
   <tbody>${item.sets.map((set,setIndex)=>{
    const key=index+"-"+setIndex;
    return `<tr class="${set.drop?"drop-stage":""}"><th scope="row">${set.drop?"↳ Снижение":setIndex+1}</th>
-    ${keys.map(k=>'<td>'+setMetricInput(k,key,set[k],name,setIndex+1,{required:!(trackingOf(item)==="carry"&&k!=="kg")&&!!mandatory})+(k==="seconds"&&draft.kind==="workout"?button("static-clock",staticTimers.has(set)?"Остановить":"Старт",{value:key,variant:"quiet"})+'<small data-static-time="'+key+'"></small>':"")+'</td>').join("")}
+    ${keys.map(k=>'<td>'+setMetricInput(k,key,set[k],name,setIndex+1,{required:!(trackingOf(item)==="carry"&&k!=="kg")&&!!mandatory,hms:true})+(k==="seconds"&&draft.kind==="workout"?button("static-clock",staticTimers.has(set)?"Остановить":"Старт",{value:key,variant:"quiet"})+'<small data-static-time="'+key+'"></small>':"")+'</td>').join("")}
     <td class="set-actions"><div class="set-actions-inner">${draft.kind==="workout"&&!draft.editing?setCompletionMark(key,set.completed,name,setIndex+1):""}${item.sets.length>1?`<button type="button" class="button quiet remove-set" data-action="drop-set" data-value="${key}" aria-label="Убрать подход ${setIndex+1}">×</button>`:""}</div></td></tr>`;
   }).join("")}</tbody></table>
   <div class="actions exercise-add-actions" data-hint-info="${trackingOf(item)==="strength"?"drop-set":""}">${button("add-set","Добавить подход",{value:index,symbol:"plus"})+(trackingOf(item)==="strength"?button("add-drop","Добавить ступень дроп-сета",{value:index}):"")}${draft.kind==="workout"&&!draft.editing&&restSettings.enabled&&restSettings.auto?button("rest-after-set","Начать отдых",{value:index,variant:"quiet",symbol:"check"}):""}</div>${feedback}</div></section>`;
@@ -655,7 +658,7 @@ function rememberForm(form=root.querySelector("#editor")) {
  const group=Number(fields.get("super-"+i));
  if(group){item.superset=group;item.supersetRest=Number(fields.get("super-rest-"+i));}else{delete item.superset;delete item.supersetRest;}
  item.sets.forEach((set,j)=>{
-  for(const k of trackingFields[trackingOf(item)])set[k]=numberOrNull(fields.get(k+"-"+i+"-"+j));
+  for(const k of trackingFields[trackingOf(item)])set[k]=k==="seconds"?parseDuration(fields.get(k+"-"+i+"-"+j)):numberOrNull(fields.get(k+"-"+i+"-"+j));
   if(draft.kind==="workout"&&!draft.editing)set.completed=fields.has("done-"+i+"-"+j);
  });});
  if(draft.kind==="plan")draft.schedule=readSchedule(form);
@@ -803,11 +806,13 @@ function openWorkoutCatalogPicker(){
  const count=availableWorkoutItems(source).length;
  return `<details class="workout-catalog-pick"><summary><strong>${esc(source.name)}</strong><small>${source.items.length} упр.</small></summary><ul>${source.items.map(item=>`<li>${esc(getExercise(item.id)?.name||"Упражнение недоступно")} · ${item.sets.length} подх.</li>`).join("")}</ul>${count?button("workout-catalog-add","Добавить упражнения ("+count+")",{value:source.id,day:origin,variant:"primary",symbol:"plus"}):'<p class="muted">Все упражнения уже добавлены или недоступны.</p>'}${count<source.items.length?'<small>Повторяющиеся и недоступные упражнения пропускаются.</small>':""}</details>`;
  }).join(""):'<p class="muted">Пока нет тренировок.</p>'}</section>`;
- openDialog("Каталог тренировок",`<div class="stack"><p class="muted">Выбери набор упражнений для текущей тренировки.</p>${section("Мои тренировки",diary.templates,"personal")}${section("Готовые тренировки",sharedTemplates,"shared")}</div>`);
+ openDialog("Каталог тренировок",`<div class="stack"><p class="muted">Выбери набор упражнений для текущей тренировки.</p>${!getAthlete()?'<div id="picker-gym-fit"></div>':""}<div data-gym-fit-ordinary class="stack">${section("Мои тренировки",diary.templates,"personal")}${section("Готовые тренировки",sharedTemplates,"shared")}</div></div>`);
+ const host=dialog.querySelector("#picker-gym-fit"),entry=draft,scope=currentScope();
+ if(host&&scope)void mountWorkoutGymFit(host,{scope,catalog,sources:()=>gymFitSources("all"),existing:entry.items.map(i=>i.id),load:()=>request("gym"),valid:()=>dialog.open&&draft===entry&&scope===currentScope()&&!getAthlete(),mode:"append",apply:(record,origin)=>appendWorkoutCatalogItems(record.id,origin,record)});
 }
-function appendWorkoutCatalogItems(id,origin){
+function appendWorkoutCatalogItems(id,origin,adapted=null){
  if(!draft||draft.shared)return;
- const source=(origin==="shared"?sharedTemplates:diary.templates).find(t=>t.id===id);
+ const source=adapted??(origin==="shared"?sharedTemplates:diary.templates).find(t=>t.id===id);
  if(!source)return;
  rememberForm();
  const items=structuredClone(availableWorkoutItems(source));
@@ -895,6 +900,8 @@ function render(focus=false) {
  const learningAllowed=!draft&&!getAthlete()&&!overviewDraft&&onboardingSettings().intro;
  const learningOptions={accountId:offlineOwner??account.login,characterOwner:offlineOwner??account.login,catalog,typeOf,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isContextActive(),appRoot:root,startReal:()=>{if(account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()&&!isContextActive())openEditor('workout');}};
  const content=root.querySelector("#content");
+ const fitHost=content.querySelector("#catalog-gym-fit"),fitScope=currentScope();
+ if(fitHost&&fitScope&&!draft)void mountWorkoutGymFit(fitHost,{scope:fitScope,catalog,sources:()=>gymFitSources(workoutCatalogTab),load:()=>request("gym"),valid:()=>!draft&&page()==="templates"&&fitScope===currentScope()&&!getAthlete(),apply:record=>openEditor("workout",record)});
  if(current==="gym-qr"&&!draft&&!getAthlete()){
   const host=content.querySelector("#public-qr-card"),token=qrRoute(),scope=currentScope(),drafts=qrDraftChoices(readDrafts());
   void mountQrCard(host,{token,signedIn:true,draftChoices:drafts.map(e=>({id:e.id,label:(e.name.trim()||"Черновик тренировки")+" · "+e.date+" · "+e.items.length+" упр."})),
@@ -959,7 +966,7 @@ function render(focus=false) {
  mountWorkoutGenerator();
  mountHelp(root.querySelector("#help-page"),{admin:!!(actorAccount??account).admin,coach:!!coachInfo.role});
  mountHelpAdmin(root.querySelector("#help-admin"));
- for(const [id,admin] of [["#gym-page",false],["#gym-admin",true]])mountGym(root.querySelector(id),{owner:offlineOwner||account?.login,admin,catalog,onExercise:id=>{const e=getExercise(id);if(e)openDialog(esc(e.name),exerciseDescription(e));}});
+ for(const [id,admin] of [["#gym-page",false],["#gym-admin",true]])mountGym(root.querySelector(id),{owner:offlineOwner||account?.login,fitScope:currentScope(),admin,catalog,onExercise:id=>{const e=getExercise(id);if(e)openDialog(esc(e.name),exerciseDescription(e));}});
  mountStatus(root.querySelector("#connection-status"),currentScope());
  mountBody(root.querySelector("#body-page"),false,!!getAthlete(),{
   owner:offlineOwner??account.login,workouts:diary.workouts,getGroup:id=>exercises.get(id)?.group, catalog, openExercise:id=>{const e=getExercise(id);if(e)openDialog(esc(e.name),exerciseDescription(e));}
@@ -1291,7 +1298,7 @@ async function onClick(event) {
   }
   if(action==="static-clock"){
    const [i,j]=value.split("-").map(Number),set=draft.items[i]?.sets[j];if(!set)return;
-   if(staticTimers.has(set)){const seconds=Math.max(1,Math.round((Date.now()-staticTimers.get(set))/1000));staticTimers.delete(set);const el=root.querySelector('[name="seconds-'+value+'"]');if(el)el.value=seconds;rememberForm();saveDraft();control.textContent="Старт";}else{staticTimers.set(set,Date.now());control.textContent="Остановить";}return;
+   if(staticTimers.has(set)){const seconds=Math.max(1,Math.round((Date.now()-staticTimers.get(set))/1000));staticTimers.delete(set);const el=root.querySelector('[name="seconds-'+value+'"]');if(el)el.value=formatDuration(Math.min(seconds,86400));rememberForm();saveDraft();control.textContent="Старт";}else{staticTimers.set(set,Date.now());control.textContent="Остановить";}return;
   }
   if(action==="tech-tab"){const parent=control.closest(".exercise-technique");if(parent){parent.querySelectorAll("[data-tech-panel]").forEach(x=>x.hidden=x.dataset.techPanel!==value);parent.querySelectorAll("[data-action=tech-tab]").forEach(x=>x.setAttribute("aria-pressed",String(x===control)));}return;}
   if(action==="exercise-info"){

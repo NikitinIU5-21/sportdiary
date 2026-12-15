@@ -1,3 +1,4 @@
+import {readTrainingGym,saveTrainingGym} from './gym-workout-fit.js?v=1';
 import {request,getAthlete} from "./account.js?v=20261204-video7";
 import {mountGymInstances} from "./gym-instances.js?v=2";
 import {mountQrCenter} from "./gym-qr-center.js?v=4";
@@ -30,12 +31,12 @@ export async function compressGymPhoto(file){
  }
  throw Error("Не удалось сжать фотографию.");
 }
-export async function mountGym(host,{owner,admin=false,catalog=[],onExercise=()=>{}}={}){
+export async function mountGym(host,{owner,fitScope,admin=false,catalog=[],onExercise=()=>{}}={}){
  if(!host)return;
  if(getAthlete()){host.textContent="Оборудование доступно в личном дневнике. Вернись к своему профилю.";return;}
  if(!admin&&owner)mountPass(host,owner);
  const endpoint=admin?"gym/admin":"gym",exercises=new Map(catalog.filter(x=>!x.personal&&!x.archived&&!x.removed).map(x=>[x.id,x]));
- let data,gymId="",search="",group="",detail="",editor=null,busy=false,qrMode=false;
+ let data,gymId=admin?"":readTrainingGym(fitScope),search="",group="",detail="",editor=null,busy=false,qrMode=false;
  host.innerHTML='<p class="muted" role="status">Загрузка оборудования…</p><p data-gym-error role="alert" class="error"></p>';
  const load=async()=>{data=await request(endpoint);if(!host.isConnected)return;if(gymId&&!data.gyms.some(g=>g.id===gymId))gymId="";render();};
  function render(){
@@ -46,6 +47,10 @@ export async function mountGym(host,{owner,admin=false,catalog=[],onExercise=()=
   const machine=data.machines.find(m=>m.id===detail);
   if(machine){renderDetail(machine);return;}
   host.insertAdjacentHTML("beforeend",'<section class="panel stack"><div class="section-head"><h2>Оборудование залов</h2>'+(admin?btn("new-gym","Добавить зал","","primary"):"")+'</div><label>Зал<select data-gym-filter="gymId">'+opt("","Все залы",gymId)+data.gyms.map(g=>opt(g.id,g.name+(g.archived?" (архив)":""),gymId)).join("")+'</select></label><div class="filters"><label>Поиск<input type="search" data-gym-filter="search" value="'+esc(search)+'" placeholder="Название, модель, зона"></label><label>Группа мышц<select data-gym-filter="group">'+opt("","Все группы",group)+groups.map(g=>opt(g,g,group)).join("")+'</select></label></div>'+(admin?'<div class="actions">'+btn("new-machine","Добавить тренажёр","","primary")+(gymId?btn("edit-gym","Редактировать зал",gymId)+btn("qr-center","QR-паспорта",gymId,"primary"):"")+'</div>':'')+'<p class="muted" data-gym-count></p><div class="cards" data-gym-list></div></section>');
+  if(!admin&&fitScope){
+   const selected=data.gyms.find(g=>g.id===readTrainingGym(fitScope));
+   host.insertAdjacentHTML('beforeend','<section class="panel stack"><h3>Зал для тренировок</h3><p class="muted">'+(selected?'Выбран: '+esc(selected.name):'Зал пока не выбран')+'. Используется в каталоге тренировок на этом устройстве.</p><div class="actions">'+(gymId&&data.gyms.some(g=>g.id===gymId)&&selected?.id!==gymId?btn('fit-gym','Выбрать для тренировок',gymId,'primary'):'')+(selected?btn('fit-clear','Сбросить выбор'):'')+'</div></section>');
+  }
   renderList();
  }
  function renderList(){
@@ -85,6 +90,11 @@ export async function mountGym(host,{owner,admin=false,catalog=[],onExercise=()=
   const control=e.target.closest("[data-gym-action]");if(!control||busy)return;
   const {gymAction:a,id}=control.dataset;
   try{
+   if(!admin&&fitScope&&(a==='fit-gym'||a==='fit-clear')){
+    if(a==='fit-gym'&&!data.gyms.some(g=>g.id===id&&!g.archived))return;
+    if(!saveTrainingGym(fitScope,a==='fit-gym'?id:''))throw Error('Не удалось сохранить выбор зала.');
+    render();return;
+   }
    if(a==="qr-center"&&admin&&data.gyms.some(g=>g.id===id)){gymId=id;qrMode=true;render();}
    if(a==="qr-back"){qrMode=false;render();}
    if(a==="detail"){detail=id;render();}
