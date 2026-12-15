@@ -94,4 +94,16 @@ jobs:
             if [ -n "$pdo" ]; then printf "FASTCGI_CANDIDATE=%s %s\\n" "$label" "$pdo"; fi
             if [ -n "$version" ]; then printf "FASTCGI_CANDIDATE=%s %s\\n" "$label" "$version"; fi
           done
+          for wrapper in "$HOME/php-bin/mysportdairy.ru/php" "$HOME"/php-bin-php*/php; do
+            [ -x "$wrapper" ] || continue
+            label="$(basename "$(dirname "$wrapper")")"
+            version="$("$wrapper" -v 2>&1 | grep -i -m1 '^PHP ' || true)"
+            ini="$(dirname "$wrapper")/php.ini"
+            if [ -f "$ini" ]; then info="$("$wrapper" -c "$ini" -i 2>&1 || true)"; else info="$("$wrapper" -i 2>&1 || true)"; fi
+            sodium="$(printf "%s\\n" "$info" | grep -i "sodium support =>" | head -1 || true)"
+            pdo="$(printf "%s\\n" "$info" | grep -i "PDO drivers =>" | head -1 || true)"
+            printf "DOMAIN_PHP_WRAPPER=%s %s\\n" "$label" "${version:-version=unknown}"
+            if [ -n "$sodium" ]; then printf "DOMAIN_PHP_WRAPPER=%s %s\\n" "$label" "$sodium"; else printf "DOMAIN_PHP_WRAPPER=%s sodium=unknown\\n" "$label"; fi
+            if [ -n "$pdo" ]; then printf "DOMAIN_PHP_WRAPPER=%s %s\\n" "$label" "$pdo"; fi
+          done
           exec php -d display_errors=0 -d log_errors=0' < scripts/reg-security-readonly.php
