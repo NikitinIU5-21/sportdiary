@@ -1175,8 +1175,9 @@ def backup_inventory(home,store,payload):
                 try:
                     st=entry.stat(follow_symlinks=False)
                     kind="DIR" if stat.S_ISDIR(st.st_mode) else "FILE" if stat.S_ISREG(st.st_mode) else "SYMLINK" if stat.S_ISLNK(st.st_mode) else "OTHER"
-                    safe_name=re.sub(r"[^A-Za-z0-9._-]","_",entry.name)[:120]
-                    root_extras.append((kind,stat.S_IMODE(st.st_mode),st.st_size if stat.S_ISREG(st.st_mode) else 0,safe_name))
+                    extension=os.path.splitext(entry.name)[1].lower()
+                    if not re.fullmatch(r"\\.[a-z0-9]{1,8}",extension):extension="other"
+                    root_extras.append((kind,stat.S_IMODE(st.st_mode),st.st_size if stat.S_ISREG(st.st_mode) else 0,extension))
                 except OSError:
                     root_extras.append(("UNREADABLE",0,0,"UNREADABLE"))
     non_backup_entries=len(root_extras)
@@ -1357,7 +1358,7 @@ def backup_inventory(home,store,payload):
     print("BACKUP_INVENTORY_PERMISSION_ISSUES="+str(permission_issues),flush=True)
     print("BACKUP_INVENTORY_NON_BACKUP_ENTRIES="+str(non_backup_entries),flush=True)
     for index,(kind,mode,size,name) in enumerate(root_extras,1):
-        print("BACKUP_ROOT_EXTRA_%02d=%s|%s|%d|%s"%(index,kind,format(mode,"04o"),size,name),flush=True)
+        print("BACKUP_ROOT_EXTRA_%02d=%s|%s|%d|EXT=%s"%(index,kind,format(mode,"04o"),size,name),flush=True)
     print("BACKUP_INVENTORY_UNKNOWN_BACKUP_CHILDREN="+str(unknown_backup_children),flush=True)
     print("BACKUP_INVENTORY_ACTIVE_POINTER_PRESENT="+str(int(active_id is not None)),flush=True)
     print("BACKUP_INVENTORY_ACTIVE_JOURNAL_STATE="+active_state,flush=True)
