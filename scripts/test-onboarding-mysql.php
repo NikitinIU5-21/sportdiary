@@ -444,7 +444,8 @@ try{
     ensure(photoConsentTable($db),'photo consent event ledger available in fixture');
     $manage=array_replace($photoApproval,['photo_consent_management_enabled'=>true,'external_registration_enabled'=>false,'registration_photo_consent_mode'=>false]);
     ensure(!photoConsentSettingsState($db,$created['user'],array_replace($unsafePhotoApproval,['photo_consent_management_enabled'=>true]),$legalRoot)['canGrant'],'general approval cannot grant server photo access');
-    ensure(photoConsentSettingsState($db,$created['user'],$manage,$legalRoot)['canGrant'],'previous refusal can be changed explicitly');
+    $settingsState=photoConsentSettingsState($db,$created['user'],$manage,$legalRoot);
+    ensure($settingsState['canGrant']&&$settingsState['documents']['path']==='/legal/photo-consent.html','previous refusal can be changed using the dedicated photo document');
     $cipherConfig=['photo_cipher_mode'=>'write','photo_cipher_active_key'=>'fixture','photo_cipher_keys'=>['fixture'=>base64_encode(random_bytes(32))]];
     PhotoStorageCipher::configure($cipherConfig);
     require_once __DIR__.'/photo-encryption-migration.php';
