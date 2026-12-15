@@ -52,10 +52,10 @@ try{
  await page.locator('#access-form [name=login]').fill('qa-fixture');
  await page.locator('#access-form [name=password]').fill('Fixture-password-1');
  await page.locator('#access-form [name=confirm]').fill('Fixture-password-1');
- for(const name of ['terms','privacy','consent'])await page.locator('#access-form [name='+name+']').check();
+ for(const name of ['terms','consent'])await page.locator('#access-form [name='+name+']').check();
  await page.locator('#access-form button[type=submit]').click();
  await page.locator('[data-qr-add]').waitFor();
- assert.equal(signups.length,1);assert.equal(signups[0].qrToken,token);assert.equal(signups[0].qrAnalyticsConsent,true);
+ assert.equal(signups.length,1);assert.ok(signups[0].privacy&&signups[0].terms&&signups[0].consent);assert.equal(signups[0].qrToken,token);assert.equal(signups[0].qrAnalyticsConsent,true);
  assert.equal(new URL(page.url()).hash,'#gym-qr/'+token);
  assert.match(await page.locator('#public-qr-card').innerText(),/40/);
  // Seed a separate existing autosaved workout using the same account's storage contract.
@@ -80,7 +80,7 @@ try{
  signed=false;revoked=false;const guest=await browser.newPage({...config,serviceWorkers:'block'});guest.setDefaultTimeout(15000);
  await guest.goto(href);await guest.locator('[data-qr-auth=register]').click();await guest.locator('#access-form[data-auth-mode=register]').waitFor();
  await guest.locator('#access-form [name=login]').fill('qa-opt-out');await guest.locator('#access-form [name=password]').fill('Fixture-password-2');await guest.locator('#access-form [name=confirm]').fill('Fixture-password-2');
- for(const name of ['terms','privacy','consent'])await guest.locator('#access-form [name='+name+']').check();
+ for(const name of ['terms','consent'])await guest.locator('#access-form [name='+name+']').check();
  await guest.locator('#access-form button[type=submit]').click();await guest.locator('[data-qr-add]').waitFor();
  assert.equal(Object.hasOwn(signups.at(-1),'qrToken'),false);assert.equal(Object.hasOwn(signups.at(-1),'qrAnalyticsConsent'),false);
  await guest.goto(base+'/#gym-qr/'+unknown);await guest.getByRole('heading',{name:'QR-паспорт недоступен',exact:true}).waitFor();await guest.close();

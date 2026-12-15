@@ -95,6 +95,8 @@ assert.equal(await signup.locator('[data-action=register-mode]').count(),0);
 enabled=true;
 await signup.reload();await signup.locator('[data-action=register-mode]').click();
 const auth=signup.locator('#access-form');
+assert.equal(await auth.locator('input[type=checkbox][required]').count(),2);
+for(const href of Object.values(legalDocs.paths))assert.equal(await auth.locator('a[href="'+href+'"]').count(),1);
 assert.equal(await auth.locator('h1').textContent(),'Создать бесплатный аккаунт');
 await auth.locator('[name=firstName]').fill('Кирилл');await auth.locator('[name=login]').fill('new-athlete');
 await auth.locator('[name=password]').fill('Fixture-password-1');
