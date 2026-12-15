@@ -31,6 +31,7 @@ jobs:
       deploy: ${{ steps.risk.outputs.deploy }}
       special: ${{ steps.risk.outputs.special }}
       baseline: ${{ steps.risk.outputs.baseline }}
+      publish_expected: ${{ steps.risk.outputs.publish_expected }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -74,6 +75,13 @@ jobs:
           python3 -m unittest discover -s scripts -p test_release_risk.py
           for key in risk deploy special; do printf '%s=%s\n' "$key" "$(jq -r ".$key" "$RUNNER_TEMP/risk.json")" >> "$GITHUB_OUTPUT"; done
           printf 'baseline=%s\n' "$baseline" >> "$GITHUB_OUTPUT"
+          expected=false
+          if [ "$GITHUB_REF" = refs/heads/main ] && jq -e '.deploy and (.special|not)' "$RUNNER_TEMP/risk.json" >/dev/null; then
+            if [ "$GITHUB_EVENT_NAME" = push ] && jq -e '(.risk=="fast" or .risk=="standard") or (.pipeline_only and (.production_risk=="fast" or .production_risk=="standard"))' "$RUNNER_TEMP/risk.json" >/dev/null; then expected=true
+            elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$PUBLISH" = true ]; then expected=true; fi
+          fi
+          printf 'publish_expected=%s\n' "$expected" >> "$GITHUB_OUTPUT"
+          echo "Publication expected: $expected" >> "$GITHUB_STEP_SUMMARY"
           echo "### Release classification" >> "$GITHUB_STEP_SUMMARY"
           jq -r '"Risk: **"+.risk+"**; changed files: "+(.paths|length|tostring)' "$RUNNER_TEMP/risk.json" >> "$GITHUB_STEP_SUMMARY"
   fast:
@@ -144,10 +152,10 @@ jobs:
     name: Publish REG.RU
     needs: [classify, gate]
     if: |
-      github.ref == 'refs/heads/main' && needs.gate.result == 'success' &&
-      needs.classify.outputs.deploy == 'true' && needs.classify.outputs.special == 'false' &&
-      ((github.event_name == 'push' && (needs.classify.outputs.risk == 'fast' || needs.classify.outputs.risk == 'standard')) ||
-      (github.event_name == 'workflow_dispatch' && inputs.publish))
+      always() && !cancelled() && github.ref == 'refs/heads/main' &&
+      needs.classify.result == 'success' && needs.gate.result == 'success' &&
+      needs.classify.outputs.publish_expected == 'true' &&
+      needs.classify.outputs.deploy == 'true' && needs.classify.outputs.special == 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     concurrency:
@@ -220,3 +228,25 @@ jobs:
           grep -Eq '^BACKUP_ID=.+$' "$RUNNER_TEMP/apply.log"
           for marker in ONBOARDING_MIGRATION_PENDING=0 ONBOARDING_MIGRATION_READY "DEPLOYED_COMMIT=$GITHUB_SHA" STAGE_FINISH_OK SSH_REMOTE_OPERATION_OK; do grep -Fxq "$marker" "$RUNNER_TEMP/apply.log"; done
           echo "Published exact SHA $GITHUB_SHA with verified backup." >> "$GITHUB_STEP_SUMMARY"
+
+  release-result:
+    name: Verify release outcome
+    needs: [classify, gate, publish]
+    if: always()
+    runs-on: ubuntu-latest
+    env:
+      CLASSIFY: ${{ needs.classify.result }}
+      GATE: ${{ needs.gate.result }}
+      EXPECTED: ${{ needs.classify.outputs.publish_expected }}
+      PUBLISH_RESULT: ${{ needs.publish.result }}
+    steps:
+      - run: |
+          set -euo pipefail
+          test "$CLASSIFY" = success
+          test "$GATE" = success
+          case "$EXPECTED" in
+            true) test "$PUBLISH_RESULT" = success ;;
+            false) test "$PUBLISH_RESULT" = skipped ;;
+            *) exit 1 ;;
+          esac
+          echo "Expected publish: $EXPECTED; actual result: $PUBLISH_RESULT" >> "$GITHUB_STEP_SUMMARY"
