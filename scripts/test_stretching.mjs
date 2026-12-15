@@ -18,3 +18,6 @@ const settings={goal:'muscle',level:'beginner',type:'strength',intensity:'medium
 const generated=createGenerator([strength,...rows],[],'2026-12-15',settings,[{group:'Грудь',priority:2}],[]).generate();
 assert(generated.items.length>0);assert(generated.items.every(i=>i.id===strength.id));
 console.log('STRETCH_MOBILITY_20_AND_5_ROUTINES_OK');
+
+for(const exercise of rows){const links=exercise.description.split(/\r?\n/).filter(line=>/^https?:\/\//.test(line));assert.equal(links.length,1,exercise.id);assert.match(links[0],/^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/);assert(exercise.description.length<=600);}
+console.log('STRETCH_VIDEO_LINK_FORMAT_20_OK');
