@@ -117,7 +117,7 @@ jobs:
             printf "DOMAIN_WRAPPER_TYPE=%s %s\\n" "$label" "${kind:-unknown}"
             if printf "%s" "$kind" | grep -qi "script"; then
               target_path="$(grep -Eo '/opt/php/[0-9.]+/bin/php-cgi' "$wrapper" 2>/dev/null | head -1 || true)"
-              if [ -n "$target_path" ]; then target_version="$(printf "%s" "$target_path" | sed -E 's#^/opt/php/([^/]+)/bin/php-cgi$#\\1#')"; printf "DOMAIN_WRAPPER_SCRIPT_TARGET_VERSION=%s %s\\n" "$label" "$target_version"; fi
+              if [ -n "$target_path" ]; then target_version="$(printf "%s" "$target_path" | sed -E 's#^/opt/php/([^/]+)/bin/php-cgi$#\1#')"; printf "DOMAIN_WRAPPER_SCRIPT_TARGET_VERSION=%s %s\\n" "$label" "$target_version"; fi
             fi
           done
           exec php -d display_errors=0 -d log_errors=0' < scripts/reg-security-readonly.php
