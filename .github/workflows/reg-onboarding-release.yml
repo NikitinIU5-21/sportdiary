@@ -1,8 +1,5 @@
 name: REG.RU Onboarding release
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/reg-onboarding-release.yml']
   workflow_dispatch:
     inputs:
       baseline:
