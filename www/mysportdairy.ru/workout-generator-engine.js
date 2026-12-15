@@ -96,7 +96,7 @@ export function createGenerator(catalog,workouts,today,settings,goals,excluded) 
   const excludedIds=new Set(settings.excludedExercises||[]);
   const favorites=new Set(settings.favorites||[]);
   const novice=settings.level==="beginner";
-  const entries=catalog.filter(ex=>!ex.archived&&!ex.removed&&!excludedIds.has(ex.id)).map(exercise=>{
+  const entries=catalog.filter(ex=>!ex.archived&&!ex.removed&&ex.group!=="Растяжка и мобильность"&&!excludedIds.has(ex.id)).map(exercise=>{
     const links=classification(exercise);
     const equipment=equipmentFor(exercise);
     const move=movementType(exercise);

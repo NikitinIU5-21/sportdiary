@@ -3911,5 +3911,166 @@ export const commonMap = {
       "triceps_lateral": "primary",
       "triceps_medial": "primary"
     }
+  },
+  "stretch-neck-side": {
+    "name": "Растяжка шеи в сторону",
+    "group": "Растяжка и мобильность",
+    "muscles": {
+      "trapezius_upper": "primary",
+      "scalenus_medius": "primary"
+    }
+  },
+  "stretch-chest-open": {
+    "name": "Растяжка грудных мышц стоя",
+    "group": "Растяжка и мобильность",
+    "muscles": {
+      "pectoralis_major_sternocostal": "primary",
+      "pectoralis_major_clavicular": "primary"
+    }
+  },
+  "stretch-shoulder-cross": {
+    "name": "Растяжка задней поверхности плеча поперёк груди",
+    "group": "Растяжка и мобильность",
+    "muscles": {
+      "deltoid_posterior": "primary"
+    }
+  },
+  "stretch-triceps-overhead": {
+    "name": "Растяжка трицепса над головой",
+    "group": "Растяжка и мобильность",
+    "muscles": {
+      "triceps_long": "primary"
+    }
+  },
+  "stretch-forearm-flexor": {
+    "name": "Растяжка сгибателей кисти",
+    "group": "Растяжка и мобильность",
+    "muscles": {
+      "flexor_carpi_radialis": "primary",
+      "palmaris_longus_muscle": "primary"
+    }
+  },
+  "stretch-forearm-extensor": {
+    "name": "Растяжка разгибателей кисти",
+    "group": "Растяжка и мобильность",
+    "muscles": {
+      "extensor_carpi_radialis_longus": "primary",
+      "extensor_digitorum": "primary"
+    }
+  },
+  "stretch-lat-kneeling": {
+    "name": "Растяжка широчайших с уходом таза назад",
+    "group": "Растяжка и мобильность",
+    "muscles": {
+      "latissimus_dorsi": "primary",
+      "teres_major": "primary"
+    }
+  },
+  "stretch-child-pose": {
+    "name": "Поза ребёнка — мягкая растяжка спины",
+    "group": "Растяжка и мобильность",
+    "muscles": {
+      "iliocostalis_lumborum": "primary",
+      "longissimus_thoracis": "primary"
+    }
+  },
+  "stretch-open-book": {
+    "name": "Повороты грудного отдела лёжа — открытая книга",
+    "group": "Растяжка и мобильность",
+    "muscles": {
+      "pectoralis_major_sternocostal": "primary",
+      "external_oblique": "primary"
+    }
+  },
+  "stretch-cat-cow": {
+    "name": "Кошка-корова — мобильность позвоночника",
+    "group": "Растяжка и мобильность",
+    "muscles": {
+      "longissimus_thoracis": "primary",
+      "rectus_abdominis": "primary"
+    }
+  },
+  "stretch-hamstring-supine": {
+    "name": "Растяжка задней поверхности бедра лёжа",
+    "group": "Растяжка и мобильность",
+    "muscles": {
+      "biceps_femoris_long": "primary",
+      "semitendinosus": "primary",
+      "semimembranosus": "primary"
+    }
+  },
+  "stretch-quad-standing": {
+    "name": "Растяжка квадрицепса стоя",
+    "group": "Растяжка и мобильность",
+    "muscles": {
+      "rectus_femoris": "primary",
+      "vastus_lateralis": "primary",
+      "vastus_medialis": "primary"
+    }
+  },
+  "stretch-hip-flexor": {
+    "name": "Растяжка сгибателей бедра в выпаде с колена",
+    "group": "Растяжка и мобильность",
+    "muscles": {
+      "iliacus": "primary",
+      "psoas_major": "primary"
+    }
+  },
+  "stretch-glute-figure4": {
+    "name": "Растяжка ягодичных лёжа — четвёрка",
+    "group": "Растяжка и мобильность",
+    "muscles": {
+      "gluteus_maximus": "primary",
+      "piriformis": "primary"
+    }
+  },
+  "stretch-butterfly": {
+    "name": "Растяжка приводящих мышц — бабочка",
+    "group": "Растяжка и мобильность",
+    "muscles": {
+      "adductor_longus": "primary",
+      "adductor_brevis": "primary",
+      "gracilis": "primary"
+    }
+  },
+  "stretch-calf-straight": {
+    "name": "Растяжка икроножной мышцы у стены",
+    "group": "Растяжка и мобильность",
+    "muscles": {
+      "gastrocnemius_medial": "primary",
+      "gastrocnemius_lateral": "primary"
+    }
+  },
+  "stretch-calf-bent": {
+    "name": "Растяжка камбаловидной мышцы у стены",
+    "group": "Растяжка и мобильность",
+    "muscles": {
+      "soleus": "primary"
+    }
+  },
+  "stretch-hip-9090": {
+    "name": "Повороты бёдер 90/90 сидя",
+    "group": "Растяжка и мобильность",
+    "muscles": {
+      "gluteus_medius": "primary",
+      "gluteus_minimus": "primary",
+      "piriformis": "primary"
+    }
+  },
+  "stretch-ankle-wall": {
+    "name": "Мобильность голеностопа — колено к стене",
+    "group": "Растяжка и мобильность",
+    "muscles": {
+      "soleus": "primary"
+    }
+  },
+  "stretch-shoulder-circles": {
+    "name": "Круговые движения плечами",
+    "group": "Растяжка и мобильность",
+    "muscles": {
+      "trapezius_upper": "primary",
+      "deltoid_anterior": "primary",
+      "deltoid_posterior": "primary"
+    }
   }
 };

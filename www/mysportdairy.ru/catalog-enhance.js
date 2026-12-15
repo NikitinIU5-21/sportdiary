@@ -12,6 +12,7 @@ export function matchesExercise(item,query){
  return normalizeExercise(query).split(/\s+/).every(word=>hay.includes(word));
 }
 export function equipment(item){
+ if(!item.personal&&item.group==="Растяжка и мобильность"&&item.id?.startsWith("stretch-"))return "Собственный вес";
  const n=normalizeExercise(item.name);
  if(/смит|тренажер|гравитрон|бабочка|т грифа|гакк|жим ногами/.test(n))return "Тренажёр";
  if(/блок|кроссовер|канат/.test(n))return "Блок";
