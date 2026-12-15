@@ -1271,7 +1271,6 @@ def backup_inventory(home,store,payload):
         pointer_mark="ACTIVE_POINTER" if name==active_id else "OTHER"
         checksum_mark="HASH_OK" if checksums_valid else "HASH_FAILED"
         permission_mark="PRIVATE" if item_permission_ok and dir_ok else "CHECK"
-        print("BACKUP_ITEM_%02d_ID="%index+name,flush=True)
         print("BACKUP_ITEM_%02d=%s|%d|%d|%d|%s|%s|%s|%d"%(index,created_text,age_days,
               file_stats.get("files.tar.gz").st_size if "files.tar.gz" in file_stats else 0,
               file_stats.get("database.sql").st_size if "database.sql" in file_stats else 0,
