@@ -85,7 +85,10 @@ jobs:
             resolved="$(command -v "$bin" 2>/dev/null || true)"
             if [ -z "$resolved" ] && [ -x "$bin" ]; then resolved="$bin"; fi
             [ -n "$resolved" ] || continue
-            label="$(basename "$(dirname "$resolved")")/$(basename "$resolved")"
+            case "$resolved" in
+              /opt/php/*/bin/php-cgi) label="$(basename "$(dirname "$(dirname "$resolved")")")/php-cgi" ;;
+              *) label="$(basename "$(dirname "$resolved")")/$(basename "$resolved")" ;;
+            esac
             info="$("$resolved" -i 2>&1 || true)"
             sodium="$(printf "%s\\n" "$info" | grep -i "sodium support =>" | head -1 || true)"
             pdo="$(printf "%s\\n" "$info" | grep -i "PDO drivers =>" | head -1 || true)"
@@ -93,5 +96,22 @@ jobs:
             if [ -n "$sodium" ]; then printf "FASTCGI_CANDIDATE=%s %s\\n" "$label" "$sodium"; else printf "FASTCGI_CANDIDATE=%s sodium=unknown\\n" "$label"; fi
             if [ -n "$pdo" ]; then printf "FASTCGI_CANDIDATE=%s %s\\n" "$label" "$pdo"; fi
             if [ -n "$version" ]; then printf "FASTCGI_CANDIDATE=%s %s\\n" "$label" "$version"; fi
+          done
+          for wrapper in "$HOME/php-bin/mysportdairy.ru/php" "$HOME"/php-bin-php*/php; do
+            [ -x "$wrapper" ] || continue
+            label="$(basename "$(dirname "$wrapper")")"
+            version="$("$wrapper" -v 2>&1 | grep -i -m1 '^PHP ' || true)"
+            ini="$(dirname "$wrapper")/php.ini"
+            target="$(readlink -f "$wrapper" 2>/dev/null || true)"
+            if [ -n "$target" ] && [ -x "$target" ] && [ "$target" != "$wrapper" ]; then
+              printf "DOMAIN_WRAPPER_TARGET=%s\\n" "$(basename "$(dirname "$(dirname "$target")")")/$(basename "$target")"
+              if [ -f "$ini" ]; then info="$("$target" -c "$ini" -i 2>&1 || true)"; else info="$("$target" -i 2>&1 || true)"; fi
+            elif [ -f "$ini" ]; then info="$("$wrapper" -c "$ini" -i 2>&1 || true)"
+            else info="$("$wrapper" -i 2>&1 || true)"; fi
+            sodium="$(printf "%s\\n" "$info" | grep -i "sodium support =>" | head -1 || true)"
+            pdo="$(printf "%s\\n" "$info" | grep -i "PDO drivers =>" | head -1 || true)"
+            printf "DOMAIN_PHP_WRAPPER=%s %s\\n" "$label" "${version:-version=unknown}"
+            if [ -n "$sodium" ]; then printf "DOMAIN_PHP_WRAPPER=%s %s\\n" "$label" "$sodium"; else printf "DOMAIN_PHP_WRAPPER=%s sodium=unknown\\n" "$label"; fi
+            if [ -n "$pdo" ]; then printf "DOMAIN_PHP_WRAPPER=%s %s\\n" "$label" "$pdo"; fi
           done
           exec php -d display_errors=0 -d log_errors=0' < scripts/reg-security-readonly.php
