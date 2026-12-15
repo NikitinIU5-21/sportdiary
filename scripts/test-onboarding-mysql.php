@@ -64,7 +64,7 @@ ensure(registrationBucket('192.0.2.1')===registrationBucket('::ffff:192.0.2.1'),
 $make=fn($login,$password='Fixture-password-1')=>(object)['login'=>$login,'password'=>$password,'confirm'=>$password,'firstName'=>'Кирилл'];
 $r=registerAthlete($db,$make('СпортсменQA'),'192.0.2.10');
 ensure($r['status']===201,'registration success');
-ensure(photoPolicy($db,$r['user']['login'])['mode']==='full','local signup has default photo access');
+ensure(photoPolicy($db,$r['user']['login'])['mode']==='view','local signup without proof has view-only photo access');
 ensure(photoPolicy($db,$r['user']['login'],true)['mode']==='none','local signup does not grant coach photo access');
 $u=query($db,'SELECT * FROM accounts WHERE login=?',$r['user']['login'])->fetch();
 ensure($u&&$u['login_key']==='спортсменqa'&&!(bool)$u['admin']&&(bool)$u['active']&&!(bool)$u['temporary'],'ordinary account');
@@ -140,7 +140,7 @@ $yandexPassword='Fixture-yandex-password-1';
 ensure(yandexAccount($db,$identity)===null,'unlinked Yandex subject');
 $athlete=yandexCreateAthlete($db,$identity,'Yandex-QA-1',$yandexPassword,'Анна');
 $owner=$athlete['login'];
-ensure(photoPolicy($db,$owner)['mode']==='full'&&photoPolicy($db,$owner,true)['mode']==='none','Yandex signup default owner-only photo access');
+ensure(photoPolicy($db,$owner)['mode']==='view'&&photoPolicy($db,$owner,true)['mode']==='none','Yandex signup without proof view-only photo access');
 $linked=yandexAccount($db,$identity);
 ensure($linked['login']===$owner&&yandexAccountAllowed($linked),'same linked account on repeat sign-in');
 ensure(password_verify(passwordInput($yandexPassword),$linked['hash']),'independent password is hashed');
@@ -218,7 +218,7 @@ ensure($responseStatus===200,'optional body attributes saved');
 query($db,'INSERT INTO body_measurements(owner,day,data) VALUES (?,?,?)',$privacyOwner,'2025-01-01',encodeJson(['weight'=>80]));
 bodyState($db,$privacyUser);
 ensure($responseStatus===200&&!array_key_exists('firstName',$response['profile']),'body API omits account nickname');
-ensure($response['photoPolicy']['mode']==='full'&&!$response['photoPolicy']['shareCoach'],'new VK athlete default owner-only photo access');
+ensure($response['photoPolicy']['mode']==='view'&&!$response['photoPolicy']['shareCoach'],'new VK athlete default owner-only photo access');
 bodySaveProfile($db,$privacyUser,(object)['sex'=>'','age'=>null,'height'=>null,'activity'=>null,'goal'=>'gain','reminder'=>7,'fields'=>['weight']]);
 ensure($responseStatus===200,'optional profile cleared');
 $privateProfile=json_decode(query($db,'SELECT data FROM body_profiles WHERE owner=?',$privacyOwner)->fetchColumn(),true);
@@ -358,7 +358,7 @@ accountAdmin($db,(object)['action'=>'create','login'=>$manualLogin,'password'=>$
 ensure($responseStatus===200,'administrator can create account with public registration disabled');
 $manual=query($db,'SELECT * FROM accounts WHERE login_key=?','manual-qa-privacy')->fetch();
 ensure($manual&&!(bool)$manual['admin']&&(bool)$manual['active']&&(bool)$manual['temporary'],'manual athlete has temporary password');
-ensure(photoPolicy($db,$manual['login'])['mode']==='full'&&photoPolicy($db,$manual['login'],true)['mode']==='none','manual signup owner-only photo access');
+ensure(photoPolicy($db,$manual['login'])['mode']==='view'&&photoPolicy($db,$manual['login'],true)['mode']==='none','manual signup starts view-only');
 $manualOwner=$manual['login'];
 $photoGlobal=(int)query($db,'SELECT enabled FROM body_photo_settings WHERE id=1')->fetchColumn();
 try {
@@ -420,6 +420,19 @@ try{
     ensure($created['status']===201,'approved local signup succeeds');
     $record=query($db,'SELECT provider,documents FROM external_registration_consents WHERE owner=?',$created['user']['login'])->fetch();
     ensure($record['provider']==='local'&&json_decode($record['documents'],true)['revision']===$docs['revision'],'local consent recorded atomically');
+    ensure(photoPolicy($db,$created['user']['login'])['mode']==='view','ordinary consent is not photo permission');
+    query($db,"UPDATE body_photo_access SET mode='full',share_coach=1 WHERE owner=?",$created['user']['login']);
+    ensure(photoPolicy($db,$created['user']['login'])['mode']==='view'&&photoPolicy($db,$created['user']['login'],true)['mode']==='none','public photo refusal overrides ACL');
+    $photoApproval=array_replace($approval,['registration_photo_consent_mode'=>true,'registration_photo_consent_hash'=>$approval['external_registration_hashes']['consent']]);
+    $photoDocs=publicRegistrationDocuments($photoApproval,$legalRoot);
+    foreach([true,false] as $choice){
+        $newForm=clone $form;$newForm->login=$choice?'local-photo-allow':'local-photo-deny';$newForm->revision=$photoDocs['revision'];$newForm->consent=$choice;
+        $result=registerPublicAthlete($db,$newForm,$choice?'192.0.2.211':'192.0.2.212',$photoApproval,$legalRoot);
+        ensure($result['status']===201,'photo choice does not prevent signup');
+        $newOwner=$result['user']['login'];
+        ensure(photoPolicy($db,$newOwner)['mode']===($choice?'full':'view'),'photo choice controls owner upload');
+        ensure(photoPolicy($db,$newOwner,true)['mode']==='none','no coach access by default');
+    }
     file_put_contents($legalRoot.'/legal/terms.html','Unapproved revision');
     ensure(registerPublicAthlete($db,$form,'192.0.2.210',$approval,$legalRoot)['status']===403,'changed legal documents disable public signup');
 }finally{
