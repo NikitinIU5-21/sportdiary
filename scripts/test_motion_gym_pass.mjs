@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createFlipDetector,motionEnabled,setMotionEnabled,canUseMotionPass} from '../www/mysportdairy.ru/motion-gym-pass-engine.js';
+import {createFlipDetector,motionEnabled,setMotionEnabled,motionMasterEnabled,setMotionMaster,canUseMotionPass} from '../www/mysportdairy.ru/motion-gym-pass-engine.js';
 import {readGymPass} from '../www/mysportdairy.ru/gym.js';
 const d=createFlipDetector(),sample=(beta,t)=>d.sample(beta,t);
 assert.equal(sample(-90,0),'');assert.equal(sample(-90,600),'');
@@ -17,3 +17,6 @@ assert(!motionEnabled('a',storage));assert(setMotionEnabled('a',true,storage));a
 m.set('gym-pass:v1:a','12345678');assert.equal(readGymPass('a',storage),'12345678');assert.equal(readGymPass('b',storage),'');
 assert(setMotionEnabled('a',false,storage));assert(!motionEnabled('a',storage));
 console.log('MOTION_PASS_OVERVIEW_ONLY_FLIP_DEBOUNCE_AND_LOCAL_SCOPE_OK');
+
+assert(!motionMasterEnabled('a',storage));assert(setMotionEnabled('a',true,storage));assert(motionMasterEnabled('a',storage));assert(setMotionMaster('a',false,storage));assert(!motionMasterEnabled('a',storage));assert(motionEnabled('a',storage));assert(!motionMasterEnabled('b',storage));assert(setMotionMaster('a',true,storage));assert(motionMasterEnabled('a',storage));assert(!canUseMotionPass({owner:'a',page:'settings-motion',allowed:true}));
+console.log('MOTION_SETTINGS_MASTER_MIGRATION_OK');
