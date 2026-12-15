@@ -118,7 +118,7 @@ jobs:
             if printf "%s" "$kind" | grep -qi "script"; then
               shebang="$(head -n1 "$wrapper" 2>/dev/null || true)"
             case "$shebang" in
-              \\#\\!/opt/php/*/bin/php-cgi)
+              \#\!/opt/php/*/bin/php-cgi)
                 interpreter="${shebang#??}"
                 target_version="${interpreter#/opt/php/}"
                 target_version="${target_version%%/*}"
