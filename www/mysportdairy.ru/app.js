@@ -53,7 +53,7 @@ import {hasRepeatedWorkout} from "./smart-hints-engine.js?v=3-catalog5";
 
 import {setTableHead,setMetricInput,formatDuration,parseDuration} from "./workout-set-ui.js?v=2-hms";
 import {filterPicker,pickerRow,pickerSearch} from "./workout-picker-ui.js?v=1";
-import {mountExternalLogin,signupConsentField,signupLegalNotice} from "./yandex-login.js?v=6-compact-legal";
+import {mountExternalLogin,signupConsentField,signupLegalNotice} from "./yandex-login.js?v=7-photo-consent";
 const root = document.querySelector("#app");
 const dialog = document.querySelector("#dialog");
 const notification = document.querySelector("#notification");
@@ -1454,7 +1454,7 @@ function renderAuth() {
    passwordInput("Повтори пароль","confirm","new-password"):input("Логин","login","","text",registration?'autocomplete="username" minlength="3" maxlength="48" required':'autocomplete="username" maxlength="48" required')+
    passwordInput("Пароль","password",registration?"new-password":"current-password")+
    (registration?passwordInput("Повтори пароль","confirm","new-password")+'<small>Логин: от 3 до 48 букв, цифр, точек, дефисов или подчёркиваний. Пароль: от 8 символов. Сохрани пароль в надёжном месте.</small>':"")}
-  ${registration?signupConsentField():""}
+  ${registration?signupConsentField(registrationDocuments):""}
   ${saveButton(temporary?"Сохранить пароль":registration?"Создать аккаунт":"Войти")}
    ${registration?signupLegalNotice():""}
   ${temporary?button("logout","Выйти",{variant:"quiet"}):registration?button("login-mode","Уже есть аккаунт? Войти",{variant:"quiet"}):'<div data-registration-entry hidden></div>'}
@@ -1482,8 +1482,8 @@ async function submitAccess(form) {
   await request("password",{password:values.password});
  }else if(registering){
   if(values.password!==values.confirm)throw new Error("Пароли не совпадают.");
-  if(!registrationDocuments||values.consent!=="on")throw new Error("Подтверди согласие на обработку персональных данных.");
-  await request("registration",{...values,terms:true,privacy:true,consent:true,version:registrationDocuments.version,revision:registrationDocuments.revision,...qrSignupFields(qrRoute())});
+  if(!registrationDocuments||(registrationDocuments.consentMode!=="optional-photo"&&values.consent!=="on"))throw new Error("Подтверди согласие на обработку персональных данных.");
+  await request("registration",{...values,terms:true,privacy:true,consent:values.consent==='on',version:registrationDocuments.version,revision:registrationDocuments.revision,...qrSignupFields(qrRoute())});
   clearQrAnalytics();
   authMode="login";registrationAvailable=false;registrationDocuments=null;
   clearSnapshot();
