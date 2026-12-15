@@ -53,7 +53,7 @@ import {hasRepeatedWorkout} from "./smart-hints-engine.js?v=3-catalog5";
 
 import {setTableHead,setMetricInput,formatDuration,parseDuration} from "./workout-set-ui.js?v=2-hms";
 import {filterPicker,pickerRow,pickerSearch} from "./workout-picker-ui.js?v=1";
-import {mountExternalLogin} from "./yandex-login.js?v=5-qr05b";
+import {mountExternalLogin,signupConsentField,signupLegalNotice} from "./yandex-login.js?v=6-compact-legal";
 const root = document.querySelector("#app");
 const dialog = document.querySelector("#dialog");
 const notification = document.querySelector("#notification");
@@ -1440,11 +1440,6 @@ function passwordInput(label,name,autocomplete) {
 }
 const saveButton=(label,value="")=>`<button type="submit" class="button primary" value="${value}">${label}</button>`;
 let authMode="login", registrationAvailable=false, registrationDocuments=null;
-const signupConsentFields=()=>[
- ["terms","Принимаю условия использования","/legal/terms.html"],
- ["privacy","Ознакомился с политикой конфиденциальности","/legal/privacy.html"],
- ["consent","Даю отдельное согласие на обработку персональных данных","/legal/consent.html"]
-].map(([key,label,path])=>'<label class="settings-switch"><span><a href="'+path+'" target="_blank" rel="noopener noreferrer">'+label+'</a></span><input type="checkbox" name="'+key+'" required></label>').join("");
 function renderAuth() {
  analyticsContext(null);
  const temporary=account?.temporary;
@@ -1459,8 +1454,9 @@ function renderAuth() {
    passwordInput("Повтори пароль","confirm","new-password"):input("Логин","login","","text",registration?'autocomplete="username" minlength="3" maxlength="48" required':'autocomplete="username" maxlength="48" required')+
    passwordInput("Пароль","password",registration?"new-password":"current-password")+
    (registration?passwordInput("Повтори пароль","confirm","new-password")+'<small>Логин: от 3 до 48 букв, цифр, точек, дефисов или подчёркиваний. Пароль: от 8 символов. Сохрани пароль в надёжном месте.</small>':"")}
-  ${registration?signupConsentFields():""}
+  ${registration?signupConsentField():""}
   ${saveButton(temporary?"Сохранить пароль":registration?"Создать аккаунт":"Войти")}
+   ${registration?signupLegalNotice():""}
   ${temporary?button("logout","Выйти",{variant:"quiet"}):registration?button("login-mode","Уже есть аккаунт? Войти",{variant:"quiet"}):'<div data-registration-entry hidden></div>'}
   <p class="error" role="alert"></p>${qrRoute()&&!temporary?button("qr-back","← К тренажёру",{variant:"quiet"}):""}</form>${!account&&!registration?'<section class="panel stack" data-yandex-login hidden></section><section class="panel stack" data-vk-login hidden></section>':""}</section></main>`;
  if(qrRoute())rememberQr();
@@ -1486,7 +1482,7 @@ async function submitAccess(form) {
   await request("password",{password:values.password});
  }else if(registering){
   if(values.password!==values.confirm)throw new Error("Пароли не совпадают.");
-  if(!registrationDocuments||!["terms","privacy","consent"].every(k=>values[k]==="on"))throw new Error("Прочитай и подтверди каждый документ.");
+  if(!registrationDocuments||values.consent!=="on")throw new Error("Подтверди согласие на обработку персональных данных.");
   await request("registration",{...values,terms:true,privacy:true,consent:true,version:registrationDocuments.version,revision:registrationDocuments.revision,...qrSignupFields(qrRoute())});
   clearQrAnalytics();
   authMode="login";registrationAvailable=false;registrationDocuments=null;
