@@ -2,7 +2,7 @@ name: REG.RU read-only backup inventory
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/reg-backup-inventory.yml']
+    paths: ['.github/workflows/reg-backup-inventory.yml','scripts/reg_remote.py']
 permissions:
   contents: read
   actions: read

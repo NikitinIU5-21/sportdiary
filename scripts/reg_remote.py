@@ -1175,9 +1175,9 @@ def backup_inventory(home,store,payload):
                 try:
                     st=entry.stat(follow_symlinks=False)
                     kind="DIR" if stat.S_ISDIR(st.st_mode) else "FILE" if stat.S_ISREG(st.st_mode) else "SYMLINK" if stat.S_ISLNK(st.st_mode) else "OTHER"
-                    root_extras.append((kind,stat.S_IMODE(st.st_mode),st.st_size if stat.S_ISREG(st.st_mode) else 0))
+                    root_extras.append((kind,stat.S_IMODE(st.st_mode),st.st_size if stat.S_ISREG(st.st_mode) else 0,entry.name))
                 except OSError:
-                    root_extras.append(("UNREADABLE",0,0))
+                    root_extras.append(("UNREADABLE",0,0,entry.name))
     non_backup_entries=len(root_extras)
     candidates.sort()
     for index,name in enumerate(candidates,1):
@@ -1270,6 +1270,7 @@ def backup_inventory(home,store,payload):
         pointer_mark="ACTIVE_POINTER" if name==active_id else "OTHER"
         checksum_mark="HASH_OK" if checksums_valid else "HASH_FAILED"
         permission_mark="PRIVATE" if item_permission_ok and dir_ok else "CHECK"
+        print("BACKUP_ITEM_%02d_ID="%index+name,flush=True)
         print("BACKUP_ITEM_%02d=%s|%d|%d|%d|%s|%s|%s|%d"%(index,created_text,age_days,
               file_stats.get("files.tar.gz").st_size if "files.tar.gz" in file_stats else 0,
               file_stats.get("database.sql").st_size if "database.sql" in file_stats else 0,
@@ -1355,8 +1356,8 @@ def backup_inventory(home,store,payload):
     print("BACKUP_INVENTORY_CHECKSUM_FAILED="+str(checksum_failed),flush=True)
     print("BACKUP_INVENTORY_PERMISSION_ISSUES="+str(permission_issues),flush=True)
     print("BACKUP_INVENTORY_NON_BACKUP_ENTRIES="+str(non_backup_entries),flush=True)
-    for index,(kind,mode,size) in enumerate(root_extras,1):
-        print("BACKUP_ROOT_EXTRA_%02d=%s|%s|%d"%(index,kind,format(mode,"04o"),size),flush=True)
+    for index,(kind,mode,size,name) in enumerate(root_extras,1):
+        print("BACKUP_ROOT_EXTRA_%02d=%s|%s|%d|%s"%(index,kind,format(mode,"04o"),size,name),flush=True)
     print("BACKUP_INVENTORY_UNKNOWN_BACKUP_CHILDREN="+str(unknown_backup_children),flush=True)
     print("BACKUP_INVENTORY_ACTIVE_POINTER_PRESENT="+str(int(active_id is not None)),flush=True)
     print("BACKUP_INVENTORY_ACTIVE_JOURNAL_STATE="+active_state,flush=True)
