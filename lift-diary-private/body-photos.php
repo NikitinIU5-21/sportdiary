@@ -12,13 +12,14 @@ function photoInitializeNewAthlete(PDO $db,string $owner,?array $proof=null): vo
 function photoPolicy(PDO $db,string $owner,bool $coach=false,bool $lock=false): array {
     $s=query($db,'SELECT * FROM body_photo_settings WHERE id=1'.($lock?' FOR UPDATE':''))->fetch();
     $a=query($db,'SELECT * FROM body_photo_access WHERE owner=?'.($lock?' FOR UPDATE':''),$owner)->fetch();
-    $mode=($s['enabled']??0)?($a['mode']??'none'):'none';
+    $mode=($s['enabled']??0)?($a['mode']??'none'):'none';$storageMode='server';
     // New public registration proofs explicitly carry the photo choice. An admin ACL cannot override a refusal.
     // Older accounts without a scoped proof retain their existing rights pending separate migration.
     if($mode!=='none'&&query($db,"SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='external_registration_consents' AND TABLE_TYPE='BASE TABLE'")->fetchColumn()){
         $raw=query($db,'SELECT documents FROM external_registration_consents WHERE owner=?',$owner)->fetchColumn();
         if($raw!==false){
             $proof=json_decode($raw,true);
+            if(($proof['photoStorageMode']??null)==='local'){$storageMode='local';$mode=$coach?'none':'view';}
             if(!is_array($proof)||(array_key_exists('photoConsent',$proof)&&($proof['photoConsent']!==true||($proof['consentMode']??null)!=='optional-photo'||($proof['consent']??null)!==true))){
                 $mode='view';
                 if($coach)$mode='none';
@@ -26,7 +27,7 @@ function photoPolicy(PDO $db,string $owner,bool $coach=false,bool $lock=false): 
         }
     }
     if($coach) $mode=($a['share_coach']??0)&&$mode!=='none'?'view':'none';
-    return ['mode'=>$mode,'epoch'=>(int)($a['epoch']??0),'limitBytes'=>(int)($s['total_max_bytes']??1073741824),'shareCoach'=>(bool)($a['share_coach']??false)];
+    return ['mode'=>$mode,'epoch'=>(int)($a['epoch']??0),'limitBytes'=>(int)($s['total_max_bytes']??1073741824),'shareCoach'=>$storageMode==='server'&&(bool)($a['share_coach']??false),'storageMode'=>$storageMode];
 }
 // All writers acquire the singleton settings row before reading usage.
 function photoUsage(PDO $db): array {
@@ -90,7 +91,11 @@ function photoRead(PDO $db,array $u,bool $coach=false): void {
 }
 function photoConsent(PDO $db,array $u,stdClass $b): void {
     if(!is_bool($b->shareCoach??null)){fail('Некорректное разрешение.');return;}
-    query($db,'INSERT INTO body_photo_access(owner,share_coach) VALUES(?,?) ON DUPLICATE KEY UPDATE share_coach=VALUES(share_coach)',$u['login'],(int)$b->shareCoach);
+    try{transaction($db,function()use($db,$u,$b){
+        $p=photoPolicy($db,$u['login'],false,true);
+        if($b->shareCoach&&$p['storageMode']==='local')throw new DomainException('При локальном хранении фотографии тренеру недоступны.');
+        query($db,'INSERT INTO body_photo_access(owner,share_coach) VALUES(?,?) ON DUPLICATE KEY UPDATE share_coach=VALUES(share_coach)',$u['login'],(int)$b->shareCoach);
+    });}catch(DomainException $e){fail($e->getMessage());return;}
     respond(['ok'=>true]);
 }
 function photoAdmin(PDO $db,array $actor,bool $post,stdClass $b): void {
