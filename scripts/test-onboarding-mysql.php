@@ -425,6 +425,10 @@ try{
     ensure(photoPolicy($db,$created['user']['login'])['mode']==='view'&&photoPolicy($db,$created['user']['login'],true)['mode']==='none','public photo refusal overrides ACL');
     $photoApproval=array_replace($approval,['registration_photo_consent_mode'=>true,'registration_photo_consent_hash'=>$approval['external_registration_hashes']['consent']]);
     $photoDocs=publicRegistrationDocuments($photoApproval,$legalRoot);
+    // Apply additive migration only to this synthetic database, after legacy purge coverage.
+    $db->exec(file_get_contents(__DIR__.'/body-photo-consent-events.sql'));
+    $manage=array_replace($photoApproval,['photo_consent_management_enabled'=>true]);
+    ensure(photoConsentSettingsState($db,$created['user'],$manage,$legalRoot)['canGrant'],'previous refusal can be changed explicitly');
     foreach([true,false] as $choice){
         $newForm=clone $form;$newForm->login=$choice?'local-photo-allow':'local-photo-deny';$newForm->revision=$photoDocs['revision'];$newForm->consent=$choice;
         $result=registerPublicAthlete($db,$newForm,$choice?'192.0.2.211':'192.0.2.212',$photoApproval,$legalRoot);
@@ -462,15 +466,38 @@ try{
             $moved=photoTransfer($db,$result['user'],$move);
             ensure($moved['removed']===1&&$moved['storageMode']==='local','confirmed full move removes verified active copies');
             ensure(!query($db,'SELECT 1 FROM body_photos WHERE owner=?',$newOwner)->fetchColumn(),'server copies removed');
-            ensure(query($db,'SELECT 1 FROM body_measurements WHERE owner=? AND day=?',$newOwner,$payload->day)->fetchColumn(),'measurements retained');
+            ensure((bool)query($db,'SELECT 1 FROM body_measurements WHERE owner=? AND day=?',$newOwner,$payload->day)->fetchColumn(),'measurements retained');
             ensure(photoPolicy($db,$newOwner)['mode']==='view'&&photoPolicy($db,$newOwner,true)['mode']==='none'&&!photoPolicy($db,$newOwner)['shareCoach'],'local choice blocks upload and trainer access');
             rejectsYandex(fn()=>photoTransfer($db,$result['user'],$payload),'local storage blocks re-upload');
             $resume=(object)['action'=>'resume-server','owner'=>$newOwner,'confirmed'=>true];
             ensure(photoTransfer($db,$result['user'],$resume)['storageMode']==='server','explicit resume works');
             ensure(photoPolicy($db,$newOwner)['mode']==='full'&&photoPolicy($db,$newOwner,true)['mode']==='none','resume does not restore trainer sharing');
+            photoTransfer($db,$result['user'],$payload);
+            query($db,'INSERT INTO body_drafts(owner,day,data,photo_data,photo_epoch) VALUES(?,?,?,?,?)',$newOwner,$draftDay,encodeJson(['values'=>(object)['weight'=>'80'],'comment'=>'fixture','baseRevision'=>0]),encodeJson(['side'=>$image]),photoPolicy($db,$newOwner)['epoch']);
+            $original=query($db,'SELECT documents FROM external_registration_consents WHERE owner=?',$newOwner)->fetchColumn();
+            $withdraw=(object)['action'=>'withdraw-photo-consent','confirmed'=>true];
+            photoConsentSettingsChange($db,$result['user'],$withdraw,$manage,$legalRoot);
+            ensure(photoConsentState($db,$newOwner)['status']==='withdrawn'&&photoPolicy($db,$newOwner)['mode']==='view','withdrawal blocks uploads');
+            ensure(!query($db,'SELECT 1 FROM body_photos WHERE owner=?',$newOwner)->fetchColumn(),'withdrawal removes active server photos');
+            $retained=query($db,'SELECT data,photo_data FROM body_drafts WHERE owner=? AND day=?',$newOwner,$draftDay)->fetch();
+            ensure($retained&&$retained['photo_data']===null&&json_decode($retained['data'],true)['values']['weight']==='80','draft measurements retained');
+            ensure(query($db,'SELECT documents FROM external_registration_consents WHERE owner=?',$newOwner)->fetchColumn()===$original,'original registration evidence immutable');
+            rejectsYandex(fn()=>photoTransfer($db,$result['user'],$payload),'withdrawal blocks transfer');
+            $grant=(object)['action'=>'grant-photo-consent','confirmed'=>true,'version'=>$photoDocs['version'],'revision'=>$photoDocs['revision']];
+            $stale=clone $grant;$stale->revision=str_repeat('0',64);
+            rejectsYandex(fn()=>photoConsentSettingsChange($db,$result['user'],$stale,$manage,$legalRoot),'stale document refused');
+            photoConsentSettingsChange($db,$result['user'],$grant,$manage,$legalRoot);
+            ensure(photoConsentState($db,$newOwner)['status']==='granted'&&photoPolicy($db,$newOwner)['mode']==='full','fresh grant restores entitled server use');
+            ensure(photoPolicy($db,$newOwner,true)['mode']==='none','new grant does not restore coach access');
+            ensure(count(photoConsentSettingsState($db,$result['user'],$manage,$legalRoot)['history'])===5,'append-only grant, move, resume, withdrawal and grant history');
         }else{
             rejectsYandex(fn()=>photoTransfer($db,$result['user'],$payload),'photo transfer refuses missing scoped consent');
             ensure(!query($db,'SELECT 1 FROM body_photos WHERE owner=?',$newOwner)->fetchColumn(),'refused upload leaves no photo');
+            $grant=(object)['action'=>'grant-photo-consent','confirmed'=>true,'version'=>$photoDocs['version'],'revision'=>$photoDocs['revision']];
+            photoConsentSettingsChange($db,$result['user'],$grant,$manage,$legalRoot);
+            ensure(photoPolicy($db,$newOwner)['mode']==='full','optional initial refusal does not prevent later grant');
+            query($db,"UPDATE body_photo_access SET mode='none' WHERE owner=?",$newOwner);
+            ensure(photoPolicy($db,$newOwner)['mode']==='none','admin restriction still overrides grant');
         }
     }
     file_put_contents($legalRoot.'/legal/terms.html','Unapproved revision');
