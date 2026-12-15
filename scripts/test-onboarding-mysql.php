@@ -434,8 +434,8 @@ try{
         ensure(photoPolicy($db,$newOwner,true)['mode']==='none','no coach access by default');
         require_once __DIR__.'/../lift-diary-private/body-drafts.php';
         require_once __DIR__.'/../lift-diary-private/body-photo-transfer.php';
-        $image='UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoQABAAAUAmJaACdLoB+AADsAD+8ut//NgVzXPv9//S4P0uD9Lg/9KQAAA=';
-        $otherImage='UklGRjoAAABXRUJQVlA4IC4AAACQAQCdASoQABAAAUAmJaACdLoAA5gA/vtV4/+lwf/S4P/pcH/pcH8bss4bpAAA';
+        $image='UklGRhwAAABXRUJQVlA4TA8AAAAvD8ADAAcQ/Y/+ByKi/wEA';
+        $otherImage='UklGRhwAAABXRUJQVlA4TA8AAAAvD8ADAAcQ0f/+ByKi/wEA';
         $payload=(object)['action'=>'upload','owner'=>$newOwner,'day'=>'2025-01-03','pose'=>'front','data'=>$image];
         $fake=clone $payload;$fake->owner=$owner;
         rejectsYandex(fn()=>photoTransfer($db,$result['user'],$fake),'transfer rejects other owner');
@@ -448,6 +448,26 @@ try{
             $download=clone $payload;$download->action='download';unset($download->data);
             $read=photoTransfer($db,$result['user'],$download);
             ensure($read['data']===$image&&$read['sha256']===$written['sha256'],'original preserved after conflict');
+            $move=(object)['action'=>'move-local','owner'=>$newOwner,'confirmed'=>true,'manifest'=>[(object)['day'=>$payload->day,'pose'=>$payload->pose,'sha256'=>$written['sha256']]]];
+            $badMove=clone $move;$badMove->manifest=[];
+            rejectsYandex(fn()=>photoTransfer($db,$result['user'],$badMove),'incomplete manifest blocks deletion');
+            $badMove=clone $move;$badMove->manifest=[(object)['day'=>$payload->day,'pose'=>$payload->pose,'sha256'=>str_repeat('0',64)]];
+            rejectsYandex(fn()=>photoTransfer($db,$result['user'],$badMove),'changed hash blocks deletion');
+            $draftDay='2025-01-04';
+            query($db,'INSERT INTO body_drafts(owner,day,data,photo_data,photo_epoch) VALUES(?,?,?,?,?)',$newOwner,$draftDay,encodeJson(['values'=>(object)[],'comment'=>'','baseRevision'=>0]),encodeJson(['side'=>$image]),photoPolicy($db,$newOwner)['epoch']);
+            rejectsYandex(fn()=>photoTransfer($db,$result['user'],$move),'unresolved draft blocks move');
+            ensure(photoTransfer($db,$result['user'],$download)['data']===$image,'failed moves preserve original');
+            query($db,'DELETE FROM body_drafts WHERE owner=? AND day=?',$newOwner,$draftDay);
+            query($db,'UPDATE body_photo_access SET share_coach=1 WHERE owner=?',$newOwner);
+            $moved=photoTransfer($db,$result['user'],$move);
+            ensure($moved['removed']===1&&$moved['storageMode']==='local','confirmed full move removes verified active copies');
+            ensure(!query($db,'SELECT 1 FROM body_photos WHERE owner=?',$newOwner)->fetchColumn(),'server copies removed');
+            ensure(query($db,'SELECT 1 FROM body_measurements WHERE owner=? AND day=?',$newOwner,$payload->day)->fetchColumn(),'measurements retained');
+            ensure(photoPolicy($db,$newOwner)['mode']==='view'&&photoPolicy($db,$newOwner,true)['mode']==='none'&&!photoPolicy($db,$newOwner)['shareCoach'],'local choice blocks upload and trainer access');
+            rejectsYandex(fn()=>photoTransfer($db,$result['user'],$payload),'local storage blocks re-upload');
+            $resume=(object)['action'=>'resume-server','owner'=>$newOwner,'confirmed'=>true];
+            ensure(photoTransfer($db,$result['user'],$resume)['storageMode']==='server','explicit resume works');
+            ensure(photoPolicy($db,$newOwner)['mode']==='full'&&photoPolicy($db,$newOwner,true)['mode']==='none','resume does not restore trainer sharing');
         }else{
             rejectsYandex(fn()=>photoTransfer($db,$result['user'],$payload),'photo transfer refuses missing scoped consent');
             ensure(!query($db,'SELECT 1 FROM body_photos WHERE owner=?',$newOwner)->fetchColumn(),'refused upload leaves no photo');
