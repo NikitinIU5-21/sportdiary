@@ -14,7 +14,7 @@ function photoConsentState(PDO $db,string $owner): array {
     $proof=null;
     if(query($db,"SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='external_registration_consents' AND TABLE_TYPE='BASE TABLE'")->fetchColumn()){
         $raw=query($db,'SELECT documents FROM external_registration_consents WHERE owner=?',$owner)->fetchColumn();
-        if($raw!==false)$proof=json_decode($raw,true)??[];
+        if($raw!==false){$decoded=json_decode($raw,true);$proof=is_array($decoded)?$decoded:['photoConsent'=>false];}
     }
     $status=$proof===null||!array_key_exists('photoConsent',$proof)?'legacy':(($proof['photoConsent']??null)===true&&($proof['consentMode']??null)==='optional-photo'&&($proof['consent']??null)===true?'granted':'pending');
     $mode=($proof['photoStorageMode']??null)==='local'?'local':'server';
