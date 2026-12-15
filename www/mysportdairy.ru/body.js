@@ -3,7 +3,7 @@ import {mountPhotoCamera} from "./body-photo-camera.js?v=6";
 import {mountGuide} from "./body-guide.js?v=6";
 import {loadMotivatorSettings} from "./motivator.js?v=5.1.48-breath-tour1";
 import {photoForm,photoPayload,photoPair,mountPhotoProgress,compress} from "./body-photos.js?v=20261214-retention1-local1";
-import {localPhotoMode,setLocalPhotoMode,mountLocalPhotoDiary,localPhotoList,localPhotoAdd} from "./local-photo-diary.js?v=3-move";
+import {localPhotoMode,setLocalPhotoMode,mountLocalPhotoDiary,localPhotoList,localPhotoAdd,withLocalPhotoLock} from "./local-photo-diary.js?v=3-move";
 import {silhouette,hints,clinicalZones} from "./anatomy.js?v=20261213-guide1";
 import {request,getAthlete} from "./account.js?v=20261204-video7";
 import {mountCoachConsent} from "./coach.js?v=20261204-training1-tour1-acl1";
@@ -95,7 +95,12 @@ export function mountBody(host,overview=false,readonly=false,avatarContext={}){
   if(!confirm('Проверено фото: '+manifest.length+'. Удалить все сохранённые фотографии из рабочего хранилища сервера и отключить доступ тренера? Резервные копии сервера могут сохраняться до истечения срока хранения. Сделай отдельную резервную копию локальных фото.'))return false;
   await setLocalPhotoMode(deviceOwner,'local');
   if(!active()||getAthlete())throw new Error('Аккаунт изменился.');
-  const result=await request('body/photo-transfer',{action:'move-local',owner:deviceOwner,confirmed:true,manifest});
+  const result=await withLocalPhotoLock(deviceOwner,async()=>{
+   const freshLocal=await localPhotoList(deviceOwner);
+   for(const item of manifest){const row=freshLocal.find(r=>r.day===item.day&&r.pose===item.pose);if(!row||await digest(row.blob)!==item.sha256)throw new Error('Локальные копии изменились. Серверные фото не удалены.');}
+   if(!active()||getAthlete())throw new Error('Аккаунт изменился.');
+   return request('body/photo-transfer',{action:'move-local',owner:deviceOwner,confirmed:true,manifest});
+  },true);
   if(result.storageMode!=='local')throw new Error('Сервер не подтвердил перенос.');
   storageMode='local';if(active())await load();return true;
  }
@@ -134,7 +139,7 @@ export function mountBody(host,overview=false,readonly=false,avatarContext={}){
   }
   if(deviceOwner)try{storageMode=await localPhotoMode(deviceOwner);}catch{storageMode="unknown";}
   if(!active()||version!==loadVersion)return;
-  p={...defaults,...data.profile};p.fields=selectedKeys(p);rows=data.measurements;policy=offlineBody?{mode:"none"}:data.photoPolicy??{mode:"none"};photos=offlineBody?{}:data.photos??{};if(!readonly&&policy.storageMode==="local")storageMode="local";if(!readonly&&!overview&&!avatarContext.profileOnly)await fetchDrafts();draw();
+  p={...defaults,...data.profile};p.fields=selectedKeys(p);rows=data.measurements;policy=offlineBody?{mode:"none"}:data.photoPolicy??{mode:"none"};photos=offlineBody?{}:data.photos??{};if(!readonly&&deviceOwner&&policy.storageMode==="local"){try{await setLocalPhotoMode(deviceOwner,"local");storageMode="local";}catch{storageMode="unknown";}}if(!active()||version!==loadVersion)return;if(!readonly&&!overview&&!avatarContext.profileOnly)await fetchDrafts();draw();
  }
  function draw(){
   if(!active())return;
