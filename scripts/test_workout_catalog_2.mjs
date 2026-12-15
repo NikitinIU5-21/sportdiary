@@ -24,3 +24,8 @@ console.log('WORKOUT_CATALOG_2_CATEGORIES_FILTERS_AND_LOCAL_SCOPE_OK');
 
 const uiSource=fs.readFileSync(new URL('../www/mysportdairy.ru/workout-library-ui.js',import.meta.url),'utf8');
 assert(!/style=/.test(uiSource),'Inline styles are blocked by production CSP');
+
+const coverCss=fs.readFileSync(new URL('../www/mysportdairy.ru/workout-library.css',import.meta.url),'utf8');
+for(const category of Object.keys(counts)){assert(coverCss.includes('data-wl-category="'+category+'"'),'Missing category art '+category);}
+assert(uiSource.includes('wl-cover-athlete')&&uiSource.includes('aria-hidden="true"'));
+for(const file of ["flex","jump","pushup","squat","stretch","thumb","warmup"]){const data=fs.readFileSync(new URL('../www/mysportdairy.ru/catalog-covers/'+file+'.webp',import.meta.url));assert.equal(data.toString('ascii',0,4),'RIFF');assert.equal(data.toString('ascii',8,12),'WEBP');}
