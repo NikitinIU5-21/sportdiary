@@ -9,5 +9,5 @@ CREATE TABLE body_photo_consent_events (
  source ENUM('registration','settings','transfer','manual') CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
  KEY owner_event (owner,id),
- FOREIGN KEY(owner) REFERENCES accounts(login) ON DELETE CASCADE
+ FOREIGN KEY (owner) REFERENCES accounts(login) ON DELETE CASCADE
 ) ENGINE=InnoDB;
