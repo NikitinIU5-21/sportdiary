@@ -47,6 +47,34 @@ class Operations(unittest.TestCase):
             p["target"][name]=h(b"new schema")
             p["blobs"][name]=base64.b64encode(b"new schema").decode()
         return p
+    def test_library_preview_never_applies(self):
+        p={**self.payload,"operation":"library_release"}
+        with patch.object(r,"run_library_seed") as seed,patch.object(r,"run_onboarding_migration") as schema,patch.object(r,"backup") as backup:
+            r.deploy(self.home,self.store,p)
+            self.assertEqual(seed.call_args.args[-1],False)
+            schema.assert_called_once_with(self.home,self.store,p,False)
+            backup.assert_not_called()
+        self.assertEqual(self.path.read_bytes(),b"old")
+    def test_library_backup_and_health_before_seed(self):
+        p={**self.payload,"operation":"library_release","apply":True}
+        events=[]
+        def seed(home,store,payload,blobs,apply):
+            events.append("apply" if apply else "preview")
+            self.assertEqual(self.path.read_bytes(),b"new" if apply else b"old")
+        def backup(*args):events.append("backup");return self.fake_backup()
+        def health():events.append("health")
+        with patch.object(r,"run_library_seed",side_effect=seed),patch.object(r,"run_onboarding_migration"),patch.object(r,"backup",side_effect=backup),patch.object(r,"health",side_effect=health):
+            r.deploy(self.home,self.store,p)
+        self.assertEqual(events,["preview","health","backup","preview","health","apply"])
+        self.assertEqual(self.path.read_bytes(),b"new")
+    def test_library_failed_seed_rolls_back_files(self):
+        p={**self.payload,"operation":"library_release","apply":True}
+        def seed(home,store,payload,blobs,apply):
+            if apply:raise RuntimeError("fixture failure")
+        with patch.object(r,"run_library_seed",side_effect=seed),patch.object(r,"run_onboarding_migration"),patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
+            with self.assertRaises(RuntimeError):r.deploy(self.home,self.store,p)
+        self.assertEqual(self.path.read_bytes(),b"old")
+        self.assertFalse((self.home/self.added).exists())
     def test_body_v6_preview_never_applies(self):
         p=self.body_v6_payload()
         with patch.object(r,"run_body_v6_migration") as m,patch.object(r,"backup") as b:

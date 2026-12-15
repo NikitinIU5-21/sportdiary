@@ -598,5 +598,3749 @@
         ]
       }
     ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150007",
+    "name": "Грудь — базовая силовая",
+    "items": [
+      {
+        "id": "bench",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-incline-dumbbell",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-pec-deck",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-cable-fly",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150008",
+    "name": "Грудь + трицепс",
+    "items": [
+      {
+        "id": "default-dumbbell-bench",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-incline-dumbbell",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-chest-press",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-rope-pushdown",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-overhead-triceps-rope",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150009",
+    "name": "Спина — базовая силовая",
+    "items": [
+      {
+        "id": "pulldown",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-barbell-row",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-dumbbell-row",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-straight-arm-pulldown",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150010",
+    "name": "Спина + бицепс",
+    "items": [
+      {
+        "id": "default-neutral-pulldown",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-cable-row",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-9d6c519d3d470f5efa58",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-ez-curl",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-hammer-curl",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150011",
+    "name": "Плечи — все пучки дельт",
+    "items": [
+      {
+        "id": "default-seated-dumbbell-press",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          }
+        ]
+      },
+      {
+        "id": "default-lateral-raise",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          }
+        ]
+      },
+      {
+        "id": "default-reverse-pec-deck",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          }
+        ]
+      },
+      {
+        "id": "default-face-pull",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150012",
+    "name": "Плечи + трапеции",
+    "items": [
+      {
+        "id": "default-overhead-press",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-lateral-raise",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-rear-delt-fly",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-7c8c33e3902e99890f88",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150013",
+    "name": "Руки — бицепс и трицепс",
+    "items": [
+      {
+        "id": "default-ez-curl",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-hammer-curl",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-preacher-curl",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-rope-pushdown",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-overhead-triceps-rope",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150014",
+    "name": "Ноги — базовая силовая",
+    "items": [
+      {
+        "id": "squat",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-leg-press",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-seated-leg-curl",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-standing-calf",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150015",
+    "name": "Ноги — квадрицепсы",
+    "items": [
+      {
+        "id": "default-hack-squat",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-leg-press",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-leg-extension",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-bulgarian-split-squat",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-seated-calf",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150016",
+    "name": "Ноги — задняя поверхность бедра",
+    "items": [
+      {
+        "id": "default-romanian-deadlift",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-seated-leg-curl",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-leg-curl",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-hip-thrust",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150017",
+    "name": "Ягодицы и ноги",
+    "items": [
+      {
+        "id": "default-hip-thrust",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          }
+        ]
+      },
+      {
+        "id": "ext-1f74b7488e2d0e544858",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          }
+        ]
+      },
+      {
+        "id": "ext-2f9ee835771606cc0bc2",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          }
+        ]
+      },
+      {
+        "id": "default-hip-abduction",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150018",
+    "name": "Икры + корпус",
+    "items": [
+      {
+        "id": "default-standing-calf",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          }
+        ]
+      },
+      {
+        "id": "default-seated-calf",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          }
+        ]
+      },
+      {
+        "id": "ext-8ed41152bd27e19aa983",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          }
+        ]
+      },
+      {
+        "id": "ext-535ee67c3355ab84be77",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 12
+          },
+          {
+            "reps": 12
+          },
+          {
+            "reps": 12
+          }
+        ]
+      },
+      {
+        "id": "ext-90ba7b81310203173d66",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150019",
+    "name": "Всё тело A — свободные веса",
+    "items": [
+      {
+        "id": "squat",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 8
+          },
+          {
+            "kg": null,
+            "reps": 8
+          },
+          {
+            "kg": null,
+            "reps": 8
+          }
+        ]
+      },
+      {
+        "id": "default-dumbbell-bench",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 8
+          },
+          {
+            "kg": null,
+            "reps": 8
+          },
+          {
+            "kg": null,
+            "reps": 8
+          }
+        ]
+      },
+      {
+        "id": "default-barbell-row",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 8
+          },
+          {
+            "kg": null,
+            "reps": 8
+          },
+          {
+            "kg": null,
+            "reps": 8
+          }
+        ]
+      },
+      {
+        "id": "ext-2f9ee835771606cc0bc2",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 8
+          },
+          {
+            "kg": null,
+            "reps": 8
+          },
+          {
+            "kg": null,
+            "reps": 8
+          }
+        ]
+      },
+      {
+        "id": "default-lateral-raise",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 8
+          },
+          {
+            "kg": null,
+            "reps": 8
+          },
+          {
+            "kg": null,
+            "reps": 8
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150020",
+    "name": "Всё тело B — тренажёры",
+    "items": [
+      {
+        "id": "default-leg-press",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-chest-press",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-cable-row",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-seated-leg-curl",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-cf65d9d6cb775e113868",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150021",
+    "name": "Всё тело C — гантели",
+    "items": [
+      {
+        "id": "default-goblet-squat",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-dumbbell-bench",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-dumbbell-row",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-2f9ee835771606cc0bc2",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-ba3919277e4e40a2e192",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150022",
+    "name": "Всё тело D — смешанный зал",
+    "items": [
+      {
+        "id": "default-leg-press",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-dumbbell-bench",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-neutral-pulldown",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-hip-thrust",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-90ba7b81310203173d66",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150023",
+    "name": "Всё тело E — акцент на тяги",
+    "items": [
+      {
+        "id": "default-goblet-squat",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-dumbbell-bench",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-9d6c519d3d470f5efa58",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-romanian-deadlift",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-face-pull",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150024",
+    "name": "Всё тело F — акцент на жимы",
+    "items": [
+      {
+        "id": "default-leg-press",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-chest-press",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "pulldown",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-seated-dumbbell-press",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-leg-curl",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150025",
+    "name": "Первый день в зале — тренажёры",
+    "items": [
+      {
+        "id": "default-leg-press",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-chest-press",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-cable-row",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-seated-leg-curl",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150026",
+    "name": "Начинающий — свободные веса",
+    "items": [
+      {
+        "id": "default-goblet-squat",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-3df4c0208d0e8f908d0b",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-ca3875248d4701eec738",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-2f9ee835771606cc0bc2",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150027",
+    "name": "Начинающий — верх тела",
+    "items": [
+      {
+        "id": "default-chest-press",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-neutral-pulldown",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-cf65d9d6cb775e113868",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-dumbbell-curl",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150028",
+    "name": "Начинающий — низ тела",
+    "items": [
+      {
+        "id": "default-leg-press",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-leg-extension",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-seated-leg-curl",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-7ef989768a47fd38ea16",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150029",
+    "name": "Начинающий — лёгкая домашняя",
+    "items": [
+      {
+        "id": "ext-c75b6403c9c20473d108",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 8
+          },
+          {
+            "reps": 8
+          }
+        ]
+      },
+      {
+        "id": "ext-b4dbc60ac0a37cfa194c",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 8
+          },
+          {
+            "reps": 8
+          }
+        ]
+      },
+      {
+        "id": "ext-7ef989768a47fd38ea16",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 8
+          },
+          {
+            "reps": 8
+          }
+        ]
+      },
+      {
+        "id": "ext-03a848f33fe191756b57",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 8
+          },
+          {
+            "reps": 8
+          }
+        ]
+      },
+      {
+        "id": "ext-a1847397377b84544b52",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 300
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150030",
+    "name": "Дома — всё тело без инвентаря",
+    "items": [
+      {
+        "id": "ext-c75b6403c9c20473d108",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-95f1f26afd87386cf136",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-7ef989768a47fd38ea16",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-03a848f33fe191756b57",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-90ba7b81310203173d66",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150031",
+    "name": "Дома — гантели, всё тело",
+    "items": [
+      {
+        "id": "default-goblet-squat",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-3df4c0208d0e8f908d0b",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-ca3875248d4701eec738",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-2f9ee835771606cc0bc2",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-ba3919277e4e40a2e192",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150032",
+    "name": "Дома — резиновая петля",
+    "items": [
+      {
+        "id": "ext-cafbc04c3bb506c7d5e7",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          }
+        ]
+      },
+      {
+        "id": "ext-eaae1e7b857cbe2f5fb0",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          }
+        ]
+      },
+      {
+        "id": "ext-dd43546f42615bdd6e46",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          }
+        ]
+      },
+      {
+        "id": "ext-6b1ac66746173893f174",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          }
+        ]
+      },
+      {
+        "id": "ext-c75b6403c9c20473d108",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 12
+          },
+          {
+            "reps": 12
+          },
+          {
+            "reps": 12
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150033",
+    "name": "Дома — ноги и ягодицы",
+    "items": [
+      {
+        "id": "ext-c75b6403c9c20473d108",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-ba11e25c4c72c57d358b",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-7ef989768a47fd38ea16",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-68cf116a8d4da01e3177",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-8ed41152bd27e19aa983",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150034",
+    "name": "Дома — грудь, плечи и корпус",
+    "items": [
+      {
+        "id": "ext-95f1f26afd87386cf136",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-b4dbc60ac0a37cfa194c",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-90ba7b81310203173d66",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      },
+      {
+        "id": "default-reverse-crunch",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-fe3d2b6e1543aaa9e995",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150035",
+    "name": "Верх тела A — базовые движения",
+    "items": [
+      {
+        "id": "bench",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-cable-row",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "pulldown",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-seated-dumbbell-press",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-dumbbell-curl",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-rope-pushdown",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150036",
+    "name": "Верх тела B — гантели и блоки",
+    "items": [
+      {
+        "id": "default-incline-dumbbell",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-dumbbell-row",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-neutral-pulldown",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-lateral-raise",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-hammer-curl",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-overhead-triceps-rope",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150037",
+    "name": "Низ тела A — присед и жим",
+    "items": [
+      {
+        "id": "squat",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-leg-press",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-leg-curl",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-standing-calf",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150038",
+    "name": "Низ тела B — тяга и ягодицы",
+    "items": [
+      {
+        "id": "default-romanian-deadlift",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-hip-thrust",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-bulgarian-split-squat",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-seated-leg-curl",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-seated-calf",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150039",
+    "name": "Экспресс — всё тело, 4 упражнения",
+    "items": [
+      {
+        "id": "default-goblet-squat",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-dumbbell-bench",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-dumbbell-row",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-2f9ee835771606cc0bc2",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150040",
+    "name": "Экспресс — верх тела, 3 упражнения",
+    "items": [
+      {
+        "id": "default-chest-press",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          }
+        ]
+      },
+      {
+        "id": "default-cable-row",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          }
+        ]
+      },
+      {
+        "id": "default-lateral-raise",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150041",
+    "name": "Экспресс — ноги, 3 упражнения",
+    "items": [
+      {
+        "id": "default-leg-press",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          }
+        ]
+      },
+      {
+        "id": "default-leg-curl",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          }
+        ]
+      },
+      {
+        "id": "default-standing-calf",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 12
+          },
+          {
+            "kg": null,
+            "reps": 12
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150042",
+    "name": "Экспресс — дома без инвентаря",
+    "items": [
+      {
+        "id": "ext-c75b6403c9c20473d108",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-95f1f26afd87386cf136",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-7ef989768a47fd38ea16",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-90ba7b81310203173d66",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150043",
+    "name": "Кардио — ходьба на дорожке, 25 минут",
+    "items": [
+      {
+        "id": "ext-06148991f0c4d263c4a3",
+        "tracking": "cardio",
+        "sets": [
+          {
+            "seconds": 1500,
+            "meters": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150044",
+    "name": "Кардио — велотренажёр, 30 минут",
+    "items": [
+      {
+        "id": "ext-21f104ceb9a5283f8b66",
+        "tracking": "cardio",
+        "sets": [
+          {
+            "seconds": 1800,
+            "meters": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150045",
+    "name": "Кардио — эллипс и гребля, 25 минут",
+    "items": [
+      {
+        "id": "ext-4754e78c0c21101e4e87",
+        "tracking": "cardio",
+        "sets": [
+          {
+            "seconds": 900,
+            "meters": null
+          }
+        ]
+      },
+      {
+        "id": "ext-98cb76e1bb28df1a82b3",
+        "tracking": "cardio",
+        "sets": [
+          {
+            "seconds": 600,
+            "meters": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150046",
+    "name": "Корпус — базовая стабилизация",
+    "items": [
+      {
+        "id": "ext-03a848f33fe191756b57",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 8
+          },
+          {
+            "reps": 8
+          }
+        ]
+      },
+      {
+        "id": "ext-fe3d2b6e1543aaa9e995",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 8
+          },
+          {
+            "reps": 8
+          }
+        ]
+      },
+      {
+        "id": "ext-90ba7b81310203173d66",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      },
+      {
+        "id": "ext-b256e814c5d1eccdc2aa",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150047",
+    "name": "Корпус — пресс и контроль таза",
+    "items": [
+      {
+        "id": "ext-535ee67c3355ab84be77",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-reverse-crunch",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "default-supported-knee-raise",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150048",
+    "name": "Корпус — сопротивление вращению",
+    "items": [
+      {
+        "id": "default-pallof-press",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-013dee31c79130b080c8",
+        "tracking": "carry",
+        "sets": [
+          {
+            "kg": null,
+            "seconds": 30,
+            "meters": null
+          },
+          {
+            "kg": null,
+            "seconds": 30,
+            "meters": null
+          }
+        ]
+      },
+      {
+        "id": "ext-b256e814c5d1eccdc2aa",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      },
+      {
+        "id": "ext-fe3d2b6e1543aaa9e995",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150049",
+    "name": "Функциональная — гантели и переноски",
+    "items": [
+      {
+        "id": "default-goblet-squat",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-ca3875248d4701eec738",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-3df4c0208d0e8f908d0b",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-756357caed3a3ef454fd",
+        "tracking": "carry",
+        "sets": [
+          {
+            "kg": null,
+            "seconds": 30,
+            "meters": null
+          },
+          {
+            "kg": null,
+            "seconds": 30,
+            "meters": null
+          },
+          {
+            "kg": null,
+            "seconds": 30,
+            "meters": null
+          }
+        ]
+      },
+      {
+        "id": "ext-d271196dd591bc7080da",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612150050",
+    "name": "Функциональная — гиря и собственный вес",
+    "items": [
+      {
+        "id": "ext-b5a4bbd569847e8cb839",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-280807a0acebc4c42344",
+        "tracking": "strength",
+        "sets": [
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          },
+          {
+            "kg": null,
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-95f1f26afd87386cf136",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          },
+          {
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "ext-013dee31c79130b080c8",
+        "tracking": "carry",
+        "sets": [
+          {
+            "kg": null,
+            "seconds": 30,
+            "meters": null
+          },
+          {
+            "kg": null,
+            "seconds": 30,
+            "meters": null
+          },
+          {
+            "kg": null,
+            "seconds": 30,
+            "meters": null
+          }
+        ]
+      },
+      {
+        "id": "ext-90ba7b81310203173d66",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612160001",
+    "name": "Растяжка — всё тело",
+    "items": [
+      {
+        "id": "stretch-neck-side",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 25
+          },
+          {
+            "seconds": 25
+          }
+        ]
+      },
+      {
+        "id": "stretch-chest-open",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          }
+        ]
+      },
+      {
+        "id": "stretch-shoulder-cross",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 25
+          },
+          {
+            "seconds": 25
+          }
+        ]
+      },
+      {
+        "id": "stretch-hamstring-supine",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      },
+      {
+        "id": "stretch-hip-flexor",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      },
+      {
+        "id": "stretch-glute-figure4",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      },
+      {
+        "id": "stretch-calf-straight",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612160002",
+    "name": "Растяжка — ноги и таз",
+    "items": [
+      {
+        "id": "stretch-hamstring-supine",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      },
+      {
+        "id": "stretch-quad-standing",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 25
+          },
+          {
+            "seconds": 25
+          }
+        ]
+      },
+      {
+        "id": "stretch-hip-flexor",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      },
+      {
+        "id": "stretch-glute-figure4",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      },
+      {
+        "id": "stretch-butterfly",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          }
+        ]
+      },
+      {
+        "id": "stretch-calf-straight",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      },
+      {
+        "id": "stretch-calf-bent",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612160003",
+    "name": "Растяжка — верх тела и спина",
+    "items": [
+      {
+        "id": "stretch-neck-side",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 25
+          },
+          {
+            "seconds": 25
+          }
+        ]
+      },
+      {
+        "id": "stretch-chest-open",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          }
+        ]
+      },
+      {
+        "id": "stretch-shoulder-cross",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 25
+          },
+          {
+            "seconds": 25
+          }
+        ]
+      },
+      {
+        "id": "stretch-triceps-overhead",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 25
+          },
+          {
+            "seconds": 25
+          }
+        ]
+      },
+      {
+        "id": "stretch-forearm-flexor",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 25
+          },
+          {
+            "seconds": 25
+          }
+        ]
+      },
+      {
+        "id": "stretch-forearm-extensor",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 25
+          },
+          {
+            "seconds": 25
+          }
+        ]
+      },
+      {
+        "id": "stretch-lat-kneeling",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 25
+          },
+          {
+            "seconds": 25
+          }
+        ]
+      },
+      {
+        "id": "stretch-child-pose",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612160004",
+    "name": "Мобильность — динамическая разминка",
+    "items": [
+      {
+        "id": "stretch-shoulder-circles",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 8
+          },
+          {
+            "reps": 8
+          }
+        ]
+      },
+      {
+        "id": "stretch-cat-cow",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 10
+          }
+        ]
+      },
+      {
+        "id": "stretch-open-book",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 8
+          },
+          {
+            "reps": 8
+          }
+        ]
+      },
+      {
+        "id": "stretch-hip-9090",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 8
+          }
+        ]
+      },
+      {
+        "id": "stretch-ankle-wall",
+        "tracking": "reps",
+        "sets": [
+          {
+            "reps": 8
+          },
+          {
+            "reps": 8
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9f5b5a41-e605-4c33-8ec4-202612160005",
+    "name": "Растяжка — короткая заминка",
+    "items": [
+      {
+        "id": "stretch-chest-open",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          }
+        ]
+      },
+      {
+        "id": "stretch-lat-kneeling",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 25
+          },
+          {
+            "seconds": 25
+          }
+        ]
+      },
+      {
+        "id": "stretch-quad-standing",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 25
+          },
+          {
+            "seconds": 25
+          }
+        ]
+      },
+      {
+        "id": "stretch-hamstring-supine",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      },
+      {
+        "id": "stretch-calf-bent",
+        "tracking": "time",
+        "sets": [
+          {
+            "seconds": 30
+          },
+          {
+            "seconds": 30
+          }
+        ]
+      }
+    ]
   }
 ]

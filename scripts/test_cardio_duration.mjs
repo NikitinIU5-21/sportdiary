@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {formatDuration,parseDuration,setMetricInput,setTableHead} from '../www/mysportdairy.ru/workout-set-ui.js';
+for(const n of [1,59,60,3599,3600,3930,86399,86400])assert.equal(parseDuration(formatDuration(n)),n);
+assert.equal(formatDuration(3930),'01:05:30');
+assert.equal(formatDuration(null),'');
+for(const v of ['',null,'00:00:00','0:00:00','25:00:00','24:00:01','00:60:00','00:00:60','123','-1:00:00'])assert.equal(parseDuration(v),null);
+const markup=setMetricInput('seconds','0-0',3930,'Кардио',1,{hms:true,required:true});
+assert(markup.includes('value="01:05:30"')&&markup.includes('name="seconds-0-0"')&&markup.includes('required'));
+const pattern=markup.match(/pattern="([^"]+)"/)[1];
+const re=new RegExp('^(?:'+pattern+')$');
+for(const v of ['00:00:01','01:05:30','23:59:59','24:00:00'])assert(re.test(v),v);
+for(const v of ['00:00:00','24:00:01','25:00:00','01:60:00','01:00:60'])assert(!re.test(v),v);
+assert(setMetricInput('seconds','0-0',60,'Тест',1).includes('type="number"'));
+assert(setTableHead(['seconds'],{hms:true}).includes('ч:м:с'));
+console.log('CARDIO_HMS_OK');

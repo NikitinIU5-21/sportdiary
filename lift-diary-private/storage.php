@@ -93,19 +93,27 @@ function installSharedTemplates(PDO $db): void
 
 function seedSharedTemplates(PDO $db): void
 {
-    $catalog = json_decode(file_get_contents(__DIR__ . '/catalog.json'), true, flags: JSON_THROW_ON_ERROR);
+    $catalog = array_merge(
+        json_decode(file_get_contents(__DIR__ . '/catalog.json'), true, flags: JSON_THROW_ON_ERROR),
+        json_decode(file_get_contents(__DIR__ . '/catalog-expansion.json'), true, flags: JSON_THROW_ON_ERROR)
+    );
     $templates = json_decode(file_get_contents(__DIR__ . '/shared-templates.json'), true, flags: JSON_THROW_ON_ERROR);
     $catalogById = array_column($catalog, null, 'id');
     $resolved = [];
     foreach ($templates as $template) {
+        // Preserve administrator edits and do not resolve unused exercise references.
+        if (query($db, 'SELECT 1 FROM shared_templates WHERE id=?', $template['id'])->fetchColumn()) {
+            continue;
+        }
         foreach ($template['items'] as &$item) {
             $id = $item['id'];
             if (!isset($resolved[$id])) {
-                $exercise = $catalogById[$id];
+                $exercise = $catalogById[$id] ?? throw new RuntimeException('Unknown shared template exercise.');
+
                 $name = canonicalExercise($exercise['name']);
                 query($db, "INSERT INTO exercises (owner,id,name,canonical,muscle,description) VALUES ('',?,?,?,?,?)
                     ON DUPLICATE KEY UPDATE id=id", $id, $exercise['name'], $name, $exercise['group'], $exercise['description']);
-                $resolved[$id] = query($db, "SELECT id FROM exercises WHERE owner='' AND (id=? OR canonical=?)
+                $resolved[$id] = query($db, "SELECT id FROM exercises WHERE owner='' AND archived=0 AND (id=? OR canonical=?)
                     ORDER BY (id=?) DESC LIMIT 1", $id, $name, $id)->fetchColumn();
                 if (!$resolved[$id]) {
                     throw new RuntimeException('An exercise for a shared template could not be resolved.');
@@ -114,6 +122,9 @@ function seedSharedTemplates(PDO $db): void
             $item['id'] = $resolved[$id];
         }
         unset($item);
+        if (count(array_unique(array_column($template['items'], 'id'))) !== count($template['items'])) {
+            throw new RuntimeException('Duplicate exercise after shared template resolution.');
+        }
         query($db, 'INSERT INTO shared_templates (id,data) VALUES (?,?) ON DUPLICATE KEY UPDATE id=id',
             $template['id'], encodeJson($template));
     }
