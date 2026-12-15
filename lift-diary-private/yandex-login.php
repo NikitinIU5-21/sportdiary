@@ -104,7 +104,7 @@ function externalLiveEndpoint(array $config,string $path,string $provider): void
                         if(!$pending['linked']){
                             $documents=externalRegistrationDocuments($config);
                             if($documents!==null){
-                                $pending['registration']=['version'=>$documents['version'],'revision'=>$documents['revision'],'paths'=>$documents['paths']];
+                                $pending['registration']=['version'=>$documents['version'],'revision'=>$documents['revision'],'paths'=>$documents['paths'],'consentMode'=>$documents['consentMode']];
                             }
                         }
                     }catch(DomainException $e){$pending['linked']=false;}
