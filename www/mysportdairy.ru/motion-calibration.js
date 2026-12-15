@@ -1,5 +1,5 @@
 // Explicit, in-memory sensor capture. No API requests, account identifiers or pass numbers.
-import {createFlipDetector} from './motion-gym-pass-engine.js?v=2';
+import {createFlipDetector,createPassGestureDetector} from './motion-gym-pass-engine.js?v=3-long-axis';
 const finite=v=>Number.isFinite(v)?Math.round(v*10000)/10000:null;
 const vector=v=>({x:finite(v?.x),y:finite(v?.y),z:finite(v?.z)});
 const angles=v=>({alpha:finite(v?.alpha),beta:finite(v?.beta),gamma:finite(v?.gamma)});
@@ -14,7 +14,7 @@ export function capturePhase(ms){
  return 'Возврат 3';
 }
 export function createCapture({now,screenAngle=()=>null,flags={}}){
- const start=now(),samples=[],detector=createFlipDetector();
+ const start=now(),samples=[],detector=createFlipDetector(),gesture=createPassGestureDetector();
  let finished=null;
  const append=(kind,e)=>{
   if(finished||samples.length>=MAX_SAMPLES)return false;
@@ -23,7 +23,7 @@ export function createCapture({now,screenAngle=()=>null,flags={}}){
   const common={t_ms:t,kind,screen_angle:finite(screenAngle())};
   if(kind==='orientation'){
    const a=angles(e);
-   samples.push({...common,...a,absolute:typeof e.absolute==='boolean'?e.absolute:null,legacy_action:detector.sample(e.beta,t)||null});
+   samples.push({...common,...a,absolute:typeof e.absolute==='boolean'?e.absolute:null,legacy_action:detector.sample(e.beta,t)||null,gesture_action:gesture.sample(e,t)||null});
   }else if(kind==='motion')samples.push({...common,interval_ms:finite(e.interval),acceleration:vector(e.acceleration),gravity:vector(e.accelerationIncludingGravity),rotation_rate:angles(e.rotationRate)});
   else return false;
   return true;
