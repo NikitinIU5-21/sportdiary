@@ -174,6 +174,19 @@ async function scanPass(file){
   }
  }finally{image.close();}
 }
+export function readGymPass(owner,storage){
+ if(!owner)return '';
+ try{const value=(storage??globalThis.localStorage).getItem('gym-pass:v1:'+owner)||'';return /^\d{4,18}$/.test(value)?value:'';}catch{return '';}
+}
+export function drawGymPass(canvas,value){
+ if(!/^\d{4,18}$/.test(value))throw Error('Неверный номер пропуска.');
+  const bars=symbols(value).map(n=>widths[n]).join('');
+  const w=24+[...bars].reduce((s,n)=>s+Number(n),0);
+  canvas.width=w*8;canvas.height=480;canvas.classList.add('gym-pass-barcode');
+  const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,480);ctx.fillStyle='black';
+  let x=96;[...bars].forEach((n,i)=>{if(!(i%2))ctx.fillRect(x,16,n*8,448);x+=n*8;});
+
+}
 function mountPass(host,owner){
  const key='gym-pass:v1:'+owner;
  const section=document.createElement('section');
@@ -191,9 +204,7 @@ function mountPass(host,owner){
  const dialog=document.createElement('dialog');
  dialog.setAttribute('aria-label','Пропуск в зал');
  section.append(button,dialog);
- let value='';
- try{value=localStorage.getItem(key)||'';}catch{}
- if(!/^\d{4,18}$/.test(value))value='';
+ let value=readGymPass(owner);
  function label(){hint.hidden=!!value;button.textContent=value?'Показать штрихкод':'Добавить пропуск в зал';}
  function save(n){
   if(!section.isConnected||getAthlete())return;
@@ -216,11 +227,7 @@ function mountPass(host,owner){
  }
  function show(){
   dialog.innerHTML='<div class="stack"><h2>Пропуск в зал</h2><canvas aria-label="Штрихкод для сканирования"></canvas><strong></strong><button type="button" class="button primary">Закрыть</button><button type="button" class="button">Заменить</button><button type="button" class="button">Удалить с устройства</button></div>';
-  const canvas=dialog.querySelector('canvas'),bars=symbols(value).map(n=>widths[n]).join('');
-  const w=24+[...bars].reduce((s,n)=>s+Number(n),0);
-  canvas.width=w*8;canvas.height=480;canvas.style.cssText='display:block;width:100%;height:min(45vh,220px);image-rendering:pixelated';
-  const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,480);ctx.fillStyle='black';
-  let x=96;[...bars].forEach((n,i)=>{if(!(i%2))ctx.fillRect(x,16,n*8,448);x+=n*8;});
+  drawGymPass(dialog.querySelector('canvas'),value);
   dialog.querySelector('strong').textContent=value;
   const [close,change,remove]=dialog.querySelectorAll('button');
   close.onclick=()=>dialog.close();change.onclick=edit;
