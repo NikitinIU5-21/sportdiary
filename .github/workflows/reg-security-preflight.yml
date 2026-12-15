@@ -55,7 +55,7 @@ jobs:
           (( 10#$SSH_PORT >= 1 && 10#$SSH_PORT <= 65535 ))
           umask 077
           ssh_dir="$(mktemp -d)"
-          cleanup_probe() { [ -z "$probe" ] || rm -f -- "$probe"; }
+          cleanup_probe() { [ -z "${probe:-}" ] || rm -f -- "$probe"; }
           trap cleanup_probe EXIT
           printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$ssh_dir/key"
           printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > "$ssh_dir/known_hosts"
