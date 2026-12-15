@@ -203,6 +203,56 @@ try{
  await motion.goto(base+'/#templates');await motion.getByRole('heading',{name:'Каталог тренировок',exact:true}).waitFor();
  await fullPose(0,18,5);await fullPose(180,155,15);assert.equal(await motion.locator('.gym-motion-pass[open]').count(),0);
  await motion.close();
+ // Emulate retained and reset OS permission across fresh document loads.
+ // The real Safari prompt is not automated; only the browser contract is simulated.
+ const resumed=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+ await resumed.addInitScript(()=>{
+  if(!localStorage.getItem('qa-motion-fixture')){
+   localStorage.setItem('qa-motion-fixture','1');
+   localStorage.setItem('gym-pass:v1:qa','12345678');
+   localStorage.setItem('gym-pass-motion:v1:qa','1');
+   localStorage.setItem('motion-control:v1:qa','1');
+   localStorage.setItem('qa-os-motion','granted');
+  }
+  window.__motionRequests=[];
+  Object.defineProperty(window.DeviceOrientationEvent,'requestPermission',{configurable:true,value:async()=>{
+   const active=navigator.userActivation.isActive;
+   window.__motionRequests.push(active);
+   if(localStorage.getItem('qa-os-motion')==='granted')return 'granted';
+   if(!active)throw new DOMException('User activation required','NotAllowedError');
+   localStorage.setItem('qa-os-motion','granted');return 'granted';
+  }});
+ });
+ async function resumedPose(beta){
+  await resumed.evaluate(async beta=>{for(let i=0;i<7;i++){const e=new Event('deviceorientation');Object.defineProperty(e,'beta',{value:beta});window.dispatchEvent(e);await new Promise(r=>setTimeout(r,100));}},beta);
+ }
+ await resumed.goto(base+'/#overview');await resumed.locator('.shell').waitFor();
+ await resumed.waitForFunction(()=>window.__motionRequests.length===1);
+ assert.deepEqual(await resumed.evaluate(()=>window.__motionRequests),[false]);
+ await resumedPose(90);await resumedPose(-90);await resumed.locator('.gym-motion-pass[open]').waitFor();
+ await resumedPose(90);assert.equal(await resumed.locator('[data-motion-recovery]').count(),0);
+ await resumed.reload();await resumed.locator('.shell').waitFor();
+ await resumed.waitForFunction(()=>window.__motionRequests.length===1);
+ assert.deepEqual(await resumed.evaluate(()=>window.__motionRequests),[false]);
+ await resumedPose(90);await resumedPose(-90);await resumed.locator('.gym-motion-pass[open]').waitFor();
+ await resumedPose(90);
+ await resumed.evaluate(()=>localStorage.setItem('qa-os-motion','prompt'));
+ await resumed.reload();await resumed.locator('[data-motion-restore]').waitFor();
+ assert.deepEqual(await resumed.evaluate(()=>window.__motionRequests),[false]);
+ assert.equal(await resumed.evaluate(()=>localStorage.getItem('motion-control:v1:qa')),'1');
+ await resumed.locator('[data-motion-restore]').click();
+ await resumed.waitForFunction(()=>window.__motionRequests.length===2);
+ assert.deepEqual(await resumed.evaluate(()=>window.__motionRequests),[false,true]);
+ await resumedPose(90);await resumedPose(-90);await resumed.locator('.gym-motion-pass[open]').waitFor();
+ await resumedPose(90);assert.equal(await resumed.locator('[data-motion-recovery]').count(),0);
+ await resumed.evaluate(()=>{localStorage.setItem('motion-control:v1:qa','0');localStorage.setItem('qa-os-motion','prompt');});
+ await resumed.reload();await resumed.locator('.shell').waitFor();
+ await resumed.waitForTimeout(2400);
+ assert.deepEqual(await resumed.evaluate(()=>window.__motionRequests),[]);
+ assert.equal(await resumed.locator('[data-motion-recovery]').count(),0);
+ await resumedPose(90);await resumedPose(-90);assert.equal(await resumed.locator('.gym-motion-pass[open]').count(),0);
+ await resumed.close();
+ console.log('MOTION_PERMISSION_RESUME_AND_EXPLICIT_RECOVERY_OK');
  console.log('MOTION_LONG_AXIS_BROWSER_THREE_CYCLES_OK');
  console.log('MOTION_PASS_OVERVIEW_ONLY_BROWSER_OK');
  console.log('WORKOUT_CATALOG_SCHEDULE_OK');
