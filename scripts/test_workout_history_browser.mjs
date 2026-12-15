@@ -221,6 +221,7 @@ try{
    const active=navigator.userActivation.isActive;
    window.__motionRequests.push(active);
    if(localStorage.getItem('qa-os-motion')==='granted')return 'granted';
+   if(localStorage.getItem('qa-os-motion')==='hang'&&!active)return new Promise(()=>{});
    if(!active)throw new DOMException('User activation required','NotAllowedError');
    localStorage.setItem('qa-os-motion','granted');return 'granted';
   }});
@@ -254,7 +255,7 @@ try{
  await resumedPose(90);
  await resumed.evaluate(()=>localStorage.setItem('qa-os-motion','prompt'));
  await resumed.reload();
-  await passiveWait("!!document.querySelector('[data-motion-restore]')");
+  await passiveWait("!!document.querySelector('[data-motion-recovery] [data-motion-restore]')");
   assert.deepEqual(await passiveRead('window.__motionRequests'),[false]);
  assert.equal(await resumed.evaluate(()=>localStorage.getItem('motion-control:v1:qa')),'1');
  await resumed.locator('[data-motion-restore]').click();
@@ -262,11 +263,32 @@ try{
   assert.deepEqual(await passiveRead('window.__motionRequests'),[false,true]);
  await resumedPose(90);await resumedPose(-90);await resumed.locator('.gym-motion-pass[open]').waitFor();
  await resumedPose(90);assert.equal(await resumed.locator('[data-motion-recovery]').count(),0);
+ // Manual recovery remains available after a valid event.
+ assert(await resumed.locator('[data-motion-restore]').isVisible());
+ await resumed.evaluate(()=>localStorage.setItem('qa-os-motion','prompt'));
+ await resumed.locator('[data-motion-restore]').click();
+ await passiveWait('window.__motionRequests?.length===3');
+ assert.deepEqual(await passiveRead('window.__motionRequests'),[false,true,true]);
+ await resumedPose(90);await resumedPose(-90);await resumed.locator('.gym-motion-pass[open]').waitFor();await resumedPose(90);
+ // A silent request that never settles must allow a manual retry.
+ await resumed.evaluate(()=>localStorage.setItem('qa-os-motion','hang'));
+ await resumed.reload();
+ await passiveWait("!!document.querySelector('[data-motion-recovery] [data-motion-restore]')");
+ assert.deepEqual(await passiveRead('window.__motionRequests'),[false]);
+ await resumed.locator('[data-motion-restore]').click();
+ await passiveWait('window.__motionRequests?.length===2');
+ assert.deepEqual(await passiveRead('window.__motionRequests'),[false,true]);
+ await resumedPose(90);await resumedPose(-90);await resumed.locator('.gym-motion-pass[open]').waitFor();await resumedPose(90);
+ await resumed.evaluate(()=>{window.dispatchEvent(new Event('pagehide'));window.dispatchEvent(new Event('pageshow'));});
+ assert(await resumed.locator('[data-motion-restore]').isVisible());
+ await resumedPose(90);await resumedPose(-90);await resumed.locator('.gym-motion-pass[open]').waitFor();await resumedPose(90);
+ console.log('MOTION_RECOVERY_ALWAYS_REACHABLE_AND_RESUME_OK');
  await resumed.evaluate(()=>{localStorage.setItem('motion-control:v1:qa','0');localStorage.setItem('qa-os-motion','prompt');});
  await resumed.reload();await passiveWait("!!document.querySelector('.shell')");
   await new Promise(r=>setTimeout(r,2400));
   assert.deepEqual(await passiveRead('window.__motionRequests'),[]);
  assert.equal(await resumed.locator('[data-motion-recovery]').count(),0);
+ assert.equal(await resumed.locator('[data-motion-restore]').count(),0);
  await resumedPose(90);await resumedPose(-90);assert.equal(await resumed.locator('.gym-motion-pass[open]').count(),0);
  await resumeCdp.detach();await resumed.close();
   console.log('MOTION_PERMISSION_RESUME_AND_EXPLICIT_RECOVERY_OK');
