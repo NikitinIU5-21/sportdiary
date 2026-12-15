@@ -429,7 +429,9 @@ try{
     $db->exec(file_get_contents(__DIR__.'/body-photo-consent-events.sql'));
     $manage=array_replace($photoApproval,['photo_consent_management_enabled'=>true]);
     ensure(photoConsentSettingsState($db,$created['user'],$manage,$legalRoot)['canGrant'],'previous refusal can be changed explicitly');
-    PhotoStorageCipher::configure(['photo_cipher_mode'=>'write','photo_cipher_active_key'=>'fixture','photo_cipher_keys'=>['fixture'=>base64_encode(random_bytes(32))]]);
+    $cipherConfig=['photo_cipher_mode'=>'write','photo_cipher_active_key'=>'fixture','photo_cipher_keys'=>['fixture'=>base64_encode(random_bytes(32))]];
+    PhotoStorageCipher::configure($cipherConfig);
+    require_once __DIR__.'/photo-encryption-migration.php';
     foreach([true,false] as $choice){
         $newForm=clone $form;$newForm->login=$choice?'local-photo-allow':'local-photo-deny';$newForm->revision=$photoDocs['revision'];$newForm->consent=$choice;
         $result=registerPublicAthlete($db,$newForm,$choice?'192.0.2.211':'192.0.2.212',$photoApproval,$legalRoot);
@@ -463,6 +465,23 @@ try{
             rejectsYandex(fn()=>photoTransfer($db,$result['user'],$badMove),'changed hash blocks deletion');
             $draftDay='2025-01-04';
             query($db,'INSERT INTO body_drafts(owner,day,data,photo_data,photo_epoch) VALUES(?,?,?,?,?)',$newOwner,$draftDay,encodeJson(['values'=>(object)[],'comment'=>'','baseRevision'=>0]),encodeJson(['side'=>$image]),photoPolicy($db,$newOwner)['epoch']);
+            // Rehearse on real legacy-shaped rows without touching any other account.
+            query($db,'UPDATE body_photos SET content=?,bytes=? WHERE owner=? AND day=? AND pose=?',base64_decode($image),strlen(base64_decode($image)),$newOwner,$payload->day,$payload->pose);
+            $draftBefore=query($db,'SELECT data,revision,photo_epoch,updated,photo_data FROM body_drafts WHERE owner=? AND day=?',$newOwner,$draftDay)->fetch();
+            $preview=photoMigrationRehearse($db,$cipherConfig,$newOwner);
+            ensure($preview['saved']===1&&$preview['drafts']===1,'migration preview counts legacy rows');
+            ensure(query($db,'SELECT content FROM body_photos WHERE owner=? AND day=? AND pose=?',$newOwner,$payload->day,$payload->pose)->fetchColumn()===base64_decode($image),'preview does not write');
+            query($db,'UPDATE body_drafts SET photo_data=? WHERE owner=? AND day=?',encodeJson(['side'=>'invalid']),$newOwner,$draftDay);
+            try{photoMigrationRehearse($db,$cipherConfig,$newOwner,true);throw new LogicException('Corrupt draft accepted');}catch(RuntimeException $expected){}
+            ensure(query($db,'SELECT content FROM body_photos WHERE owner=? AND day=? AND pose=?',$newOwner,$payload->day,$payload->pose)->fetchColumn()===base64_decode($image),'invalid draft rolls back saved photo migration');
+            query($db,'UPDATE body_drafts SET photo_data=?,updated=? WHERE owner=? AND day=?',$draftBefore['photo_data'],$draftBefore['updated'],$newOwner,$draftDay);
+            $applied=photoMigrationRehearse($db,$cipherConfig,$newOwner,true);
+            ensure($applied['saved']===1&&$applied['drafts']===1,'legacy saved and draft encrypted');
+            $again=photoMigrationRehearse($db,$cipherConfig,$newOwner,true);
+            ensure($again['saved']===0&&$again['drafts']===0&&$again['alreadyEncrypted']===2,'migration is idempotent');
+            $draftAfter=query($db,'SELECT data,revision,photo_epoch,updated,photo_data FROM body_drafts WHERE owner=? AND day=?',$newOwner,$draftDay)->fetch();
+            foreach(['data','revision','photo_epoch','updated'] as $field)ensure($draftBefore[$field]===$draftAfter[$field],'migration preserves draft metadata');
+            ensure(photoStoredDraftRead($draftAfter['photo_data'],$newOwner,$draftDay)->side===$image,'encrypted draft restores identical image');
             rejectsYandex(fn()=>photoTransfer($db,$result['user'],$move),'unresolved draft blocks move');
             ensure(photoTransfer($db,$result['user'],$download)['data']===$image,'failed moves preserve original');
             query($db,'DELETE FROM body_drafts WHERE owner=? AND day=?',$newOwner,$draftDay);
