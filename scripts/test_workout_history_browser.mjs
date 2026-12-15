@@ -181,7 +181,20 @@ try{
  assert.equal(new URL(motion.url()).hash,'#overview');
  await pose(90);assert.equal(await motion.locator('.gym-motion-pass[open]').count(),0);
  assert.equal(new URL(motion.url()).hash,'#overview');
+ // Replay representative tilted poses around the long axis.
+ async function fullPose(alpha,beta,gamma){
+  await motion.evaluate(async data=>{for(let i=0;i<8;i++){const e=new Event('deviceorientation');for(const [k,v] of Object.entries(data))Object.defineProperty(e,k,{value:v});window.dispatchEvent(e);await new Promise(r=>setTimeout(r,80));}}, {alpha,beta,gamma});
+ }
+ await fullPose(0,18,5);
+ for(let i=0;i<3;i++){
+  await fullPose(180,155,15);await motion.locator('.gym-motion-pass[open] canvas').waitFor();
+  await fullPose(0,18,5);assert.equal(await motion.locator('.gym-motion-pass[open]').count(),0);
+  await fullPose(0,18,5);
+ }
+ await motion.goto(base+'/#templates');await motion.getByRole('heading',{name:'Каталог тренировок',exact:true}).waitFor();
+ await fullPose(0,18,5);await fullPose(180,155,15);assert.equal(await motion.locator('.gym-motion-pass[open]').count(),0);
  await motion.close();
+ console.log('MOTION_LONG_AXIS_BROWSER_THREE_CYCLES_OK');
  console.log('MOTION_PASS_OVERVIEW_ONLY_BROWSER_OK');
  console.log('WORKOUT_CATALOG_SCHEDULE_OK');
  console.log('WORKOUT_HISTORY_MOBILE_OK: previous result, order, comment, effort, isolated history map');

@@ -1,8 +1,8 @@
 import {readGymPass,drawGymPass} from './gym.js?v=11-motion-pass';
-import {motionEnabled,setMotionEnabled,motionMasterEnabled,setMotionMaster,canUseMotionPass,createFlipDetector} from './motion-gym-pass-engine.js?v=2';
-import {mountCalibration} from './motion-calibration.js?v=1';
+import {motionEnabled,setMotionEnabled,motionMasterEnabled,setMotionMaster,canUseMotionPass,createPassGestureDetector,motionPose} from './motion-gym-pass-engine.js?v=3-long-axis';
+import {mountCalibration} from './motion-calibration.js?v=2-long-axis';
 export function createMotionPass({context,win=window,doc=document}){
- const detector=createFlipDetector();
+ const detector=createPassGestureDetector();
  let owner='',active=null,listening=false,stopDiagnostic=()=>{},stopCalibration=()=>{};
  let sensorStatus='Не проверен';
  const activeGesture=id=>motionMasterEnabled(id)&&motionEnabled(id);
@@ -44,7 +44,7 @@ export function createMotionPass({context,win=window,doc=document}){
   if(!canUseMotionPass(c)||c.owner!==owner||doc.visibilityState!=='visible'){sync();return;}
   if(!active&&doc.querySelector('dialog[open]')){detector.reset();return;}
   if(!activeGesture(owner)||!readGymPass(owner)){sync();return;}
-  const action=detector.sample(e.beta,win.performance.now());
+  const action=detector.sample(e,win.performance.now());
   if(action==='open'&&!active)show();
   else if(action==='overview'&&active)dismiss();
  }
@@ -56,7 +56,7 @@ export function createMotionPass({context,win=window,doc=document}){
  function mount(host){
   if(!host)return;stopDiagnostic();stopCalibration();stopCalibration=()=>{};sync();const current=owner;
   if(!current||context()?.page!=='settings-motion')return;
-  host.innerHTML='<section class="panel stack"><label class="settings-switch"><span><strong>Управление движением</strong><small>Быстрые действия с помощью датчиков</small></span><input type="checkbox" data-motion-master></label></section><h2>Быстрые действия</h2><section class="panel stack"><label class="settings-switch"><span><strong>Быстрый пропуск в зал</strong><small>Только на странице «Обзор»</small></span><input type="checkbox" data-motion-pass-toggle></label><div class="motion-instruction" aria-label="Обзор, поворот на 180 градусов, пропуск, обратный поворот, Обзор"><span>Обзор</span><span aria-hidden="true">↻</span><span>Пропуск</span><span aria-hidden="true">↻</span><span>Обзор</span></div><p class="muted">Поверни телефон верхом вниз, чтобы открыть штрихкод, и обратно, чтобы вернуться. В других разделах жест отключён.</p><small data-motion-pass-note></small><a class="button quiet" href="#gym" data-motion-add-pass hidden>Добавить пропуск в зале</a></section><h2>Датчики устройства</h2><section class="panel stack"><p>Доступ к датчикам: <strong data-motion-sensor-status></strong></p><button type="button" class="button" data-motion-test>Проверить работу датчиков</button><div class="stack" data-motion-diagnostic hidden><strong data-motion-position>Ожидание данных…</strong><small data-motion-angle></small><button type="button" class="button quiet" data-motion-stop>Завершить проверку</button></div><p class="muted" role="status" data-motion-message></p></section><small class="muted">Данные датчиков обрабатываются на телефоне и не отправляются на сервер. Настройки сохраняются на этом устройстве.</small><div data-motion-calibration></div>';
+  host.innerHTML='<section class="panel stack"><label class="settings-switch"><span><strong>Управление движением</strong><small>Быстрые действия с помощью датчиков</small></span><input type="checkbox" data-motion-master></label></section><h2>Быстрые действия</h2><section class="panel stack"><label class="settings-switch"><span><strong>Быстрый пропуск в зал</strong><small>Только на странице «Обзор»</small></span><input type="checkbox" data-motion-pass-toggle></label><div class="motion-instruction" aria-label="Обзор, поворот на 180 градусов, пропуск, обратный поворот, Обзор"><span>Обзор</span><span aria-hidden="true">↻</span><span>Пропуск</span><span aria-hidden="true">↻</span><span>Обзор</span></div><p class="muted">Разверни экран наклонённого телефона от себя вокруг длинной оси, чтобы показать штрихкод сканеру. Поверни обратно для возврата. Переворот верхом вниз также поддерживается. Жест работает только в Обзоре.</p><small data-motion-pass-note></small><a class="button quiet" href="#gym" data-motion-add-pass hidden>Добавить пропуск в зале</a></section><h2>Датчики устройства</h2><section class="panel stack"><p>Доступ к датчикам: <strong data-motion-sensor-status></strong></p><button type="button" class="button" data-motion-test>Проверить работу датчиков</button><div class="stack" data-motion-diagnostic hidden><strong data-motion-position>Ожидание данных…</strong><small data-motion-angle></small><button type="button" class="button quiet" data-motion-stop>Завершить проверку</button></div><p class="muted" role="status" data-motion-message></p></section><small class="muted">Данные датчиков обрабатываются на телефоне и не отправляются на сервер. Настройки сохраняются на этом устройстве.</small><div data-motion-calibration></div>';
   const master=host.querySelector('[data-motion-master]'),pass=host.querySelector('[data-motion-pass-toggle]'),note=host.querySelector('[data-motion-pass-note]'),add=host.querySelector('[data-motion-add-pass]'),sensor=host.querySelector('[data-motion-sensor-status]'),message=host.querySelector('[data-motion-message]'),test=host.querySelector('[data-motion-test]'),diagnostic=host.querySelector('[data-motion-diagnostic]'),position=host.querySelector('[data-motion-position]'),angle=host.querySelector('[data-motion-angle]');
   let busy=false;
   const valid=()=>host.isConnected&&context()?.owner===current&&context()?.page==='settings-motion';
@@ -108,8 +108,7 @@ export function createMotionPass({context,win=window,doc=document}){
     const listen=e=>{
      if(!valid()||doc.visibilityState!=='visible'){stopDiagnostic();return;}
      if(!Number.isFinite(e.beta))return;
-     const y=Math.sin(e.beta*Math.PI/180);
-     position.textContent=y>=.82?'Обычное положение':y<=-.82?'Телефон перевёрнут':'Промежуточное положение';
+     position.textContent=motionPose(e);
      angle.textContent='Наклон β: '+Math.round(e.beta)+'°'+(Number.isFinite(e.gamma)?' · γ: '+Math.round(e.gamma)+'°':'');
      if(!received){received=true;sensorStatus='Данные поступают';sensor.textContent=sensorStatus;message.textContent='Датчик ориентации отвечает.';}
     };

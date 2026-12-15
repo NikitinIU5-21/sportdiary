@@ -38,3 +38,65 @@ export function createFlipDetector({hold=500,maxGap=900}={}){
   }
  };
 }
+
+// DeviceOrientation uses intrinsic Z-X'-Y'' rotations. Use physical top edge
+// and screen normal rather than raw Euler angles, which can jump at +/-90°.
+const dot=(a,b)=>a.reduce((sum,x,i)=>sum+x*b[i],0);
+export function orientationAxes(event){
+ if(![event?.alpha,event?.beta,event?.gamma].every(Number.isFinite))return null;
+ const [a,b,g]=[event.alpha,event.beta,event.gamma].map(x=>x*Math.PI/180);
+ const sa=Math.sin(a),ca=Math.cos(a),sb=Math.sin(b),cb=Math.cos(b),sg=Math.sin(g),cg=Math.cos(g);
+ return {top:[-sa*cb,ca*cb,sb],normal:[ca*sg+sa*sb*cg,sa*sg-ca*sb*cg,cb*cg]};
+}
+const faceUp=a=>a.normal[2]>=.65&&a.top[2]>=.15;
+const faceDown=a=>a.normal[2]<=-.65&&a.top[2]>=.15;
+export function motionPose(event){
+ const axes=orientationAxes(event),y=Math.sin(event.beta*Math.PI/180);
+ if(axes&&faceUp(axes))return 'Экран вверх, телефон наклонён';
+ if(axes&&faceDown(axes))return 'Экран развёрнут от тебя';
+ return y>=.82?'Обычное положение':y<=-.82?'Телефон перевёрнут':'Промежуточное положение';
+}
+export function createLongAxisDetector({hold=300,maxGap=900}={}){
+ let state='idle',candidate='',since=0,last=null,reference=null,anchor=null;
+ function clear(){candidate='';since=0;anchor=null;}
+ function reset(){state='idle';last=null;reference=null;clear();}
+ return {reset,sample(event,now){
+  const axes=orientationAxes(event);
+  if(!axes||!Number.isFinite(now)){clear();return '';}
+  if(last!==null&&(now<last||now-last>maxGap)){
+   // A visible pass must remain closable after a pause in events.
+   if(state==='pass'&&now>=last)clear();else reset();
+  }
+  last=now;
+  let pose='';
+  if((state==='idle'||state==='armed')&&faceUp(axes))pose='up';
+  else if(state==='armed'&&faceDown(axes)&&dot(reference.top,axes.top)>=.8&&dot(reference.normal,axes.normal)<=-.7)pose='down';
+  else if(state==='pass'&&faceUp(axes)&&dot(reference.top,axes.top)>=.8&&dot(reference.normal,axes.normal)>=.7)pose='up';
+  if(!pose){clear();return '';}
+  if(candidate!==pose||!anchor||dot(anchor.top,axes.top)<.985||dot(anchor.normal,axes.normal)<.985){
+   candidate=pose;since=now;anchor=axes;
+  }
+  if(now-since<hold)return '';
+  if(state==='idle'&&pose==='up'){state='armed';reference=axes;}
+  else if(state==='armed'&&pose==='up')reference=axes;
+  else if(state==='armed'&&pose==='down'){state='pass';return 'open';}
+  else if(state==='pass'&&pose==='up'){state='armed';reference=axes;return 'overview';}
+  return '';
+ }};
+}
+export function createPassGestureDetector(){
+ const vertical=createFlipDetector(),longAxis=createLongAxisDetector();
+ let mode='';
+ const reset=()=>{mode='';vertical.reset();longAxis.reset();};
+ return {reset,sample(e,now){
+  if(mode){
+   const action=mode==='long-axis'?longAxis.sample(e,now):vertical.sample(e.beta,now);
+   if(action==='overview')reset();
+   return action==='overview'?action:'';
+  }
+  const a=longAxis.sample(e,now),b=vertical.sample(e.beta,now);
+  if(a==='open'){mode='long-axis';vertical.reset();return a;}
+  if(b==='open'){mode='vertical';longAxis.reset();return b;}
+  return '';
+ }};
+}
