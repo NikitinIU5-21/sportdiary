@@ -32,8 +32,12 @@ export async function localPhotoList(owner){
  return rows.sort((a,b)=>b.day.localeCompare(a.day)||a.pose.localeCompare(b.pose));
 }
 export async function localPhotoPut(owner,day,pose,blob){
- if(!ownerValid(owner)||!valid(day,pose)||!(blob instanceof Blob)||blob.type!=='image/jpeg'||blob.size<1||blob.size>3145728)throw new Error('Некорректная фотография.');
+ if(!ownerValid(owner)||!valid(day,pose)||!(blob instanceof Blob)||!['image/jpeg','image/webp'].includes(blob.type)||blob.size<1||blob.size>3145728)throw new Error('Некорректная фотография.');
  await run('photos','readwrite',s=>s.put({owner,day,pose,blob}));
+}
+export async function localPhotoAdd(owner,day,pose,blob){
+ if(!ownerValid(owner)||!valid(day,pose)||!(blob instanceof Blob)||!['image/jpeg','image/webp'].includes(blob.type)||blob.size<1||blob.size>3145728)throw new Error('Некорректная фотография.');
+ await run('photos','readwrite',s=>s.add({owner,day,pose,blob}));
 }
 export async function localPhotoDelete(owner,day,pose){
  if(!ownerValid(owner)||!valid(day,pose))throw new Error('Некорректная фотография.');
@@ -43,7 +47,7 @@ const el=(tag,text)=>{const x=document.createElement(tag);if(text)x.textContent=
 const button=(text,action)=>{const x=el('button',text);x.type='button';x.className='button';x.onclick=action;return x;};
 const readData=blob=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(blob);});
 function download(blob,name){const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
-export function mountLocalPhotoDiary(host,{owner,mode,canAdd,canSwitch,compress,onMode,active=()=>true,today}){
+export function mountLocalPhotoDiary(host,{owner,mode,canAdd,canSwitch,compress,onMode,active=()=>true,today,serverPhotos={},copyFromServer,copyToServer}){
  if(!host||!ownerValid(owner))return;
  let busy=false,version=0;
  const alive=()=>host.isConnected&&active();
@@ -76,6 +80,20 @@ export function mountLocalPhotoDiary(host,{owner,mode,canAdd,canSwitch,compress,
    file.value='';msg.textContent='Фото сохранено только на этом устройстве.';await refresh();
   })));
  }else if(mode==='local')host.append(el('small','Новые фото пока недоступны. Сохранённые локальные фото можно скачать или удалить.'));
+ if(copyFromServer&&Object.values(serverPhotos).some(p=>p.length)){
+  const transfer=el('details');transfer.append(el('summary','Скопировать фотографии с сервера'),el('p','Снимки будут скопированы без удаления оригиналов. Совпадающие дата и ракурс не заменяются.'));
+  transfer.append(button('Скопировать все сохранённые фото',()=>task(async()=>{
+   if(!confirm('Скопировать серверные фото на это устройство? Оригиналы останутся на сервере.'))return;
+   let copied=0,skipped=0,failed=0;
+   for(const [day,items] of Object.entries(serverPhotos))for(const pose of items){
+    if(!alive())return;
+    try{const result=await copyFromServer(day,pose);if(result==='existing')skipped++;else copied++;}catch{failed++;}
+    if(alive())msg.textContent='Скопировано: '+copied+' · уже есть: '+skipped+' · не скопировано: '+failed;
+   }
+   await refresh();
+  })));
+  host.append(transfer);
+ }
  host.append(gallery);
  async function refresh(){
   const v=++version,rows=await localPhotoList(owner);if(!alive()||v!==version)return;
@@ -86,7 +104,12 @@ export function mountLocalPhotoDiary(host,{owner,mode,canAdd,canSwitch,compress,
    const label=row.day+' · '+poses[row.pose];
    const image=el('img');image.alt=label;image.style.maxWidth='240px';image.hidden=true;
    const preview=button('Показать',()=>task(async()=>{if(!image.hidden){image.hidden=true;image.removeAttribute('src');preview.textContent='Показать';return;}const url=await readData(row.blob);if(alive()){image.src=url;image.hidden=false;preview.textContent='Скрыть';}}));
-   const actions=el('div');actions.className='actions';actions.append(preview,button('Скачать',()=>{if(alive())download(row.blob,row.day+'-'+row.pose+'.jpg');}),button('Удалить',()=>task(async()=>{if(!confirm('Удалить эту локальную фотографию? Восстановление с сервера невозможно.'))return;await localPhotoDelete(owner,row.day,row.pose);await refresh();})));
+   const actions=el('div');actions.className='actions';actions.append(preview,button('Скачать',()=>{if(alive())download(row.blob,row.day+'-'+row.pose+(row.blob.type==='image/webp'?'.webp':'.jpg'));}),button('Удалить',()=>task(async()=>{if(!confirm('Удалить эту локальную фотографию? Восстановление с сервера невозможно.'))return;await localPhotoDelete(owner,row.day,row.pose);await refresh();})));
+   if(copyToServer)actions.append(button('Скопировать на сервер',()=>task(async()=>{
+    if(!confirm('Отправить эту фотографию на сервер? Локальный оригинал останется на устройстве.'))return;
+    await copyToServer(row);
+    if(alive())msg.textContent='Сервер подтвердил сохранение. Локальный оригинал сохранён.';
+   })));
    item.append(el('strong',label),image,actions);gallery.append(item);
   }
  }
