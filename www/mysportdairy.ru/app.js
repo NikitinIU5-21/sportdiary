@@ -6,6 +6,7 @@ import {analytics,analyticsContext,analyticsConsentPanel,analyticsOffline} from 
 import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings,loadMotivatorSettings} from './motivator.js?v=5.1.48-breath-tour1';
 import {weeklyPlanComplete,completionEvent} from './motivator-engine.js?v=2.20';
 import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
+import {mountWorkoutLibrary} from './workout-library-ui.js?v=3-map';
 import {mountWorkoutGymFit} from './gym-workout-fit-ui.js?v=1';
 import {mountGym,mountGymExercise} from './gym.js?v=10-gymfit';
 import {parseQrHash,mountQrCard,fetchQrCard} from './gym-qr.js?v=6';
@@ -283,13 +284,16 @@ function overview() {
  </div>`;
 }
 function planCards(){return heading("Мой план",newButton("plan","Запланировать","","plan-create"))+'<div id="planner" class="stack"></div>';}
-function templateCards(rows,mode) {
- return `<div class="cards">${rows.map(template=>{
+function templateActions(template,mode){
   const value=template.id;
-  const actions=mode==="admin"?button("shared-edit","Изменить",{value})
+  return mode==="admin"?button("shared-edit","Изменить",{value})
    :mode==="shared"?button("shared-start","Начать",{value,symbol:"play",variant:"primary"})+
     button("shared-plan","В план",{value,symbol:"calendar"})+button("shared-copy","Создать личную копию",{value})
    :startButton(value)+button("apply","В план",{value,symbol:"calendar"})+button("edit","Изменить",{value,day:"template"});
+}
+function templateCards(rows,mode) {
+ return `<div class="cards">${rows.map(template=>{
+  const actions=templateActions(template,mode);
   return `<article class="record"><h3>${esc(template.name)}</h3>
    <div class="list">${template.items.map(item=>`<div><strong>${esc(getExercise(item.id)?.name||"Упражнение недоступно")}</strong><span class="pill" aria-label="Подходы: ${item.sets.length}">${item.sets.length}</span></div>`).join("")}</div>
    <div class="actions">${actions}</div></article>`;
@@ -301,8 +305,8 @@ function templates() {
  const tabs=[["all","Все"],["mine","Мои"],["ready","Готовые"]];
  return heading("Каталог тренировок",newButton("template","Создать тренировку","","template-new"))+`<div class="stack"><div class="actions workout-catalog-tabs" aria-label="Источник тренировок">${tabs.map(([id,label])=>`<button type="button" class="button ${workoutCatalogTab===id?"primary":""}" data-action="workout-catalog-tab" data-value="${id}" aria-pressed="${workoutCatalogTab===id}">${label}</button>`).join("")}</div>
  ${workoutCatalogTab!=="ready"?draftCards("template"):""}
- ${!getAthlete()?'<div id="catalog-gym-fit"></div>':""}<div data-gym-fit-ordinary class="stack">
- ${workoutCatalogTab!=="ready"?`<section class="stack" data-tour-id="template-list"><h2>Мои тренировки</h2>${diary.templates.length?templateCards(diary.templates,"personal"):panel(empty("Создай первую тренировку для каталога","Сохрани набор упражнений. Вес и повторы можно оставить пустыми."))}</section>`:""}
+ ${!getAthlete()?'<div id="catalog-gym-fit" data-tour-id="template-list"></div>':""}<div data-gym-fit-ordinary class="stack">
+ ${workoutCatalogTab!=="ready"?`<section class="stack" ${getAthlete()?'data-tour-id="template-list"':""}><h2>Мои тренировки</h2>${diary.templates.length?templateCards(diary.templates,"personal"):panel(empty("Создай первую тренировку для каталога","Сохрани набор упражнений. Вес и повторы можно оставить пустыми."))}</section>`:""}
  ${workoutCatalogTab!=="mine"?`<section class="stack"><h2>Готовые тренировки</h2>${sharedTemplates.length?templateCards(sharedTemplates,"shared"):panel(empty("Готовых тренировок пока нет","Можно создать собственную тренировку."))}</section>`:""}
  </div><section class="panel stack"><h2>Генератор тренировок 2.0</h2><p class="muted">Пошаговый подбор тренировки или программы.</p><div class="actions">${navButton("generator","Открыть генератор","template-generator")}</div></section></div>`;
 }
@@ -901,7 +905,7 @@ function render(focus=false) {
  const learningOptions={accountId:offlineOwner??account.login,characterOwner:offlineOwner??account.login,catalog,typeOf,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isContextActive(),appRoot:root,startReal:()=>{if(account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()&&!isContextActive())openEditor('workout');}};
  const content=root.querySelector("#content");
  const fitHost=content.querySelector("#catalog-gym-fit"),fitScope=currentScope();
- if(fitHost&&fitScope&&!draft)void mountWorkoutGymFit(fitHost,{scope:fitScope,catalog,sources:()=>gymFitSources(workoutCatalogTab),load:()=>request("gym"),valid:()=>!draft&&page()==="templates"&&fitScope===currentScope()&&!getAthlete(),apply:record=>openEditor("workout",record)});
+ if(fitHost&&fitScope&&!draft)mountWorkoutLibrary(fitHost,{scope:fitScope,catalog,sources:()=>gymFitSources(workoutCatalogTab),load:()=>request("gym"),valid:()=>!draft&&page()==="templates"&&fitScope===currentScope()&&!getAthlete(),actions:templateActions,apply:record=>openEditor("workout",record)});
  if(current==="gym-qr"&&!draft&&!getAthlete()){
   const host=content.querySelector("#public-qr-card"),token=qrRoute(),scope=currentScope(),drafts=qrDraftChoices(readDrafts());
   void mountQrCard(host,{token,signedIn:true,draftChoices:drafts.map(e=>({id:e.id,label:(e.name.trim()||"Черновик тренировки")+" · "+e.date+" · "+e.items.length+" упр."})),

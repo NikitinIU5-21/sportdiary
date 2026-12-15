@@ -1,0 +1,45 @@
+.workout-library{min-width:0}
+.wl-views,.wl-quick{display:flex;flex-wrap:wrap;gap:.45rem}
+.wl-views>.button{flex:1;min-width:0}
+.wl-gym{display:grid;gap:.4rem;padding:.8rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--subtle)}
+.wl-search{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:.6rem}
+.wl-search label{min-width:0}.wl-search input{width:100%}
+.wl-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+.wl-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+.wl-category{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;gap:.5rem;padding:.8rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--subtle);color:var(--text);min-width:0}
+.wl-category[aria-pressed=true]{border:2px solid var(--mint);background:var(--mint-soft)}
+.wl-category strong{grid-column:1/-1;overflow-wrap:anywhere}
+.wl-symbol{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--mint-soft);color:var(--mint);font-size:1.55rem;font-weight:700}
+.wl-category[data-color="1"] .wl-symbol{background:#275359;color:#d0f0f3}.wl-category[data-color="2"] .wl-symbol{background:#574475;color:#f0e2ff}.wl-category[data-color="3"] .wl-symbol{background:#5e492c;color:#ffe4ad}.wl-category[data-color="4"] .wl-symbol{background:#395a45;color:#d6ffe0}
+.wl-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}.wl-summary>div{display:grid;gap:.2rem;padding:.6rem;text-align:center;border:1px solid var(--line);border-radius:12px}.wl-summary strong{font-size:1.5rem}.wl-summary small{overflow-wrap:anywhere}
+.wl-card{min-width:0}.wl-card-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.6rem;align-items:center}.wl-card-top .wl-star{font-size:1.5rem;min-width:40px;padding:.3rem}.wl-star[aria-pressed=true]{color:#ce9b20}
+.wl-fit{display:grid;gap:.25rem}.wl-track{display:block;width:100%;height:6px;overflow:hidden;border-radius:6px}.wl-track-bg{fill:var(--line)}.wl-track-fit{fill:#269b83}.wl-track-adapt{fill:#d39a43}
+.wl-card details summary{cursor:pointer;color:var(--text)}.wl-card details ul{padding-inline-start:1.3rem}.wl-card details details{margin-top:.7rem}.wl-card details details summary{color:var(--muted)}
+@media(min-width:850px){.wl-categories{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:360px){.wl-filters{grid-template-columns:1fr}.wl-card-top{grid-template-columns:minmax(0,1fr) auto}.wl-card-top>.wl-symbol{display:none}}
+
+/* Category artwork: original MySportDiary athlete sprites, one static pose per cover. */
+.wl-category{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;overflow:hidden;text-align:left}
+.wl-category[aria-pressed=true]{border:1px solid var(--mint);box-shadow:inset 0 0 0 1px var(--mint)}
+.wl-cover{position:relative;display:block;isolation:isolate;width:100%;height:clamp(100px,14vw,144px);overflow:hidden;background:linear-gradient(135deg,var(--cover-bg,#39424c),var(--cover-accent,#647382));color:#fff}
+.wl-cover::before{content:"";position:absolute;inset:auto -12% -85% auto;width:110%;aspect-ratio:1;border:1px solid #ffffff36;border-radius:50%;box-shadow:0 0 0 16px #ffffff12,0 0 0 32px #ffffff0b}
+.wl-cover-mark{position:absolute;left:8%;top:12%;font-size:clamp(2rem,4vw,3rem);line-height:1;color:#ffffff80}
+.wl-cover-athlete{position:absolute;right:5%;bottom:0;height:100%;aspect-ratio:var(--cover-ratio,1 / 1);background-image:var(--cover-image,none);background-repeat:no-repeat;background-size:var(--cover-grid,100%);background-position:var(--cover-frame,center);filter:drop-shadow(0 3px 4px #0004)}
+.wl-cover-count{position:absolute;right:.4rem;top:.4rem;min-width:1.75rem;text-align:center;padding:.1rem .35rem;border-radius:.5rem;background:#111827b8;color:#fff;font-size:.8rem;font-weight:650;font-variant-numeric:tabular-nums}
+.wl-category-label{display:grid;gap:.12rem;padding:.65rem .75rem;min-width:0;flex:1}
+.wl-category-label strong{font-size:.95rem;line-height:1.2}
+.wl-category-label small{font-size:.75rem}
+@media(max-width:360px){.wl-category-label{padding:.5rem}.wl-cover{height:92px}}
+@media(prefers-reduced-motion:no-preference){.wl-category{transition:border-color .15s,background-color .15s}.wl-category:hover .wl-cover-athlete{transform:translateY(-2px);transition:transform .15s}}
+.wl-category[data-wl-category="muscle"]{--cover-image:url("./catalog-covers/flex.webp");--cover-ratio:256 / 400;--cover-grid:300% 200%;--cover-frame:0% 100%;--cover-bg:#344e69;--cover-accent:#507897}
+.wl-category[data-wl-category="full"]{--cover-image:url("./catalog-covers/warmup.webp");--cover-ratio:1 / 1;--cover-grid:200% 200%;--cover-frame:100% 0%;--cover-bg:#274e48;--cover-accent:#548574}
+.wl-category[data-wl-category="beginner"]{--cover-image:url("./catalog-covers/thumb.webp");--cover-ratio:320 / 400;--cover-grid:200% 200%;--cover-frame:100% 0%;--cover-bg:#4b3b64;--cover-accent:#8065a1}
+.wl-category[data-wl-category="home"]{--cover-image:url("./catalog-covers/pushup.webp");--cover-ratio:1 / 1;--cover-grid:200% 200%;--cover-frame:0% 100%;--cover-bg:#62482f;--cover-accent:#9a7850}
+.wl-category[data-wl-category="upper"]{--cover-image:url("./catalog-covers/squat.webp");--cover-ratio:256 / 400;--cover-grid:200% 200%;--cover-frame:100% 0%;--cover-bg:#2e505a;--cover-accent:#578a98}
+.wl-category[data-wl-category="express"]{--cover-image:url("./catalog-covers/jump.webp");--cover-ratio:256 / 400;--cover-grid:200% 200%;--cover-frame:0% 0%;--cover-bg:#624b26;--cover-accent:#a68c4d}
+.wl-category[data-wl-category="cardio"]{--cover-image:url("./catalog-covers/jump.webp");--cover-ratio:256 / 400;--cover-grid:200% 200%;--cover-frame:100% 0%;--cover-bg:#633844;--cover-accent:#a26171}
+.wl-category[data-wl-category="core"]{--cover-image:url("./catalog-covers/pushup.webp");--cover-ratio:1 / 1;--cover-grid:200% 200%;--cover-frame:0% 0%;--cover-bg:#43466b;--cover-accent:#7178a0}
+.wl-category[data-wl-category="functional"]{--cover-image:url("./catalog-covers/squat.webp");--cover-ratio:256 / 400;--cover-grid:200% 200%;--cover-frame:0% 100%;--cover-bg:#345449;--cover-accent:#648c70}
+.wl-category[data-wl-category="stretch"]{--cover-image:url("./catalog-covers/stretch.webp");--cover-ratio:256 / 400;--cover-grid:200% 200%;--cover-frame:100% 0%;--cover-bg:#31555b;--cover-accent:#5b8f94}
+
+.wl-map-details{margin-block:.75rem;min-width:0}.wl-map-details>[data-wl-map-body]{display:grid;gap:.65rem;min-width:0;margin-top:.7rem}.wl-map-details .loadmap-preview{padding:.75rem;min-width:0}.wl-map-details .loadmap-preview .loadmap-stats{grid-template-columns:1fr}.wl-map-details .loadmap-preview .loadmap-layout{grid-template-columns:1fr}.wl-map-details .loadmap-preview .loadmap-art>svg{max-width:210px;max-height:420px}.wl-map-details .loadmap-preview .loadmap-info{font-size:.9rem}
