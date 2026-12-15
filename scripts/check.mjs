@@ -261,3 +261,5 @@ console.log('PHOTO_CONSENT_HISTORY_ASSETS_OK');
 execFileSync('php',['scripts/test-photo-cipher.php'],{stdio:'inherit'});
 
 execFileSync('php',['scripts/test-backup-cipher.php'],{stdio:'inherit'});
+
+execFileSync('php',['-l','scripts/photo-security-preflight.php'],{stdio:'inherit'});
