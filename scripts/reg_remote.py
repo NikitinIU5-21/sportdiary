@@ -336,6 +336,30 @@ def run_qr_migration(home,store,blobs,apply=False):
         print(marker,flush=True)
         return states[0]
 
+def run_library_seed(home,store,payload,blobs,apply=False):
+    """Run the exact reviewed additive seed with a read-only preflight."""
+    code=payload.get("library_seed_code")
+    require(isinstance(code,str) and 0<len(code)<20000,"Missing reviewed library seed")
+    config=home/ROOTS[1]/"config.php"
+    require(config.is_file() and not config.is_symlink(),"Missing server config")
+    with tempfile.TemporaryDirectory(prefix=".workout-library-",dir=store) as tmp:
+        folder=Path(tmp)
+        for name in ("storage.php","validation.php","catalog.json","catalog-expansion.json","shared-templates.json"):
+            path=ROOTS[1]+"/"+name
+            source=blobs[path] if path in blobs else safe_path(home,path)
+            atomic_copy(folder/name,source,0o600)
+            require(digest(folder/name)==payload["target"][path],"Library bundle checksum mismatch")
+        atomic_write(folder/"release.php",code.encode("utf-8"))
+        try:
+            p=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0",str(folder/"release.php"),"--apply" if apply else "--preview",str(config)],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True,timeout=180)
+        except (subprocess.SubprocessError,OSError):
+            raise RuntimeError("Workout library seed refused; no row values exported") from None
+        lines=p.stdout.decode("utf-8","replace").splitlines()
+        marker="LIBRARY_SEED_OK" if apply else "LIBRARY_PREVIEW_OK"
+        require(marker in lines and "LIBRARY_TEMPLATES=55" in lines and "LIBRARY_STRETCH_EXERCISES=20" in lines,"Missing library verification")
+        for line in lines:
+            if line in {marker,"LIBRARY_TEMPLATES=55","LIBRARY_STRETCH_EXERCISES=20"} or re.fullmatch(r"LIBRARY_MISSING_(?:TEMPLATES|EXERCISES)=\d+",line):print(line,flush=True)
+
 def deploy(home,store,payload):
     prior = active(store)
     if prior:
@@ -346,6 +370,7 @@ def deploy(home,store,payload):
         print("  " + name, flush=True)
     gym=payload.get("operation")=="gym_release"
     onboarding=payload.get("operation")=="onboarding_release"
+    library=payload.get("operation")=="library_release"
     body_v6=payload.get("operation")=="body_v6_release"
     qr=payload.get("operation")=="gym_qr_release"
     if qr:
@@ -354,6 +379,9 @@ def deploy(home,store,payload):
     if body_v6:run_body_v6_migration(home,store,payload,False)
     if gym:run_gym_migration(home,store,blobs,False)
     if onboarding:run_onboarding_migration(home,store,payload,False)
+    if library:
+        run_onboarding_migration(home,store,payload,False)
+        run_library_seed(home,store,payload,blobs,False)
     if not payload.get("apply") or not blobs:
         print("PREVIEW_ONLY" if not payload.get("apply") else "NO_CHANGES", flush=True)
         return
@@ -386,6 +414,10 @@ def deploy(home,store,payload):
             verify_backup(dest)
             run_onboarding_migration(home,store,payload,False)
             run_onboarding_migration(home,store,payload,True)
+        if library:
+            verify_backup(dest)
+            run_onboarding_migration(home,store,payload,False)
+            run_library_seed(home,store,payload,blobs,False)
         # Install new assets before existing entrypoints; cache worker last.
         def order(name):
             return (3 if name.endswith("/sw.js") else 2 if name.endswith("/index.html") else 1 if name in old else 0,name)
@@ -399,12 +431,13 @@ def deploy(home,store,payload):
         health()
         if ROOTS[0]+"/.htaccess" in blobs:
             verify_avatar_headers()
+        if library:run_library_seed(home,store,payload,blobs,True)
         journal["state"] = "deployed"
         write_json(dest / "journal.json",journal)
         print("DEPLOYED_COMMIT=" + payload["target_commit"], flush=True)
     except Exception:
         restore(home,dest,journal)
-        print("FILES_ROLLED_BACK; ADDITIVE_SCHEMA_MAY_REMAIN" if (onboarding or body_v6 or qr) else "FILES_ROLLED_BACK; ADDITIVE_GYM_TABLES_MAY_REMAIN" if gym else "FILES_ROLLED_BACK; DATABASE_NOT_CHANGED_BY_ROLLBACK",flush=True)
+        print("FILES_ROLLED_BACK; ADDITIVE_LIBRARY_ROWS_MAY_REMAIN" if library else "FILES_ROLLED_BACK; ADDITIVE_SCHEMA_MAY_REMAIN" if (onboarding or body_v6 or qr) else "FILES_ROLLED_BACK; ADDITIVE_GYM_TABLES_MAY_REMAIN" if gym else "FILES_ROLLED_BACK; DATABASE_NOT_CHANGED_BY_ROLLBACK",flush=True)
         raise RuntimeError("Deployment failed; file rollback completed") from None
 
 def rollback(home,store,payload):
@@ -594,7 +627,7 @@ def run_onboarding_migration(home,store,payload,apply):
         else:
             compare_metadata(payload["expected_metadata"],result["metadata"],payload["contract"])
             require(result["pending"] in [[],[expected[0]["id"]]],"Unexpected pending migrations")
-            if payload.get("operation")=="gym_qr_release":require(not result["pending"],"Onboarding migration must already be installed")
+            if payload.get("operation") in {"gym_qr_release","library_release"}:require(not result["pending"],"Onboarding migration must already be installed")
             print("ONBOARDING_MIGRATION_PENDING="+str(len(result["pending"])),flush=True)
 
 def migration_preview(home,store,payload):
@@ -755,7 +788,7 @@ def stage_part(store,payload,source):
 def stage_finish(home,store,payload,source):
     spec,rid,total=staging_spec(payload)
     require(source.read(1)=="","Unexpected final payload")
-    require(payload["finish_operation"] in {"deploy","migration_preview","gym_release","onboarding_release","gym_qr_release","body_v6_release"},"Invalid finish operation")
+    require(payload["finish_operation"] in {"deploy","migration_preview","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release"},"Invalid finish operation")
     require(all(payload[k]==spec[k] for k in ("baseline_commit","baseline","target")),"Final manifest differs")
     require(isinstance(payload.get("target_commit"),str) and COMMIT.fullmatch(payload["target_commit"]),"Invalid target commit")
     stage=stage_path(store,rid)
@@ -798,7 +831,7 @@ def stage_finish(home,store,payload,source):
         dispatch(home,store,final)
     # Keep successful preview parts for the apply run. Remove only this exact
     # verified stage after successful application; backup/journal remain.
-    if payload.get("apply") and payload["finish_operation"] in {"deploy","gym_release","onboarding_release","gym_qr_release","body_v6_release"}:
+    if payload.get("apply") and payload["finish_operation"] in {"deploy","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release"}:
         shutil.rmtree(stage)
     print("STAGE_FINISH_OK",flush=True)
 
@@ -827,7 +860,7 @@ def main():
         elif payload["operation"]=="stage_finish":
             stage_finish(home,store,payload,sys.stdin)
         elif "stream_names" in payload:
-            require(payload["operation"] in {"deploy","migration_preview","gym_release","onboarding_release","gym_qr_release","body_v6_release"},"Unexpected release stream")
+            require(payload["operation"] in {"deploy","migration_preview","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release"},"Unexpected release stream")
             with tempfile.TemporaryDirectory(prefix=".release-stream-",dir=store) as tmp:
                 receive_release_stream(sys.stdin,payload,Path(tmp))
                 dispatch(home,store,payload)
@@ -1386,7 +1419,7 @@ def dispatch(home,store,payload):
     mode = payload["operation"]
     if mode == "backup":
         backup(home,store)
-    elif mode in {"deploy","gym_release","onboarding_release","gym_qr_release","body_v6_release"}:
+    elif mode in {"deploy","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release"}:
         deploy(home,store,payload)
     elif mode == "rollback":
         rollback(home,store,payload)
