@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {previewWorkout} from '../www/mysportdairy.ru/workout-library-map.js';
+import {calculate} from '../www/mysportdairy.ru/plan-map-engine.js';
+const exercises=[{id:'bench',name:'Жим штанги лёжа',group:'Грудь'},{id:'replacement',name:'Другой жим',group:'Грудь',muscleDetail:[{key:'pectoralis_major_sternocostal',role:'primary'},{key:'triceps_long',role:'secondary'}]}];
+const lookup=id=>exercises.find(e=>e.id===id);
+const record={items:[{id:'bench',tracking:'strength',sets:[{kg:40,reps:10},{kg:40,reps:10}]}]};
+const before=JSON.stringify(record),fit={status:'adapt',rows:[{item:record.items[0],status:'replace',replacement:exercises[1]}]};
+assert.equal(previewWorkout(record,fit,'original'),record);
+const adapted=previewWorkout(record,fit,'adapted');
+assert.equal(adapted.items[0].id,'replacement');assert.equal(adapted.items[0].sets[0].kg,null);
+const map=calculate(adapted.items,lookup);
+assert.equal(map.total.sets,2);assert.equal(map.detail.get('triceps_long').score,1);
+assert.equal([...map.detail.get('triceps_long').exercises.values()][0].name,'Другой жим');
+assert.equal(JSON.stringify(record),before);
+assert.equal(previewWorkout(record,{status:'unknown'},'adapted'),record);
+console.log('WORKOUT_CATALOG_MAP_PREVIEW_AND_ADAPTATION_OK');

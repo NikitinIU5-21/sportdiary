@@ -41,3 +41,5 @@
 .wl-category[data-wl-category="core"]{--cover-image:url("./catalog-covers/pushup.webp");--cover-ratio:1 / 1;--cover-grid:200% 200%;--cover-frame:0% 0%;--cover-bg:#43466b;--cover-accent:#7178a0}
 .wl-category[data-wl-category="functional"]{--cover-image:url("./catalog-covers/squat.webp");--cover-ratio:256 / 400;--cover-grid:200% 200%;--cover-frame:0% 100%;--cover-bg:#345449;--cover-accent:#648c70}
 .wl-category[data-wl-category="stretch"]{--cover-image:url("./catalog-covers/stretch.webp");--cover-ratio:256 / 400;--cover-grid:200% 200%;--cover-frame:100% 0%;--cover-bg:#31555b;--cover-accent:#5b8f94}
+
+.wl-map-details{margin-block:.75rem;min-width:0}.wl-map-details>[data-wl-map-body]{display:grid;gap:.65rem;min-width:0;margin-top:.7rem}.wl-map-details .loadmap-preview{padding:.75rem;min-width:0}.wl-map-details .loadmap-preview .loadmap-stats{grid-template-columns:1fr}.wl-map-details .loadmap-preview .loadmap-layout{grid-template-columns:1fr}.wl-map-details .loadmap-preview .loadmap-art>svg{max-width:210px;max-height:420px}.wl-map-details .loadmap-preview .loadmap-info{font-size:.9rem}

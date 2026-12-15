@@ -1,3 +1,5 @@
+import {mountLoadMap,createMapState} from './plan-map.js?v=3-catalog-preview';
+import {previewWorkout} from './workout-library-map.js?v=1';
 import {categories,describe,filterLibrary,readLibrary,saveLibrary,keyOf} from './workout-library.js?v=1';
 import {fitGyms,workoutFit,adaptedWorkout,readTrainingGym,saveTrainingGym} from './gym-workout-fit.js?v=1';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -10,10 +12,11 @@ export function mountWorkoutLibrary(host,{scope,catalog,sources,load,valid,actio
  const ordinary=host.parentElement.querySelector('[data-gym-fit-ordinary]');
  const prefs=readLibrary(scope),f=emptyFilters(),byId=new Map(catalog.map(e=>[e.id,e]));
  let gymId=readTrainingGym(scope),gyms=[],status='loading',entries=[],opened=new Set(),filtersOpen=false;
+ const mapOpened=new Set(),mapVariants=new Map(),mapStates=new Map();
  const selected=()=>gyms.find(g=>g.id===gymId);
  const live=()=>host.isConnected&&valid();
  const save=()=>saveLibrary(scope,prefs);
- if(ordinary)ordinary.hidden=true;
+ // Keep the original fallback until the first successful render; remove duplicate controls afterwards.
  const section=(name,body)=>'<label>'+name+body+'</label>';
  function rebuild(){
   if(!live())return;
@@ -43,6 +46,7 @@ export function mountWorkoutLibrary(host,{scope,catalog,sources,load,valid,actio
   (prefs.view==='showcase'&&!f.category&&!f.search&&!f.favorite&&!f.recent?'<p class="muted">Для вас: '+(gym?'сначала полностью доступные тренировки.':'выберите категорию или зал для подбора.')+'</p>':'')+
   '<div data-wl-results class="stack"></div></section>';
   results();
+  if(ordinary?.isConnected)ordinary.remove();
  }
  function results(){
   if(!live())return;
@@ -54,10 +58,36 @@ export function mountWorkoutLibrary(host,{scope,catalog,sources,load,valid,actio
    const fitActions=fit&&['fit','adapt'].includes(fit.status)?'<button type="button" class="button primary" data-wl-start="'+esc(e.key)+'">'+(fit.status==='adapt'?'Принять замены и начать':'Начать тренировку')+'</button>':'';
    return '<article class="record wl-card"><div class="wl-card-top"><span class="wl-symbol" aria-hidden="true">'+category[2]+'</span><div><h3>'+esc(e.record.name)+'</h3><small>'+esc(e.groups.join(' · ')||'Мышцы не уточнены')+'</small><br><small>'+e.record.items.length+' упр. · '+(e.minutes===null?'Время не задано':'≈ '+e.minutes+' мин')+' · '+esc(levelText[e.level])+'</small></div><button type="button" class="button quiet wl-star" data-wl-favorite="'+esc(e.key)+'" aria-label="Избранное: '+esc(e.record.name)+'" aria-pressed="'+fav+'">'+(fav?'★':'☆')+'</button></div>'+
    (fit?'<div class="wl-fit" data-fit="'+fit.status+'"><svg class="wl-track" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="6" class="wl-track-bg"/><rect width="'+Math.round(c.fit/Math.max(1,fit.total)*100)+'" height="6" class="wl-track-fit"/><rect x="'+Math.round(c.fit/Math.max(1,fit.total)*100)+'" width="'+Math.min(100-Math.round(c.fit/Math.max(1,fit.total)*100),Math.round(c.replace/Math.max(1,fit.total)*100))+'" height="6" class="wl-track-adapt"/></svg><small>'+esc(statusText[fit.status])+' · '+c.fit+'/'+fit.total+(c.replace?' · '+c.replace+' замен':'')+'</small></div>':'')+
-   '<details data-wl-detail="'+esc(e.key)+'" '+(opened.has(e.key)?'open':'')+'><summary>Состав и действия</summary><ul>'+detail+'</ul><div class="actions">'+(fit?fitActions:'')+'</div>'+
+   '<details data-wl-detail="'+esc(e.key)+'" '+(opened.has(e.key)?'open':'')+'><summary>Состав и действия</summary><ul>'+detail+'</ul><details class="wl-map-details" data-wl-map="'+esc(e.key)+'" '+(mapOpened.has(e.key)?'open':'')+'><summary>Карта мышц тренировки</summary><div data-wl-map-body></div></details><div class="actions">'+(fit?fitActions:'')+'</div>'+
    (fit?'<details><summary>Действия с исходным набором (без адаптации)</summary><div class="actions">'+actions(e.record,e.origin)+'</div></details>':'<div class="actions">'+actions(e.record,e.origin)+'</div>')+'</details></article>';
   }).join('')||'<p class="muted">Нет тренировок по выбранным условиям.</p>');
-  host.querySelectorAll('[data-wl-detail]').forEach(el=>el.addEventListener('toggle',()=>{if(el.open)opened.add(el.dataset.wlDetail);else opened.delete(el.dataset.wlDetail);}));
+  host.querySelectorAll('[data-wl-detail]').forEach(el=>el.addEventListener('toggle',()=>{if(el.open){opened.add(el.dataset.wlDetail);const m=el.querySelector('[data-wl-map][open]');if(m)drawMap(m);}else opened.delete(el.dataset.wlDetail);}));
+  host.querySelectorAll('[data-wl-map]').forEach(el=>{
+   el.addEventListener('toggle',()=>{if(el.open){mapOpened.add(el.dataset.wlMap);if(el.closest('[data-wl-detail]').open)drawMap(el);}else{mapOpened.delete(el.dataset.wlMap);const body=el.querySelector('[data-wl-map-body]');body.replaceChildren();delete body.dataset.rendered;}});
+   if(el.open&&el.closest('[data-wl-detail]').open)drawMap(el);
+  });
+ }
+ function drawMap(el){
+  if(!live()||!el.isConnected||!el.open)return;
+  const entry=entries.find(e=>e.key===el.dataset.wlMap);if(!entry)return;
+  const body=el.querySelector('[data-wl-map-body]');
+  if(body.dataset.rendered==='true')return;
+  body.dataset.rendered='true';
+  const canAdapt=entry.fit?.status==='adapt',day=new Date().toISOString().slice(0,10);
+  let variant=canAdapt?(mapVariants.get(entry.key)||'adapted'):'original';
+  const intro=document.createElement('p');intro.className='muted';
+  const mapHost=document.createElement('div');
+  const paint=()=>{
+   const stateKey=entry.key+':'+variant,state=mapStates.get(stateKey)??createMapState(day);mapStates.set(stateKey,state);
+   intro.textContent=variant==='adapted'?'Предложенный вариант с заменами. Состав изменится только после подтверждения.':entry.fit?.status==='unknown'?'Исходный набор: часть оборудования не подтверждена.':'Исходный набор упражнений.';
+   mountLoadMap(mapHost,{day,diary:{},getExercise:id=>byId.get(id),state,preview:previewWorkout(entry.record,entry.fit,variant)});
+  };
+  if(canAdapt){
+   const label=document.createElement('label'),select=document.createElement('select');label.textContent='Вариант карты';
+   for(const [id,name] of [['original','Исходная тренировка'],['adapted','С заменами под зал']]){const opt=document.createElement('option');opt.value=id;opt.textContent=name;select.append(opt);}
+   select.value=variant;select.onchange=()=>{if(!live())return;variant=select.value;mapVariants.set(entry.key,variant);paint();};label.append(select);body.append(label);
+  }
+  body.append(intro,mapHost);paint();
  }
  function used(key){prefs.recent=[key,...prefs.recent.filter(x=>x!==key)].slice(0,20);save();}
  async function refresh(){
