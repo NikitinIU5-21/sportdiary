@@ -16,10 +16,7 @@ function photoTransfer(PDO $db,array $u,stdClass $b): array {
             return ['owner'=>$owner,'day'=>$day,'pose'=>$pose,'data'=>base64_encode($old),'sha256'=>hash('sha256',$old)];
         }
         if($policy['mode']!=='full')throw new DomainException('Нет разрешения на серверное хранение.');
-        // For this new transfer path only scoped, affirmative registration evidence is accepted.
-        if(!query($db,"SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='external_registration_consents' AND TABLE_TYPE='BASE TABLE'")->fetchColumn())throw new DomainException('Разрешение на перенос не подтверждено.');
-        $proof=json_decode((string)query($db,'SELECT documents FROM external_registration_consents WHERE owner=?',$owner)->fetchColumn(),true);
-        if(($proof['consentMode']??null)!=='optional-photo'||($proof['photoConsent']??null)!==true||($proof['consent']??null)!==true)throw new DomainException('Разрешение на серверное хранение не подтверждено.');
+        if(photoConsentState($db,$owner)['status']!=='granted')throw new DomainException('Разрешение на серверное хранение не подтверждено.');
         $raw=photoDecode($b->data);
         if($old!==false){
             if(!hash_equals(hash('sha256',$old),hash('sha256',$raw)))throw new DomainException('На сервере уже есть другое фото за эту дату и ракурс. Ничего не заменено.');
@@ -53,15 +50,16 @@ function photoStorageTransition(PDO $db,array $u,stdClass $b): array {
     return transaction($db,function()use($db,$owner,$action,$manifest){
         $policy=photoPolicy($db,$owner,false,true);
         if($policy['mode']==='none')throw new DomainException('Фотодневник закрыт.');
-        if(!query($db,"SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='external_registration_consents' AND TABLE_TYPE='BASE TABLE'")->fetchColumn())throw new DomainException('Нет подтверждённого разрешения.');
-        $proof=json_decode((string)query($db,'SELECT documents FROM external_registration_consents WHERE owner=? FOR UPDATE',$owner)->fetchColumn(),true);
-        if(($proof['consentMode']??null)!=='optional-photo'||($proof['photoConsent']??null)!==true||($proof['consent']??null)!==true)throw new DomainException('Перенос доступен после подтверждения условий серверного хранения.');
+        $consent=photoConsentState($db,$owner);
+        if($consent['status']!=='granted')throw new DomainException('Перенос доступен после подтверждения условий серверного хранения.');
+        $events=photoConsentTable($db);
+        if(!$events)$proof=json_decode((string)query($db,'SELECT documents FROM external_registration_consents WHERE owner=? FOR UPDATE',$owner)->fetchColumn(),true);
         if($action==='resume-server'){
-            if(($proof['photoStorageMode']??'server')!=='local')throw new DomainException('Серверный режим уже выбран.');
+            if($consent['storageMode']!=='local')throw new DomainException('Серверный режим уже выбран.');
             $acl=query($db,'SELECT mode FROM body_photo_access WHERE owner=?',$owner)->fetchColumn();
             if($acl!=='full')throw new DomainException('Загрузка на сервер недоступна по настройкам администратора.');
-            $proof['photoStorageMode']='server';
-            query($db,'UPDATE external_registration_consents SET documents=? WHERE owner=?',encodeJson($proof),$owner);
+            if($events)photoConsentAppend($db,$owner,'resume-server','transfer');
+            else{$proof['photoStorageMode']='server';query($db,'UPDATE external_registration_consents SET documents=? WHERE owner=?',encodeJson($proof),$owner);}
             query($db,'UPDATE body_photo_access SET share_coach=0,epoch=epoch+1 WHERE owner=?',$owner);
             query($db,'INSERT INTO body_photo_audit(actor,owner,action,reason) VALUES(?,?,?,?)',$owner,$owner,'resume-server','owner confirmed');
             return ['ok'=>true,'storageMode'=>'server'];
@@ -78,8 +76,8 @@ function photoStorageTransition(PDO $db,array $u,stdClass $b): array {
         query($db,'DELETE FROM body_photos WHERE owner=?',$owner);
         foreach(array_keys($days) as $day)query($db,'UPDATE body_measurements SET revision=revision+1 WHERE owner=? AND day=?',$owner,$day);
         // Keep historical acceptance fields; store the current processing choice separately in the evidence object.
-        $proof['photoStorageMode']='local';
-        query($db,'UPDATE external_registration_consents SET documents=? WHERE owner=?',encodeJson($proof),$owner);
+        if($events)photoConsentAppend($db,$owner,'move-local','transfer');
+        else{$proof['photoStorageMode']='local';query($db,'UPDATE external_registration_consents SET documents=? WHERE owner=?',encodeJson($proof),$owner);}
         query($db,'UPDATE body_photo_access SET share_coach=0,epoch=epoch+1 WHERE owner=?',$owner);
         query($db,'INSERT INTO body_photo_audit(actor,owner,action,reason) VALUES(?,?,?,?)',$owner,$owner,'move-local','verified client manifest');
         return ['ok'=>true,'storageMode'=>'local','removed'=>count($current)];
