@@ -54,12 +54,13 @@ function privacyExport(PDO $db,array $u,string $sessionToken,string $password): 
             'generatorPreferences'=>['generator_preferences','SELECT preferences FROM generator_preferences WHERE owner=?',['preferences']],
             'anatomyAccess'=>['anatomy_extra_access','SELECT allowed,enabled FROM anatomy_extra_access WHERE owner=?',['allowed','enabled']],
             'externalIdentities'=>['external_identities','SELECT provider,subject,created_at FROM external_identities WHERE owner=? ORDER BY provider',['provider','subject','created_at']],
+            'photoConsentHistory'=>['body_photo_consent_events','SELECT event,source,document_version,document_revision,document_hash,created_at FROM body_photo_consent_events WHERE owner=? ORDER BY id',['event','source','document_version','document_revision','document_hash','created_at']],
             'registrationConsents'=>['external_registration_consents','SELECT provider,documents,accepted_at FROM external_registration_consents WHERE owner=?',['provider','documents','accepted_at']],
             'exerciseMediaMetadata'=>['exercise_media_links','SELECT exercise_id,position,caption FROM exercise_media_links WHERE owner=? ORDER BY exercise_id,position',['exercise_id','position','caption']],
             'ownCoachAudit'=>['coach_audit','SELECT kind,record_id,action,at_ms FROM coach_audit WHERE athlete=? ORDER BY id',['kind','record_id','action','at_ms']],
             'ownPhotoAudit'=>['body_photo_audit','SELECT action,created FROM body_photo_audit WHERE owner=? ORDER BY id',['action','created']],
         ];
-        $optional=['generator_preferences','external_identities','external_registration_consents'];
+        $optional=['generator_preferences','external_identities','external_registration_consents','body_photo_consent_events'];
         foreach($spec as $name=>[$table,$sql,$columns]){
             if(!privacyExportTable($db,$table)){
                 if(!in_array($table,$optional,true))throw new DomainException('Раздел данных недоступен. Обратись к оператору.');
