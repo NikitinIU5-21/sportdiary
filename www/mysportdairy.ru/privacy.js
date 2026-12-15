@@ -34,8 +34,8 @@ export function mountPrivacy(host,{request,valid,refresh,pending=()=>false,onDel
   else{
    const statusLabels={granted:'Предоставлено',pending:'Не предоставлено',withdrawn:'Отозвано',legacy:'Отдельное согласие не зафиксировано'};
    photo.append(el('p','Статус: '+(statusLabels[consent.status]??'Не определён')),el('small','Разрешение относится только к серверному хранению фотографий. Локальные снимки и обычный дневник остаются доступны.','muted'));
-   if(consent.documents?.path==='/legal/consent.html'){
-    const a=el('a','Текст согласия · '+consent.documents.version);a.href='/legal/consent.html';a.target='_blank';a.rel='noopener noreferrer';photo.append(a);
+   if(consent.documents?.path==='/legal/photo-consent.html'){
+    const a=el('a','Текст согласия · '+consent.documents.version);a.href='/legal/photo-consent.html';a.target='_blank';a.rel='noopener noreferrer';photo.append(a);
    }
    if(consent.canGrant&&consent.documents){
     const l=el('label',''),c=el('input');c.type='checkbox';l.append(c,document.createTextNode(' Разрешаю обработку и хранение фотографий на сервере согласно указанному документу.'));

@@ -273,3 +273,11 @@ const photoPermissionBody=fs.readFileSync(new URL('../www/mysportdairy.ru/body.j
 assert(photoPermissionBody.includes('data-photo-permission-notice'));
 assert(photoPermissionBody.includes('href="#settings-privacy"'));
 console.log('PHOTO_PERMISSION_ENTRY_OK');
+
+const privacyUi=fs.readFileSync(path.join(web,'privacy.js'),'utf8');
+assert(privacyUi.includes("consent.documents?.path==='/legal/photo-consent.html'"),'Photo settings must link to the dedicated consent document');
+assert(privacyUi.includes("a.href='/legal/photo-consent.html'"),'Photo consent link must not point to general consent');
+assert(cached.includes('/privacy.js?v=5-photo-document'),'Missing dedicated photo-consent UI offline asset');
+const shellHtml=fs.readFileSync(path.join(web,'index.html'),'utf8');
+const shellApp=shellHtml.match(/src="\\.\\/(app\\.js\\?[^"]+)"/)?.[1];
+assert(shellApp&&cached.includes('/'+shellApp),'Current app shell must be precached');
