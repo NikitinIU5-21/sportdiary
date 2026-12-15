@@ -1,0 +1,24 @@
+name: Legal pages
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/legal-pages.yml]
+permissions:
+  contents: read
+jobs:
+  documents:
+    if: github.event.head_commit.message == 'Publish approved legal pages 1.0' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    concurrency: reg-production-operations
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - run: python3 scripts/legal_release.py
+        env:
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
