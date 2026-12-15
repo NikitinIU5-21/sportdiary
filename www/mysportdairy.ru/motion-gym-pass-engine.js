@@ -10,7 +10,7 @@ export function setMotionEnabled(owner,on,storage){
 const globalKey=owner=>'motion-control:v1:'+owner;
 export function motionMasterEnabled(owner,storage){
  if(!owner)return false;
- try{const s=storage??globalThis.localStorage,v=s.getItem(globalKey(owner));return v===null?motionEnabled(owner,s):v==='1';}catch{return false;}
+ try{const s=storage??globalThis.localStorage,v=s.getItem(globalKey(owner));return v==null?motionEnabled(owner,s):v==='1';}catch{return false;}
 }
 export function setMotionMaster(owner,on,storage){
  if(!owner)return false;
