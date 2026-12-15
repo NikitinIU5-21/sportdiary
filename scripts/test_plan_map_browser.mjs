@@ -1021,9 +1021,18 @@ try{
       await sprite.play('idle');
       const expression=host.querySelector('.char-expression'),smileDeadline=performance.now()+4000;
       while(expression?.dataset.expressionReady!=='true'){if(performance.now()>smileDeadline)throw Error('Missing smile patch '+hero);await new Promise(r=>setTimeout(r,25));}
-      if(expression.dataset.faceHero!==String(hero)||!sprite.smile()||expression.dataset.expressionPhase!=='half')throw Error('Smile did not start');
-      await new Promise(resolve=>setTimeout(resolve,300));
-      if(expression.dataset.expressionPhase!=='smile'||rig.dataset.motion!=='idle')throw Error('Missing full smile');
+      if(expression.dataset.faceHero!==String(hero))throw Error('Wrong smile hero');
+      // Observe the actual phase, not a single wall-clock sample under CI load.
+      await new Promise((resolve,reject)=>{
+       let timer;
+       const finish=(error)=>{clearTimeout(timer);observer.disconnect();error?reject(error):resolve();};
+       const observer=new MutationObserver(()=>{
+        if(expression.dataset.expressionPhase==='smile')finish(rig.dataset.motion==='idle'?null:Error('Smile leaked onto gesture'));
+       });
+       observer.observe(expression,{attributes:true,attributeFilter:['data-expression-phase']});
+       timer=setTimeout(()=>finish(Error('Missing full smile for hero '+hero+'; phase='+expression.dataset.expressionPhase+'; motion='+rig.dataset.motion)),4000);
+       if(!sprite.smile()||expression.dataset.expressionPhase!=='half')finish(Error('Smile did not start'));
+      });
       // Deliberately skip the entire nominal 940 ms timeline in one callback.
       // Like blink, the full smile and its release must still be painted.
       if(!sprite.smile())throw Error('Delayed smile restart failed');
