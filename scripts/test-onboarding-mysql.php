@@ -429,6 +429,7 @@ try{
     $db->exec(file_get_contents(__DIR__.'/body-photo-consent-events.sql'));
     $manage=array_replace($photoApproval,['photo_consent_management_enabled'=>true]);
     ensure(photoConsentSettingsState($db,$created['user'],$manage,$legalRoot)['canGrant'],'previous refusal can be changed explicitly');
+    PhotoStorageCipher::configure(['photo_cipher_mode'=>'write','photo_cipher_active_key'=>'fixture','photo_cipher_keys'=>['fixture'=>base64_encode(random_bytes(32))]]);
     foreach([true,false] as $choice){
         $newForm=clone $form;$newForm->login=$choice?'local-photo-allow':'local-photo-deny';$newForm->revision=$photoDocs['revision'];$newForm->consent=$choice;
         $result=registerPublicAthlete($db,$newForm,$choice?'192.0.2.211':'192.0.2.212',$photoApproval,$legalRoot);
@@ -446,6 +447,9 @@ try{
         if($choice){
             $written=photoTransfer($db,$result['user'],$payload);
             ensure(!$written['existing']&&$written['sha256']===hash('sha256',base64_decode($image)),'photo transfer stores verified image');
+            $cipherRow=query($db,'SELECT content,bytes FROM body_photos WHERE owner=? AND day=? AND pose=?',$newOwner,$payload->day,$payload->pose)->fetch();
+            ensure(str_starts_with($cipherRow['content'],PHOTO_CIPHER_MAGIC)&&(int)$cipherRow['bytes']===strlen($cipherRow['content']),'transfer persists encrypted bytes and charges actual quota');
+            ensure(PhotoStorageCipher::open($cipherRow['content'],$newOwner,$payload->day,$payload->pose,'saved')===base64_decode($image),'saved photo decrypts under owner context');
             ensure(photoTransfer($db,$result['user'],$payload)['existing'],'identical transfer is idempotent');
             $conflict=clone $payload;$conflict->data=$otherImage;
             rejectsYandex(fn()=>photoTransfer($db,$result['user'],$conflict),'different image cannot overwrite');
@@ -503,6 +507,7 @@ try{
     file_put_contents($legalRoot.'/legal/terms.html','Unapproved revision');
     ensure(registerPublicAthlete($db,$form,'192.0.2.210',$approval,$legalRoot)['status']===403,'changed legal documents disable public signup');
 }finally{
+    PhotoStorageCipher::configure([]);
     foreach(['terms','privacy','consent'] as $name)unlink($legalRoot.'/legal/'.$name.'.html');
     rmdir($legalRoot.'/legal');rmdir($legalRoot);
 }
