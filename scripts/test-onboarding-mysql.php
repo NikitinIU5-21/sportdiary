@@ -432,6 +432,26 @@ try{
         $newOwner=$result['user']['login'];
         ensure(photoPolicy($db,$newOwner)['mode']===($choice?'full':'view'),'photo choice controls owner upload');
         ensure(photoPolicy($db,$newOwner,true)['mode']==='none','no coach access by default');
+        require_once __DIR__.'/../lift-diary-private/body-drafts.php';
+        require_once __DIR__.'/../lift-diary-private/body-photo-transfer.php';
+        $image='UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoQABAAAUAmJaACdLoB+AADsAD+8ut//NgVzXPv9//S4P0uD9Lg/9KQAAA=';
+        $otherImage='UklGRjoAAABXRUJQVlA4IC4AAACQAQCdASoQABAAAUAmJaACdLoAA5gA/vtV4/+lwf/S4P/pcH/pcH8bss4bpAAA';
+        $payload=(object)['action'=>'upload','owner'=>$newOwner,'day'=>'2025-01-03','pose'=>'front','data'=>$image];
+        $fake=clone $payload;$fake->owner=$owner;
+        rejectsYandex(fn()=>photoTransfer($db,$result['user'],$fake),'transfer rejects other owner');
+        if($choice){
+            $written=photoTransfer($db,$result['user'],$payload);
+            ensure(!$written['existing']&&$written['sha256']===hash('sha256',base64_decode($image)),'photo transfer stores verified image');
+            ensure(photoTransfer($db,$result['user'],$payload)['existing'],'identical transfer is idempotent');
+            $conflict=clone $payload;$conflict->data=$otherImage;
+            rejectsYandex(fn()=>photoTransfer($db,$result['user'],$conflict),'different image cannot overwrite');
+            $download=clone $payload;$download->action='download';unset($download->data);
+            $read=photoTransfer($db,$result['user'],$download);
+            ensure($read['data']===$image&&$read['sha256']===$written['sha256'],'original preserved after conflict');
+        }else{
+            rejectsYandex(fn()=>photoTransfer($db,$result['user'],$payload),'photo transfer refuses missing scoped consent');
+            ensure(!query($db,'SELECT 1 FROM body_photos WHERE owner=?',$newOwner)->fetchColumn(),'refused upload leaves no photo');
+        }
     }
     file_put_contents($legalRoot.'/legal/terms.html','Unapproved revision');
     ensure(registerPublicAthlete($db,$form,'192.0.2.210',$approval,$legalRoot)['status']===403,'changed legal documents disable public signup');
