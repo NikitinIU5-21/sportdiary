@@ -95,8 +95,8 @@ jobs:
           for bin in php-fpm php-fpm8.1 php-fpm8.2 php-fpm8.3 php-fpm8.4 /usr/sbin/php-fpm* /usr/local/sbin/php-fpm* /opt/php*/sbin/php-fpm; do
             case "$bin" in *\*) continue;; esac
             resolved="$(command -v "$bin" 2>/dev/null || true)"
-            if [[ -z "$resolved" && -x "$bin" ]]; then resolved="$bin"; fi
-            [[ -n "$resolved" ]] || continue
+            if [ -z "$resolved" ] && [ -x "$bin" ]; then resolved="$bin"; fi
+            [ -n "$resolved" ] || continue
             label="$(basename "$resolved")"
             sodium="$("$resolved" -i 2>/dev/null | grep -i "^sodium support =>" | head -1 || true)"
             if [ -n "$sodium" ]; then printf "FPM_CANDIDATE=%s %s\\n" "$label" "$sodium"; else printf "FPM_CANDIDATE=%s sodium=unknown\\n" "$label"; fi
