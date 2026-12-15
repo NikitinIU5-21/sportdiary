@@ -1,20 +1,7 @@
 name: Plan muscle map browser tests
 on:
-  pull_request:
-    branches: [develop, main, 'feature/character-v52-quality']
-    paths:
-      - 'www/mysportdairy.ru/character/**'
-      - 'www/mysportdairy.ru/motivator*'
-      - 'www/mysportdairy.ru/plan-map*.js'
-      - 'www/mysportdairy.ru/planner.js'
-      - 'www/mysportdairy.ru/style.css'
-      - 'www/mysportdairy.ru/sw.js'
-      - 'www/mysportdairy.ru/workout-generator*.js'
-      - 'www/mysportdairy.ru/generator-wizard*'
-      - 'scripts/test_generator_wizard.mjs'
-      - 'scripts/test_plan_map*'
-      - 'scripts/plan-map-test*'
-      - '.github/workflows/plan-map-tests.yml'
+  workflow_call:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
