@@ -116,8 +116,22 @@ jobs:
             kind="$(file -b "$wrapper" 2>/dev/null | cut -c1-100 || true)"
             printf "DOMAIN_WRAPPER_TYPE=%s %s\\n" "$label" "${kind:-unknown}"
             if printf "%s" "$kind" | grep -qi "script"; then
-              target_path="$(grep -Eo "/opt/php/[0-9.]+/bin/php-cgi" "$wrapper" 2>/dev/null | head -1 || true)"
-              if [ -n "$target_path" ]; then target_version="${target_path#/opt/php/}"; target_version="${target_version%%/*}"; printf "DOMAIN_WRAPPER_SCRIPT_TARGET_VERSION=%s %s\\n" "$label" "$target_version"; fi
+              shebang="$(head -n1 "$wrapper" 2>/dev/null || true)"
+            case "$shebang" in
+              \#\!/opt/php/*/bin/php-cgi)
+                interpreter="${shebang#??}"
+                target_version="${interpreter#/opt/php/}"
+                target_version="${target_version%%/*}"
+                printf "DOMAIN_WRAPPER_SCRIPT_TARGET_VERSION=%s %s\\n" "$label" "$target_version"
+                if [ -f "$ini" ]; then info="$("$interpreter" -c "$ini" -i 2>&1 || true)"; else info="$("$interpreter" -i 2>&1 || true)"; fi
+                sodium="$(printf "%s\\n" "$info" | grep -i "sodium support =>" | head -1 || true)"
+                pdo="$(printf "%s\\n" "$info" | grep -i "PDO drivers =>" | head -1 || true)"
+                version_info="$(printf "%s\\n" "$info" | grep -i "^PHP Version =>" | head -1 || true)"
+                if [ -n "$sodium" ]; then printf "DOMAIN_FASTCGI=%s %s\\n" "$label" "$sodium"; else printf "DOMAIN_FASTCGI=%s sodium=unknown\\n" "$label"; fi
+                if [ -n "$pdo" ]; then printf "DOMAIN_FASTCGI=%s %s\\n" "$label" "$pdo"; fi
+                if [ -n "$version_info" ]; then printf "DOMAIN_FASTCGI=%s %s\\n" "$label" "$version_info"; fi
+                ;;
+            esac
             fi
           done
           exec php -d display_errors=0 -d log_errors=0' < scripts/reg-security-readonly.php
