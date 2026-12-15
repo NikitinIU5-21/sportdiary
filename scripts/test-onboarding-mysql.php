@@ -375,7 +375,7 @@ try {transaction($db,fn()=>photoInitializeNewAthlete($db,$manualOwner));throw ne
 catch(PDOException $e){ensure((int)($e->errorInfo[1]??0)===1062,'duplicate initialization rejected');}
 ensure(photoPolicy($db,$manualOwner)['mode']==='none','duplicate initialization cannot overwrite restriction');
 query($db,"UPDATE body_photo_access SET mode='full' WHERE owner=?",$manualOwner);
-ensure(photoPolicy($db,$manualOwner)['mode']==='full','administrator can restore access');
+ensure(photoPolicy($db,$manualOwner)['mode']==='view','administrator cannot bypass pending photo consent');
 echo "PHOTO_DEFAULT_ACCESS_ALL_SIGNUP_PATHS_OK\n";
 ensure(password_verify(passwordInput($manualPassword),$manual['hash'])&&accountFirstName($db,$manual['login'])==='','manual password retained without required nickname');
 accountAdmin($db,(object)['action'=>'create','login'=>'MANUAL-qa-privacy','password'=>'Different-fixture-password']);
@@ -440,8 +440,8 @@ try{
     ensure($photoDocs!==null&&$photoDocs['paths']['consent']==='/legal/photo-consent.html'&&$photoDocs['hashes']['consent']===$photoHash,'photo signup uses dedicated document');
     $photoOnly=approvedPhotoConsentDocument($photoApproval,$legalRoot);
     ensure($photoOnly!==null,'dedicated document approved');
-    // Apply additive migration only to this synthetic database, after legacy purge coverage.
-    $db->exec(file_get_contents(__DIR__.'/body-photo-consent-events.sql'));
+    // The guarded auth schema fixture already installed the additive event ledger.
+    ensure(photoConsentTable($db),'photo consent event ledger available in fixture');
     $manage=array_replace($photoApproval,['photo_consent_management_enabled'=>true,'external_registration_enabled'=>false,'registration_photo_consent_mode'=>false]);
     ensure(!photoConsentSettingsState($db,$created['user'],array_replace($unsafePhotoApproval,['photo_consent_management_enabled'=>true]),$legalRoot)['canGrant'],'general approval cannot grant server photo access');
     ensure(photoConsentSettingsState($db,$created['user'],$manage,$legalRoot)['canGrant'],'previous refusal can be changed explicitly');
