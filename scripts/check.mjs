@@ -232,3 +232,13 @@ assert.match(optionalPhotoConsent,/href="\/legal\/consent\.html"/);
 assert(cached.includes('/yandex-login.js?v=7-photo-consent'));
 assert(cached.includes("/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-catalogschedule5-pwacanonical1-acl1-gymqr05b-analyticsgate1-aggregateon1-hms1-library55-stretch-gymfit-hms1-catalog2-covers1-maps1-motionpass1-motionsettings1-motioncalibration1-longaxis1-relativepose1-motionresume1-compactlegal1-photoconsent1"));
 console.log('OPTIONAL_PHOTO_SIGNUP_UI_OK');
+
+import {LOCAL_PHOTO_WARNING} from '../www/mysportdairy.ru/local-photo-diary.js';
+for(const phrase of ['удалении данных сайта','переустановке браузера','сбросе устройства','автоматической очистке','смене браузера','На сервере резервной копии'])assert(LOCAL_PHOTO_WARNING.includes(phrase),'Missing local data-loss warning: '+phrase);
+assert(cached.includes('/local-photo-diary.js?v=1'));
+assert(cached.includes('/body.js?v=20261214-overview2-privacy1-retention1-ov3-acl1-local1'));
+assert(cached.includes('/body-photos.js?v=20261214-retention1-local1'));
+const localPhotoSource=fs.readFileSync(web+'/local-photo-diary.js','utf8');
+assert.doesNotMatch(localPhotoSource,/\b(?:fetch|XMLHttpRequest|sendBeacon)\s*\(/);
+assert.match(localPhotoSource,/keyPath:\['owner','day','pose'\]/);
+console.log('LOCAL_PHOTO_WARNING_AND_ASSETS_OK');
