@@ -89,3 +89,12 @@ The fixture purge routine already treats the current set of production tables as
 ## Confirmed photo-retention decision
 
 The product owner confirmed on 2026-12-14 that photos in «Моё тело» are stored until the athlete manually deletes them. There is no automatic age-based expiry. The historical body_photo_settings.max_days column remains only for schema compatibility and is not read by photo policy code; its existing production value and SQL default of 52 are inert. The total storage quota remains active. Deleting a measurement day also deletes its associated photos through the existing foreign-key cascade; explicit photo removal remains available in the photo form and administrator tools.
+
+
+## Verification discrepancy — 2026-12-15
+
+The published 33-table snapshot above must not currently be treated as independently re-verified. The raw logs for its cited workflow run **49341501239**, and for the later read-only inventory run **49433269385**, report only one visible table (`accounts`), one column (`accounts.login`), zero index entries, zero foreign-key entries and zero triggers. This conflicts with the 33-table summary and with the 27-table application schema contract.
+
+The inventory operation is read-only and did not inspect application rows. The discrepancy may reflect an incorrect database target, restricted metadata visibility, or an inventory/connection problem; its cause has not been established. No assumption is made that production actually contains only one table.
+
+A follow-up read-only schema-contract audit has been added to the inventory workflow. It checks all required tables and columns in `scripts/schema-contract.json` and fails closed if any are missing. Until that audit succeeds against the intended production database, do not use the 33-table summary as a basis for account deletion or data-retention changes. No production data was modified by these inventory checks.
