@@ -80,58 +80,40 @@ jobs:
             printf "CLI_CANDIDATE=%s " "$(basename "$resolved")"
             "$resolved" -r '\''echo PHP_VERSION,"|sodium=",extension_loaded("sodium")?"yes":"no","|pdo_mysql=",extension_loaded("pdo_mysql")?"yes":"no",PHP_EOL;'\'' 2>/dev/null || echo "probe=failed"
           done
-          for bin in php-cgi /usr/bin/php-cgi* /usr/local/bin/php-cgi* /opt/php*/bin/php-cgi /opt/php/*/bin/php-cgi "$HOME/php-bin/mysportdairy.ru/php" "$HOME"/php-bin-php*/php; do
-            case "$bin" in *\*) continue;; esac
-            resolved="$(command -v "$bin" 2>/dev/null || true)"
-            if [ -z "$resolved" ] && [ -x "$bin" ]; then resolved="$bin"; fi
-            [ -n "$resolved" ] || continue
-            case "$resolved" in
-              /opt/php/*/bin/php-cgi) label="$(basename "$(dirname "$(dirname "$resolved")")")/php-cgi" ;;
-              *) label="$(basename "$(dirname "$resolved")")/$(basename "$resolved")" ;;
-            esac
-            info="$("$resolved" -i 2>&1 || true)"
-            sodium="$(printf "%s\\n" "$info" | grep -i "sodium support =>" | head -1 || true)"
-            pdo="$(printf "%s\\n" "$info" | grep -i "PDO drivers =>" | head -1 || true)"
-            version="$(printf "%s\\n" "$info" | grep -i "^PHP Version =>" | head -1 || true)"
-            if [ -n "$sodium" ]; then printf "FASTCGI_CANDIDATE=%s %s\\n" "$label" "$sodium"; else printf "FASTCGI_CANDIDATE=%s sodium=unknown\\n" "$label"; fi
-            if [ -n "$pdo" ]; then printf "FASTCGI_CANDIDATE=%s %s\\n" "$label" "$pdo"; fi
-            if [ -n "$version" ]; then printf "FASTCGI_CANDIDATE=%s %s\\n" "$label" "$version"; fi
-          done
+          probe=""
+          trap '[ -n "$probe" ] && rm -f -- "$probe"' EXIT
           for wrapper in "$HOME/php-bin/mysportdairy.ru/php" "$HOME"/php-bin-php*/php; do
             [ -x "$wrapper" ] || continue
             label="$(basename "$(dirname "$wrapper")")"
-            version="$("$wrapper" -v 2>&1 | grep -i -m1 '^PHP ' || true)"
-            ini="$(dirname "$wrapper")/php.ini"
-            target="$(readlink -f "$wrapper" 2>/dev/null || true)"
-            if [ -n "$target" ] && [ -x "$target" ] && [ "$target" != "$wrapper" ]; then
-              printf "DOMAIN_WRAPPER_TARGET=%s\\n" "$(basename "$(dirname "$(dirname "$target")")")/$(basename "$target")"
-              if [ -f "$ini" ]; then info="$("$target" -c "$ini" -i 2>&1 || true)"; else info="$("$target" -i 2>&1 || true)"; fi
-            elif [ -f "$ini" ]; then info="$("$wrapper" -c "$ini" -i 2>&1 || true)"
-            else info="$("$wrapper" -i 2>&1 || true)"; fi
-            sodium="$(printf "%s\\n" "$info" | grep -i "sodium support =>" | head -1 || true)"
-            pdo="$(printf "%s\\n" "$info" | grep -i "PDO drivers =>" | head -1 || true)"
-            printf "DOMAIN_PHP_WRAPPER=%s %s\\n" "$label" "${version:-version=unknown}"
-            if [ -n "$sodium" ]; then printf "DOMAIN_PHP_WRAPPER=%s %s\\n" "$label" "$sodium"; else printf "DOMAIN_PHP_WRAPPER=%s sodium=unknown\\n" "$label"; fi
-            if [ -n "$pdo" ]; then printf "DOMAIN_PHP_WRAPPER=%s %s\\n" "$label" "$pdo"; fi
-            kind="$(file -b "$wrapper" 2>/dev/null | cut -c1-100 || true)"
-            printf "DOMAIN_WRAPPER_TYPE=%s %s\\n" "$label" "${kind:-unknown}"
-            if printf "%s" "$kind" | grep -qi "script"; then
-              shebang="$(head -n1 "$wrapper" 2>/dev/null || true)"
+            shebang="$(head -n1 "$wrapper" 2>/dev/null || true)"
             case "$shebang" in
-              \#\!/opt/php/*/bin/php-cgi)
+              \\#\\!/opt/php/*/bin/php-cgi)
                 interpreter="${shebang#??}"
                 target_version="${interpreter#/opt/php/}"
                 target_version="${target_version%%/*}"
-                printf "DOMAIN_WRAPPER_SCRIPT_TARGET_VERSION=%s %s\\n" "$label" "$target_version"
-                if [ -f "$ini" ]; then info="$("$interpreter" -c "$ini" -i 2>&1 || true)"; else info="$("$interpreter" -i 2>&1 || true)"; fi
-                sodium="$(printf "%s\\n" "$info" | grep -i "sodium support =>" | head -1 || true)"
-                pdo="$(printf "%s\\n" "$info" | grep -i "PDO drivers =>" | head -1 || true)"
-                version_info="$(printf "%s\\n" "$info" | grep -i "^PHP Version =>" | head -1 || true)"
-                if [ -n "$sodium" ]; then printf "DOMAIN_FASTCGI=%s %s\\n" "$label" "$sodium"; else printf "DOMAIN_FASTCGI=%s sodium=unknown\\n" "$label"; fi
-                if [ -n "$pdo" ]; then printf "DOMAIN_FASTCGI=%s %s\\n" "$label" "$pdo"; fi
-                if [ -n "$version_info" ]; then printf "DOMAIN_FASTCGI=%s %s\\n" "$label" "$version_info"; fi
+                printf "DOMAIN_WRAPPER_TARGET=%s %s\\n" "$label" "$target_version"
+                ini="$(dirname "$wrapper")/php.ini"
+                probe="$(mktemp "$HOME/lift-diary-private/.fastcgi-probe.XXXXXX")"
+                cat > "$probe" <<PHP
+<?php
+header("Content-Type: application/json");
+echo json_encode([
+  "version" => PHP_VERSION,
+  "sapi" => PHP_SAPI,
+  "sodiumAead" => function_exists("sodium_crypto_aead_xchacha20poly1305_ietf_encrypt"),
+  "sodiumSecretstream" => function_exists("sodium_crypto_secretstream_xchacha20poly1305_init_push"),
+  "pdoMysql" => extension_loaded("pdo_mysql")
+], JSON_THROW_ON_ERROR);
+PHP
+                chmod 0600 "$probe"
+                if [ -f "$ini" ]; then output="$(REDIRECT_STATUS=1 "$interpreter" -c "$ini" -f "$probe" 2>&1 || true)"
+                else output="$(REDIRECT_STATUS=1 "$interpreter" -f "$probe" 2>&1 || true)"; fi
+                json="$(printf "%s\\n" "$output" | grep -E "^\\{.*\\}$" | tail -1 || true)"
+                if [ -n "$json" ]; then printf "DOMAIN_FASTCGI_PROBE=%s %s\\n" "$label" "$json"
+                else printf "DOMAIN_FASTCGI_PROBE=%s failed\\n" "$label"; fi
+                rm -f -- "$probe"; probe=""
                 ;;
             esac
-            fi
           done
+
           exec php -d display_errors=0 -d log_errors=0' < scripts/reg-security-readonly.php
