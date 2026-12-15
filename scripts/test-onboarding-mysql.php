@@ -108,7 +108,7 @@ echo "ACCOUNT_NAME_PERSISTENCE_AND_ISOLATION_OK\n";
 require_once __DIR__.'/../lift-diary-private/yandex-accounts.php';
 require_once __DIR__.'/../lift-diary-private/yandex-probe.php';
 require_once __DIR__.'/auth-schema-migration.php';
-foreach(['external_identities'=>'yandex-identities-schema.sql','external_registration_consents'=>'external-registration-consents.sql'] as $table=>$file){
+foreach(['external_identities'=>'yandex-identities-schema.sql','external_registration_consents'=>'external-registration-consents.sql','body_photo_consent_events'=>'body-photo-consent-events.sql'] as $table=>$file){
     $sql=trim(preg_replace('/^--.*$/m','',file_get_contents(__DIR__.'/'.$file)));
     ensure(trim(authSchemaStatements()[$table])===$sql,'migration matches reviewed SQL');
 }
@@ -116,17 +116,21 @@ $rejectSchema=function(callable $fn):void{try{$fn();}catch(DomainException $e){r
 authSchemaClosed([]);
 $rejectSchema(fn()=>authSchemaClosed(['vk_login_enabled'=>true]));
 $accountBefore=query($db,'SELECT * FROM accounts ORDER BY login')->fetchAll();
-$expectedTables=['external_identities','external_registration_consents'];
+$expectedTables=['external_identities','external_registration_consents','body_photo_consent_events'];
 ensure(authSchemaMigrate($db,false)['pending']===$expectedTables,'read-only preview sees both tables');
 ensure(authSchemaEngine($db,'external_identities')===null,'preview creates no table');
 $db->exec('CREATE TABLE external_registration_consents (wrong INT PRIMARY KEY) ENGINE=InnoDB');
 $rejectSchema(fn()=>authSchemaMigrate($db,true));
 ensure(authSchemaEngine($db,'external_identities')===null,'drift blocks all DDL');
 $db->exec('DROP TABLE external_registration_consents');
+$db->exec('CREATE TABLE body_photo_consent_events (wrong INT PRIMARY KEY) ENGINE=InnoDB');
+$rejectSchema(fn()=>authSchemaMigrate($db,true));
+ensure(authSchemaEngine($db,'external_identities')===null,'photo event schema drift blocks all DDL');
+$db->exec('DROP TABLE body_photo_consent_events');
 $db->exec(authSchemaStatements()['external_identities']);
-ensure(authSchemaMigrate($db,false)['pending']===['external_registration_consents'],'partial migration detected');
+ensure(authSchemaMigrate($db,false)['pending']===['external_registration_consents','body_photo_consent_events'],'partial migration detected');
 $done=authSchemaMigrate($db,true);
-ensure($done['applied']===['external_registration_consents']&&$done['ready'],'partial migration safely resumed');
+ensure($done['applied']===['external_registration_consents','body_photo_consent_events']&&$done['ready'],'partial migration safely resumed');
 ensure(authSchemaMigrate($db,true)['applied']===[],'idempotent migration');
 ensure(query($db,'SELECT * FROM accounts ORDER BY login')->fetchAll()===$accountBefore,'all preexisting accounts unchanged');
 echo "AUTH_SCHEMA_MIGRATION_PREVIEW_DRIFT_RESUME_IDEMPOTENCY_OK\n";
