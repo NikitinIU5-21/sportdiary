@@ -5,7 +5,7 @@ const server=http.createServer(async(req,res)=>{try{const p=new URL(req.url,'htt
 await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
 try{browser=await chromium.launch();const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});const errors=[];page.on('pageerror',e=>errors.push(e.message));const base='http://127.0.0.1:'+server.address().port;
 await page.goto(base+'/#settings');await page.locator('.settings-menu').waitFor();
-assert.equal(await page.locator('#content form').count(),0);assert.equal(await page.locator('.settings-row').count(),13);assert.equal(bodyCalls,0);assert.equal(backupCalls,0);
+assert.equal(await page.locator('#content form').count(),0);assert.equal(await page.locator('.settings-row').count(),14);assert.equal(await page.locator('.settings-row[href="#settings-motion"]').count(),1);assert.match(await page.locator('.settings-row[href="#settings-motion"]').innerText(),/Управление движением/);assert.equal(bodyCalls,0);assert.equal(backupCalls,0);
 await page.locator('.settings-row[href="#settings-sync"]').click();
 await page.locator('#pwa-diagnostics').waitFor();
 assert.match(await page.locator('#pwa-diagnostics').innerText(),/Браузер или встроенное окно/);
