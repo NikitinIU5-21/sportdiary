@@ -29,7 +29,7 @@ assert(orientationAxes(upright).normal[2]>.9);
 assert(orientationAxes(away).normal[2]<-.8);
 assert.deepEqual(feed(faces,upright,700),[]);
 for(let i=0;i<3;i++){assert.deepEqual(feed(faces,away,700),['open']);assert.deepEqual(feed(faces,upright,700),['overview']);}
-faces.reset();assert.deepEqual(feed(faces,away,700),[]);assert.deepEqual(feed(faces,upright,700),[]);assert.deepEqual(feed(faces,away,100),[]);assert.deepEqual(feed(faces,upright,700),[]);
+faces.reset();assert.deepEqual(feed(faces,away,700),[]);assert.deepEqual(feed(faces,away,700),[]);assert.deepEqual(feed(faces,upright,700),[]);assert.deepEqual(feed(faces,away,100),[]);assert.deepEqual(feed(faces,upright,700),[]);
 const negatives=createLongAxisDetector();feed(negatives,upright,700);
 assert.deepEqual(feed(negatives,{alpha:0,beta:155,gamma:15},700),[]); // wrong top edge direction
 assert.deepEqual(feed(negatives,{alpha:180,beta:180,gamma:0},700),[]); // flat face-down on a table

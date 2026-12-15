@@ -80,8 +80,11 @@ export function createLongAxisDetector({hold=300,maxGap=900,maxTurn=2500}={}){
   }
   let pose='';
   if(valid){
-   if(state==='idle')pose='home';
-   else if(dot(reference.top,axes.top)>=.8){
+   if(state==='idle'){
+    // Do not arm from a strongly downward-facing screen. A nearly vertical
+    // phone may naturally have a slightly negative vertical normal.
+    if(axes.normal[2]>=-.6)pose='home';
+   }else if(dot(reference.top,axes.top)>=.8){
     if(state==='armed'&&dot(reference.normal,axes.normal)<=-.7)pose='away';
     else if(state==='pass'&&dot(reference.normal,axes.normal)>=.7)pose='home';
    }
