@@ -28,6 +28,7 @@ function photoTransfer(PDO $db,array $u,stdClass $b): array {
         $before=photoUsage($db)['usedBytes'];
         query($db,'INSERT IGNORE INTO body_measurements(owner,day,data) VALUES(?,?,?)',$owner,$day,'{}');
         query($db,'INSERT INTO body_photos(owner,day,pose,content,bytes) VALUES(?,?,?,?,?)',$owner,$day,$pose,$raw,strlen($raw));
+        query($db,'UPDATE body_measurements SET revision=revision+1 WHERE owner=? AND day=?',$owner,$day);
         photoCheckQuota($db,$before,$policy['limitBytes']);
         return ['owner'=>$owner,'day'=>$day,'pose'=>$pose,'sha256'=>hash('sha256',$raw),'existing'=>false];
     });
