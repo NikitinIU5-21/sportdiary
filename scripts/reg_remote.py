@@ -1176,7 +1176,7 @@ def backup_inventory(home,store,payload):
                     st=entry.stat(follow_symlinks=False)
                     kind="DIR" if stat.S_ISDIR(st.st_mode) else "FILE" if stat.S_ISREG(st.st_mode) else "SYMLINK" if stat.S_ISLNK(st.st_mode) else "OTHER"
                     extension=os.path.splitext(entry.name)[1].lower()
-                    if not re.fullmatch(r"\\.[a-z0-9]{1,8}",extension):extension="other"
+                    if not (extension.startswith(".") and extension[1:].isalnum() and len(extension)<=9):extension="other"
                     root_extras.append((kind,stat.S_IMODE(st.st_mode),st.st_size if stat.S_ISREG(st.st_mode) else 0,extension))
                 except OSError:
                     root_extras.append(("UNREADABLE",0,0,"UNREADABLE"))
