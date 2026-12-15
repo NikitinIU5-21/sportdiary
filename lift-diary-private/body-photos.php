@@ -3,14 +3,28 @@ declare(strict_types=1);
 // Product policy: photos remain until manual deletion. The legacy max_days setting is intentionally ignored.
 // Called exactly once inside the transaction that creates an ordinary account.
 // Do not use for login, linking an existing account or backfilling legacy accounts.
-function photoInitializeNewAthlete(PDO $db,string $owner): void {
+function photoInitializeNewAthlete(PDO $db,string $owner,?array $proof=null): void {
     if(!$db->inTransaction())throw new LogicException('New photo access must be atomic with account creation');
-    query($db,"INSERT INTO body_photo_access(owner,mode,share_coach) VALUES(?,'full',0)",$owner);
+    // Access to the block is not permission to upload. A manually created account starts read-only.
+    $upload=($proof['consentMode']??null)==='optional-photo'&&($proof['photoConsent']??null)===true&&($proof['consent']??null)===true;
+    query($db,"INSERT INTO body_photo_access(owner,mode,share_coach) VALUES(?,?,0)",$owner,$upload?'full':'view');
 }
 function photoPolicy(PDO $db,string $owner,bool $coach=false,bool $lock=false): array {
     $s=query($db,'SELECT * FROM body_photo_settings WHERE id=1'.($lock?' FOR UPDATE':''))->fetch();
     $a=query($db,'SELECT * FROM body_photo_access WHERE owner=?'.($lock?' FOR UPDATE':''),$owner)->fetch();
     $mode=($s['enabled']??0)?($a['mode']??'none'):'none';
+    // New public registration proofs explicitly carry the photo choice. An admin ACL cannot override a refusal.
+    // Older accounts without a scoped proof retain their existing rights pending separate migration.
+    if($mode!=='none'&&query($db,"SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='external_registration_consents' AND TABLE_TYPE='BASE TABLE'")->fetchColumn()){
+        $raw=query($db,'SELECT documents FROM external_registration_consents WHERE owner=?',$owner)->fetchColumn();
+        if($raw!==false){
+            $proof=json_decode($raw,true);
+            if(!is_array($proof)||(array_key_exists('photoConsent',$proof)&&($proof['photoConsent']!==true||($proof['consentMode']??null)!=='optional-photo'||($proof['consent']??null)!==true))){
+                $mode='view';
+                if($coach)$mode='none';
+            }
+        }
+    }
     if($coach) $mode=($a['share_coach']??0)&&$mode!=='none'?'view':'none';
     return ['mode'=>$mode,'epoch'=>(int)($a['epoch']??0),'limitBytes'=>(int)($s['total_max_bytes']??1073741824),'shareCoach'=>(bool)($a['share_coach']??false)];
 }
