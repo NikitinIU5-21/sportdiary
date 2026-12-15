@@ -64,6 +64,8 @@ ensure(registrationBucket('192.0.2.1')===registrationBucket('::ffff:192.0.2.1'),
 $make=fn($login,$password='Fixture-password-1')=>(object)['login'=>$login,'password'=>$password,'confirm'=>$password,'firstName'=>'Кирилл'];
 $r=registerAthlete($db,$make('СпортсменQA'),'192.0.2.10');
 ensure($r['status']===201,'registration success');
+ensure(photoPolicy($db,$r['user']['login'])['mode']==='full','local signup has default photo access');
+ensure(photoPolicy($db,$r['user']['login'],true)['mode']==='none','local signup does not grant coach photo access');
 $u=query($db,'SELECT * FROM accounts WHERE login=?',$r['user']['login'])->fetch();
 ensure($u&&$u['login_key']==='спортсменqa'&&!(bool)$u['admin']&&(bool)$u['active']&&!(bool)$u['temporary'],'ordinary account');
 ensure(password_verify(passwordInput('Fixture-password-1'),$u['hash']),'password hashed');
@@ -138,6 +140,7 @@ $yandexPassword='Fixture-yandex-password-1';
 ensure(yandexAccount($db,$identity)===null,'unlinked Yandex subject');
 $athlete=yandexCreateAthlete($db,$identity,'Yandex-QA-1',$yandexPassword,'Анна');
 $owner=$athlete['login'];
+ensure(photoPolicy($db,$owner)['mode']==='full'&&photoPolicy($db,$owner,true)['mode']==='none','Yandex signup default owner-only photo access');
 $linked=yandexAccount($db,$identity);
 ensure($linked['login']===$owner&&yandexAccountAllowed($linked),'same linked account on repeat sign-in');
 ensure(password_verify(passwordInput($yandexPassword),$linked['hash']),'independent password is hashed');
@@ -215,7 +218,7 @@ ensure($responseStatus===200,'optional body attributes saved');
 query($db,'INSERT INTO body_measurements(owner,day,data) VALUES (?,?,?)',$privacyOwner,'2025-01-01',encodeJson(['weight'=>80]));
 bodyState($db,$privacyUser);
 ensure($responseStatus===200&&!array_key_exists('firstName',$response['profile']),'body API omits account nickname');
-ensure($response['photoPolicy']['mode']==='none','new athlete photo access disabled');
+ensure($response['photoPolicy']['mode']==='full'&&!$response['photoPolicy']['shareCoach'],'new VK athlete default owner-only photo access');
 bodySaveProfile($db,$privacyUser,(object)['sex'=>'','age'=>null,'height'=>null,'activity'=>null,'goal'=>'gain','reminder'=>7,'fields'=>['weight']]);
 ensure($responseStatus===200,'optional profile cleared');
 $privateProfile=json_decode(query($db,'SELECT data FROM body_profiles WHERE owner=?',$privacyOwner)->fetchColumn(),true);
@@ -233,8 +236,8 @@ require_once __DIR__.'/../lift-diary-private/privacy.php';
 query($db,'INSERT INTO coach_roles(coach) VALUES (?)',$secondOwner);
 query($db,'INSERT INTO coach_links(coach,athlete,body_consent) VALUES (?,?,1)',$secondOwner,$privacyOwner);
 query($db,'INSERT INTO coach_links(coach,athlete,body_consent) VALUES (?,?,1)',$secondOwner,$owner);
-query($db,'INSERT INTO body_photo_access(owner,share_coach) VALUES (?,1)',$privacyOwner);
-query($db,'INSERT INTO body_photo_access(owner,share_coach) VALUES (?,1)',$owner);
+query($db,'UPDATE body_photo_access SET share_coach=1 WHERE owner=?',$privacyOwner);
+query($db,'UPDATE body_photo_access SET share_coach=1 WHERE owner=?',$owner);
 $ps=privacyState($db,$privacyUser);
 ensure($ps['bodyShareCount']===1&&$ps['photoShare']===true&&$ps['providers']===['vk'],'privacy state for own account');
 ensure(!str_contains(encodeJson($ps),'800000099'),'external subject not exposed');
@@ -355,6 +358,21 @@ accountAdmin($db,(object)['action'=>'create','login'=>$manualLogin,'password'=>$
 ensure($responseStatus===200,'administrator can create account with public registration disabled');
 $manual=query($db,'SELECT * FROM accounts WHERE login_key=?','manual-qa-privacy')->fetch();
 ensure($manual&&!(bool)$manual['admin']&&(bool)$manual['active']&&(bool)$manual['temporary'],'manual athlete has temporary password');
+ensure(photoPolicy($db,$manual['login'])['mode']==='full'&&photoPolicy($db,$manual['login'],true)['mode']==='none','manual signup owner-only photo access');
+$manualOwner=$manual['login'];
+$photoGlobal=(int)query($db,'SELECT enabled FROM body_photo_settings WHERE id=1')->fetchColumn();
+try {
+    query($db,'UPDATE body_photo_settings SET enabled=0 WHERE id=1');
+    ensure(photoPolicy($db,$manualOwner)['mode']==='none','global photo disable overrides default');
+} finally {query($db,'UPDATE body_photo_settings SET enabled=? WHERE id=1',$photoGlobal);}
+query($db,"UPDATE body_photo_access SET mode='none' WHERE owner=?",$manualOwner);
+ensure(photoPolicy($db,$manualOwner)['mode']==='none','explicit individual deny overrides new-account default');
+try {transaction($db,fn()=>photoInitializeNewAthlete($db,$manualOwner));throw new RuntimeException('Unexpected duplicate grant');}
+catch(PDOException $e){ensure((int)($e->errorInfo[1]??0)===1062,'duplicate initialization rejected');}
+ensure(photoPolicy($db,$manualOwner)['mode']==='none','duplicate initialization cannot overwrite restriction');
+query($db,"UPDATE body_photo_access SET mode='full' WHERE owner=?",$manualOwner);
+ensure(photoPolicy($db,$manualOwner)['mode']==='full','administrator can restore access');
+echo "PHOTO_DEFAULT_ACCESS_ALL_SIGNUP_PATHS_OK\n";
 ensure(password_verify(passwordInput($manualPassword),$manual['hash'])&&accountFirstName($db,$manual['login'])==='','manual password retained without required nickname');
 accountAdmin($db,(object)['action'=>'create','login'=>'MANUAL-qa-privacy','password'=>'Different-fixture-password']);
 ensure($responseStatus===409,'manual duplicate rejected');

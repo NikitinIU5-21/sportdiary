@@ -1,6 +1,12 @@
 <?php
 declare(strict_types=1);
 // Product policy: photos remain until manual deletion. The legacy max_days setting is intentionally ignored.
+// Called exactly once inside the transaction that creates an ordinary account.
+// Do not use for login, linking an existing account or backfilling legacy accounts.
+function photoInitializeNewAthlete(PDO $db,string $owner): void {
+    if(!$db->inTransaction())throw new LogicException('New photo access must be atomic with account creation');
+    query($db,"INSERT INTO body_photo_access(owner,mode,share_coach) VALUES(?,'full',0)",$owner);
+}
 function photoPolicy(PDO $db,string $owner,bool $coach=false,bool $lock=false): array {
     $s=query($db,'SELECT * FROM body_photo_settings WHERE id=1'.($lock?' FOR UPDATE':''))->fetch();
     $a=query($db,'SELECT * FROM body_photo_access WHERE owner=?'.($lock?' FOR UPDATE':''),$owner)->fetch();

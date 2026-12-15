@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/storage.php';
+require_once __DIR__.'/body-photos.php';
 require_once __DIR__.'/onboarding.php';
 require_once __DIR__.'/account-profile.php';
 
@@ -79,6 +80,7 @@ function externalCreateAthlete(PDO $db,array $identity,string $login,string $pas
             $owner='~'.bin2hex(random_bytes(20));
             query($db,'INSERT INTO accounts(login,hash,display_login,login_key,admin,active,temporary,generation,onboarding_data) VALUES (?,?,?,?,0,1,0,0,?)',
                 $owner,$hash,$display,$key,encodeJson(onboardingDefaults(true)));
+            photoInitializeNewAthlete($db,$owner);
             saveAccountFirstName($db,$owner,$name);
             query($db,'INSERT INTO external_identities(provider,subject,owner) VALUES (?,?,?)',$provider,$subject,$owner);
             if($consents!==null)query($db,'INSERT INTO external_registration_consents(owner,provider,documents) VALUES (?,?,?)',$owner,$provider,encodeJson($consents));

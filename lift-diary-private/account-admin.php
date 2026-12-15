@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/storage.php';
+require_once __DIR__.'/body-photos.php';
 require_once __DIR__.'/onboarding.php';
 require_once __DIR__.'/account-deletion.php';
 
@@ -28,7 +29,10 @@ function accountAdmin(PDO $db, stdClass $body): void
         try {
             // Internal ASCII key never overlaps with allowed public login syntax.
             $id = '~' . bin2hex(random_bytes(20));
-            query($db, 'INSERT INTO accounts (login,hash,display_login,login_key,onboarding_data) VALUES (?,?,?,?,?)', $id, $hash, $display, $key, encodeJson(onboardingDefaults(true)));
+            transaction($db, function () use ($db,$id,$hash,$display,$key) {
+                query($db, 'INSERT INTO accounts (login,hash,display_login,login_key,onboarding_data) VALUES (?,?,?,?,?)', $id, $hash, $display, $key, encodeJson(onboardingDefaults(true)));
+                photoInitializeNewAthlete($db,$id);
+            });
         } catch (PDOException $error) {
             if (($error->errorInfo[1] ?? 0) !== 1062) throw $error;
             fail('Этот логин уже занят.', 409); return;
