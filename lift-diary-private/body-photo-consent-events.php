@@ -28,8 +28,7 @@ function photoConsentState(PDO $db,string $owner): array {
 }
 function photoConsentDocuments(PDO $db,array $config,?string $webRoot=null): ?array {
     if(($config['photo_consent_management_enabled']??false)!==true||!photoConsentTable($db))return null;
-    $docs=externalRegistrationDocuments($config,$webRoot);
-    return ($docs['consentMode']??null)==='optional-photo'?$docs:null;
+    return approvedPhotoConsentDocument($config,$webRoot);
 }
 function photoConsentSettingsState(PDO $db,array $u,array $config=[],?string $webRoot=null): array {
     $owner=$u['login'];$state=photoConsentState($db,$owner);$table=photoConsentTable($db);

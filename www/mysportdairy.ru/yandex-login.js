@@ -1,6 +1,6 @@
 export const signupLegalNotice=()=>'<small class="signup-legal-note">Создавая аккаунт, ты принимаешь <a href="/legal/terms.html" target="_blank" rel="noopener noreferrer">пользовательское соглашение</a> и знакомишься с <a href="/legal/privacy.html" target="_blank" rel="noopener noreferrer">политикой конфиденциальности</a>.</small>';
 export const signupConsentField=(documents={})=>documents.consentMode==='optional-photo'
- ? '<label class="signup-legal-consent"><input type="checkbox" name="consent"><span>Разрешаю <a href="/legal/consent.html" target="_blank" rel="noopener noreferrer">хранение моих фото прогресса на сервере</a> (необязательно).</span></label>'
+ ? '<label class="signup-legal-consent"><input type="checkbox" name="consent"><span>Разрешаю <a href="/legal/photo-consent.html" target="_blank" rel="noopener noreferrer">хранение моих фото прогресса на сервере</a> (необязательно).</span></label>'
  : '<label class="signup-legal-consent"><input type="checkbox" name="consent" required><span>Даю <a href="/legal/consent.html" target="_blank" rel="noopener noreferrer">согласие на обработку персональных данных</a>.</span></label>';
 // Same-origin adapter: no third-party JS, OAuth tokens or identities in browser storage.
 async function call(provider,path,body){

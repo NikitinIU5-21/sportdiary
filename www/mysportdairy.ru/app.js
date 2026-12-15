@@ -53,7 +53,7 @@ import {hasRepeatedWorkout} from "./smart-hints-engine.js?v=3-catalog5";
 
 import {setTableHead,setMetricInput,formatDuration,parseDuration} from "./workout-set-ui.js?v=2-hms";
 import {filterPicker,pickerRow,pickerSearch} from "./workout-picker-ui.js?v=1";
-import {mountExternalLogin,signupConsentField,signupLegalNotice} from "./yandex-login.js?v=7-photo-consent";
+import {mountExternalLogin,signupConsentField,signupLegalNotice} from "./yandex-login.js?v=8-photo-document";
 const root = document.querySelector("#app");
 const dialog = document.querySelector("#dialog");
 const notification = document.querySelector("#notification");

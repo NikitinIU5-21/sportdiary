@@ -12,7 +12,7 @@ function photoInitializeNewAthlete(PDO $db,string $owner,?array $proof=null): vo
     $events=photoConsentTable($db);
     // Administrative entitlement and processing permission are independent.
     query($db,"INSERT INTO body_photo_access(owner,mode,share_coach) VALUES(?,?,0)",$owner,$events||$upload?'full':'view');
-    if($events)photoConsentAppend($db,$owner,$upload?'grant':'pending',$proof===null?'manual':'registration',$proof);
+    if($events)photoConsentAppend($db,$owner,$upload?'grant':'pending',$proof===null?'manual':'registration',$proof['photoDocument']??null);
 }
 function photoPolicy(PDO $db,string $owner,bool $coach=false,bool $lock=false): array {
     $s=query($db,'SELECT * FROM body_photo_settings WHERE id=1'.($lock?' FOR UPDATE':''))->fetch();

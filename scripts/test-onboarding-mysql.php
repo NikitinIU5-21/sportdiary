@@ -423,11 +423,22 @@ try{
     ensure(photoPolicy($db,$created['user']['login'])['mode']==='view','ordinary consent is not photo permission');
     query($db,"UPDATE body_photo_access SET mode='full',share_coach=1 WHERE owner=?",$created['user']['login']);
     ensure(photoPolicy($db,$created['user']['login'])['mode']==='view'&&photoPolicy($db,$created['user']['login'],true)['mode']==='none','public photo refusal overrides ACL');
-    $photoApproval=array_replace($approval,['registration_photo_consent_mode'=>true,'registration_photo_consent_hash'=>$approval['external_registration_hashes']['consent']]);
+    $unsafePhotoApproval=array_replace($approval,['registration_photo_consent_mode'=>true,'registration_photo_consent_hash'=>$approval['external_registration_hashes']['consent'],'photo_consent_document_version'=>'photo-fixture-v1','photo_consent_document_hash'=>$approval['external_registration_hashes']['consent']]);
+    ensure(publicRegistrationDocuments($unsafePhotoApproval,$legalRoot)===null,'ordinary consent cannot substitute for missing photo document');
+    $photoFile=$legalRoot.'/legal/photo-consent.html';
+    copy($legalRoot.'/legal/consent.html',$photoFile);
+    ensure(publicRegistrationDocuments($unsafePhotoApproval,$legalRoot)===null,'copy of ordinary consent rejected as photo document');
+    file_put_contents($photoFile,'Synthetic separately scoped server photo consent');
+    $photoHash=hash_file('sha256',$photoFile);
+    $photoApproval=array_replace($approval,['registration_photo_consent_mode'=>true,'registration_photo_consent_hash'=>$photoHash,'photo_consent_document_version'=>'photo-fixture-v1','photo_consent_document_hash'=>$photoHash]);
     $photoDocs=publicRegistrationDocuments($photoApproval,$legalRoot);
+    ensure($photoDocs!==null&&$photoDocs['paths']['consent']==='/legal/photo-consent.html'&&$photoDocs['hashes']['consent']===$photoHash,'photo signup uses dedicated document');
+    $photoOnly=approvedPhotoConsentDocument($photoApproval,$legalRoot);
+    ensure($photoOnly!==null,'dedicated document approved');
     // Apply additive migration only to this synthetic database, after legacy purge coverage.
     $db->exec(file_get_contents(__DIR__.'/body-photo-consent-events.sql'));
-    $manage=array_replace($photoApproval,['photo_consent_management_enabled'=>true]);
+    $manage=array_replace($photoApproval,['photo_consent_management_enabled'=>true,'external_registration_enabled'=>false,'registration_photo_consent_mode'=>false]);
+    ensure(!photoConsentSettingsState($db,$created['user'],array_replace($unsafePhotoApproval,['photo_consent_management_enabled'=>true]),$legalRoot)['canGrant'],'general approval cannot grant server photo access');
     ensure(photoConsentSettingsState($db,$created['user'],$manage,$legalRoot)['canGrant'],'previous refusal can be changed explicitly');
     $cipherConfig=['photo_cipher_mode'=>'write','photo_cipher_active_key'=>'fixture','photo_cipher_keys'=>['fixture'=>base64_encode(random_bytes(32))]];
     PhotoStorageCipher::configure($cipherConfig);
@@ -506,7 +517,7 @@ try{
             ensure($retained&&$retained['photo_data']===null&&json_decode($retained['data'],true)['values']['weight']==='80','draft measurements retained');
             ensure(query($db,'SELECT documents FROM external_registration_consents WHERE owner=?',$newOwner)->fetchColumn()===$original,'original registration evidence immutable');
             rejectsYandex(fn()=>photoTransfer($db,$result['user'],$payload),'withdrawal blocks transfer');
-            $grant=(object)['action'=>'grant-photo-consent','confirmed'=>true,'version'=>$photoDocs['version'],'revision'=>$photoDocs['revision']];
+            $grant=(object)['action'=>'grant-photo-consent','confirmed'=>true,'version'=>$photoOnly['version'],'revision'=>$photoOnly['revision']];
             $stale=clone $grant;$stale->revision=str_repeat('0',64);
             rejectsYandex(fn()=>photoConsentSettingsChange($db,$result['user'],$stale,$manage,$legalRoot),'stale document refused');
             photoConsentSettingsChange($db,$result['user'],$grant,$manage,$legalRoot);
@@ -516,7 +527,7 @@ try{
         }else{
             rejectsYandex(fn()=>photoTransfer($db,$result['user'],$payload),'photo transfer refuses missing scoped consent');
             ensure(!query($db,'SELECT 1 FROM body_photos WHERE owner=?',$newOwner)->fetchColumn(),'refused upload leaves no photo');
-            $grant=(object)['action'=>'grant-photo-consent','confirmed'=>true,'version'=>$photoDocs['version'],'revision'=>$photoDocs['revision']];
+            $grant=(object)['action'=>'grant-photo-consent','confirmed'=>true,'version'=>$photoOnly['version'],'revision'=>$photoOnly['revision']];
             photoConsentSettingsChange($db,$result['user'],$grant,$manage,$legalRoot);
             ensure(photoPolicy($db,$newOwner)['mode']==='full','optional initial refusal does not prevent later grant');
             query($db,"UPDATE body_photo_access SET mode='none' WHERE owner=?",$newOwner);
@@ -527,7 +538,7 @@ try{
     ensure(registerPublicAthlete($db,$form,'192.0.2.210',$approval,$legalRoot)['status']===403,'changed legal documents disable public signup');
 }finally{
     PhotoStorageCipher::configure([]);
-    foreach(['terms','privacy','consent'] as $name)unlink($legalRoot.'/legal/'.$name.'.html');
+    foreach(['terms','privacy','consent','photo-consent'] as $name)if(is_file($legalRoot.'/legal/'.$name.'.html'))unlink($legalRoot.'/legal/'.$name.'.html');
     rmdir($legalRoot.'/legal');rmdir($legalRoot);
 }
 echo "PUBLIC_LOCAL_REGISTRATION_CONSENT_GATE_OK\n";
