@@ -483,7 +483,7 @@ function handleRequest(array $config): void
     if ($path === '/api/registration') {
         $docs=publicRegistrationDocuments($config);
         if (!$post) {
-            respond($docs===null?['enabled'=>false]:['enabled'=>true,'documents'=>['version'=>$docs['version'],'revision'=>$docs['revision'],'paths'=>$docs['paths']]]);
+            respond($docs===null?['enabled'=>false]:['enabled'=>true,'documents'=>['version'=>$docs['version'],'revision'=>$docs['revision'],'paths'=>$docs['paths'],'consentMode'=>$docs['consentMode']]]);
             return;
         }
         if ($docs===null) {
