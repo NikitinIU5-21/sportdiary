@@ -97,16 +97,16 @@ jobs:
                 ini="$(dirname "$wrapper")/php.ini"
                 probe="$(mktemp "$HOME/lift-diary-private/.fastcgi-probe.XXXXXX")"
                 cat > "$probe" <<PHP
-<?php
-header("Content-Type: application/json");
-echo json_encode([
-  "version" => PHP_VERSION,
-  "sapi" => PHP_SAPI,
-  "sodiumAead" => function_exists("sodium_crypto_aead_xchacha20poly1305_ietf_encrypt"),
-  "sodiumSecretstream" => function_exists("sodium_crypto_secretstream_xchacha20poly1305_init_push"),
-  "pdoMysql" => extension_loaded("pdo_mysql")
-], JSON_THROW_ON_ERROR);
-PHP
+          <?php
+          header("Content-Type: application/json");
+          echo json_encode([
+            "version" => PHP_VERSION,
+            "sapi" => PHP_SAPI,
+            "sodiumAead" => function_exists("sodium_crypto_aead_xchacha20poly1305_ietf_encrypt"),
+            "sodiumSecretstream" => function_exists("sodium_crypto_secretstream_xchacha20poly1305_init_push"),
+            "pdoMysql" => extension_loaded("pdo_mysql")
+          ], JSON_THROW_ON_ERROR);
+          PHP
                 chmod 0600 "$probe"
                 if [ -f "$ini" ]; then output="$(REDIRECT_STATUS=1 "$interpreter" -c "$ini" -f "$probe" 2>&1 || true)"
                 else output="$(REDIRECT_STATUS=1 "$interpreter" -f "$probe" 2>&1 || true)"; fi
