@@ -31,17 +31,24 @@ export async function localPhotoList(owner){
  const rows=await run('photos','readonly',s=>s.index('owner').getAll(owner));
  return rows.sort((a,b)=>b.day.localeCompare(a.day)||a.pose.localeCompare(b.pose));
 }
+// Serialize photo writes across current-version tabs while a destructive server transition is running.
+export async function withLocalPhotoLock(owner,fn,required=false){
+ if(!ownerValid(owner))throw new Error('Не удалось определить аккаунт.');
+ if(globalThis.navigator?.locks?.request)return navigator.locks.request('lift-local-photos:'+owner,{mode:'exclusive'},fn);
+ if(required)throw new Error('Браузер не поддерживает безопасную блокировку между вкладками. Используй копирование без удаления.');
+ return fn();
+}
 export async function localPhotoPut(owner,day,pose,blob){
  if(!ownerValid(owner)||!valid(day,pose)||!(blob instanceof Blob)||!['image/jpeg','image/webp'].includes(blob.type)||blob.size<1||blob.size>3145728)throw new Error('Некорректная фотография.');
- await run('photos','readwrite',s=>s.put({owner,day,pose,blob}));
+ await withLocalPhotoLock(owner,()=>run('photos','readwrite',s=>s.put({owner,day,pose,blob})));
 }
 export async function localPhotoAdd(owner,day,pose,blob){
  if(!ownerValid(owner)||!valid(day,pose)||!(blob instanceof Blob)||!['image/jpeg','image/webp'].includes(blob.type)||blob.size<1||blob.size>3145728)throw new Error('Некорректная фотография.');
- await run('photos','readwrite',s=>s.add({owner,day,pose,blob}));
+ await withLocalPhotoLock(owner,()=>run('photos','readwrite',s=>s.add({owner,day,pose,blob})));
 }
 export async function localPhotoDelete(owner,day,pose){
  if(!ownerValid(owner)||!valid(day,pose))throw new Error('Некорректная фотография.');
- await run('photos','readwrite',s=>s.delete([owner,day,pose]));
+ await withLocalPhotoLock(owner,()=>run('photos','readwrite',s=>s.delete([owner,day,pose])));
 }
 const el=(tag,text)=>{const x=document.createElement(tag);if(text)x.textContent=text;return x;};
 const button=(text,action)=>{const x=el('button',text);x.type='button';x.className='button';x.onclick=action;return x;};
@@ -58,7 +65,7 @@ export function mountLocalPhotoDiary(host,{owner,mode,canAdd,canSwitch,compress,
  const warning=el('div');warning.className='panel stack local-photo-warning';warning.append(el('strong','Важно: локальные фотографии могут быть потеряны'),el('p',LOCAL_PHOTO_WARNING),el('small','Очистка только кеша обычно не удаляет IndexedDB. Удаление данных сайта может удалить фотографии. При смене устройства они не переносятся автоматически.'));
  const desc=el('small','Локальные фотографии не видны тренеру. Переключатель действует в этом браузере. Ранее сохранённые серверные фото не переносятся и не удаляются автоматически.');
  const switcher=button(mode==='local'?'Использовать сервер':'Хранить на этом устройстве',()=>task(async()=>{
-  if(!confirm(mode==='local'?'Переключиться на сервер? Локальные фото останутся здесь; они не будут автоматически загружены.':LOCAL_PHOTO_WARNING+' Ранее загруженные фото останутся на сервере. Продолжить?'))return;
+  if(!confirm(mode==='local'?'Переключиться на сервер? Локальные фото останутся здесь; они не будут автоматически загружены. Если был выбран режим только на устройстве для всего аккаунта, серверное хранение снова станет доступно на других устройствах.':LOCAL_PHOTO_WARNING+' Ранее загруженные фото останутся на сервере. Продолжить?'))return;
   await onMode(mode==='local'?'server':'local');
  }));
  switcher.disabled=!canSwitch||mode==='unknown';
