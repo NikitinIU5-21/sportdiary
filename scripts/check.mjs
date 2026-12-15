@@ -259,3 +259,5 @@ assert(cached.includes("/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-
 console.log('PHOTO_CONSENT_HISTORY_ASSETS_OK');
 
 execFileSync('php',['scripts/test-photo-cipher.php'],{stdio:'inherit'});
+
+execFileSync('php',['scripts/test-backup-cipher.php'],{stdio:'inherit'});
