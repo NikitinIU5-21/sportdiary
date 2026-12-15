@@ -139,6 +139,21 @@ try{
  async function pose(beta){
   await motion.evaluate(async beta=>{for(let i=0;i<7;i++){const e=new Event('deviceorientation');Object.defineProperty(e,'beta',{value:beta});window.dispatchEvent(e);await new Promise(r=>setTimeout(r,100));}},beta);
  }
+ await motion.goto(base+'/#settings');await motion.locator('a[href="#settings-motion"]').click();
+ await motion.getByRole('heading',{name:'Управление движением',exact:true}).waitFor();
+ assert(await motion.locator('[data-motion-master]').isChecked());assert(await motion.locator('[data-motion-pass-toggle]').isChecked());
+ await motion.locator('[data-motion-test]').click();await pose(90);
+ assert.match(await motion.locator('[data-motion-sensor-status]').innerText(),/Данные поступают/);
+ await pose(-90);assert.equal(await motion.locator('[data-motion-position]').innerText(),'Телефон перевёрнут');
+ assert.equal(await motion.locator('.gym-motion-pass[open]').count(),0);
+ await motion.locator('[data-motion-stop]').click();
+ await motion.locator('[data-motion-master]').uncheck();
+ assert(await motion.locator('[data-motion-pass-toggle]').isDisabled());assert(await motion.locator('[data-motion-pass-toggle]').isChecked());
+ await motion.locator('[data-motion-master]').check();
+ assert(await motion.locator('[data-motion-pass-toggle]').isEnabled());
+ assert.equal(await motion.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await motion.goto(base+'/#gym');await motion.getByRole('heading',{name:'Мой зал',exact:true}).waitFor();
+ assert.equal(await motion.locator('#motion-pass-settings').count(),0);
  await motion.goto(base+'/#templates');await motion.getByRole('heading',{name:'Каталог тренировок',exact:true}).waitFor();
  await pose(90);await pose(-90);assert.equal(await motion.locator('.gym-motion-pass[open]').count(),0);
  await motion.goto(base+'/#overview');await motion.locator('.shell').waitFor();
