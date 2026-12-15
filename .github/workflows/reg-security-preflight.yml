@@ -69,13 +69,28 @@ jobs:
             -o ForwardAgent=no -o ClearAllForwardings=yes \
             -o ConnectTimeout=15 -o ConnectionAttempts=1 \
             "$SSH_USER@$SSH_HOST" 'set -eu
+          seen=" "
           for bin in php php8.1 php8.2 php8.3 php8.4 php81 php82 php83 php84 /usr/bin/php* /usr/local/bin/php* /opt/php*/bin/php; do
+            case "$bin" in *php-cgi*|*phpize*|*php-config*|*\*) continue;; esac
+            resolved="$(command -v "$bin" 2>/dev/null || true)"
+            if [ -z "$resolved" ] && [ -x "$bin" ]; then resolved="$bin"; fi
+            [ -n "$resolved" ] || continue
+            case "$seen" in *" $resolved "*) continue;; esac
+            seen="$seen$resolved "
+            printf "CLI_CANDIDATE=%s " "$(basename "$resolved")"
+            "$resolved" -r '\''echo PHP_VERSION,"|sodium=",extension_loaded("sodium")?"yes":"no","|pdo_mysql=",extension_loaded("pdo_mysql")?"yes":"no",PHP_EOL;'\'' 2>/dev/null || echo "probe=failed"
+          done
+          for bin in php-cgi /usr/bin/php-cgi* /usr/local/bin/php-cgi* /opt/php*/bin/php-cgi; do
             case "$bin" in *\*) continue;; esac
             resolved="$(command -v "$bin" 2>/dev/null || true)"
             if [ -z "$resolved" ] && [ -x "$bin" ]; then resolved="$bin"; fi
             [ -n "$resolved" ] || continue
-            printf "CLI_CANDIDATE=%s " "$(basename "$resolved")"
-            "$resolved" -r '\''echo PHP_VERSION,"|sodium=",extension_loaded("sodium")?"yes":"no","|pdo_mysql=",extension_loaded("pdo_mysql")?"yes":"no",PHP_EOL;'\'' 2>/dev/null || echo "probe=failed"
+            label="$(basename "$resolved")"
+            info="$("$resolved" -i 2>/dev/null || true)"
+            sodium="$(printf "%s\\n" "$info" | grep -i "sodium support =>" | head -1 || true)"
+            pdo="$(printf "%s\\n" "$info" | grep -i "PDO drivers =>" | head -1 || true)"
+            if [ -n "$sodium" ]; then printf "CGI_CANDIDATE=%s %s\\n" "$label" "$sodium"; else printf "CGI_CANDIDATE=%s sodium=unknown\\n" "$label"; fi
+            if [ -n "$pdo" ]; then printf "CGI_CANDIDATE=%s %s\\n" "$label" "$pdo"; fi
           done
           for bin in php-fpm php-fpm8.1 php-fpm8.2 php-fpm8.3 php-fpm8.4 /usr/sbin/php-fpm* /usr/local/sbin/php-fpm* /opt/php*/sbin/php-fpm; do
             case "$bin" in *\*) continue;; esac
