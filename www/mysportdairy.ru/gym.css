@@ -24,3 +24,5 @@
  .qr-small .qr-print-sheet{grid-template-columns:repeat(4,40mm)}
  .qr-print-sheet svg{display:block;max-width:none;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
+
+.gym-pass-barcode{display:block;width:100%;height:min(45vh,220px);image-rendering:pixelated;background:#fff}.gym-motion-pass{width:min(96vw,640px);max-width:96vw;max-height:94dvh;padding:14px;box-sizing:border-box;border:0;border-radius:20px;margin:auto;background:var(--surface);color:var(--text);overflow:auto;text-align:center}.gym-motion-pass::backdrop{background:#000b}

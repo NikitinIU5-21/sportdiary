@@ -133,6 +133,22 @@ try{
  assert.equal(await reuse.locator('[data-exercise-card]').count(),1);
  assert.equal(await reuse.locator('#editor [name=date]').count(),0);
  await reuse.close();
+ // Motion pass: synthetic sensor data, not a physical iOS/Android sensor certification.
+ const motion=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+ await motion.addInitScript(()=>{localStorage.setItem('gym-pass:v1:qa','12345678');localStorage.setItem('gym-pass-motion:v1:qa','1');});
+ async function pose(beta){
+  await motion.evaluate(async beta=>{for(let i=0;i<7;i++){const e=new Event('deviceorientation');Object.defineProperty(e,'beta',{value:beta});window.dispatchEvent(e);await new Promise(r=>setTimeout(r,100));}},beta);
+ }
+ await motion.goto(base+'/#templates');await motion.getByRole('heading',{name:'Каталог тренировок',exact:true}).waitFor();
+ await pose(90);await pose(-90);assert.equal(await motion.locator('.gym-motion-pass[open]').count(),0);
+ await motion.goto(base+'/#overview');await motion.locator('.shell').waitFor();
+ await pose(90);await pose(-90);await motion.locator('.gym-motion-pass[open] canvas').waitFor();
+ assert.equal(await motion.locator('.gym-motion-pass strong').innerText(),'12345678');
+ assert.equal(new URL(motion.url()).hash,'#overview');
+ await pose(90);assert.equal(await motion.locator('.gym-motion-pass[open]').count(),0);
+ assert.equal(new URL(motion.url()).hash,'#overview');
+ await motion.close();
+ console.log('MOTION_PASS_OVERVIEW_ONLY_BROWSER_OK');
  console.log('WORKOUT_CATALOG_SCHEDULE_OK');
  console.log('WORKOUT_HISTORY_MOBILE_OK: previous result, order, comment, effort, isolated history map');
 }finally{await browser?.close();server.close();}
