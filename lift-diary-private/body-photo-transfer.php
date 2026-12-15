@@ -11,6 +11,7 @@ function photoTransfer(PDO $db,array $u,stdClass $b): array {
         $policy=photoPolicy($db,$owner,false,true);
         if($policy['mode']==='none')throw new DomainException('Фотодневник закрыт.');
         $old=query($db,'SELECT content FROM body_photos WHERE owner=? AND day=? AND pose=? FOR UPDATE',$owner,$day,$pose)->fetchColumn();
+        if($old!==false)$old=PhotoStorageCipher::open($old,$owner,$day,$pose,'saved');
         if($action==='download'){
             if($old===false)throw new DomainException('Фото больше не найдено.');
             return ['owner'=>$owner,'day'=>$day,'pose'=>$pose,'data'=>base64_encode($old),'sha256'=>hash('sha256',$old)];
@@ -25,7 +26,8 @@ function photoTransfer(PDO $db,array $u,stdClass $b): array {
         // Never replace a measurement, draft, or any of their metadata.
         $before=photoUsage($db)['usedBytes'];
         query($db,'INSERT IGNORE INTO body_measurements(owner,day,data) VALUES(?,?,?)',$owner,$day,'{}');
-        query($db,'INSERT INTO body_photos(owner,day,pose,content,bytes) VALUES(?,?,?,?,?)',$owner,$day,$pose,$raw,strlen($raw));
+        $stored=PhotoStorageCipher::seal($raw,$owner,$day,$pose,'saved');
+        query($db,'INSERT INTO body_photos(owner,day,pose,content,bytes) VALUES(?,?,?,?,?)',$owner,$day,$pose,$stored,strlen($stored));
         query($db,'UPDATE body_measurements SET revision=revision+1 WHERE owner=? AND day=?',$owner,$day);
         photoCheckQuota($db,$before,$policy['limitBytes']);
         return ['owner'=>$owner,'day'=>$day,'pose'=>$pose,'sha256'=>hash('sha256',$raw),'existing'=>false];
@@ -69,7 +71,7 @@ function photoStorageTransition(PDO $db,array $u,stdClass $b): array {
         if(query($db,'SELECT 1 FROM body_drafts WHERE owner=? AND photo_data IS NOT NULL LIMIT 1 FOR UPDATE',$owner)->fetchColumn())throw new DomainException('Есть серверные черновики с фотографиями. Сначала сохрани или удали их.');
         $current=[];$days=[];
         foreach(query($db,'SELECT day,pose,content FROM body_photos WHERE owner=? FOR UPDATE',$owner)->fetchAll() as $row){
-            $current[$row['day'].':'.$row['pose']]=hash('sha256',$row['content']);$days[$row['day']]=true;
+            $current[$row['day'].':'.$row['pose']]=hash('sha256',PhotoStorageCipher::open($row['content'],$owner,$row['day'],$row['pose'],'saved'));$days[$row['day']]=true;
         }
         ksort($current);
         if($current!==$manifest)throw new DomainException('Серверные фотографии изменились или не все копии проверены. Ничего не удалено.');
