@@ -3,7 +3,7 @@ import {mountPhotoCamera} from "./body-photo-camera.js?v=6";
 import {mountGuide} from "./body-guide.js?v=6";
 import {loadMotivatorSettings} from "./motivator.js?v=5.1.48-breath-tour1";
 import {photoForm,photoPayload,photoPair,mountPhotoProgress,compress} from "./body-photos.js?v=20261214-retention1-local1";
-import {localPhotoMode,setLocalPhotoMode,mountLocalPhotoDiary,localPhotoList,localPhotoAdd} from "./local-photo-diary.js?v=2-copy";
+import {localPhotoMode,setLocalPhotoMode,mountLocalPhotoDiary,localPhotoList,localPhotoAdd} from "./local-photo-diary.js?v=3-move";
 import {silhouette,hints,clinicalZones} from "./anatomy.js?v=20261213-guide1";
 import {request,getAthlete} from "./account.js?v=20261204-video7";
 import {mountCoachConsent} from "./coach.js?v=20261204-training1-tour1-acl1";
@@ -79,7 +79,34 @@ export function mountBody(host,overview=false,readonly=false,avatarContext={}){
   const saved=decodeTransfer(verified,row.day,row.pose);
   if(verified.sha256!==result.sha256||await digest(saved)!==result.sha256)throw new Error('Не удалось подтвердить сохранение. Локальный оригинал не удалён.');
  }
- async function selectStorageMode(mode){clearTimeout(draftTimer);await chain;if(!active())return;await setLocalPhotoMode(deviceOwner,mode);if(!active())return;storageMode=mode;draw();}
+ async function moveToLocal(report){
+  clearTimeout(draftTimer);await chain;
+  if(!active()||!deviceOwner||getAthlete()||!navigator.onLine)throw new Error('Открой личный дневник с интернетом.');
+  const fresh=await request('body');
+  if(fresh.photoPolicy?.mode!=='full')throw new Error('Полный перенос недоступен.');
+  const list=[];
+  for(const [day,items] of Object.entries(fresh.photos??{}))for(const pose of items){
+   if(!active()||getAthlete())throw new Error('Аккаунт изменился.');
+   await copyFromServer(day,pose);list.push({day,pose});report('Проверено копий: '+list.length);
+  }
+  const saved=await localPhotoList(deviceOwner),manifest=[];
+  for(const item of list){const row=saved.find(r=>r.day===item.day&&r.pose===item.pose);if(!row)throw new Error('Не найдена локальная копия.');manifest.push({...item,sha256:await digest(row.blob)});}
+  if(!active()||getAthlete())throw new Error('Аккаунт изменился.');
+  if(!confirm('Проверено фото: '+manifest.length+'. Удалить все сохранённые фотографии из рабочего хранилища сервера и отключить доступ тренера? Резервные копии сервера могут сохраняться до истечения срока хранения. Сделай отдельную резервную копию локальных фото.'))return false;
+  await setLocalPhotoMode(deviceOwner,'local');
+  if(!active()||getAthlete())throw new Error('Аккаунт изменился.');
+  const result=await request('body/photo-transfer',{action:'move-local',owner:deviceOwner,confirmed:true,manifest});
+  if(result.storageMode!=='local')throw new Error('Сервер не подтвердил перенос.');
+  storageMode='local';if(active())await load();return true;
+ }
+ async function selectStorageMode(mode){
+  clearTimeout(draftTimer);await chain;if(!active())return;
+  if(mode==='server'&&policy.storageMode==='local'){
+   if(!navigator.onLine||getAthlete())throw new Error('Для возврата на сервер нужен интернет.');
+   await request('body/photo-transfer',{action:'resume-server',owner:deviceOwner,confirmed:true});
+  }
+  await setLocalPhotoMode(deviceOwner,mode);if(!active())return;storageMode=mode;await load();
+ }
  let drafts={},chosen=null,chain=Promise.resolve(),draftTimer;
  const draftKey=snapshot&&snapshot+":drafts";
  function localRead(){try{return JSON.parse(localStorage.getItem(draftKey))||{};}catch{return {};}}
@@ -107,7 +134,7 @@ export function mountBody(host,overview=false,readonly=false,avatarContext={}){
   }
   if(deviceOwner)try{storageMode=await localPhotoMode(deviceOwner);}catch{storageMode="unknown";}
   if(!active()||version!==loadVersion)return;
-  p={...defaults,...data.profile};p.fields=selectedKeys(p);rows=data.measurements;policy=offlineBody?{mode:"none"}:data.photoPolicy??{mode:"none"};photos=offlineBody?{}:data.photos??{};if(!readonly&&!overview&&!avatarContext.profileOnly)await fetchDrafts();draw();
+  p={...defaults,...data.profile};p.fields=selectedKeys(p);rows=data.measurements;policy=offlineBody?{mode:"none"}:data.photoPolicy??{mode:"none"};photos=offlineBody?{}:data.photos??{};if(!readonly&&policy.storageMode==="local")storageMode="local";if(!readonly&&!overview&&!avatarContext.profileOnly)await fetchDrafts();draw();
  }
  function draw(){
   if(!active())return;
@@ -142,14 +169,14 @@ export function mountBody(host,overview=false,readonly=false,avatarContext={}){
   if(tab==="progress"&&policy.mode!=="none")html+='<section class="panel stack"><h2>Фотопрогресс на сервере</h2><div data-photo-progress></div></section>';
   if(deviceOwner&&(tab==="overview"||tab==="progress"))html+='<section class="panel stack" data-local-photo-diary></section>';
   if(tab==="overview"&&!readonly&&!offlineBody)html+='<section class="panel stack" data-body-coach-consent></section>';
-  if(tab==="overview"&&!readonly&&!offlineBody&&policy.mode!=="none")html+='<section class="panel stack"><h2>Доступ к фотографиям</h2><label><input type="checkbox" data-photo-consent '+(policy.shareCoach?"checked":"")+'> Разрешить просмотр фотографий всем назначенным тренерам, которым уже разрешены замеры</label><small>Эта галочка сама по себе не открывает замеры. Доступ к замерам настраивается выше отдельно для каждого тренера.</small><p data-photo-consent-status role="status"></p></section>';
+  if(tab==="overview"&&!readonly&&!offlineBody&&policy.mode!=="none"&&policy.storageMode!=="local")html+='<section class="panel stack"><h2>Доступ к фотографиям</h2><label><input type="checkbox" data-photo-consent '+(policy.shareCoach?"checked":"")+'> Разрешить просмотр фотографий всем назначенным тренерам, которым уже разрешены замеры</label><small>Эта галочка сама по себе не открывает замеры. Доступ к замерам настраивается выше отдельно для каждого тренера.</small><p data-photo-consent-status role="status"></p></section>';
   host.innerHTML=html+'<p class="error" role="alert" data-body-error></p>';
   mountCoachConsent(host.querySelector("[data-body-coach-consent]"));
   if(tab==="measure"&&!readonly)mountGuide(host.querySelector('[data-body-form="measure"]'),rows,p.sex,editing?"quick":"guided",loadMotivatorSettings(avatarContext.owner).hero);
   if(tab==="measure"&&!readonly)mountPhotoCamera(host.querySelector('[data-body-form="measure"]'));
   if(tab==="measure"&&chosen)preview(host.querySelector('[data-body-form="measure"]'),drafts[chosen]);
   mountPhotoProgress(host.querySelector("[data-photo-progress]"),photos);
-  mountLocalPhotoDiary(host.querySelector("[data-local-photo-diary]"),{owner:deviceOwner,mode:storageMode,canAdd:!offlineBody&&policy.mode!=="none",canSwitch:storageMode==="local"||(!offlineBody&&policy.mode!=="none"),compress,onMode:selectStorageMode,active,today:date(),serverPhotos:photos,copyFromServer:!offlineBody&&policy.mode!=='none'?copyFromServer:null,copyToServer:!offlineBody&&policy.mode==='full'&&storageMode==='server'?copyToServer:null});
+  mountLocalPhotoDiary(host.querySelector("[data-local-photo-diary]"),{owner:deviceOwner,mode:storageMode,canAdd:!offlineBody&&policy.mode!=="none",canSwitch:storageMode==="local"||(!offlineBody&&policy.mode!=="none"),compress,onMode:selectStorageMode,active,today:date(),serverPhotos:photos,copyFromServer:!offlineBody&&policy.mode!=='none'?copyFromServer:null,copyToServer:!offlineBody&&policy.mode==='full'&&storageMode==='server'?copyToServer:null,moveToLocal:!offlineBody&&policy.mode==='full'?moveToLocal:null,accountLocal:policy.storageMode==='local'});
  }
  function error(err){if(!active())return;if(readonly){rows=[];photos={};policy={mode:"none"};host.replaceChildren();const message=document.createElement("p");message.textContent=err.status===403?"Замеры закрыты. Подопечному нужно открыть «Моё тело» или «Настройки → Мои тренеры» и разрешить просмотр замеров для вашего аккаунта.":err.message;host.append(message);const retry=document.createElement("button");retry.className="button";retry.type="button";retry.textContent="Проверить доступ снова";retry.addEventListener("click",refreshReadonly);host.append(retry);return;}const out=host.querySelector("[data-body-error]");if(out)out.textContent=err.message;else host.textContent=err.message;}
  function refreshReadonly(){if(!active()||!readonly)return;const pending=load();const version=loadVersion;pending.catch(err=>{if(version===loadVersion)error(err);});}
