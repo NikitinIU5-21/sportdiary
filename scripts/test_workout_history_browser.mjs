@@ -215,7 +215,9 @@ try{
    localStorage.setItem('qa-os-motion','granted');
   }
   window.__motionRequests=[];
-  Object.defineProperty(window.DeviceOrientationEvent,'requestPermission',{configurable:true,value:async()=>{
+   // Ignore native orientation events independently of the mocked Safari permission.
+   window.addEventListener('deviceorientation',e=>{if(e.isTrusted)e.stopImmediatePropagation();},true);
+   Object.defineProperty(window.DeviceOrientationEvent,'requestPermission',{configurable:true,value:async()=>{
    const active=navigator.userActivation.isActive;
    window.__motionRequests.push(active);
    if(localStorage.getItem('qa-os-motion')==='granted')return 'granted';
@@ -223,36 +225,51 @@ try{
    localStorage.setItem('qa-os-motion','granted');return 'granted';
   }});
  });
- async function resumedPose(beta){
+  // Observe startup without creating transient user activation via Playwright evaluation.
+  const resumeCdp=await resumed.context().newCDPSession(resumed);
+  async function passiveRead(expression){
+   const result=await resumeCdp.send('Runtime.evaluate',{expression,returnByValue:true,userGesture:false});
+   if(result.exceptionDetails)throw Error('Passive evaluation failed: '+JSON.stringify(result.exceptionDetails));
+   return result.result.value;
+  }
+  async function passiveWait(expression){
+   for(let i=0;i<80;i++){
+    if(await passiveRead(expression))return;
+    await new Promise(r=>setTimeout(r,100));
+   }
+   throw Error('Sensor startup timeout: '+JSON.stringify(await passiveRead(`({requests:window.__motionRequests,activation:navigator.userActivation?.isActive,visibility:document.visibilityState,secure:isSecureContext,api:typeof DeviceOrientationEvent?.requestPermission,route:location.hash,master:localStorage.getItem('motion-control:v1:qa'),pass:localStorage.getItem('gym-pass-motion:v1:qa'),notice:document.querySelector('[data-motion-recovery]')?.innerText,shell:!!document.querySelector('.shell')})`)));
+  }
+  async function resumedPose(beta){
   await resumed.evaluate(async beta=>{for(let i=0;i<7;i++){const e=new Event('deviceorientation');Object.defineProperty(e,'beta',{value:beta});window.dispatchEvent(e);await new Promise(r=>setTimeout(r,100));}},beta);
  }
- await resumed.goto(base+'/#overview');await resumed.locator('.shell').waitFor();
- await resumed.waitForFunction(()=>window.__motionRequests.length===1);
- assert.deepEqual(await resumed.evaluate(()=>window.__motionRequests),[false]);
+ await resumed.goto(base+'/#overview');
+  await passiveWait('window.__motionRequests?.length===1');
+  assert.deepEqual(await passiveRead('window.__motionRequests'),[false]);
  await resumedPose(90);await resumedPose(-90);await resumed.locator('.gym-motion-pass[open]').waitFor();
  await resumedPose(90);assert.equal(await resumed.locator('[data-motion-recovery]').count(),0);
- await resumed.reload();await resumed.locator('.shell').waitFor();
- await resumed.waitForFunction(()=>window.__motionRequests.length===1);
- assert.deepEqual(await resumed.evaluate(()=>window.__motionRequests),[false]);
+ await resumed.reload();
+  await passiveWait('window.__motionRequests?.length===1');
+  assert.deepEqual(await passiveRead('window.__motionRequests'),[false]);
  await resumedPose(90);await resumedPose(-90);await resumed.locator('.gym-motion-pass[open]').waitFor();
  await resumedPose(90);
  await resumed.evaluate(()=>localStorage.setItem('qa-os-motion','prompt'));
- await resumed.reload();await resumed.locator('[data-motion-restore]').waitFor();
- assert.deepEqual(await resumed.evaluate(()=>window.__motionRequests),[false]);
+ await resumed.reload();
+  await passiveWait("!!document.querySelector('[data-motion-restore]')");
+  assert.deepEqual(await passiveRead('window.__motionRequests'),[false]);
  assert.equal(await resumed.evaluate(()=>localStorage.getItem('motion-control:v1:qa')),'1');
  await resumed.locator('[data-motion-restore]').click();
- await resumed.waitForFunction(()=>window.__motionRequests.length===2);
- assert.deepEqual(await resumed.evaluate(()=>window.__motionRequests),[false,true]);
+ await passiveWait('window.__motionRequests?.length===2');
+  assert.deepEqual(await passiveRead('window.__motionRequests'),[false,true]);
  await resumedPose(90);await resumedPose(-90);await resumed.locator('.gym-motion-pass[open]').waitFor();
  await resumedPose(90);assert.equal(await resumed.locator('[data-motion-recovery]').count(),0);
  await resumed.evaluate(()=>{localStorage.setItem('motion-control:v1:qa','0');localStorage.setItem('qa-os-motion','prompt');});
- await resumed.reload();await resumed.locator('.shell').waitFor();
- await resumed.waitForTimeout(2400);
- assert.deepEqual(await resumed.evaluate(()=>window.__motionRequests),[]);
+ await resumed.reload();await passiveWait("!!document.querySelector('.shell')");
+  await new Promise(r=>setTimeout(r,2400));
+  assert.deepEqual(await passiveRead('window.__motionRequests'),[]);
  assert.equal(await resumed.locator('[data-motion-recovery]').count(),0);
  await resumedPose(90);await resumedPose(-90);assert.equal(await resumed.locator('.gym-motion-pass[open]').count(),0);
- await resumed.close();
- console.log('MOTION_PERMISSION_RESUME_AND_EXPLICIT_RECOVERY_OK');
+ await resumeCdp.detach();await resumed.close();
+  console.log('MOTION_PERMISSION_RESUME_AND_EXPLICIT_RECOVERY_OK');
  console.log('MOTION_LONG_AXIS_BROWSER_THREE_CYCLES_OK');
  console.log('MOTION_PASS_OVERVIEW_ONLY_BROWSER_OK');
  console.log('WORKOUT_CATALOG_SCHEDULE_OK');
