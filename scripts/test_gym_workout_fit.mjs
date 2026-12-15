@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {fitGyms,workoutFit,adaptedWorkout,readTrainingGym,saveTrainingGym} from '../www/mysportdairy.ru/gym-workout-fit.js';
+import {fitGyms,workoutFit,adaptedWorkout,readTrainingGym,saveTrainingGym,isNoGearExercise} from '../www/mysportdairy.ru/gym-workout-fit.js';
 const catalog=['a','b','c','d','e','f'].map(id=>({id,name:id,group:'Грудь'})).concat([{id:'ext-95f1f26afd87386cf136',name:'Отжимания от пола'},{id:'private',name:'Личное',personal:true},{id:'archived',name:'Архив',archived:true}]);
 const gyms=fitGyms({gyms:[{id:'one',name:'Зал'},{id:'old',name:'Архив',archived:true}],machines:[{gymId:'one',name:'A',verified:true,quantity:1,exerciseIds:['a','c','d','private','archived']},{gymId:'one',name:'B',verified:false,quantity:1,exerciseIds:['b']},{gymId:'one',name:'E',verified:true,quantity:0,exerciseIds:['e']},{gymId:'one',name:'F',verified:true,quantity:1,archived:true,exerciseIds:['f']}]},catalog);
 assert.equal(gyms.length,1);const gym=gyms[0];assert.deepEqual([...gym.links.keys()],['a','c','d']);
@@ -27,3 +27,9 @@ assert(saveTrainingGym('user-a','one',storage));assert.equal(readTrainingGym('us
 const grouped={items:[{...item('a'),superset:1,supersetRest:60},{...item('b'),superset:1,supersetRest:60}]};
 const split=adaptedWorkout(grouped,workoutFit(grouped,catalog,gym,{existing:['a'],compare,tracking}));
 assert.equal(split.items.length,1);assert.equal(split.items[0].superset,undefined);assert.equal(split.items[0].supersetRest,undefined);
+
+const stretch={id:'stretch-test',name:'Растяжка',group:'Растяжка и мобильность'},metadata={'stretch-test':{name:'Растяжка',equipment:'bodyweight'}};
+assert.equal(isNoGearExercise(stretch,metadata),true);
+assert.equal(isNoGearExercise({...stretch,name:'Другое'},metadata),false);
+assert.equal(isNoGearExercise({...stretch,personal:true},metadata),false);
+assert.equal(isNoGearExercise({...stretch,archived:true},metadata),false);
