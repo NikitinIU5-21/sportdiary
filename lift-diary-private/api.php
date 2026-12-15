@@ -433,6 +433,7 @@ function removeExercises(PDO $db, array $user, stdClass $body): void
 
 function handleRequest(array $config): void
 {
+    PhotoStorageCipher::configure($config);
     $path = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
     $method = $_SERVER['REQUEST_METHOD'] ?? '';
     if (!is_string($path) || !str_starts_with($path, '/api/')) {
