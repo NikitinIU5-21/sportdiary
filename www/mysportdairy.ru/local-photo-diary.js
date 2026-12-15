@@ -47,14 +47,14 @@ const el=(tag,text)=>{const x=document.createElement(tag);if(text)x.textContent=
 const button=(text,action)=>{const x=el('button',text);x.type='button';x.className='button';x.onclick=action;return x;};
 const readData=blob=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(blob);});
 function download(blob,name){const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
-export function mountLocalPhotoDiary(host,{owner,mode,canAdd,canSwitch,compress,onMode,active=()=>true,today,serverPhotos={},copyFromServer,copyToServer}){
+export function mountLocalPhotoDiary(host,{owner,mode,canAdd,canSwitch,compress,onMode,active=()=>true,today,serverPhotos={},copyFromServer,copyToServer,moveToLocal,accountLocal=false}){
  if(!host||!ownerValid(owner))return;
  let busy=false,version=0;
  const alive=()=>host.isConnected&&active();
  const msg=el('p');msg.setAttribute('role','status');
  const gallery=el('div');gallery.className='stack';
  const title=el('h2','Хранение фотографий');
- const status=el('p',mode==='local'?'Режим: на этом устройстве':mode==='server'?'Режим: на сервере':'Локальное хранилище недоступно');
+ const status=el('p',accountLocal?'Режим аккаунта: только локальное хранение':mode==='local'?'Режим: на этом устройстве':mode==='server'?'Режим: на сервере':'Локальное хранилище недоступно');
  const warning=el('div');warning.className='panel stack local-photo-warning';warning.append(el('strong','Важно: локальные фотографии могут быть потеряны'),el('p',LOCAL_PHOTO_WARNING),el('small','Очистка только кеша обычно не удаляет IndexedDB. Удаление данных сайта может удалить фотографии. При смене устройства они не переносятся автоматически.'));
  const desc=el('small','Локальные фотографии не видны тренеру. Переключатель действует в этом браузере. Ранее сохранённые серверные фото не переносятся и не удаляются автоматически.');
  const switcher=button(mode==='local'?'Использовать сервер':'Хранить на этом устройстве',()=>task(async()=>{
@@ -93,6 +93,11 @@ export function mountLocalPhotoDiary(host,{owner,mode,canAdd,canSwitch,compress,
    await refresh();
   })));
   host.append(transfer);
+ }
+ if(moveToLocal){
+  const move=el('details');move.append(el('summary','Полностью перенести фото на устройство'),el('p','Сначала проверим все локальные копии. Затем, только после отдельного подтверждения, удалим снимки из рабочего хранилища сервера. Если остались черновики с фото или конфликт, удаление не начнётся. Доступ тренера будет отключён.'));
+  move.append(button('Проверить копии и перенести',()=>task(async()=>{if(!confirm(LOCAL_PHOTO_WARNING+' Начать проверку копий?'))return;await moveToLocal(t=>{if(alive())msg.textContent=t;});if(alive())await refresh();})));
+  host.append(move);
  }
  host.append(gallery);
  async function refresh(){
