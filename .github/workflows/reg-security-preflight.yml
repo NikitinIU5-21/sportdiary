@@ -72,8 +72,8 @@ jobs:
           for bin in php php8.1 php8.2 php8.3 php8.4 php81 php82 php83 php84 /usr/bin/php* /usr/local/bin/php* /opt/php*/bin/php; do
             case "$bin" in *\*) continue;; esac
             resolved="$(command -v "$bin" 2>/dev/null || true)"
-            if [[ -z "$resolved" && -x "$bin" ]]; then resolved="$bin"; fi
-            [[ -n "$resolved" ]] || continue
+            if [ -z "$resolved" ] && [ -x "$bin" ]; then resolved="$bin"; fi
+            [ -n "$resolved" ] || continue
             printf "CLI_CANDIDATE=%s " "$(basename "$resolved")"
             "$resolved" -r '\''echo PHP_VERSION,"|sodium=",extension_loaded("sodium")?"yes":"no","|pdo_mysql=",extension_loaded("pdo_mysql")?"yes":"no",PHP_EOL;'\'' 2>/dev/null || echo "probe=failed"
           done
@@ -84,6 +84,6 @@ jobs:
             [[ -n "$resolved" ]] || continue
             label="$(basename "$resolved")"
             sodium="$("$resolved" -i 2>/dev/null | grep -i "^sodium support =>" | head -1 || true)"
-            if [[ -n "$sodium" ]]; then printf "FPM_CANDIDATE=%s %s\\n" "$label" "$sodium"; else printf "FPM_CANDIDATE=%s sodium=unknown\\n" "$label"; fi
+            if [ -n "$sodium" ]; then printf "FPM_CANDIDATE=%s %s\\n" "$label" "$sodium"; else printf "FPM_CANDIDATE=%s sodium=unknown\\n" "$label"; fi
           done
           exec php -d display_errors=0 -d log_errors=0' < scripts/reg-security-readonly.php
