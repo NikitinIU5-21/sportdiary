@@ -94,9 +94,24 @@ function regSecuritySelfTest():void{
         if(!regLegalMatches($dir,['consent.html'=>hash('sha256','fixture')])['consent.html'])throw new RuntimeException('Matching document rejected');
         if(regLegalMatches($dir,['consent.html'=>hash('sha256','different')])['consent.html'])throw new RuntimeException('Mismatched document accepted');
         if(regLegalMatches($dir,['photo-consent.html'=>hash('sha256','fixture')])['photo-consent.html'])throw new RuntimeException('Missing document accepted');
+        if(regReleasePointer($dir)['status']!=='missing')throw new RuntimeException('Missing release pointer not recognized');
+        $store=$dir.'/.lift-release-backups';mkdir($store,0700);
+        $id='20261215T200000Z-abcdef123456';$folder=$store.'/'.$id;mkdir($folder,0700);
+        $sha=str_repeat('a',40);
+        file_put_contents($store.'/active.json',json_encode(['id'=>$id]));chmod($store.'/active.json',0600);
+        file_put_contents($folder.'/journal.json',json_encode(['state'=>'deployed','baseline_commit'=>str_repeat('b',40),'target_commit'=>$sha]));chmod($folder.'/journal.json',0600);
+        $pointer=regReleasePointer($dir);
+        if($pointer['status']!=='deployed'||$pointer['installedCommit']!==$sha)throw new RuntimeException('Release pointer metadata rejected');
+        chmod($folder.'/journal.json',0644);clearstatcache(true);
+        if(regReleasePointer($dir)['status']!=='unsafe')throw new RuntimeException('Unsafe release journal accepted');
+        chmod($folder.'/journal.json',0600);clearstatcache(true);
         echo "REG_SECURITY_PREFLIGHT_FIXTURE_OK\n";
     }finally{
         if(is_file($dir.'/legal/consent.html'))unlink($dir.'/legal/consent.html');
+        if(is_file($dir.'/.lift-release-backups/active.json'))unlink($dir.'/.lift-release-backups/active.json');
+        foreach(glob($dir.'/.lift-release-backups/*/journal.json')?:[] as $file)unlink($file);
+        foreach(glob($dir.'/.lift-release-backups/*')?:[] as $folder)if(is_dir($folder))rmdir($folder);
+        if(is_dir($dir.'/.lift-release-backups'))rmdir($dir.'/.lift-release-backups');
         if(is_dir($dir.'/.lift-security-keys'))rmdir($dir.'/.lift-security-keys');
         rmdir($dir.'/legal');rmdir($dir);
     }
