@@ -191,6 +191,15 @@ try{
   await fullPose(0,18,5);assert.equal(await motion.locator('.gym-motion-pass[open]').count(),0);
   await fullPose(0,18,5);
  }
+ // A fresh Overview reference for the near-vertical natural holding posture.
+ await motion.goto(base+'/#gym');await motion.getByRole('heading',{name:'Мой зал',exact:true}).waitFor();
+ await motion.goto(base+'/#overview');await motion.locator('.shell').waitFor();
+ await fullPose(341,117,31);
+ for(let i=0;i<3;i++){
+  await fullPose(144,65,49);await motion.locator('.gym-motion-pass[open] canvas').waitFor();
+  await fullPose(341,117,31);assert.equal(await motion.locator('.gym-motion-pass[open]').count(),0);
+ }
+ console.log('MOTION_RELATIVE_VERTICAL_BROWSER_OK');
  await motion.goto(base+'/#templates');await motion.getByRole('heading',{name:'Каталог тренировок',exact:true}).waitFor();
  await fullPose(0,18,5);await fullPose(180,155,15);assert.equal(await motion.locator('.gym-motion-pass[open]').count(),0);
  await motion.close();

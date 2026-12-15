@@ -34,7 +34,27 @@ const negatives=createLongAxisDetector();feed(negatives,upright,700);
 assert.deepEqual(feed(negatives,{alpha:0,beta:155,gamma:15},700),[]); // wrong top edge direction
 assert.deepEqual(feed(negatives,{alpha:180,beta:180,gamma:0},700),[]); // flat face-down on a table
 assert.deepEqual(feed(negatives,{alpha:90,beta:18,gamma:5},700),[]); // landscape/heading change
-feed(negatives,upright,700);assert.deepEqual(feed(negatives,away,700),['open']);ts+=1500;
+negatives.reset();feed(negatives,upright,700);assert.deepEqual(feed(negatives,away,700),['open']);ts+=1500;
 assert.deepEqual(feed(negatives,upright,700),['overview']); // return after sensor pause
 const old=createPassGestureDetector();feed(old,{beta:90},700);assert.deepEqual(feed(old,{beta:-90},700),['open']);assert.deepEqual(feed(old,{beta:90},700),['overview']);
 console.log('MOTION_LONG_AXIS_THREE_CYCLES_AND_NEGATIVE_POSES_OK');
+
+// Rounded synthetic near-vertical poses: screen normals differ by ~180°,
+// but neither normal has sufficient vertical component for the old detector.
+const verticalHome={alpha:341,beta:117,gamma:31},verticalAway={alpha:144,beta:65,gamma:49};
+const relative=createPassGestureDetector();
+assert(Math.abs(orientationAxes(verticalHome).normal[2])<.65);
+assert(Math.abs(orientationAxes(verticalAway).normal[2])<.65);
+assert.deepEqual(feed(relative,verticalHome,600),[]);
+for(let i=0;i<8;i++){
+ assert.deepEqual(feed(relative,verticalAway,500),['open']);
+ assert.deepEqual(feed(relative,verticalHome,340),['overview']);
+}
+relative.reset();feed(relative,verticalHome,600);
+assert.deepEqual(feed(relative,verticalAway,100),[]);
+assert.deepEqual(feed(relative,verticalHome,500),[]);
+const table=createPassGestureDetector();feed(table,{alpha:0,beta:0,gamma:0},800);
+assert.deepEqual(feed(table,{alpha:180,beta:180,gamma:0},800),[]);
+const fs=await import('node:fs');const cache=fs.readFileSync(new URL('../www/mysportdairy.ru/sw.js',import.meta.url),'utf8');
+for(const asset of ["/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-catalogschedule5-pwacanonical1-acl1-gymqr05b-analyticsgate1-aggregateon1-hms1-library55-stretch-gymfit-hms1-catalog2-covers1-maps1-motionpass1-motionsettings1-motioncalibration1-longaxis1-relativepose1","/motion-gym-pass.js?v=5-relative","/motion-gym-pass-engine.js?v=4-relative","/motion-calibration.js?v=3-relative"])assert(cache.includes(JSON.stringify(asset)));
+console.log('MOTION_RELATIVE_NEAR_VERTICAL_EIGHT_CYCLES_OK');

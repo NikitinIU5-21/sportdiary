@@ -1,5 +1,5 @@
 // Explicit, in-memory sensor capture. No API requests, account identifiers or pass numbers.
-import {createFlipDetector,createPassGestureDetector} from './motion-gym-pass-engine.js?v=3-long-axis';
+import {createFlipDetector,createPassGestureDetector} from './motion-gym-pass-engine.js?v=4-relative';
 const finite=v=>Number.isFinite(v)?Math.round(v*10000)/10000:null;
 const vector=v=>({x:finite(v?.x),y:finite(v?.y),z:finite(v?.z)});
 const angles=v=>({alpha:finite(v?.alpha),beta:finite(v?.beta),gamma:finite(v?.gamma)});

@@ -56,32 +56,45 @@ export function motionPose(event){
  if(axes&&faceDown(axes))return 'Экран развёрнут от тебя';
  return y>=.82?'Обычное положение':y<=-.82?'Телефон перевёрнут':'Промежуточное положение';
 }
-export function createLongAxisDetector({hold=300,maxGap=900}={}){
- let state='idle',candidate='',since=0,last=null,reference=null,anchor=null;
+// Relative screen direction: works with nearly vertical and tilted phones.
+// Require a stable initial pose and an approximately opposite screen normal,
+// while the device top edge remains in nearly the same direction.
+export function createLongAxisDetector({hold=300,maxGap=900,maxTurn=2500}={}){
+ let state='idle',candidate='',since=0,last=null,reference=null,anchor=null,departure=null;
+ const eligible=a=>a.top[2]>=.65|| (a.top[2]>=.15&&Math.abs(a.normal[2])>=.65);
  function clear(){candidate='';since=0;anchor=null;}
- function reset(){state='idle';last=null;reference=null;clear();}
+ function reset(){state='idle';last=null;reference=null;departure=null;clear();}
  return {reset,sample(event,now){
   const axes=orientationAxes(event);
   if(!axes||!Number.isFinite(now)){clear();return '';}
   if(last!==null&&(now<last||now-last>maxGap)){
-   // A visible pass must remain closable after a pause in events.
    if(state==='pass'&&now>=last)clear();else reset();
   }
   last=now;
+  const valid=eligible(axes);
+  if(state==='armed'){
+   if(!valid||dot(reference.top,axes.top)<.8||dot(reference.normal,axes.normal)<.85){
+    if(departure===null)departure=now;
+    else if(now-departure>maxTurn){state='idle';reference=null;departure=null;clear();}
+   }else departure=null;
+  }
   let pose='';
-  if((state==='idle'||state==='armed')&&faceUp(axes))pose='up';
-  else if(state==='armed'&&faceDown(axes)&&dot(reference.top,axes.top)>=.8&&dot(reference.normal,axes.normal)<=-.7)pose='down';
-  else if(state==='pass'&&faceUp(axes)&&dot(reference.top,axes.top)>=.8&&dot(reference.normal,axes.normal)>=.7)pose='up';
+  if(valid){
+   if(state==='idle')pose='home';
+   else if(dot(reference.top,axes.top)>=.8){
+    if(state==='armed'&&dot(reference.normal,axes.normal)<=-.7)pose='away';
+    else if(state==='pass'&&dot(reference.normal,axes.normal)>=.7)pose='home';
+   }
+  }
   if(!pose){clear();return '';}
   if(candidate!==pose||!anchor||dot(anchor.top,axes.top)<.985||dot(anchor.normal,axes.normal)<.985){
    candidate=pose;since=now;anchor=axes;
   }
   if(now-since<hold)return '';
-  if(state==='idle'&&pose==='up'){state='armed';reference=axes;}
-  else if(state==='armed'&&pose==='up')reference=axes;
-  else if(state==='armed'&&pose==='down'){state='pass';return 'open';}
-  else if(state==='pass'&&pose==='up'){state='armed';reference=axes;return 'overview';}
-  return '';
+  clear();departure=null;
+  if(state==='idle'){state='armed';reference=axes;return '';}
+  if(state==='armed'){state='pass';return 'open';}
+  state='armed';reference=axes;return 'overview';
  }};
 }
 export function createPassGestureDetector(){
@@ -91,7 +104,11 @@ export function createPassGestureDetector(){
  return {reset,sample(e,now){
   if(mode){
    const action=mode==='long-axis'?longAxis.sample(e,now):vertical.sample(e.beta,now);
-   if(action==='overview')reset();
+   if(action==='overview'){
+    // Keep the relative reference after a successful return, so a second
+    // immediate turn cannot accidentally redefine the away pose as home.
+    if(mode==='long-axis'){mode='';vertical.reset();}else reset();
+   }
    return action==='overview'?action:'';
   }
   const a=longAxis.sample(e,now),b=vertical.sample(e.beta,now);
