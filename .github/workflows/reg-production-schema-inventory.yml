@@ -1,5 +1,6 @@
 name: Read-only production MySQL schema inventory
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
@@ -42,3 +43,16 @@ jobs:
           grep -Fxq 'DATABASE_NOT_MODIFIED' "$RUNNER_TEMP/schema-inventory.log"
           grep -Fxq 'SCHEMA_INVENTORY_END' "$RUNNER_TEMP/schema-inventory.log"
           echo PRODUCTION_SCHEMA_INVENTORY_READ_ONLY_OK
+      - name: Verify the full production schema contract (read-only)
+        env:
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: schema_audit
+        run: |
+          set -euo pipefail
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/schema-contract-audit.log"
+          grep -Fxq 'SCHEMA_CONTRACT_OK' "$RUNNER_TEMP/schema-contract-audit.log"
+          grep -Fxq 'DATABASE_NOT_MODIFIED' "$RUNNER_TEMP/schema-contract-audit.log"
