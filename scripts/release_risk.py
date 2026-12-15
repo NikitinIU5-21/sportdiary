@@ -92,8 +92,10 @@ def main():
                 try:safe[rel]=version_only(rel,git("show",args.production_base+":"+WEB+rel).decode(),git("show",args.head+":"+WEB+rel).decode())
                 except (subprocess.CalledProcessError,UnicodeDecodeError):safe[rel]=False
         rank=["none","fast","standard","major"]
-        immediate["risk"]=rank[max(rank.index(immediate["risk"]),rank.index(classify(paths,safe)))]
+        immediate["production_risk"]=classify(paths,safe)
+        immediate["risk"]=rank[max(rank.index(immediate["risk"]),rank.index(immediate["production_risk"]))]
         immediate.update(deploy=prod["deploy"],special=prod["special"],production_paths=paths)
     if args.full:immediate["risk"]="major"
+    immediate["pipeline_only"]=all(p.startswith(".github/workflows/") or p.startswith("docs/") or p in {"scripts/release_risk.py","scripts/test_release_risk.py"} for p in immediate["paths"])
     print(json.dumps(immediate,ensure_ascii=False))
 if __name__=="__main__":main()
