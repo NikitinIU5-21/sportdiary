@@ -8,6 +8,7 @@ require_once __DIR__ . '/body.php';
 require_once __DIR__ . '/wardrobe.php';
 require_once __DIR__ . '/body-drafts.php';
 require_once __DIR__ . '/body-photos.php';
+require_once __DIR__ . '/body-photo-transfer.php';
 require_once __DIR__ . '/coach.php';
 require_once __DIR__ . '/push.php';
 require_once __DIR__ . '/help.php';
@@ -462,7 +463,7 @@ function handleRequest(array $config): void
             fail('Недопустимый источник запроса.', 403);
             return;
         }
-        $requestLimit=$path==='/api/body/wardrobe'?131072:(in_array($path,['/api/body/measurement','/api/body/draft','/api/personal-backup'],true)?13000000:1500000);
+        $requestLimit=$path==='/api/body/wardrobe'?131072:(in_array($path,['/api/body/measurement','/api/body/draft','/api/personal-backup','/api/body/photo-transfer'],true)?13000000:1500000);
         $raw = file_get_contents('php://input', false, null, 0, $requestLimit+1);
         if (strlen($raw) > $requestLimit) {
             fail('Запрос слишком большой.', 413);
@@ -591,6 +592,7 @@ function handleRequest(array $config): void
         $path === '/api/coach/batch' && $post => coachBatch($db,$user,$body),
         $path === '/api/coach/audit' && !$post => coachAuditState($db,$user),
         $path === '/api/body/photo-admin' && $user['admin'] => photoAdmin($db,$user,$post,$body),
+        $path === '/api/body/photo-transfer' && $post => photoTransferEndpoint($db,$user,$body),
         $path === '/api/body/photo-consent' && $post => photoConsent($db,$user,$body),
         $path === '/api/body/photo' && !$post => photoRead($db,$user),
         $path === '/api/body/draft' => bodyDraft($db,$user,$post,$body),
