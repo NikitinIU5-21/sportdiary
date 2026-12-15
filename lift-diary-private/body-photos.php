@@ -21,7 +21,7 @@ function photoPolicy(PDO $db,string $owner,bool $coach=false,bool $lock=false): 
     $consent=photoConsentState($db,$owner);$storageMode=$consent['storageMode'];
     if($mode!=='none'&&($storageMode==='local'||in_array($consent['status'],['pending','withdrawn'],true)))$mode=$coach?'none':'view';
     if($coach) $mode=($a['share_coach']??0)&&$mode!=='none'?'view':'none';
-    return ['mode'=>$mode,'epoch'=>(int)($a['epoch']??0),'limitBytes'=>(int)($s['total_max_bytes']??1073741824),'shareCoach'=>$storageMode==='server'&&!in_array($consent['status'],['pending','withdrawn'],true)&&(bool)($a['share_coach']??false),'storageMode'=>$storageMode];
+    return ['mode'=>$mode,'epoch'=>(int)($a['epoch']??0),'limitBytes'=>(int)($s['total_max_bytes']??1073741824),'shareCoach'=>$storageMode==='server'&&!in_array($consent['status'],['pending','withdrawn'],true)&&(bool)($a['share_coach']??false),'storageMode'=>$storageMode,'consentStatus'=>$coach?null:$consent['status']];
 }
 // All writers acquire the singleton settings row before reading usage.
 function photoUsage(PDO $db): array {

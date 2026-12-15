@@ -421,6 +421,7 @@ try{
     $record=query($db,'SELECT provider,documents FROM external_registration_consents WHERE owner=?',$created['user']['login'])->fetch();
     ensure($record['provider']==='local'&&json_decode($record['documents'],true)['revision']===$docs['revision'],'local consent recorded atomically');
     ensure(photoPolicy($db,$created['user']['login'])['mode']==='view','ordinary consent is not photo permission');
+    ensure(photoPolicy($db,$created['user']['login'])['consentStatus']==='pending'&&photoPolicy($db,$created['user']['login'],true)['consentStatus']===null,'only owner sees pending photo consent status');
     query($db,"UPDATE body_photo_access SET mode='full',share_coach=1 WHERE owner=?",$created['user']['login']);
     ensure(photoPolicy($db,$created['user']['login'])['mode']==='view'&&photoPolicy($db,$created['user']['login'],true)['mode']==='none','public photo refusal overrides ACL');
     $unsafePhotoApproval=array_replace($approval,['registration_photo_consent_mode'=>true,'registration_photo_consent_hash'=>$approval['external_registration_hashes']['consent'],'photo_consent_document_version'=>'photo-fixture-v1','photo_consent_document_hash'=>$approval['external_registration_hashes']['consent']]);
