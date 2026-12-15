@@ -28,6 +28,37 @@ export function mountPrivacy(host,{request,valid,refresh,pending=()=>false,onDel
    await request('privacy',{action:'revoke-body-sharing'});
    if(active())await refresh();
   }));
+  const photo=el('section','','panel stack');photo.append(el('h2','Разрешение на серверное хранение фото'));
+  const consent=data.photoConsent;
+  if(!consent)photo.append(el('p','Управление разрешением пока недоступно.','muted'));
+  else{
+   const statusLabels={granted:'Предоставлено',pending:'Не предоставлено',withdrawn:'Отозвано',legacy:'Отдельное согласие не зафиксировано'};
+   photo.append(el('p','Статус: '+(statusLabels[consent.status]??'Не определён')),el('small','Разрешение относится только к серверному хранению фотографий. Локальные снимки и обычный дневник остаются доступны.','muted'));
+   if(consent.documents?.path==='/legal/consent.html'){
+    const a=el('a','Текст согласия · '+consent.documents.version);a.href='/legal/consent.html';a.target='_blank';a.rel='noopener noreferrer';photo.append(a);
+   }
+   if(consent.canGrant&&consent.documents){
+    const l=el('label',''),c=el('input');c.type='checkbox';l.append(c,document.createTextNode(' Разрешаю обработку и хранение фотографий на сервере согласно указанному документу.'));
+    photo.append(l,btn('Предоставить согласие',async()=>{
+     if(!c.checked)throw Error('Для предоставления согласия отметь подтверждение.');
+     await request('privacy',{action:'grant-photo-consent',confirmed:true,version:consent.documents.version,revision:consent.documents.revision});
+     if(active())await refresh();
+    }));
+   }
+   if(consent.canWithdraw){
+    const withdraw=btn('Отозвать согласие на хранение фото',async()=>{
+     if(!confirm('Отозвать согласие? Все фотографии и фото в черновиках будут удалены из рабочего хранилища сервера. Замеры и локальные фото сохранятся. Доступ тренера будет закрыт. Сначала скачай нужные снимки. Старые резервные копии обрабатываются отдельно.'))return;
+     await request('privacy',{action:'withdraw-photo-consent',confirmed:true});
+     if(active())await refresh();
+    });withdraw.classList.add('danger');photo.append(withdraw);
+   }
+   if(Array.isArray(consent.history)&&consent.history.length){
+    const details=el('details');details.append(el('summary','История разрешений (последние 50)'));
+    const labels={pending:'Не предоставлено',grant:'Предоставлено',withdraw:'Отозвано','move-local':'Перенос на устройство','resume-server':'Возврат к серверу'};
+    for(const event of consent.history)details.append(el('p',(labels[event.event]??'Изменение')+' · '+event.created_at+(event.document_version?' · '+event.document_version:'')));
+    photo.append(details);
+   }
+  }
   const links=el('section','','panel stack');links.append(el('h2','Внешние способы входа'));
   const providers=Array.isArray(data.providers)?data.providers.filter(p=>['vk','yandex'].includes(p)):[];
   if(!providers.length)links.append(el('p','Внешние аккаунты не привязаны.','muted'));
@@ -78,7 +109,7 @@ export function mountPrivacy(host,{request,valid,refresh,pending=()=>false,onDel
    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
    status.textContent='Файл подготовлен к скачиванию. Он не зашифрован — храни его в надёжном месте.';
   }),el('small','Локальные данные, файлы и технические журналы не включены. Это не исчерпывающий ответ на запрос персональных данных.','muted'));
-  host.replaceChildren(panel,links,exportPanel,deletion,status);
+  host.replaceChildren(panel,photo,links,exportPanel,deletion,status);
  }
  void draw();
 }
