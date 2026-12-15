@@ -43,3 +43,23 @@ PhotoStorageCipher::configure([]);
 cipherReject(fn()=>PhotoStorageCipher::open($stored,'fixture','2025-01-03','front','saved'));
 cipherCheck(PhotoStorageCipher::seal($raw,'fixture','2025-01-03','front','saved')===$raw);
 echo "PHOTO_STORAGE_CIPHER_FIXTURE_OK\n";
+
+$fixtureHome=sys_get_temp_dir().'/msd-keyring-fixture-'.bin2hex(random_bytes(8));
+mkdir($fixtureHome,0700);mkdir($fixtureHome.'/www',0700);mkdir($fixtureHome.'/keys',0700);
+$keyFile=$fixtureHome.'/keys/photo.json';$badFile=$fixtureHome.'/www/photo.json';
+try{
+    $json=json_encode(['first'=>base64_encode(random_bytes(32))],JSON_THROW_ON_ERROR);
+    file_put_contents($keyFile,$json);chmod($keyFile,0600);
+    cipherCheck(photoReadExternalKeyring($keyFile,$fixtureHome)===json_decode($json,true));
+    file_put_contents($badFile,$json);chmod($badFile,0600);
+    cipherReject(fn()=>photoReadExternalKeyring($badFile,$fixtureHome));
+    chmod($keyFile,0644);clearstatcache();cipherReject(fn()=>photoReadExternalKeyring($keyFile,$fixtureHome));
+    chmod($keyFile,0600);clearstatcache();
+    symlink($keyFile,$fixtureHome.'/keys/link.json');
+    cipherReject(fn()=>photoReadExternalKeyring($fixtureHome.'/keys/link.json',$fixtureHome));
+    cipherReject(fn()=>PhotoStorageCipher::configure(['photo_cipher_keys'=>['first'=>base64_encode(random_bytes(32))]],true));
+}finally{
+    if(is_link($fixtureHome.'/keys/link.json'))unlink($fixtureHome.'/keys/link.json');
+    unlink($badFile);unlink($keyFile);rmdir($fixtureHome.'/keys');rmdir($fixtureHome.'/www');rmdir($fixtureHome);
+}
+echo "PHOTO_KEYRING_FIXTURE_OK\n";
