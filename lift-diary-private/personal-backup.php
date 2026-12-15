@@ -25,7 +25,7 @@ function personalBackupExport(PDO $db,string $owner,bool $includePhotos): array 
             if(photoPolicy($db,$owner)['mode']==='none')throw new DomainException('Фотодневник закрыт. Можно скачать копию без фото.');
             $bytes=(int)query($db,'SELECT COALESCE(SUM(bytes),0) FROM body_photos WHERE owner=?',$owner)->fetchColumn();
             if($bytes>8500000)throw new DomainException('Фото превышают размер одной копии. Скачай записи без фото.');
-            foreach(query($db,'SELECT day,pose,content FROM body_photos WHERE owner=? ORDER BY day,pose',$owner)->fetchAll() as $r)$photos[]=['day'=>$r['day'],'pose'=>$r['pose'],'data'=>base64_encode($r['content'])];
+            foreach(query($db,'SELECT day,pose,content FROM body_photos WHERE owner=? ORDER BY day,pose',$owner)->fetchAll() as $r)$photos[]=['day'=>$r['day'],'pose'=>$r['pose'],'data'=>base64_encode(PhotoStorageCipher::open($r['content'],$owner,$r['day'],$r['pose'],'saved'))];
         }
         $result=['format'=>'mysportdairy-personal','version'=>1,'createdAt'=>gmdate('c'),'includesPhotos'=>$includePhotos,'records'=>$records,'exercises'=>$exercises,'measurements'=>$measurements,'photos'=>$photos];
         if(strlen(encodeJson($result))>PERSONAL_BACKUP_MAX)throw new DomainException('Копия слишком большая (максимум 12 МБ). Попробуй без фотографий.');
@@ -104,7 +104,7 @@ function personalBackupRestore(PDO $db,string $owner,stdClass $b,bool $apply): a
             foreach($photoDays[$m->day]??[] as [$pose,$raw]){
                 if(isset($existingPhotos[$m->day.':'.$pose])){$result['skip']['photos']++;continue;}
                 if(!$same||$policy['mode']!=='full'){$result['conflict']['photos']++;continue;}
-                $newPhotos[]=[$m->day,$pose,$raw,strlen($raw)];$photoBytes+=strlen($raw);$result['add']['photos']++;
+                $stored=PhotoStorageCipher::seal($raw,$owner,$m->day,$pose,'saved');$newPhotos[]=[$m->day,$pose,$stored,strlen($stored)];$photoBytes+=strlen($stored);$result['add']['photos']++;
             }
         }
         foreach($photoDays as $day=>$group)if(!isset($seen[$day]))throw new DomainException('Фото без контрольной записи.');
