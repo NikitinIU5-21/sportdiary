@@ -75,7 +75,11 @@ const signup=await browser.newPage({viewport:{width:360,height:800},isMobile:tru
 const signupErrors=[];signup.on('pageerror',e=>signupErrors.push(e.message));
 let enabled=false,authenticated=false,attempts=[],failCode=409,firstName='Кирилл';
 const legalDocs={version:'fixture-v1',revision:'a'.repeat(64),paths:{terms:'/legal/terms.html',privacy:'/legal/privacy.html',consent:'/legal/consent.html'}};
-const checkSignupConsent=async auth=>{for(const key of ['terms','privacy','consent'])await auth.locator('[name='+key+']').check();};
+const checkSignupConsent=async auth=>{
+ assert.equal(await auth.locator('input[type=checkbox]').count(),1);
+ for(const doc of ['terms','privacy','consent'])assert.equal(await auth.locator('a[href="/legal/'+doc+'.html"]').count(),1);
+ await auth.locator('[name=consent]').check();
+};
 await signup.route('**/api/**',async route=>{
  const req=route.request(),p=new URL(req.url()).pathname;
  const json=(data,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
