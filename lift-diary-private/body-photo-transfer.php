@@ -63,6 +63,7 @@ function photoStorageTransition(PDO $db,array $u,stdClass $b): array {
             $proof['photoStorageMode']='server';
             query($db,'UPDATE external_registration_consents SET documents=? WHERE owner=?',encodeJson($proof),$owner);
             query($db,'UPDATE body_photo_access SET share_coach=0,epoch=epoch+1 WHERE owner=?',$owner);
+            query($db,'INSERT INTO body_photo_audit(actor,owner,action,reason) VALUES(?,?,?,?)',$owner,$owner,'resume-server','owner confirmed');
             return ['ok'=>true,'storageMode'=>'server'];
         }
         if($policy['mode']!=='full')throw new DomainException('Полный перенос недоступен.');
