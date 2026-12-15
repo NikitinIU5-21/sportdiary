@@ -8,7 +8,7 @@ function bodyDraft(PDO $db,array $u,bool $post,stdClass $b): void {
  if(!$post){
   $p=photoPolicy($db,$owner);
   $rows=query($db,'SELECT day,revision,data,photo_data,photo_epoch,updated FROM body_drafts WHERE owner=? ORDER BY day DESC',$owner)->fetchAll();
-  respond(['drafts'=>array_map(fn($r)=>['day'=>$r['day'],'revision'=>(int)$r['revision'],'data'=>json_decode($r['data']),'photos'=>$p['mode']==='full'&&(int)$r['photo_epoch']===$p['epoch']?json_decode($r['photo_data']??'null'):null,'photoEpoch'=>$p['epoch'],'updated'=>$r['updated']],$rows)]);return;
+  respond(['drafts'=>array_map(fn($r)=>['day'=>$r['day'],'revision'=>(int)$r['revision'],'data'=>json_decode($r['data']),'photos'=>$p['mode']==='full'&&(int)$r['photo_epoch']===$p['epoch']?photoStoredDraftRead($r['photo_data'],$owner,$r['day']):null,'photoEpoch'=>$p['epoch'],'updated'=>$r['updated']],$rows)]);return;
  }
  $day=$b->day??null;$rev=$b->revision??null;$remove=$b->remove??false;
  if(!draftDay($day)||!is_int($rev)||$rev<0||!is_bool($remove)){fail('Некорректный черновик.');return;}
@@ -27,7 +27,7 @@ function bodyDraft(PDO $db,array $u,bool $post,stdClass $b): void {
   if(isset($b->photos)){
    if($p['mode']!=='full'||($b->photoEpoch??null)!==$p['epoch']||!$b->photos instanceof stdClass)throw new DomainException('Права фотодневника изменились.');
    if($old&&$old['photo_data']!==null&&(int)$old['photo_epoch']!==$p['epoch'])throw new DomainException('Черновик содержит фото предыдущей версии прав. Сначала разреши конфликт черновика.');
-   foreach(get_object_vars($b->photos) as $pose=>$v){if(!in_array($pose,['front','side','back'],true))throw new DomainException('Неизвестный ракурс.');if($v!==null)$v=base64_encode(photoDecode($v));$photos[$pose]=$v;}
+   foreach(get_object_vars($b->photos) as $pose=>$v){if(!in_array($pose,['front','side','back'],true))throw new DomainException('Неизвестный ракурс.');if($v!==null)$v=photoStoredDraftEncode(photoDecode($v),$owner,$day,$pose);$photos[$pose]=$v;}
   }
   $json=$photos?encodeJson($photos):null;
   $epoch=isset($b->photos)?$p['epoch']:($old['photo_epoch']??$p['epoch']);
