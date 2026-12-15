@@ -1,0 +1,18 @@
+name: Device gallery
+on:
+  push:
+    branches: [feature/registration-device-gallery]
+permissions:
+  contents: read
+jobs:
+  gallery:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: |
+          for f in account-admin registration yandex-accounts; do php -l "lift-diary-private/$f.php"; done
+          for f in body body-photos app sw; do node --input-type=module --check < "www/mysportdairy.ru/$f.js"; done
+          npm install --prefix "$RUNNER_TEMP" --ignore-scripts playwright-core@1.52.0
+          NODE_PATH="$RUNNER_TEMP/node_modules" node scripts/test_device_photos.cjs

@@ -17,7 +17,7 @@ import {muscles as smartMuscles} from './muscle-classification-data.js?v=2026120
 import {types as trackingTypes,fields as trackingFields,typeOf,candidates,replaceItem,formatSet,levels as smartLevels} from './smart-editor.js?v=2-hms';
 import {mountLoadMap} from "./plan-map.js?v=2";
 import {mountPlanLoad} from "./plan-load.js?v=20261206-smart2";
-import {mountPhotoAdmin} from "./body-photos.js?v=20261214-retention1";
+import {mountPhotoAdmin} from "./body-photos.js?v=20261214-retention1-photo2";
 import {matchesClassification,muscleLabels,classificationFields,mountClassification,readClassification,classificationFilter,updateClassificationFilter} from "./muscle-classification.js?v=20261204-muscles1";
 import {matchesExercise,equipment,gallery,alternatives} from "./catalog-enhance.js?v=20261209-media1";
 import {mountExerciseDrag,moveItem} from "./exercise-drag.js?v=20261204-planedit";
@@ -28,7 +28,7 @@ import {deriveInsights} from "./smart-hints-stats.js?v=1";
 import {planEntries} from "./planner.js?v=20261208-loadmap1-tour1-catalog4";
 import {mountPlanner} from "./planner.js?v=20261208-loadmap1-tour1-catalog4";
 import {coachBar,mountCoachSummary,mountCoachAdmin,mountCoachConsent} from "./coach.js?v=20261204-training1-tour1-acl1";
-import { mountBody } from "./body.js?v=20261214-overview2-privacy1-retention1-ov3-acl1";
+import { mountBody } from "./body.js?v=20261214-overview2-privacy1-retention1-ov3-acl1-photo2";
 import {settingsRoutes,settingsMenu,mountTimerSettings,mountLearningPreferences} from "./settings-ui.js?v=6-motion";
 import {mountPrivacy} from "./privacy.js?v=3";
 import {winterEnabled,isWinterSeason,winterGarland,winterCard,winterAwards,winterPreferenceRow,mountWinterPreference,mountWinterPortrait,winterFinishGreeting} from "./winter-theme.js?v=2";
@@ -1440,11 +1440,10 @@ function passwordInput(label,name,autocomplete) {
 }
 const saveButton=(label,value="")=>`<button type="submit" class="button primary" value="${value}">${label}</button>`;
 let authMode="login", registrationAvailable=false, registrationDocuments=null;
-const signupConsentFields=()=>[
- ["terms","Принимаю условия использования","/legal/terms.html"],
- ["privacy","Ознакомился с политикой конфиденциальности","/legal/privacy.html"],
- ["consent","Даю отдельное согласие на обработку персональных данных","/legal/consent.html"]
-].map(([key,label,path])=>'<label class="settings-switch"><span><a href="'+path+'" target="_blank" rel="noopener noreferrer">'+label+'</a></span><input type="checkbox" name="'+key+'" required></label>').join("");
+const signupConsentFields=()=>`<div class="stack">
+ <label class="settings-switch"><span>Принимаю <a href="/legal/terms.html" target="_blank" rel="noopener noreferrer">условия использования</a> и ознакомился с <a href="/legal/privacy.html" target="_blank" rel="noopener noreferrer">политикой конфиденциальности</a></span><input type="checkbox" name="terms" required></label>
+ <label class="settings-switch"><span>Даю <a href="/legal/consent.html" target="_blank" rel="noopener noreferrer">согласие на обработку персональных данных</a></span><input type="checkbox" name="consent" required></label>
+</div>`;
 function renderAuth() {
  analyticsContext(null);
  const temporary=account?.temporary;
@@ -1486,7 +1485,7 @@ async function submitAccess(form) {
   await request("password",{password:values.password});
  }else if(registering){
   if(values.password!==values.confirm)throw new Error("Пароли не совпадают.");
-  if(!registrationDocuments||!["terms","privacy","consent"].every(k=>values[k]==="on"))throw new Error("Прочитай и подтверди каждый документ.");
+  if(!registrationDocuments||!["terms","consent"].every(k=>values[k]==="on"))throw new Error("Ознакомься с документами и отметь оба пункта.");
   await request("registration",{...values,terms:true,privacy:true,consent:true,version:registrationDocuments.version,revision:registrationDocuments.revision,...qrSignupFields(qrRoute())});
   clearQrAnalytics();
   authMode="login";registrationAvailable=false;registrationDocuments=null;
