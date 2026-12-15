@@ -1175,9 +1175,10 @@ def backup_inventory(home,store,payload):
                 try:
                     st=entry.stat(follow_symlinks=False)
                     kind="DIR" if stat.S_ISDIR(st.st_mode) else "FILE" if stat.S_ISREG(st.st_mode) else "SYMLINK" if stat.S_ISLNK(st.st_mode) else "OTHER"
-                    root_extras.append((kind,stat.S_IMODE(st.st_mode),st.st_size if stat.S_ISREG(st.st_mode) else 0,entry.name))
+                    safe_name=re.sub(r"[^A-Za-z0-9._-]","_",entry.name)[:120]
+                    root_extras.append((kind,stat.S_IMODE(st.st_mode),st.st_size if stat.S_ISREG(st.st_mode) else 0,safe_name))
                 except OSError:
-                    root_extras.append(("UNREADABLE",0,0,entry.name))
+                    root_extras.append(("UNREADABLE",0,0,"UNREADABLE"))
     non_backup_entries=len(root_extras)
     candidates.sort()
     for index,name in enumerate(candidates,1):
