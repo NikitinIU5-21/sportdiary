@@ -52,7 +52,8 @@ try{
  await page.locator('#access-form [name=login]').fill('qa-fixture');
  await page.locator('#access-form [name=password]').fill('Fixture-password-1');
  await page.locator('#access-form [name=confirm]').fill('Fixture-password-1');
- for(const name of ['terms','privacy','consent'])await page.locator('#access-form [name='+name+']').check();
+ assert.equal(await page.locator('#access-form input[type=checkbox]').count(),1);
+ await page.locator('#access-form [name=consent]').check();
  await page.locator('#access-form button[type=submit]').click();
  await page.locator('[data-qr-add]').waitFor();
  assert.equal(signups.length,1);assert.equal(signups[0].qrToken,token);assert.equal(signups[0].qrAnalyticsConsent,true);
@@ -80,7 +81,8 @@ try{
  signed=false;revoked=false;const guest=await browser.newPage({...config,serviceWorkers:'block'});guest.setDefaultTimeout(15000);
  await guest.goto(href);await guest.locator('[data-qr-auth=register]').click();await guest.locator('#access-form[data-auth-mode=register]').waitFor();
  await guest.locator('#access-form [name=login]').fill('qa-opt-out');await guest.locator('#access-form [name=password]').fill('Fixture-password-2');await guest.locator('#access-form [name=confirm]').fill('Fixture-password-2');
- for(const name of ['terms','privacy','consent'])await guest.locator('#access-form [name='+name+']').check();
+ assert.equal(await guest.locator('#access-form input[type=checkbox]').count(),1);
+ await guest.locator('#access-form [name=consent]').check();
  await guest.locator('#access-form button[type=submit]').click();await guest.locator('[data-qr-add]').waitFor();
  assert.equal(Object.hasOwn(signups.at(-1),'qrToken'),false);assert.equal(Object.hasOwn(signups.at(-1),'qrAnalyticsConsent'),false);
  await guest.goto(base+'/#gym-qr/'+unknown);await guest.getByRole('heading',{name:'QR-паспорт недоступен',exact:true}).waitFor();await guest.close();
