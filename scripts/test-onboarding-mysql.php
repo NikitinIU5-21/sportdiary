@@ -117,7 +117,7 @@ authSchemaClosed([]);
 $rejectSchema(fn()=>authSchemaClosed(['vk_login_enabled'=>true]));
 $accountBefore=query($db,'SELECT * FROM accounts ORDER BY login')->fetchAll();
 $expectedTables=['external_identities','external_registration_consents','body_photo_consent_events'];
-ensure(authSchemaMigrate($db,false)['pending']===$expectedTables,'read-only preview sees both tables');
+ensure(authSchemaMigrate($db,false)['pending']===$expectedTables,'read-only preview sees all three tables');
 ensure(authSchemaEngine($db,'external_identities')===null,'preview creates no table');
 $db->exec('CREATE TABLE external_registration_consents (wrong INT PRIMARY KEY) ENGINE=InnoDB');
 $rejectSchema(fn()=>authSchemaMigrate($db,true));
