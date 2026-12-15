@@ -55,7 +55,8 @@ jobs:
           (( 10#$SSH_PORT >= 1 && 10#$SSH_PORT <= 65535 ))
           umask 077
           ssh_dir="$(mktemp -d)"
-          trap 'rm -rf -- "$ssh_dir"' EXIT
+          cleanup_probe() { [ -z "$probe" ] || rm -f -- "$probe"; }
+          trap cleanup_probe EXIT
           printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$ssh_dir/key"
           printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > "$ssh_dir/known_hosts"
           unset SSH_PRIVATE_KEY SSH_KNOWN_HOSTS
@@ -81,13 +82,14 @@ jobs:
             "$resolved" -r '\''echo PHP_VERSION,"|sodium=",extension_loaded("sodium")?"yes":"no","|pdo_mysql=",extension_loaded("pdo_mysql")?"yes":"no",PHP_EOL;'\'' 2>/dev/null || echo "probe=failed"
           done
           probe=""
-          trap '[ -n "$probe" ] && rm -f -- "$probe"' EXIT
+          cleanup_probe() { [ -z "$probe" ] || rm -f -- "$probe"; }
+          trap cleanup_probe EXIT
           for wrapper in "$HOME/php-bin/mysportdairy.ru/php" "$HOME"/php-bin-php*/php; do
             [ -x "$wrapper" ] || continue
             label="$(basename "$(dirname "$wrapper")")"
             shebang="$(head -n1 "$wrapper" 2>/dev/null || true)"
             case "$shebang" in
-              \\#\\!/opt/php/*/bin/php-cgi)
+              \#\!/opt/php/*/bin/php-cgi)
                 interpreter="${shebang#??}"
                 target_version="${interpreter#/opt/php/}"
                 target_version="${target_version%%/*}"
@@ -108,7 +110,7 @@ PHP
                 chmod 0600 "$probe"
                 if [ -f "$ini" ]; then output="$(REDIRECT_STATUS=1 "$interpreter" -c "$ini" -f "$probe" 2>&1 || true)"
                 else output="$(REDIRECT_STATUS=1 "$interpreter" -f "$probe" 2>&1 || true)"; fi
-                json="$(printf "%s\\n" "$output" | grep -E "^\\{.*\\}$" | tail -1 || true)"
+                json="$(printf "%s\\n" "$output" | grep -E "^[{].*[}]$" | tail -1 || true)"
                 if [ -n "$json" ]; then printf "DOMAIN_FASTCGI_PROBE=%s %s\\n" "$label" "$json"
                 else printf "DOMAIN_FASTCGI_PROBE=%s failed\\n" "$label"; fi
                 rm -f -- "$probe"; probe=""
