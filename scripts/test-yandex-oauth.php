@@ -102,6 +102,17 @@ try{
     rejects(fn()=>externalRegistrationProof(array_replace($form,['revision'=>str_repeat('0',64)]),$docs),'obsolete hash revision rejected');
     rejects(fn()=>externalRegistrationProof(array_replace($form,['confirm'=>'mismatch']),$docs),'password mismatch');
     rejects(fn()=>externalRegistrationProof($form+['admin'=>true],$docs),'role injection rejected');
+    ensure($proof['photoConsent']===false,'ordinary consent does not grant photo upload');
+    $photoApproval=array_replace($approval,['registration_photo_consent_mode'=>true]);
+    ensure(externalRegistrationDocuments($photoApproval,$dir)===null,'dedicated approved photo hash required');
+    $photoApproval['registration_photo_consent_hash']=$approval['external_registration_hashes']['consent'];
+    $photoDocs=externalRegistrationDocuments($photoApproval,$dir);
+    ensure($photoDocs['consentMode']==='optional-photo'&&$photoDocs['revision']!==$docs['revision'],'photo mode bound to distinct revision');
+    rejects(fn()=>externalRegistrationProof($form,$photoDocs),'old general consent cannot be replayed as photo consent');
+    $photoForm=array_replace($form,['revision'=>$photoDocs['revision']]);
+    ensure(externalRegistrationProof($photoForm,$photoDocs)['photoConsent']===true,'explicit photo grant');
+    ensure(externalRegistrationProof(array_replace($photoForm,['consent'=>false]),$photoDocs)['photoConsent']===false,'photo refusal still allows registration');
+    rejects(fn()=>externalRegistrationProof(array_replace($photoForm,['consent'=>'true']),$photoDocs),'nonboolean photo consent rejected');
     file_put_contents($dir.'/legal/privacy.html','changed');
     ensure(externalRegistrationDocuments($approval,$dir)===null,'changed document fails closed');
 }finally{
