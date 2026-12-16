@@ -14,8 +14,9 @@ function externalOAuthNotice(array $config,?string $webRoot=null): ?array {
     if(!is_string($actual)||!hash_equals($hash,$actual))return null;
     return ['version'=>$version,'revision'=>hash('sha256',$version.':'.$actual),'path'=>'/legal/oauth.html'];
 }
-function externalOAuthModeAllowed(array $config,string $mode,?string $owner): bool {
+function externalOAuthModeAllowed(array $config,string $mode,?string $owner,bool $pilot=false): bool {
     if(!in_array($mode,['login','link'],true))return false;
+    if($pilot)return ($config['test_registration_enabled']??false)===true&&$mode==='login'&&$owner===null;
     if(($config['external_login_public_enabled']??false)===true)
         return $mode==='login'?$owner===null:$owner!==null;
     // Closed pilot: only pre-authorized existing athletes can link.
@@ -31,5 +32,5 @@ function externalOAuthStartProof(array $body,?array $notice): bool {
 function externalOAuthAttemptAllowed(array $config,array $attempt,?array $notice): bool {
     return $notice!==null&&($attempt['noticeRevision']??null)===$notice['revision']
         &&is_string($attempt['mode']??null)
-        &&externalOAuthModeAllowed($config,$attempt['mode'],is_string($attempt['owner']??null)?$attempt['owner']:null);
+        &&externalOAuthModeAllowed($config,$attempt['mode'],is_string($attempt['owner']??null)?$attempt['owner']:null,($attempt['pilot']??false)===true);
 }

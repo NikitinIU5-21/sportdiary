@@ -141,6 +141,16 @@ try{
     ensure($notice!==null&&$notice['path']==='/legal/oauth.html','approved OAuth notice');
     ensure(externalOAuthNotice([],$dir)===null,'notice disabled by default');
     ensure(!externalOAuthModeAllowed($cfg,'login',null),'anonymous social login blocked in pilot');
+    $unlisted=array_replace($cfg,['test_registration_enabled'=>true]);
+    ensure(externalOAuthModeAllowed($unlisted,'login',null,true),'unlisted OAuth without allowlist');
+    ensure(!externalOAuthModeAllowed($unlisted,'login',null),'unlisted flag does not enable public OAuth');
+    ensure(!externalOAuthModeAllowed($unlisted,'link','owner-fixture',true),'unlisted route cannot link');
+    ensure(!externalOAuthModeAllowed($unlisted,'login','owner-fixture',true),'unlisted OAuth cannot replace session');
+    ensure(!externalOAuthModeAllowed(['test_registration_enabled'=>'true'],'login',null,true),'unlisted flag strictly boolean');
+    $unlistedAttempt=['mode'=>'login','noticeRevision'=>$notice['revision'],'pilot'=>true];
+    ensure(externalOAuthAttemptAllowed($unlisted,$unlistedAttempt,$notice),'unlisted context persists through callback');
+    ensure(!externalOAuthAttemptAllowed($cfg,$unlistedAttempt,$notice),'disabling test signup stops pending OAuth');
+    ensure(!externalOAuthAttemptAllowed($unlisted,array_replace($unlistedAttempt,['pilot'=>false]),$notice),'no implicit public OAuth');
     ensure(!externalOAuthModeAllowed($cfg,'link','other'),'non-pilot account blocked');
     ensure(externalOAuthModeAllowed($cfg,'link','owner-fixture'),'approved owner can link');
     ensure(!externalOAuthModeAllowed([], 'link','owner-fixture'),'no implicit pilot');

@@ -9,7 +9,7 @@ const squat={id:'squat',name:'Приседания со штангой',group:'�
 const history={id:'fixture-history',name:'Предыдущий жим',date:'2025-01-02',createdAt:'2025-01-02T10:00:00Z',items:[{id:'bench',tracking:'strength',sets:[{kg:40,reps:10}]}]};
 const state={account:{login:'qa',admin:false,temporary:false},offlineOwner:'qa',exercises:[bench,squat],diary:{workouts:[history],plans:[],templates:[]},restSettings:{enabled:false},characterSettings:{enabled:false},coachInfo:{role:false,athletes:[],coaches:[]}};
 const docs={version:'fixture-v1',revision:'a'.repeat(64),paths:{terms:'/legal/terms.html',privacy:'/legal/privacy.html',consent:'/legal/consent.html'}};
-let signed=false,revoked=false,analyticsEnabled=true,events=[],signups=[],records=[];
+let signed=false,revoked=false,analyticsEnabled=true,events=[],signups=[],records=[],publicSignup=true,pilotSignup=false,pilotPosts=[],pilotOAuthReads=[];
 const card={code:'MSD-000001',gym:'Тестовый зал',name:'Тестовый тренажёр',brand:'Test',model:'A',zone:'Силовая',groups:['Грудь'],resistance:'Блочный',setup:'Настрой сиденье',photoCount:0,exercises:[{id:'bench',name:bench.name,description:bench.description}]};
 const server=http.createServer(async(req,res)=>{try{
  const url=new URL(req.url,'http://localhost'),p=url.pathname;
@@ -17,7 +17,9 @@ const server=http.createServer(async(req,res)=>{try{
   const parts=[];for await(const chunk of req)parts.push(chunk);const b=parts.length?JSON.parse(Buffer.concat(parts)):null;
   const json=(data,status=200)=>{res.statusCode=status;res.setHeader('content-type','application/json');res.setHeader('cache-control','no-store');res.end(JSON.stringify(data));};
   if(p==='/api/state')return signed?json(state):json({error:'Войди в дневник.'},401);
-  if(p==='/api/registration'){if(req.method==='GET')return json({enabled:true,documents:docs});signups.push(b);signed=true;return json({account:state.account});}
+  if(p==='/api/registration'){if(req.method==='GET')return json(publicSignup?{enabled:true,documents:docs}:{enabled:false});if(!publicSignup)return json({error:'Недоступно'},403);signups.push(b);signed=true;return json({account:state.account});}
+  if(p==='/api/test-registration'){if(req.method==='GET')return json(pilotSignup?{enabled:true,documents:docs}:{enabled:false});if(!pilotSignup)return json({error:'Недоступно'},403);pilotPosts.push(b);signed=true;return json({account:state.account});}
+  if(/^\/api\/auth\/(yandex|vk)\/test-status$/.test(p)){pilotOAuthReads.push(p);return json({enabled:pilotSignup,notice:{path:'/legal/oauth.html',revision:'a'.repeat(64)}});}
   if(p==='/api/login'){signed=true;return json({account:state.account});}
   if(p==='/api/gym/qr/public')return url.searchParams.get('token')!==token||revoked?json({error:'QR-паспорт недоступен.'},404):json({...card,analyticsEnabled});
   if(p==='/api/gym/qr/analytics/event'){events.push(b);return json({counted:true});}
@@ -27,7 +29,7 @@ const server=http.createServer(async(req,res)=>{try{
   return json({});
  }
  res.setHeader('content-type',p.endsWith('.js')?'text/javascript':p.endsWith('.css')?'text/css':p.endsWith('.webp')?'image/webp':'text/html');
- res.end(await fs.readFile(root+(p==='/'?'index.html':p.slice(1))));
+ res.end(await fs.readFile(root+(p==='/'||p==='/test-registration'?'index.html':p.slice(1))));
 }catch{res.statusCode=404;res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const engine=process.env.QR_ENGINE==='webkit'?webkit:chromium;
@@ -91,5 +93,17 @@ try{
  await disabled.goto(href);await disabled.getByRole('heading',{name:card.name,exact:true}).waitFor();
  assert.equal(await disabled.locator('[data-qr-analytics-consent]').count(),0);
  assert.equal(events.length,before);await disabled.close();
+ // Unlisted pilot: no ordinary signup or social entry points, full account creation on its own route.
+ signed=false;publicSignup=false;pilotSignup=true;const pilotPage=await browser.newPage({...config,serviceWorkers:'block'});
+ const publicCheck=pilotPage.waitForResponse(r=>r.url().endsWith('/api/registration'));await pilotPage.goto(base+'/');await pilotPage.locator('#access-form[data-auth-mode=login]').waitFor();await publicCheck;
+ assert.equal(await pilotPage.locator('[data-action=register-mode]').count(),0);
+ assert.equal(await pilotPage.locator('[data-yandex-login]').isVisible(),false);
+ assert.equal(await pilotPage.locator('[data-vk-login]').isVisible(),false);
+ await pilotPage.goto(base+'/test-registration');await pilotPage.locator('#access-form[data-auth-mode=register]').waitFor();
+ await pilotPage.locator('[data-yandex-login]').waitFor({state:'visible'});await pilotPage.locator('[data-vk-login]').waitFor({state:'visible'});
+ assert.equal(pilotOAuthReads.length,2);
+ await pilotPage.locator('#access-form [name=login]').fill('qa-pilot');await pilotPage.locator('#access-form [name=password]').fill('Fixture-password-3');await pilotPage.locator('#access-form [name=confirm]').fill('Fixture-password-3');await pilotPage.locator('#access-form [name=consent]').check();
+ const created=pilotPage.waitForResponse(r=>r.url().endsWith('/api/test-registration')&&r.request().method()==='POST');await pilotPage.locator('#access-form button[type=submit]').click();assert.equal((await created).status(),200);assert.equal(pilotPosts.length,1);
+ await pilotPage.close();signed=false;pilotSignup=false;const closed=await browser.newPage({...config,serviceWorkers:'block'});await closed.goto(base+'/test-registration');await closed.getByText('Тестовая регистрация пока недоступна.',{exact:false}).waitFor();assert.equal(await closed.locator('#access-form[data-auth-mode=register]').count(),0);await closed.close();
  console.log('GYM_QR_BROWSER_GUEST_REGISTRATION_DRAFT_REVOCATION_OK '+(process.env.QR_ENGINE||'chromium'));
 }finally{await browser?.close();server.close();}

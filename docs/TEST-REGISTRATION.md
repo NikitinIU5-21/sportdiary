@@ -9,8 +9,11 @@ This is unlisted signup, not private access control: anyone who learns the link 
 - Both use the same approved documents and registration, session, password, role and consent logic. No data migration or new table.
 - MySQL regression fixtures cover flag independence, refusal, and ordinary account creation through pilot.
 
+## Increment 2 (web + OAuth candidate)
+- Route /test-registration to the app with noindex and canonical slash handling. Fetch pilot status and open local form automatically only when approved. Main page still follows ordinary disabled public flags during pilot. Existing login and admin workflows unchanged.
+- Separate test-status/test-start/test-finish/test-cancel endpoints for each provider, shared fixed callback. Store pilot boolean in server-side attempt and pending session, check it at status and finish, check flag on callback and finish, return to pilot route. Provider and approved legal document gates remain. Local credentials remain required after provider confirmation.
+- New UI and OAuth gate fixtures added; real provider and production Apache behaviour not yet verified.
+
 ## Remaining increments
-- Route /test-registration to the app with noindex; connect local registration form to pilot API; default page and public gym QR keep existing login only in pilot mode. Keep ordinary login and admin workflows compatible.
-- Enable the separate OAuth pilot entry without public OAuth login; bind context to server-side OAuth attempt and pending session, preserve existing state/PKCE, return to pilot route on callback, recheck flag and approved documents at finish. No hidden lists or invitations. Provide local credentials as already required in current OAuth flow.
 - Test disabled and enabled modes, direct API access, callback state and flag changes, duplicate accounts, consent revocation, old/admin accounts, desktop/iOS/Android, PWA and production-domain pilot smoke tests. Keep all existing legal and security release gates.
 - Do not set production flags or publish in this increment. A public URL is not usable until the UI and deployment are completed.

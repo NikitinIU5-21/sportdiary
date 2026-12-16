@@ -3,7 +3,8 @@ export const signupConsentField=(documents={})=>documents.consentMode==='optiona
  ? '<label class="signup-legal-consent"><input type="checkbox" name="consent"><span>Разрешаю <a href="/legal/photo-consent.html" target="_blank" rel="noopener noreferrer">хранение моих фото прогресса на сервере</a> (необязательно).</span></label>'
  : '<label class="signup-legal-consent"><input type="checkbox" name="consent" required><span>Даю <a href="/legal/consent.html" target="_blank" rel="noopener noreferrer">согласие на обработку персональных данных</a>.</span></label>';
 // Same-origin adapter: no third-party JS, OAuth tokens or identities in browser storage.
-async function call(provider,path,body){
+async function call(provider,path,body,pilot=false){
+ if(pilot)path='test-'+path;
  const prefix='/api/auth/'+provider+'/';
  const response=await fetch(prefix+path,{credentials:'same-origin',cache:'no-store',
   ...(body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});
@@ -19,13 +20,14 @@ export function trustedVkUrl(value){
  try{const u=new URL(value);return u.origin==='https://id.vk.ru'&&u.pathname==='/authorize'&&!u.username&&!u.password?u.href:null;}
  catch{return null;}
 }
-export async function mountExternalLogin(host,{mode,refresh,provider='yandex',signupFields=()=>({})}){
+export async function mountExternalLogin(host,{mode,refresh,provider='yandex',pilot=false,signupFields=()=>({})}){
+ const action=(path,body)=>call(provider,path,body,pilot);
  if(!['yandex','vk'].includes(provider))return;
  const labelName=provider==='vk'?'VK ID':'Яндекс ID';
  const safeUrl=provider==='vk'?trustedVkUrl:trustedYandexUrl;
  if(!host||!navigator.onLine||!['login','link'].includes(mode))return;
  let state;
- try{state=await call(provider,'status');}catch{return;}
+ try{state=await action('status');}catch{return;}
  if(!host.isConnected||state.enabled!==true)return;
  const title=document.createElement('h2');title.textContent=labelName;
  const message=document.createElement('p');message.className='muted';message.setAttribute('role','status');
@@ -44,7 +46,7 @@ export async function mountExternalLogin(host,{mode,refresh,provider='yandex',si
   if(mode==='login'){
    if(state.pending.linked===true){
     message.textContent=labelName+' подтверждён. Продолжить вход в привязанный дневник?';
-    host.append(btn('Продолжить вход',async()=>{await call(provider,'finish',{confirm:true});if(host.isConnected)await refresh();}));
+    host.append(btn('Продолжить вход',async()=>{await action('finish',{confirm:true});if(host.isConnected)await refresh();}));
    }else if(state.pending.registration){
     const reg=state.pending.registration;
     message.textContent=labelName+' подтверждён. Если у тебя уже есть дневник, войди обычным способом и привяжи аккаунт в настройках. Иначе создай новый.';
@@ -66,7 +68,7 @@ export async function mountExternalLogin(host,{mode,refresh,provider='yandex',si
      if(!consent.reportValidity())return;
      const payload={firstName:name.value,login:login.value,password:pass.value,confirm:confirm.value,version:reg.version,revision:reg.revision,terms:true,privacy:true,consent:consent.checked,...signupFields()};
      pass.value='';confirm.value='';
-     try{await call(provider,'finish',payload);if(host.isConnected)await refresh();}
+     try{await action('finish',payload);if(host.isConnected)await refresh();}
      catch(e){if(host.isConnected){message.textContent=e.message;host.append(btn('Начать заново',async()=>{if(host.isConnected)await refresh();}));} }
     }));
     host.insertAdjacentHTML('beforeend',signupLegalNotice());
@@ -79,10 +81,10 @@ export async function mountExternalLogin(host,{mode,refresh,provider='yandex',si
    host.append(btn('Привязать '+labelName,async()=>{
     if(!password.value)throw Error('Введи текущий пароль.');
     const value=password.value;password.value='';
-    await call(provider,'finish',{password:value});if(host.isConnected)await refresh();
+    await action('finish',{password:value});if(host.isConnected)await refresh();
    }));
   }
-  host.append(btn('Отменить',async()=>{await call(provider,'cancel',{});if(host.isConnected)await refresh();}));return;
+  host.append(btn('Отменить',async()=>{await action('cancel',{});if(host.isConnected)await refresh();}));return;
  }
  if(mode==='link'&&state.linked){message.textContent=labelName+' уже привязан.';return;}
  const notice=state.notice;
@@ -93,9 +95,9 @@ export async function mountExternalLogin(host,{mode,refresh,provider='yandex',si
  const noticeLink=document.createElement('a');noticeLink.href=notice.path;noticeLink.target='_blank';noticeLink.rel='noopener noreferrer';noticeLink.textContent='Ознакомился с уведомлением о передаче данных в '+labelName;
  const accept=document.createElement('input');accept.type='checkbox';accept.required=true;
  disclosure.append(noticeLink,accept);host.append(disclosure);
- host.append(btn(mode==='login'?'Войти с '+labelName:'Привязать '+labelName,async()=>{
+ host.append(btn(mode==='login'?(pilot?'Продолжить с ':'Войти с ')+labelName:'Привязать '+labelName,async()=>{
   if(!accept.checked)throw Error('Сначала ознакомься с уведомлением.');
-  const result=await call(provider,'start',{mode,noticeAccepted:true,noticeRevision:notice.revision});
+  const result=await action('start',{mode,noticeAccepted:true,noticeRevision:notice.revision});
   const url=safeUrl(result.authorizationUrl);
   if(!url)throw Error('Некорректный адрес авторизации.');
   if(host.isConnected)location.assign(url);
