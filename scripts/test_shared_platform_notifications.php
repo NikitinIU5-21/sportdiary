@@ -1,5 +1,8 @@
 <?php
 declare(strict_types=1);
+use SharedPlatform\\Notification\\NotificationQueue;
+use SharedPlatform\\Notification\\NotificationWorker;
+use SharedPlatform\\Notification\\PdoNotificationQueueStore;
 if(PHP_SAPI!=='cli')exit(1);
 
 $shared=dirname(__DIR__).'/shared-platform';
