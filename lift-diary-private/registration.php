@@ -76,6 +76,7 @@ function registerAthlete(PDO $db,stdClass $body,string $ip,?array $proof=null): 
             $id='~'.bin2hex(random_bytes(20));
             query($db,'INSERT INTO accounts (login,hash,display_login,login_key,admin,active,temporary,generation,onboarding_data)
                 VALUES (?,?,?,?,0,1,0,0,?)',$id,$hash,$display,$key,encodeJson(onboardingDefaults(true)));
+            query($db,"INSERT INTO body_photo_access(owner,mode,share_coach) VALUES(?,'full',0)",$id);
             saveAccountFirstName($db,$id,$name);
             if($proof!==null)query($db,'INSERT INTO external_registration_consents(owner,provider,documents) VALUES (?,?,?)',$id,'local',encodeJson($proof));
             return ['status'=>201,'user'=>['login'=>$id,'display_login'=>$display,'admin'=>0,'active'=>1,'temporary'=>0,'generation'=>0]];
