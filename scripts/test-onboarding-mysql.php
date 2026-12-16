@@ -410,6 +410,12 @@ try{
         file_put_contents($file,'Synthetic fixture document '.$name);
         $approval['external_registration_hashes'][$name]=hash_file('sha256',$file);
     }
+    $pilotApproval=array_replace($approval,['self_registration_enabled'=>false,'test_registration_enabled'=>true]);
+    ensure(!registrationEnabled([],true)&&!registrationEnabled(['test_registration_enabled'=>'true'],true),'pilot defaults closed');
+    ensure(!registrationEnabled($pilotApproval)&&registrationEnabled($pilotApproval,true),'pilot flag independent of public signup');
+    ensure(publicRegistrationDocuments($pilotApproval,$legalRoot)===null,'pilot cannot open ordinary signup');
+    ensure(publicRegistrationDocuments($approval,$legalRoot,true)===null,'public flag cannot open pilot signup');
+    ensure(publicRegistrationDocuments($pilotApproval,$legalRoot,true)!==null,'pilot uses approved documents');
     $docs=publicRegistrationDocuments($approval,$legalRoot);
     ensure($docs!==null,'approved local documents');
     $form=(object)['login'=>'local-consent-fixture','firstName'=>'','password'=>'Fixture-local-password','confirm'=>'Fixture-local-password','terms'=>true,'privacy'=>true,'consent'=>true,'version'=>$docs['version'],'revision'=>$docs['revision']];
@@ -420,6 +426,14 @@ try{
     ensure(registerPublicAthlete($db,$bad,'192.0.2.210',$approval,$legalRoot)['status']===400,'local stale revision rejected');
     ensure(registerPublicAthlete($db,$form,'192.0.2.210',array_replace($approval,['self_registration_enabled'=>false]),$legalRoot)['status']===403,'local feature flag required');
     ensure((int)query($db,'SELECT COUNT(*) FROM accounts')->fetchColumn()===$before,'rejected consents create no accounts');
+    $pilotForm=clone $form;$pilotForm->login='local-pilot-fixture';
+    ensure(registerPublicAthlete($db,$pilotForm,'192.0.2.213',$pilotApproval,$legalRoot)['status']===403,'pilot cannot use ordinary registration');
+    ensure(registerPublicAthlete($db,$pilotForm,'192.0.2.213',$approval,$legalRoot,true)['status']===403,'disabled pilot rejects registration');
+    $pilotBad=clone $pilotForm;$pilotBad->consent=false;
+    ensure(registerPublicAthlete($db,$pilotBad,'192.0.2.213',$pilotApproval,$legalRoot,true)['status']===400,'pilot still requires consent');
+    $pilotCreated=registerPublicAthlete($db,$pilotForm,'192.0.2.213',$pilotApproval,$legalRoot,true);
+    ensure($pilotCreated['status']===201,'approved pilot creates ordinary account');
+    ensure(photoPolicy($db,$pilotCreated['user']['login'])['mode']==='view','pilot has no implicit server photo consent');
     $created=registerPublicAthlete($db,$form,'192.0.2.210',$approval,$legalRoot);
     ensure($created['status']===201,'approved local signup succeeds');
     $record=query($db,'SELECT provider,documents FROM external_registration_consents WHERE owner=?',$created['user']['login'])->fetch();

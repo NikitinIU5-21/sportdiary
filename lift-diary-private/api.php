@@ -482,8 +482,10 @@ function handleRequest(array $config): void
     if (in_array($path,['/api/gym/qr/public','/api/gym/qr/photo'],true)) {
         require_once __DIR__.'/gym-qr-analytics.php';gymQrPublicEndpoint(connectDatabase($config),$path,$post,gymQrAnalyticsEnabled($config));return;
     }
-    if ($path === '/api/registration') {
-        $docs=publicRegistrationDocuments($config);
+    if (in_array($path,['/api/registration','/api/test-registration'],true)) {
+        // Derive the entry point from the server route, never from a client-supplied field.
+        $pilot=$path==='/api/test-registration';
+        $docs=publicRegistrationDocuments($config,null,$pilot);
         if (!$post) {
             respond($docs===null?['enabled'=>false]:['enabled'=>true,'documents'=>['version'=>$docs['version'],'revision'=>$docs['revision'],'paths'=>$docs['paths'],'consentMode'=>$docs['consentMode']]]);
             return;
@@ -500,7 +502,7 @@ function handleRequest(array $config): void
             fail('Сначала выйди из текущего аккаунта.',409);return;
         }
         query($db,'DELETE FROM login_attempts WHERE expires<=?',nowMs());
-        $result=registerPublicAthlete($db,$body,$_SERVER['REMOTE_ADDR']??'unknown',$config);
+        $result=registerPublicAthlete($db,$body,$_SERVER['REMOTE_ADDR']??'unknown',$config,null,$pilot);
         if($result['status']!==201){fail($result['error'],$result['status']);return;}
         if(($body->qrAnalyticsConsent??null)===true){require_once __DIR__.'/gym-qr-analytics.php';if(gymQrAnalyticsEnabled($config))gymQrCountRegistration($db,$body,$result['user']);}
         issueSession($db,$result['user']);

@@ -7,8 +7,10 @@ require_once __DIR__.'/onboarding.php';
 require_once __DIR__.'/account-profile.php';
 require_once __DIR__.'/external-registration.php';
 
-function registrationEnabled(array $config): bool {
-    return ($config['self_registration_enabled'] ?? false) === true;
+function registrationEnabled(array $config,bool $pilot=false): bool {
+    // The pilot is an independent, intentionally unlisted entry point, not an invite system.
+    $flag=$pilot?'test_registration_enabled':'self_registration_enabled';
+    return ($config[$flag] ?? false) === true;
 }
 
 function registrationBucket(string $ip): string {
@@ -39,11 +41,11 @@ function registrationRateLimited(PDO $db,string $ip): bool {
 }
 
 // The same approved documents gate both local and external public signup.
-function publicRegistrationDocuments(array $config,?string $webRoot=null): ?array {
-    return registrationEnabled($config)?externalRegistrationDocuments($config,$webRoot):null;
+function publicRegistrationDocuments(array $config,?string $webRoot=null,bool $pilot=false): ?array {
+    return registrationEnabled($config,$pilot)?externalRegistrationDocuments($config,$webRoot):null;
 }
-function registerPublicAthlete(PDO $db,stdClass $body,string $ip,array $config,?string $webRoot=null): array {
-    $docs=publicRegistrationDocuments($config,$webRoot);
+function registerPublicAthlete(PDO $db,stdClass $body,string $ip,array $config,?string $webRoot=null,bool $pilot=false): array {
+    $docs=publicRegistrationDocuments($config,$webRoot,$pilot);
     if($docs===null)return ['status'=>403,'error'=>'Самостоятельная регистрация пока недоступна.'];
     $fields=get_object_vars($body);
     // Optional QR analytics fields are not part of mandatory document acceptance.
