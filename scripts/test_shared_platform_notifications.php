@@ -27,7 +27,7 @@ if(!is_string($dsn)||!is_string($user)||!is_string($password))throw new RuntimeE
 $pdo=new PDO($dsn,$user,$password,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false]);
 $jobs=(int)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='shared_notification_jobs'")->fetchColumn();
 $rates=(int)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='shared_notification_rate_limits'")->fetchColumn();
-\$createdQueueSchema=false;
+$createdQueueSchema=false;
 if($jobs===0&&$rates===0){applySqlFile($pdo,$shared.'/database/mysql/006_notification_queue.sql');$createdQueueSchema=true;}
 elseif($jobs!==1||$rates!==1)throw new RuntimeException('Partial Shared Platform notification schema detected');
 
