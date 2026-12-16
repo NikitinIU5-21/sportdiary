@@ -104,7 +104,7 @@ function authSchemaPlan(PDO $db): array {
     return $pending;
 }
 function authSchemaClosed(array $config): void {
-    foreach(['self_registration_enabled','yandex_login_enabled','vk_login_enabled','yandex_oauth_probe_enabled','external_registration_enabled','account_deletion_enabled'] as $flag)
+    foreach(['self_registration_enabled','test_registration_enabled','yandex_login_enabled','vk_login_enabled','yandex_oauth_probe_enabled','external_registration_enabled','account_deletion_enabled','photo_consent_management_enabled'] as $flag)
         authSchemaRequire(($config[$flag]??false)===false,'Public features must remain disabled');
 }
 function authSchemaMigrate(PDO $db,bool $apply): array {

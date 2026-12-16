@@ -115,6 +115,8 @@ foreach(['external_identities'=>'yandex-identities-schema.sql','external_registr
 $rejectSchema=function(callable $fn):void{try{$fn();}catch(DomainException $e){return;}throw new RuntimeException('Unexpected schema accepted');};
 authSchemaClosed([]);
 $rejectSchema(fn()=>authSchemaClosed(['vk_login_enabled'=>true]));
+$rejectSchema(fn()=>authSchemaClosed(['test_registration_enabled'=>true]));
+$rejectSchema(fn()=>authSchemaClosed(['photo_consent_management_enabled'=>true]));
 $accountBefore=query($db,'SELECT * FROM accounts ORDER BY login')->fetchAll();
 $expectedTables=['external_identities','external_registration_consents','body_photo_consent_events'];
 ensure(authSchemaMigrate($db,false)['pending']===$expectedTables,'read-only preview sees all three tables');

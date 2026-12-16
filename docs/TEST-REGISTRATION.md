@@ -17,3 +17,6 @@ This is unlisted signup, not private access control: anyone who learns the link 
 ## Remaining increments
 - Test disabled and enabled modes, direct API access, callback state and flag changes, duplicate accounts, consent revocation, old/admin accounts, desktop/iOS/Android, PWA and production-domain pilot smoke tests. Keep all existing legal and security release gates.
 - Do not set production flags or publish in this increment. A public URL is not usable until the UI and deployment are completed.
+
+## Verification 16.12.2026
+Candidate implementation commit cadf3a9a66f2be762987c8e26c3c2da219de44de: CI run [49839986218](https://github.com/NikitinIU5-21/sportdiary/actions/runs/49839986218), successful MySQL, PHP/JS/PWA, Desktop/Android/iOS, WebKit and Python jobs; publish skipped. Wardrobe workflow 49839986231 succeeded. This is not a real OAuth or REG.RU smoke test. Legal 2.1 draft commit 4bd8dac2b1c7832b44062ca037ad0b94bcfcc4ab has its own CI. See [production pilot runbook](TEST-REGISTRATION-RELEASE.md).
