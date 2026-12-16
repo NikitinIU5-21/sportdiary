@@ -25,6 +25,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: NikitinIU5-21/shared-platform
+          ref: 838330079d8df070dc208e9061d5ced47d60c9c4
+          path: shared-platform
+          persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
@@ -48,6 +54,12 @@ jobs:
       - run: php scripts/test_gym_mysql.php
       - run: php scripts/test_character_mysql.php
       - run: python3 scripts/test_gym_remote_cli.py
+      - name: MySportDiary Shared Platform Web Push pilot (synthetic transport)
+        run: php -l scripts/test_shared_platform_notifications.php && php scripts/test_shared_platform_notifications.php
+        env:
+          TEST_MYSQL_DSN: "mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4"
+          TEST_MYSQL_USER: lift_fixture
+          TEST_MYSQL_PASSWORD: fixture-only-password
       - name: Dump and restore synthetic database in isolated service
         env:
           MYSQL_CONTAINER: ${{ job.services.mysql.id }}
