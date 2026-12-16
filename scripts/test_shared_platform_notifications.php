@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
-use SharedPlatform\\Notification\\NotificationQueue;
-use SharedPlatform\\Notification\\NotificationWorker;
-use SharedPlatform\\Notification\\PdoNotificationQueueStore;
+use SharedPlatform\Notification\NotificationQueue;
+use SharedPlatform\Notification\NotificationWorker;
+use SharedPlatform\Notification\PdoNotificationQueueStore;
 if(PHP_SAPI!=='cli')exit(1);
 
 $shared=dirname(__DIR__).'/shared-platform';
@@ -14,10 +14,6 @@ $required=[
     $shared.'/php/notification-core/src/PdoNotificationQueueStore.php',
 ];
 foreach($required as $file){if(!is_file($file))throw new RuntimeException('Pinned Shared Platform source missing: '.basename($file));require_once $file;}
-
-use SharedPlatform\Notification\NotificationQueue;
-use SharedPlatform\Notification\NotificationWorker;
-use SharedPlatform\Notification\PdoNotificationQueueStore;
 
 function pilotCheck(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
 function applySqlFile(PDO $pdo,string $path):void
