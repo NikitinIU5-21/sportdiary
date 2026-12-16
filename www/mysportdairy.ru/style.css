@@ -709,3 +709,12 @@ textarea { min-width: 0; width: 100%; font: inherit; color: var(--text); backgro
 /* Duration entries use an explicit hours:minutes:seconds format. */
 .sets input.duration-hms{min-width:0;width:100%;padding-inline:.25rem;font-variant-numeric:tabular-nums;letter-spacing:-.03em;font-size:.95rem;text-align:center}
 @media(max-width:480px){.sets input.duration-hms{font-size:.85rem;padding-inline:.1rem}}
+
+/* Compact registration legal copy, shared with social signup. */
+.signup-legal-note{display:block;text-align:center;font-size:.82rem;line-height:1.5;color:var(--muted);margin:0}
+.signup-legal-consent{display:flex;align-items:center;gap:.55rem;min-height:44px;font-size:.85rem;line-height:1.4;color:var(--muted)}
+.signup-legal-consent input[type=checkbox]{appearance:auto;flex:0 0 20px;width:20px;height:20px;margin:0;padding:0;accent-color:#cf2945}
+.signup-legal-note a,.signup-legal-consent a{color:inherit;text-decoration:underline;text-underline-offset:2px;font-weight:600}
+.signup-legal-note a:focus-visible,.signup-legal-consent a:focus-visible,.signup-legal-consent input:focus-visible{outline:2px solid #f47e91;outline-offset:3px}
+
+.local-photo-warning{border:1px solid #d5a052;border-inline-start:4px solid #d5a052;padding:.8rem;margin:0}.local-photo-warning p{margin:0;line-height:1.5}.local-photo-warning strong{color:inherit}

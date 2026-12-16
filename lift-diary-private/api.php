@@ -8,6 +8,7 @@ require_once __DIR__ . '/body.php';
 require_once __DIR__ . '/wardrobe.php';
 require_once __DIR__ . '/body-drafts.php';
 require_once __DIR__ . '/body-photos.php';
+require_once __DIR__ . '/body-photo-transfer.php';
 require_once __DIR__ . '/coach.php';
 require_once __DIR__ . '/push.php';
 require_once __DIR__ . '/help.php';
@@ -432,6 +433,7 @@ function removeExercises(PDO $db, array $user, stdClass $body): void
 
 function handleRequest(array $config): void
 {
+    PhotoStorageCipher::configure($config,true);
     $path = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
     $method = $_SERVER['REQUEST_METHOD'] ?? '';
     if (!is_string($path) || !str_starts_with($path, '/api/')) {
@@ -462,7 +464,7 @@ function handleRequest(array $config): void
             fail('Недопустимый источник запроса.', 403);
             return;
         }
-        $requestLimit=$path==='/api/body/wardrobe'?131072:(in_array($path,['/api/body/measurement','/api/body/draft','/api/personal-backup'],true)?13000000:1500000);
+        $requestLimit=$path==='/api/body/wardrobe'?131072:(in_array($path,['/api/body/measurement','/api/body/draft','/api/personal-backup','/api/body/photo-transfer'],true)?13000000:1500000);
         $raw = file_get_contents('php://input', false, null, 0, $requestLimit+1);
         if (strlen($raw) > $requestLimit) {
             fail('Запрос слишком большой.', 413);
@@ -480,10 +482,12 @@ function handleRequest(array $config): void
     if (in_array($path,['/api/gym/qr/public','/api/gym/qr/photo'],true)) {
         require_once __DIR__.'/gym-qr-analytics.php';gymQrPublicEndpoint(connectDatabase($config),$path,$post,gymQrAnalyticsEnabled($config));return;
     }
-    if ($path === '/api/registration') {
-        $docs=publicRegistrationDocuments($config);
+    if (in_array($path,['/api/registration','/api/test-registration'],true)) {
+        // Derive the entry point from the server route, never from a client-supplied field.
+        $pilot=$path==='/api/test-registration';
+        $docs=publicRegistrationDocuments($config,null,$pilot);
         if (!$post) {
-            respond($docs===null?['enabled'=>false]:['enabled'=>true,'documents'=>['version'=>$docs['version'],'revision'=>$docs['revision'],'paths'=>$docs['paths']]]);
+            respond($docs===null?['enabled'=>false]:['enabled'=>true,'documents'=>['version'=>$docs['version'],'revision'=>$docs['revision'],'paths'=>$docs['paths'],'consentMode'=>$docs['consentMode']]]);
             return;
         }
         if ($docs===null) {
@@ -498,7 +502,7 @@ function handleRequest(array $config): void
             fail('Сначала выйди из текущего аккаунта.',409);return;
         }
         query($db,'DELETE FROM login_attempts WHERE expires<=?',nowMs());
-        $result=registerPublicAthlete($db,$body,$_SERVER['REMOTE_ADDR']??'unknown',$config);
+        $result=registerPublicAthlete($db,$body,$_SERVER['REMOTE_ADDR']??'unknown',$config,null,$pilot);
         if($result['status']!==201){fail($result['error'],$result['status']);return;}
         if(($body->qrAnalyticsConsent??null)===true){require_once __DIR__.'/gym-qr-analytics.php';if(gymQrAnalyticsEnabled($config))gymQrCountRegistration($db,$body,$result['user']);}
         issueSession($db,$result['user']);
@@ -591,6 +595,7 @@ function handleRequest(array $config): void
         $path === '/api/coach/batch' && $post => coachBatch($db,$user,$body),
         $path === '/api/coach/audit' && !$post => coachAuditState($db,$user),
         $path === '/api/body/photo-admin' && $user['admin'] => photoAdmin($db,$user,$post,$body),
+        $path === '/api/body/photo-transfer' && $post => photoTransferEndpoint($db,$user,$body),
         $path === '/api/body/photo-consent' && $post => photoConsent($db,$user,$body),
         $path === '/api/body/photo' && !$post => photoRead($db,$user),
         $path === '/api/body/draft' => bodyDraft($db,$user,$post,$body),

@@ -209,3 +209,75 @@ await import('./test_motion_calibration.mjs');
 for(const p of ["/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-catalogschedule5-pwacanonical1-acl1-gymqr05b-analyticsgate1-aggregateon1-hms1-library55-stretch-gymfit-hms1-catalog2-covers1-maps1-motionpass1-motionsettings1-motioncalibration1","/motion-gym-pass.js?v=3-calibration","/motion-calibration.js?v=1"])assert(cached.includes(p));
 
 for(const p of ["/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-catalogschedule5-pwacanonical1-acl1-gymqr05b-analyticsgate1-aggregateon1-hms1-library55-stretch-gymfit-hms1-catalog2-covers1-maps1-motionpass1-motionsettings1-motioncalibration1-longaxis1","/motion-gym-pass.js?v=4-long-axis","/motion-gym-pass-engine.js?v=3-long-axis","/motion-calibration.js?v=2-long-axis"])assert(cached.includes(p));
+
+// The two signup paths share one explicit consent, not three mandatory toggles.
+import {signupConsentField,signupLegalNotice} from '../www/mysportdairy.ru/yandex-login.js';
+const signupField=signupConsentField(),signupNote=signupLegalNotice();
+assert.equal((signupField.match(/type="checkbox"/g)||[]).length,1);
+assert.match(signupField,/name="consent" required/);
+assert.doesNotMatch(signupField,/\bchecked\b/);
+assert.match(signupField,/href="\/legal\/consent\.html"/);
+assert.match(signupNote,/href="\/legal\/terms\.html"/);
+assert.match(signupNote,/href="\/legal\/privacy\.html"/);
+assert.doesNotMatch(signupNote,/type="checkbox"/);
+const compactHtml=fs.readFileSync(web+'/index.html','utf8');
+for(const match of compactHtml.matchAll(/(?:src|href)="\.([^"]+-compactlegal1)"/g))assert(cached.includes(match[1]),'Missing compact signup cache '+match[1]);
+assert(cached.includes('/yandex-login.js?v=6-compact-legal'));
+console.log('COMPACT_SIGNUP_LEGAL_UI_OK');
+
+const optionalPhotoConsent=signupConsentField({consentMode:'optional-photo'});
+assert.equal((optionalPhotoConsent.match(/type="checkbox"/g)||[]).length,1);
+assert.doesNotMatch(optionalPhotoConsent,/\b(?:required|checked)\b/);
+assert.match(optionalPhotoConsent,/href="\/legal\/photo-consent\.html"/);
+assert(cached.includes('/yandex-login.js?v=7-photo-consent'));
+assert(cached.includes("/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-catalogschedule5-pwacanonical1-acl1-gymqr05b-analyticsgate1-aggregateon1-hms1-library55-stretch-gymfit-hms1-catalog2-covers1-maps1-motionpass1-motionsettings1-motioncalibration1-longaxis1-relativepose1-motionresume1-compactlegal1-photoconsent1"));
+console.log('OPTIONAL_PHOTO_SIGNUP_UI_OK');
+
+import {LOCAL_PHOTO_WARNING} from '../www/mysportdairy.ru/local-photo-diary.js';
+for(const phrase of ['удалении данных сайта','переустановке браузера','сбросе устройства','автоматической очистке','смене браузера','На сервере резервной копии'])assert(LOCAL_PHOTO_WARNING.includes(phrase),'Missing local data-loss warning: '+phrase);
+assert(cached.includes('/local-photo-diary.js?v=1'));
+assert(cached.includes('/body.js?v=20261214-overview2-privacy1-retention1-ov3-acl1-local1'));
+assert(cached.includes('/body-photos.js?v=20261214-retention1-local1'));
+const localPhotoSource=fs.readFileSync(web+'/local-photo-diary.js','utf8');
+assert.doesNotMatch(localPhotoSource,/\b(?:fetch|XMLHttpRequest|sendBeacon)\s*\(/);
+assert.match(localPhotoSource,/keyPath:\['owner','day','pose'\]/);
+console.log('LOCAL_PHOTO_WARNING_AND_ASSETS_OK');
+
+assert(cached.includes('/local-photo-diary.js?v=2-copy'));
+assert(cached.includes('/body.js?v=20261214-overview2-privacy1-retention1-ov3-acl1-local2'));
+assert(cached.includes("/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-catalogschedule5-pwacanonical1-acl1-gymqr05b-analyticsgate1-aggregateon1-hms1-library55-stretch-gymfit-hms1-catalog2-covers1-maps1-motionpass1-motionsettings1-motioncalibration1-longaxis1-relativepose1-motionresume1-compactlegal1-photoconsent1-localphotos1-photocopy1"));
+assert.match(localPhotoSource,/s\.add\(\{owner,day,pose,blob\}\)/);
+console.log('PHOTO_COPY_ASSETS_AND_NO_OVERWRITE_OK');
+
+assert(cached.includes('/local-photo-diary.js?v=3-move'));
+assert(cached.includes('/body.js?v=20261214-overview2-privacy1-retention1-ov3-acl1-local3'));
+assert(cached.includes("/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-catalogschedule5-pwacanonical1-acl1-gymqr05b-analyticsgate1-aggregateon1-hms1-library55-stretch-gymfit-hms1-catalog2-covers1-maps1-motionpass1-motionsettings1-motioncalibration1-longaxis1-relativepose1-motionresume1-compactlegal1-photoconsent1-localphotos1-photocopy1-photomove1"));
+console.log('PHOTO_MOVE_ASSETS_OK');
+
+assert(cached.includes('/privacy.js?v=4-photo-consent'));
+assert(cached.includes("/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-catalogschedule5-pwacanonical1-acl1-gymqr05b-analyticsgate1-aggregateon1-hms1-library55-stretch-gymfit-hms1-catalog2-covers1-maps1-motionpass1-motionsettings1-motioncalibration1-longaxis1-relativepose1-motionresume1-compactlegal1-photoconsent1-localphotos1-photocopy1-photomove1-consenthistory1"));
+console.log('PHOTO_CONSENT_HISTORY_ASSETS_OK');
+
+execFileSync('php',['scripts/test-photo-cipher.php'],{stdio:'inherit'});
+
+execFileSync('php',['scripts/test-backup-cipher.php'],{stdio:'inherit'});
+
+execFileSync('php',['-l','scripts/photo-security-preflight.php'],{stdio:'inherit'});
+
+assert(cached.includes('/yandex-login.js?v=8-photo-document'));
+assert(cached.includes("/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-catalogschedule5-pwacanonical1-acl1-gymqr05b-analyticsgate1-aggregateon1-hms1-library55-stretch-gymfit-hms1-catalog2-covers1-maps1-motionpass1-motionsettings1-motioncalibration1-longaxis1-relativepose1-motionresume1-compactlegal1-photoconsent1-localphotos1-photocopy1-photomove1-consenthistory1-photodoc1"));
+
+assert(cached.includes("/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-catalogschedule5-pwacanonical1-acl1-gymqr05b-analyticsgate1-aggregateon1-hms1-library55-stretch-gymfit-hms1-catalog2-covers1-maps1-motionpass1-motionsettings1-motioncalibration1-longaxis1-relativepose1-motionresume1-compactlegal1-photoconsent1-localphotos1-photocopy1-photomove1-consenthistory1-photodoc1-photopermission1"));
+assert(cached.includes("/body.js?v=20261214-overview2-privacy1-retention1-ov3-acl1-local3-photopermission1"));
+const photoPermissionBody=fs.readFileSync(new URL('../www/mysportdairy.ru/body.js',import.meta.url),'utf8');
+assert(photoPermissionBody.includes('data-photo-permission-notice'));
+assert(photoPermissionBody.includes('href="#settings-privacy"'));
+console.log('PHOTO_PERMISSION_ENTRY_OK');
+
+const privacyUi=fs.readFileSync(path.join(web,'privacy.js'),'utf8');
+assert(privacyUi.includes("consent.documents?.path==='/legal/photo-consent.html'"),'Photo settings must link to the dedicated consent document');
+assert(privacyUi.includes("a.href='/legal/photo-consent.html'"),'Photo consent link must not point to general consent');
+assert(cached.includes('/privacy.js?v=5-photo-document'),'Missing dedicated photo-consent UI offline asset');
+const shellHtml=fs.readFileSync(path.join(web,'index.html'),'utf8');
+const shellApp=shellHtml.match(/src="\.\/(app\.js\?[^"]+)"/)?.[1];
+assert(shellApp&&cached.includes('/'+shellApp),'Current app shell must be precached');

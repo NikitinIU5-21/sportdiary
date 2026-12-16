@@ -976,7 +976,7 @@ def run_auth_schema(home,store,payload,apply):
             result=json.loads(p.stdout)
         except Exception:
             raise RuntimeError("Auth schema migration refused; inspect schema and backups locally") from None
-        allowed=["external_identities","external_registration_consents"]
+        allowed=["external_identities","external_registration_consents","body_photo_consent_events"]
         require(isinstance(result,dict) and set(result)=={"pending","applied","ready"},"Invalid auth schema result")
         pending,applied,ready=result["pending"],result["applied"],result["ready"]
         require(isinstance(pending,list) and pending==[n for n in allowed if n in pending],"Invalid pending auth tables")

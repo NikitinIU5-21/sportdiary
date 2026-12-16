@@ -13,7 +13,7 @@ function accountPurgeInventory(PDO $db): array {
         'external_registration_consents'=>'owner','account_deletion_requests'=>'owner',
         'exercise_media_links'=>'owner','exercises'=>'owner','coach_roles'=>'coach',
     ];
-    $optional=['generator_preferences'=>'owner'];
+    $optional=['generator_preferences'=>'owner','body_photo_consent_events'=>'owner'];
     $special=['accounts','coach_links','coach_audit','body_photo_audit','exercise_media_blobs','login_attempts'];
     $global=['catalog_guard','achievement_settings','help_catalog','shared_templates','body_photo_settings',
         'gym_locations','gym_equipment','lift_schema_migrations'];

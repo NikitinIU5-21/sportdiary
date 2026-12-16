@@ -17,7 +17,7 @@ import {muscles as smartMuscles} from './muscle-classification-data.js?v=2026120
 import {types as trackingTypes,fields as trackingFields,typeOf,candidates,replaceItem,formatSet,levels as smartLevels} from './smart-editor.js?v=2-hms';
 import {mountLoadMap} from "./plan-map.js?v=2";
 import {mountPlanLoad} from "./plan-load.js?v=20261206-smart2";
-import {mountPhotoAdmin} from "./body-photos.js?v=20261214-retention1";
+import {mountPhotoAdmin} from "./body-photos.js?v=20261214-retention1-local1";
 import {matchesClassification,muscleLabels,classificationFields,mountClassification,readClassification,classificationFilter,updateClassificationFilter} from "./muscle-classification.js?v=20261204-muscles1";
 import {matchesExercise,equipment,gallery,alternatives} from "./catalog-enhance.js?v=20261209-media1";
 import {mountExerciseDrag,moveItem} from "./exercise-drag.js?v=20261204-planedit";
@@ -28,9 +28,9 @@ import {deriveInsights} from "./smart-hints-stats.js?v=1";
 import {planEntries} from "./planner.js?v=20261208-loadmap1-tour1-catalog4";
 import {mountPlanner} from "./planner.js?v=20261208-loadmap1-tour1-catalog4";
 import {coachBar,mountCoachSummary,mountCoachAdmin,mountCoachConsent} from "./coach.js?v=20261204-training1-tour1-acl1";
-import { mountBody } from "./body.js?v=20261214-overview2-privacy1-retention1-ov3-acl1";
+import { mountBody } from "./body.js?v=20261214-overview2-privacy1-retention1-ov3-acl1-local3-photopermission1";
 import {settingsRoutes,settingsMenu,mountTimerSettings,mountLearningPreferences} from "./settings-ui.js?v=6-motion";
-import {mountPrivacy} from "./privacy.js?v=3";
+import {mountPrivacy} from "./privacy.js?v=5-photo-document";
 import {winterEnabled,isWinterSeason,winterGarland,winterCard,winterAwards,winterPreferenceRow,mountWinterPreference,mountWinterPortrait,winterFinishGreeting} from "./winter-theme.js?v=2";
 import {bottomNavigation,moreMenu,progressNavigation,desktopNavigation,defaultBottomLayout,cleanBottomLayout,readBottomPending,saveBottomPending,clearBottomPending} from "./navigation-ui.js?v=4";
 import {mountBottomBuilder} from "./bottom-navigation-builder.js?v=3-catalog5";
@@ -53,7 +53,7 @@ import {hasRepeatedWorkout} from "./smart-hints-engine.js?v=3-catalog5";
 
 import {setTableHead,setMetricInput,formatDuration,parseDuration} from "./workout-set-ui.js?v=2-hms";
 import {filterPicker,pickerRow,pickerSearch} from "./workout-picker-ui.js?v=1";
-import {mountExternalLogin} from "./yandex-login.js?v=5-qr05b";
+import {mountExternalLogin,signupConsentField,signupLegalNotice} from "./yandex-login.js?v=9-test-registration";
 const root = document.querySelector("#app");
 const dialog = document.querySelector("#dialog");
 const notification = document.querySelector("#notification");
@@ -1176,6 +1176,7 @@ async function onClick(event) {
   }
   if(action==="login-mode"&&!account){
    if(root.querySelector('#access-form [type="submit"]')?.disabled)return;
+   if(pilotRegistrationPage()){location.assign("/");return;}
    authMode="login";renderAuth();root.querySelector('[name="login"]')?.focus();return;
   }
   if(action==="toggle-exercise"&&draft){const i=Number(value);setExerciseExpanded(i,!(exerciseExpanded.get(draft.items[i])??false));return;}
@@ -1439,15 +1440,13 @@ function passwordInput(label,name,autocomplete) {
   <button type="button" class="button quiet" data-action="toggle-password" aria-pressed="false">Показать</button></span></label>`;
 }
 const saveButton=(label,value="")=>`<button type="submit" class="button primary" value="${value}">${label}</button>`;
+const pilotRegistrationPage=()=>location.pathname==="/test-registration";
+const registrationEndpoint=()=>pilotRegistrationPage()?"test-registration":"registration";
 let authMode="login", registrationAvailable=false, registrationDocuments=null;
-const signupConsentFields=()=>[
- ["terms","Принимаю условия использования","/legal/terms.html"],
- ["privacy","Ознакомился с политикой конфиденциальности","/legal/privacy.html"],
- ["consent","Даю отдельное согласие на обработку персональных данных","/legal/consent.html"]
-].map(([key,label,path])=>'<label class="settings-switch"><span><a href="'+path+'" target="_blank" rel="noopener noreferrer">'+label+'</a></span><input type="checkbox" name="'+key+'" required></label>').join("");
 function renderAuth() {
  analyticsContext(null);
  const temporary=account?.temporary;
+ const pilot=pilotRegistrationPage();
  if(temporary)authMode="login";
  const registration=!account&&authMode==="register"&&registrationAvailable;
  root.innerHTML=`<main id="content" class="auth" tabindex="-1">
@@ -1459,22 +1458,27 @@ function renderAuth() {
    passwordInput("Повтори пароль","confirm","new-password"):input("Логин","login","","text",registration?'autocomplete="username" minlength="3" maxlength="48" required':'autocomplete="username" maxlength="48" required')+
    passwordInput("Пароль","password",registration?"new-password":"current-password")+
    (registration?passwordInput("Повтори пароль","confirm","new-password")+'<small>Логин: от 3 до 48 букв, цифр, точек, дефисов или подчёркиваний. Пароль: от 8 символов. Сохрани пароль в надёжном месте.</small>':"")}
-  ${registration?signupConsentFields():""}
+  ${pilot&&!temporary&&!registration?'<p class="muted" data-pilot-status role="status">Проверяем доступность тестовой регистрации…</p>':""}
+  ${registration?signupConsentField(registrationDocuments):""}
   ${saveButton(temporary?"Сохранить пароль":registration?"Создать аккаунт":"Войти")}
+   ${registration?signupLegalNotice():""}
   ${temporary?button("logout","Выйти",{variant:"quiet"}):registration?button("login-mode","Уже есть аккаунт? Войти",{variant:"quiet"}):'<div data-registration-entry hidden></div>'}
-  <p class="error" role="alert"></p>${qrRoute()&&!temporary?button("qr-back","← К тренажёру",{variant:"quiet"}):""}</form>${!account&&!registration?'<section class="panel stack" data-yandex-login hidden></section><section class="panel stack" data-vk-login hidden></section>':""}</section></main>`;
+  <p class="error" role="alert"></p>${qrRoute()&&!temporary?button("qr-back","← К тренажёру",{variant:"quiet"}):""}</form>${!account&&(pilot?registration:!registration)?'<section class="panel stack" data-yandex-login hidden></section><section class="panel stack" data-vk-login hidden></section>':""}</section></main>`;
  if(qrRoute())rememberQr();
- if(!account&&!registration)for(const provider of ["yandex","vk"])void mountExternalLogin(root.querySelector("[data-"+provider+"-login]"),{provider,mode:"login",signupFields:()=>qrSignupFields(qrRoute()),refresh:async()=>{try{await synchronize(true);}catch(e){if(e.status!==401)throw e;renderAuth();return;}if(account){clearQrAnalytics();qrAuth=false;try{sessionStorage.removeItem(qrReturnKey);}catch{}}maybeImport();syncQueue();if(!account)renderAuth();}});
+ if(!account&&(pilot?registration:!registration))for(const provider of ["yandex","vk"])void mountExternalLogin(root.querySelector("[data-"+provider+"-login]"),{provider,mode:"login",pilot,signupFields:()=>qrSignupFields(qrRoute()),refresh:async()=>{try{await synchronize(true);}catch(e){if(e.status!==401)throw e;renderAuth();return;}if(account){clearQrAnalytics();qrAuth=false;try{sessionStorage.removeItem(qrReturnKey);}catch{}}maybeImport();syncQueue();if(!account)renderAuth();}});
  const entry=root.querySelector("[data-registration-entry]");
  if(entry){
   registrationAvailable=false;
-  request("registration").then(result=>{
+  request(registrationEndpoint()).then(result=>{
    if(!entry.isConnected||account)return;
    const docs=result.documents;
    registrationDocuments=result.enabled===true&&typeof docs?.version==="string"&&/^[a-f0-9]{64}$/.test(docs?.revision??"")?docs:null;
    registrationAvailable=!!registrationDocuments;
-   if(registrationAvailable){entry.innerHTML=button("register-mode","Создать бесплатный аккаунт",{variant:"quiet"});entry.hidden=false;}
-  }).catch(()=>{});
+   if(pilot){
+    if(registrationAvailable){authMode="register";renderAuth();return;}
+    const status=root.querySelector("[data-pilot-status]");if(status)status.textContent="Тестовая регистрация пока недоступна. Войти в существующий аккаунт можно по логину и паролю.";
+   }else if(registrationAvailable){entry.innerHTML=button("register-mode","Создать бесплатный аккаунт",{variant:"quiet"});entry.hidden=false;}
+  }).catch(()=>{if(pilot&&entry.isConnected){const status=root.querySelector("[data-pilot-status]");if(status)status.textContent="Не удалось проверить доступность регистрации. Обнови страницу при подключении к интернету.";}});
  }
 }
 async function submitAccess(form) {
@@ -1486,8 +1490,8 @@ async function submitAccess(form) {
   await request("password",{password:values.password});
  }else if(registering){
   if(values.password!==values.confirm)throw new Error("Пароли не совпадают.");
-  if(!registrationDocuments||!["terms","privacy","consent"].every(k=>values[k]==="on"))throw new Error("Прочитай и подтверди каждый документ.");
-  await request("registration",{...values,terms:true,privacy:true,consent:true,version:registrationDocuments.version,revision:registrationDocuments.revision,...qrSignupFields(qrRoute())});
+  if(!registrationDocuments||(registrationDocuments.consentMode!=="optional-photo"&&values.consent!=="on"))throw new Error("Подтверди согласие на обработку персональных данных.");
+  await request(registrationEndpoint(),{...values,terms:true,privacy:true,consent:values.consent==='on',version:registrationDocuments.version,revision:registrationDocuments.revision,...qrSignupFields(qrRoute())});
   clearQrAnalytics();
   authMode="login";registrationAvailable=false;registrationDocuments=null;
   clearSnapshot();

@@ -56,6 +56,9 @@ function externalLiveEndpoint(array $config,string $path,string $provider): void
     $method=$_SERVER['REQUEST_METHOD']??'';
     $prefix='/api/auth/'.$provider.'/';
     $cookie=externalOAuthCookie($provider);
+    $pilot=in_array($path,[$prefix.'test-status',$prefix.'test-start',$prefix.'test-finish',$prefix.'test-cancel'],true);
+    // Status/start/finish/cancel are explicitly separated; callback is shared and uses stored context.
+    if($pilot)$path=$prefix.substr($path,strlen($prefix)+5);
     if($path===$prefix.'status'&&$method==='GET'&&!$enabled){respond(['enabled'=>false]);return;}
     if(!$enabled){fail('Этот способ входа пока недоступен.',404);return;}
     if(!in_array($method,['GET','POST'],true)||($method==='POST'&&!yandexProbeStartAllowed($_SERVER))){
@@ -67,14 +70,15 @@ function externalLiveEndpoint(array $config,string $path,string $provider): void
         $mode=$b['mode']??null;
         $browser=yandexBrowserAccount($db);
         if(!externalOAuthStartProof($b,$notice)||!is_string($mode)
-            ||!externalOAuthModeAllowed($config,$mode,$browser['account']['login']??null)
+            ||!externalOAuthModeAllowed($config,$mode,$browser['account']['login']??null,$pilot)
+            ||($pilot&&externalRegistrationDocuments($config)===null)
             ||($mode==='login'&&$browser!==null)||($mode==='link'&&($browser===null||!yandexAccountAllowed($browser['account'])))){
             fail('Действие недоступно для текущего аккаунта.',403);return;
         }
         if(yandexProbeRateLimited($db,$_SERVER['REMOTE_ADDR']??'unknown')){fail('Слишком много попыток.',429);return;}
         yandexProbeSession($provider);
         if(!session_regenerate_id(true)){session_write_close();fail('Не удалось начать вход.',503);return;}
-        $attempt=$provider==='vk'?vkOAuthAttempt():yandexOAuthAttempt();$attempt['provider']=$provider;$attempt['mode']=$mode;$attempt['noticeRevision']=$notice['revision'];
+        $attempt=$provider==='vk'?vkOAuthAttempt():yandexOAuthAttempt();$attempt['provider']=$provider;$attempt['mode']=$mode;$attempt['noticeRevision']=$notice['revision'];$attempt['pilot']=$pilot;
         if($mode==='link'){
             $attempt['token']=$browser['token'];$attempt['owner']=$browser['account']['login'];
             $attempt['generation']=(int)$browser['account']['generation'];
@@ -85,7 +89,8 @@ function externalLiveEndpoint(array $config,string $path,string $provider): void
     if($path===$prefix.'status'&&$method==='GET'){
         $browser=yandexBrowserAccount($db);
         $mode=$browser===null?'login':'link';
-        if(!externalOAuthModeAllowed($config,$mode,$browser['account']['login']??null)
+        if(!externalOAuthModeAllowed($config,$mode,$browser['account']['login']??null,$pilot)
+            ||($pilot&&externalRegistrationDocuments($config)===null)
             ||($browser!==null&&!yandexAccountAllowed($browser['account']))){
             respond(['enabled'=>false]);return;
         }
@@ -96,7 +101,7 @@ function externalLiveEndpoint(array $config,string $path,string $provider): void
         $pending=null;
         if(isset($_COOKIE[$cookie])){
             yandexProbeSession($provider);$p=$_SESSION['pending']??null;
-            if(is_array($p)&&($p['identity']['provider']??null)===$provider&&($p['expires']??0)>time()&&yandexBindingMatches($p,$browser)&&externalOAuthAttemptAllowed($config,$p,$notice)){
+            if(is_array($p)&&($p['identity']['provider']??null)===$provider&&($p['expires']??0)>time()&&yandexBindingMatches($p,$browser)&&(($p['pilot']??false)===true)===$pilot&&externalOAuthAttemptAllowed($config,$p,$notice)){
                 $pending=['mode'=>$p['mode'],'ready'=>true];
                 if($p['mode']==='login'){
                     try{
@@ -104,7 +109,7 @@ function externalLiveEndpoint(array $config,string $path,string $provider): void
                         if(!$pending['linked']){
                             $documents=externalRegistrationDocuments($config);
                             if($documents!==null){
-                                $pending['registration']=['version'=>$documents['version'],'revision'=>$documents['revision'],'paths'=>$documents['paths']];
+                                $pending['registration']=['version'=>$documents['version'],'revision'=>$documents['revision'],'paths'=>$documents['paths'],'consentMode'=>$documents['consentMode']];
                             }
                         }
                     }catch(DomainException $e){$pending['linked']=false;}
@@ -133,18 +138,20 @@ function externalLiveEndpoint(array $config,string $path,string $provider): void
                 $identity=yandexExchangeIdentity(YANDEX_ID_CLIENT,$code,$attempt['verifier']);
             }
             if(($identity['provider']??null)!==$provider)throw new RuntimeException('Provider mismatch');
-            $pending=array_intersect_key($attempt,array_flip(['mode','token','owner','generation','noticeRevision']));
+            $pending=array_intersect_key($attempt,array_flip(['mode','token','owner','generation','noticeRevision','pilot']));
             $pending['identity']=['provider'=>$provider,'subject'=>externalSubject($identity)];
             $pending['expires']=time()+300;
         }catch(Throwable $e){error_log('External login exchange failed: '.$e::class);}
         if(!session_start()){fail('Не удалось завершить вход.',503);return;}
         if(($_SESSION['exchange']??null)===$marker)$_SESSION=$pending===null?['failed'=>true]:['pending'=>$pending];
         session_write_close();
-        header('Location: /'.(($attempt['mode']??null)==='link'?'#settings-account':''),true,303);return;
+        header('Location: '.(($attempt['pilot']??false)===true?'/test-registration':'/'.(($attempt['mode']??null)==='link'?'#settings-account':'')),true,303);return;
     }
     if(in_array($path,[$prefix.'finish',$prefix.'cancel'],true)&&$method==='POST'){
         try{$b=yandexLiveBody();}catch(DomainException $e){fail('Некорректный запрос.');return;}
-        yandexProbeSession($provider);$p=$_SESSION['pending']??null;$_SESSION=[];session_write_close();
+        yandexProbeSession($provider);$p=$_SESSION['pending']??null;
+        if(is_array($p)&&(($p['pilot']??false)===true)!==$pilot){session_write_close();fail('Начни вход заново на исходной странице.',409);return;}
+        $_SESSION=[];session_write_close();
         if($path===$prefix.'cancel'){respond(['ok'=>true]);return;}
         $browser=yandexBrowserAccount($db);
         if(!is_array($p)||($p['identity']['provider']??null)!==$provider||($p['expires']??0)<=time()||!yandexBindingMatches($p,$browser)||!externalOAuthAttemptAllowed($config,$p,$notice)){
@@ -153,6 +160,7 @@ function externalLiveEndpoint(array $config,string $path,string $provider): void
         if(yandexProbeRateLimited($db,$_SERVER['REMOTE_ADDR']??'unknown')){fail('Слишком много попыток.',429);return;}
         try{
             if($p['mode']==='login'){
+                if($pilot&&externalRegistrationDocuments($config)===null){fail('Тестовая регистрация пока недоступна.',403);return;}
                 $account=externalAccount($db,$p['identity']);
                 if($account){
                     if($b!==['confirm'=>true])throw new DomainException('Confirmation required');

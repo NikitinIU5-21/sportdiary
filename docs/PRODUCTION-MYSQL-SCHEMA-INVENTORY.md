@@ -89,3 +89,10 @@ The fixture purge routine already treats the current set of production tables as
 ## Confirmed photo-retention decision
 
 The product owner confirmed on 2026-12-14 that photos in «Моё тело» are stored until the athlete manually deletes them. There is no automatic age-based expiry. The historical body_photo_settings.max_days column remains only for schema compatibility and is not read by photo policy code; its existing production value and SQL default of 52 are inert. The total storage quota remains active. Deleting a measurement day also deletes its associated photos through the existing foreign-key cascade; explicit photo removal remains available in the photo form and administrator tools.
+
+
+## Addendum 2026-12-15 — photo-consent event ledger
+A fresh read-only REG.RU preflight (workflow 49639652056) confirmed that four of five checked tables exist; `body_photo_consent_events` does not. This is an additive event ledger required for server-photo grant/withdraw history; the application fails closed for issuing photo consent while the table is absent. The reviewed SQL already exists at `scripts/body-photo-consent-events.sql`; it was not applied in production. The schema-only auth migration is being extended to include this third table, with drift detection and backup-before-apply guard. Do not enable server photo consent until the table exists and a post-migration read-only audit confirms its exact columns, indexes and FK. No production DDL has been executed.
+
+## Addendum 2026-12-15 — cryptography runtime
+The same preflight reports PHP CLI 8.2.36 with PDO MySQL available but Sodium AEAD and secretstream unavailable. This means the current CLI runtime cannot perform the implemented photo or archive encryption. This is not yet a finding about the web PHP-FPM runtime or alternate PHP binaries. Keep `photo_cipher_mode=off`; inspect available PHP runtimes and ask REG.RU to enable/confirm Sodium before provisioning keys or enabling encryption.

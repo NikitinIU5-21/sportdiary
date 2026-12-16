@@ -19,6 +19,18 @@ function authSchemaStatements(): array {
     accepted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (owner) REFERENCES accounts(login) ON DELETE CASCADE
 ) ENGINE=InnoDB;",
+        'body_photo_consent_events' => "CREATE TABLE body_photo_consent_events (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    owner VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    event ENUM('pending','grant','withdraw','move-local','resume-server') CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    document_version VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NULL,
+    document_revision CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL,
+    document_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL,
+    source ENUM('registration','settings','transfer','manual') CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY owner_event (owner,id),
+    FOREIGN KEY (owner) REFERENCES accounts(login) ON DELETE CASCADE
+) ENGINE=InnoDB;",
     ];
 }
 function authSchemaRows(PDO $db,string $sql,array $args=[]): array {
@@ -61,10 +73,21 @@ function authSchemaPlan(PDO $db): array {
     $columns=[
         'external_identities'=>[$v('provider',16),$v('subject',64),$v('owner',48),$ts('created_at')],
         'external_registration_consents'=>[$v('owner',48),$v('provider',16),['documents','json','NO','','',null,''],$ts('accepted_at')],
+        'body_photo_consent_events'=>[
+            ['id','bigint unsigned','NO','','',null,'auto_increment'],
+            $v('owner',48),
+            ['event',"enum('pending','grant','withdraw','move-local','resume-server')",'NO','ascii','ascii_bin',null,''],
+            ['document_version','varchar(48)','YES','ascii','ascii_bin',null,''],
+            ['document_revision','char(64)','YES','ascii','ascii_bin',null,''],
+            ['document_hash','char(64)','YES','ascii','ascii_bin',null,''],
+            ['source',"enum('registration','settings','transfer','manual')",'NO','ascii','ascii_bin',null,''],
+            $ts('created_at')
+        ],
     ];
     $indexes=[
         'external_identities'=>['PRIMARY'=>[[0,1,'provider'],[0,2,'subject']],'external_identity_owner'=>[[0,1,'owner'],[0,2,'provider']]],
         'external_registration_consents'=>['PRIMARY'=>[[0,1,'owner']]],
+        'body_photo_consent_events'=>['PRIMARY'=>[[0,1,'id']],'owner_event'=>[[1,1,'owner'],[1,2,'id']]],
     ];
     $pending=[];
     foreach(array_keys(authSchemaStatements()) as $table){
@@ -81,7 +104,7 @@ function authSchemaPlan(PDO $db): array {
     return $pending;
 }
 function authSchemaClosed(array $config): void {
-    foreach(['self_registration_enabled','yandex_login_enabled','vk_login_enabled','yandex_oauth_probe_enabled','external_registration_enabled','account_deletion_enabled'] as $flag)
+    foreach(['self_registration_enabled','test_registration_enabled','yandex_login_enabled','vk_login_enabled','yandex_oauth_probe_enabled','external_registration_enabled','account_deletion_enabled','photo_consent_management_enabled'] as $flag)
         authSchemaRequire(($config[$flag]??false)===false,'Public features must remain disabled');
 }
 function authSchemaMigrate(PDO $db,bool $apply): array {

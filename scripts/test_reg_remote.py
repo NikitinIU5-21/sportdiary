@@ -150,7 +150,7 @@ class Operations(unittest.TestCase):
         return {"operation":"auth_schema","baseline_commit":"a"*40,"baseline":{self.name:h(b"old")},"apply":apply}
     def test_auth_schema_preview_never_applies_or_backs_up(self):
         p=self.auth_schema_payload()
-        with patch.object(r,"run_auth_schema",return_value=["external_identities"]) as m,patch.object(r,"backup") as b:
+        with patch.object(r,"run_auth_schema",return_value=["external_identities","external_registration_consents","body_photo_consent_events"]) as m,patch.object(r,"backup") as b:
             r.auth_schema(self.home,self.store,p)
             m.assert_called_once_with(self.home,self.store,p,False)
             b.assert_not_called()
@@ -160,7 +160,7 @@ class Operations(unittest.TestCase):
         events=[]
         def migration(home,store,payload,apply):
             events.append("apply" if apply else "preview")
-            return ["external_identities","external_registration_consents"]
+            return ["external_identities","external_registration_consents","body_photo_consent_events"]
         def backup(*args):
             events.append("backup")
             return self.fake_backup()
@@ -180,7 +180,7 @@ class Operations(unittest.TestCase):
             m.assert_not_called()
     def test_auth_schema_no_apply_if_preflight_changed(self):
         p=self.auth_schema_payload(True)
-        with patch.object(r,"run_auth_schema",side_effect=[["external_identities"],[]]) as m,patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
+        with patch.object(r,"run_auth_schema",side_effect=[["external_identities","external_registration_consents","body_photo_consent_events"],[]]) as m,patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
             with self.assertRaisesRegex(RuntimeError,"changed since preflight"):r.auth_schema(self.home,self.store,p)
             self.assertEqual([x.args[-1] for x in m.call_args_list],[False,False])
     def test_onboarding_preview_does_not_apply(self):
