@@ -304,6 +304,11 @@ function gymManagedGymIds(PDO $db,array $user): array {
   return query($db,"SELECT s.gym_id FROM gym_club_staff s JOIN gym_locations g ON g.id=s.gym_id
    WHERE s.account_login=? AND s.role='club_admin' AND s.revoked_at IS NULL ORDER BY g.name,s.gym_id",$user['login'])->fetchAll(PDO::FETCH_COLUMN);
 }
+function gymClubPermissionsEndpoint(PDO $db,array $user): void {
+ header('Cache-Control: no-store, private');
+ try{$ids=gymManagedGymIds($db,$user);respond(['canManage'=>count($ids)>0]);}
+ catch(RuntimeException $e){respond(['canManage'=>false]);}
+}
 function gymClubStaffAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body): void {
  header('Cache-Control: no-store, private');
  if(empty($user['admin'])||empty($user['login'])||!empty($user['temporary'])||isset($_GET['athlete'])){fail('Недостаточно прав.',403);return;}
