@@ -62,7 +62,8 @@ function gymQrAnalyticsReport(PDO $db,string $gymId,int $days,bool $activationEn
 function gymQrAnalyticsEndpoint(PDO $db,string $path,bool $post,stdClass $body,array $user=[],bool $enabled=false): void {
  header('Cache-Control: no-store, private');header('X-Robots-Tag: noindex, nofollow');
  if($path==='/api/gym/qr/analytics/admin'){
-  if(empty($user['admin'])||!empty($user['temporary'])||isset($_GET['athlete'])){fail('Недостаточно прав.',403);return;}
+  require_once __DIR__.'/gym-club-access.php';
+  if(empty($user['login'])||!empty($user['temporary'])||isset($_GET['athlete'])){fail('Недостаточно прав.',403);return;}
   if($post){fail('Метод недоступен.',405);return;}
  }elseif(!$post){fail('Метод недоступен.',405);return;}
  if(!$enabled){fail('QR-аналитика пока отключена.',503);return;}
