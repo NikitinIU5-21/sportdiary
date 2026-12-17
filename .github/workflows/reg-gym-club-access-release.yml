@@ -1,0 +1,112 @@
+name: Club access release REG.RU
+run-name: Club access release ${{ inputs.apply && 'APPLY' || 'PREVIEW' }} ${{ inputs.target }}
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Exact reviewed main commit SHA'
+        required: true
+        type: string
+      apply:
+        description: 'Publish files (unchecked = preview only)'
+        type: boolean
+        default: false
+        required: true
+      preview_run_id:
+        description: 'Successful Preview run ID (required for apply)'
+        type: string
+        required: false
+      confirmation:
+        description: 'For apply enter PUBLISH CLUB ACCESS'
+        type: string
+        default: 'NO'
+        required: true
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  operation:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: fixture-root-password
+          MYSQL_DATABASE: lift_fixture
+          MYSQL_USER: lift_fixture
+          MYSQL_PASSWORD: fixture-only-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require exact reviewed release and previous preview
+        env:
+          TARGET: ${{ inputs.target }}
+          APPLY: ${{ inputs.apply }}
+          PREVIEW_ID: ${{ inputs.preview_run_id }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$TARGET" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code 49e181d9054206249892548dc32715891fbf4864 HEAD -- www/mysportdairy.ru lift-diary-private
+          if [ "$APPLY" = true ]; then
+            test "$CONFIRMATION" = 'PUBLISH CLUB ACCESS'
+            [[ "$PREVIEW_ID" =~ ^[0-9]+$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIEW_ID" | jq -e --arg sha "$TARGET" '.head_sha == $sha and .head_branch == "main" and .event == "workflow_dispatch" and .status == "completed" and .conclusion == "success" and .path == ".github/workflows/reg-gym-club-access-release.yml" and .display_title == ("Club access release PREVIEW " + $sha)' >/dev/null
+          fi
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql
+          coverage: none
+          tools: composer:v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/check.mjs
+      - run: composer validate --no-check-publish
+        working-directory: lift-diary-private
+      - run: python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
+      - name: Build expected schema using isolated synthetic MySQL
+        run: php scripts/export_fixture_schema.php > "$RUNNER_TEMP/lift-expected-schema.json"
+      - name: Reconfirm main before touching production
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+      - name: Preview or publish files only
+        env:
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: gym_club_access_release
+          BASELINE: faa18b5d876d408b5f5b36be774101e51eafb02e
+          APPLY: ${{ inputs.apply }}
+          EXPECTED_SCHEMA_PATH: ${{ runner.temp }}/lift-expected-schema.json
+        run: |
+          set -euo pipefail
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/club-release.log"
+          grep -Fxq 'GYM_CLUB_ACCESS_SCHEMA_STATE=READY' "$RUNNER_TEMP/club-release.log"
+          grep -Fxq 'ONBOARDING_MIGRATION_PENDING=0' "$RUNNER_TEMP/club-release.log"
+          grep -Fxq 'STAGE_FINISH_OK' "$RUNNER_TEMP/club-release.log"
+          grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/club-release.log"
+          if [ "$APPLY" = true ]; then
+            grep -Fxq 'CLUB_ACCESS_RELEASE_SCHEMA_READY' "$RUNNER_TEMP/club-release.log"
+            grep -Fxq "DEPLOYED_COMMIT=$GITHUB_SHA" "$RUNNER_TEMP/club-release.log"
+          else
+            grep -Fxq 'PREVIEW_ONLY' "$RUNNER_TEMP/club-release.log"
+          fi
