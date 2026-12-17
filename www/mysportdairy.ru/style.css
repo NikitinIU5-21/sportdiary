@@ -709,3 +709,42 @@ textarea { min-width: 0; width: 100%; font: inherit; color: var(--text); backgro
 /* Duration entries use an explicit hours:minutes:seconds format. */
 .sets input.duration-hms{min-width:0;width:100%;padding-inline:.25rem;font-variant-numeric:tabular-nums;letter-spacing:-.03em;font-size:.95rem;text-align:center}
 @media(max-width:480px){.sets input.duration-hms{font-size:.85rem;padding-inline:.1rem}}
+
+/* Compact workout editor; keep the original action, validation and effort styles. */
+.exercise-card .record-head{display:flex;flex-wrap:nowrap;gap:.2rem;justify-content:space-between}
+.exercise-card .record-head>.actions{display:flex;flex-wrap:nowrap;gap:0;min-width:0}
+.exercise-card .record-head .button{width:44px;min-width:44px;min-height:44px;padding:4px;display:inline-flex;align-items:center;justify-content:center}
+.exercise-card .compact-exercise-tools .technique-tool{color:#ffb1bf;background:transparent;border-color:transparent}
+.exercise-card .compact-exercise-tools .exercise-remove{color:#ff899b}
+.exercise-card .record-head .icon{width:19px;height:19px}
+.superset-details{border:1px solid var(--line);border-radius:9px;min-width:0}
+.superset-details summary{display:flex;align-items:center;gap:.5rem;list-style:none;padding:.55rem .65rem;min-height:44px;cursor:pointer}
+.superset-details summary::-webkit-details-marker{display:none}
+.superset-details summary small{flex:1;text-align:right;overflow-wrap:anywhere}
+.superset-details summary::after{content:"";width:.48rem;height:.48rem;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);flex:none}
+.superset-details[open] summary::after{transform:rotate(225deg)}
+.superset-details .special-set-controls{border:0;border-top:1px solid var(--line);border-radius:0}
+.set-table-toolbar{display:flex;align-items:center;justify-content:space-between;gap:.35rem;min-width:0}
+.set-table-toolbar>strong{font-size:.85rem;flex:none}
+.set-table-toolbar>label{display:flex;align-items:center;gap:.35rem;font-size:.73rem;max-width:76%}
+.set-table-toolbar select{width:auto;max-width:100%;min-width:0;min-height:36px;font-size:.83rem;padding:.25rem .4rem}
+.compact-sets th,.compact-sets td{padding:.25rem .2rem}
+.compact-sets[data-tracking="strength"] th:first-child{width:auto}
+.compact-sets[data-tracking="strength"] th:nth-child(2),.compact-sets[data-tracking="strength"] th:nth-child(3){width:4.4rem}
+.compact-sets input:not([type=checkbox],[type=radio]){padding-inline:.25rem;text-align:center;min-height:40px}
+.compact-sets[data-tracking="carry"] th:first-child{width:2.1rem}
+.compact-sets[data-tracking="carry"] input{font-size:.77rem}
+.compact-sets [data-action="static-clock"]{min-width:0;width:100%;font-size:.72rem;padding:.25rem .1rem;overflow-wrap:anywhere}
+.rest-panel .rest-control-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;align-items:stretch}
+.rest-panel .rest-control-grid.rest-stopwatch{grid-template-columns:1fr}
+.rest-panel .rest-main-actions,.rest-panel .rest-adjust-column{display:grid;gap:4px;min-width:0;align-content:stretch}
+.rest-panel .rest-control-grid button{min-width:0;width:100%;min-height:35px;padding:4px 2px;font-size:.86rem}
+.rest-panel.rest-compact{grid-template-columns:1fr}
+.rest-panel.rest-compact .rest-clock{grid-column:1;font-size:2rem;text-align:center}
+.rest-panel.rest-compact .rest-modes{display:flex}
+.rest-panel.rest-compact .rest-presets{display:none}
+.rest-panel.rest-compact small{display:block;text-align:center}
+.rest-panel.rest-compact .rest-control-grid{grid-column:1;grid-row:auto}
+.rest-panel .rest-modes button{flex:1;min-width:0}
+.rest-panel .rest-main-actions .rest-start{min-height:38px}
+@media(max-width:380px){.compact-sets[data-tracking="strength"] th:nth-child(2),.compact-sets[data-tracking="strength"] th:nth-child(3){width:3.7rem}.set-table-toolbar>label{font-size:.68rem}.set-table-toolbar select{max-width:100%;font-size:.75rem}.exercise-card .record-head .button{min-width:40px;width:40px}}

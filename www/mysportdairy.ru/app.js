@@ -9,8 +9,8 @@ import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
 import {mountWorkoutLibrary} from './workout-library-ui.js?v=3-map';
 import {mountWorkoutGymFit} from './gym-workout-fit-ui.js?v=1';
 import {mountGym,mountGymExercise} from './gym.js?v=14-club-memberships';
-import {mountClubAdmin,mountClubStaffAdmin} from './club-admin.js?v=6';
-import {mountClubJoin,activatePendingClub,readPendingClub} from './club-join.js?v=2';
+import {mountClubAdmin,mountClubStaffAdmin} from './club-admin.js?v=7';
+import {mountClubJoin,activatePendingClub,readPendingClub} from './club-join.js?v=3';
 import {createMotionPass} from './motion-gym-pass.js?v=6-resume';
 import {parseQrHash,mountQrCard,fetchQrCard,clubJoinReturnQrKey} from './gym-qr.js?v=7';
 import {qrSignupFields,clearQrAnalytics} from './gym-qr-analytics.js?v=1';
@@ -38,7 +38,7 @@ import {bottomNavigation,moreMenu,progressNavigation,desktopNavigation,defaultBo
 import {mountBottomBuilder} from "./bottom-navigation-builder.js?v=3-catalog5";
 import {createLayoutAutosave} from "./layout-autosave.js?v=1";
 import { mountWorkoutNames } from "./workout-names.js?v=20261203-names";
-import { defaults as restDefaults, mountRest, autoRest } from "./rest-timer.js?v=20261213-shared1";
+import { defaults as restDefaults, mountRest, autoRest } from "./rest-timer.js?v=20261217-compact2";
 import { calculateAchievements, categories, levels, metals, defaultThresholds } from './achievements.js?v=20261203-settings';
 import { request, legacyRecords, importLegacy, setAthlete, getAthlete } from "./account.js?v=20261204-video7";
 import { occurrenceDates, recurrenceMaxDays, recurrenceWeekday } from "./recurrence.js";
@@ -570,6 +570,7 @@ function refreshSchedule(form,modeChanged) {
 }
 const exerciseExpanded=new WeakMap();
 const commentExpanded=new WeakMap();
+const supersetExpanded=new WeakMap();
 const trackingOf=item=>Object.hasOwn(trackingFields,item.tracking)?item.tracking:"strength";
 
 let replacementIndex=-1;
@@ -599,14 +600,14 @@ function exerciseCard(item,index) {
    <div class="record-head">
    <div class="actions">${index>0?button("move-up","",{value:index,variant:"quiet exercise-move",symbol:"up",aria:"Выше: "+name}):""}
    ${index<draft.items.length-1?button("move-down","",{value:index,variant:"quiet exercise-move",symbol:"down",aria:"Ниже: "+name}):""}
-   </div></div><div class="stack exercise-content" id="exercise-content-${index}" ${expanded?"":"hidden"}>
-  <div class="exercise-tools">${exercise?button("exercise-info",'<span>Техника<small>'+esc(techniqueLabel(exercise).split(" · ").slice(1).join(" · ")||"Инструкция")+'</small></span>',{value:exercise.id,variant:"exercise-tool technique-tool",symbol:"bookOpen"}):'<small>Убери его перед сохранением.</small>'}${exercise?button("smart-replace",'<span>Заменить<small>Подобрать аналог</small></span>',{value:index,variant:"exercise-tool",symbol:"repeat"}):""}${button("drop-exercise","Удалить упражнение",{value:index,variant:"quiet exercise-remove",symbol:"trash",aria:"Убрать: "+name})}</div>
-  ${!draft.editing||draft.kind!=="workout"?select("Тип учёта","smart-tracking-"+index,Object.entries(trackingTypes),trackingOf(item)):""}
+   </div><div class="actions exercise-tools compact-exercise-tools">${exercise?button("exercise-info","",{value:exercise.id,variant:"quiet technique-tool",symbol:"bookOpen",aria:"Техника: "+name}):""}${exercise?button("smart-replace","",{value:index,variant:"quiet",symbol:"repeat",aria:"Заменить: "+name}):""}${button("drop-exercise","",{value:index,variant:"quiet exercise-remove",symbol:"trash",aria:"Убрать: "+name})}</div></div><div class="stack exercise-content" id="exercise-content-${index}" ${expanded?"":"hidden"}>
+  ${exercise?"":"<small>Убери его перед сохранением.</small>"}
   ${item.cardioMinutes?`<p>Кардио · ${item.cardioMinutes} мин. Записывай фактические показатели выбранного типа учёта.</p>`:""}
   ${item.restSeconds!=null?input("Отдых, с","generator-rest-"+index,item.restSeconds,"number",'min="0" max="360" step="1" required'):""}
   ${prior&&(previous.length||difficultyBadge(prior.difficulty))?`<aside class="previous workout-previous"><div class="previous-head"><strong>${icon("clock")}В прошлый раз</strong>${difficultyBadge(prior.difficulty)}</div>${previous.length?`<div class="previous-sets">${previous.map(setText).join(" · ")}</div>`:""}</aside>`:""}
-  <div class="special-set-controls" data-hint-info="superset"><label>Суперсет <select name="super-${index}"><option value="">Обычное упражнение</option>${Array.from({length:25},(_,i)=>`<option value="${i+1}" ${item.superset===i+1?"selected":""}>Группа ${i+1}</option>`).join("")}</select></label><label>Отдых после круга, с<input name="super-rest-${index}" type="number" min="1" max="3600" step="1" value="${item.supersetRest??90}"></label><small>Одинаковая группа, число обычных подходов и отдых у всех её упражнений.</small></div>
-  <table class="sets${draft.kind==="workout"&&!draft.editing?" active-sets":""}">${setTableHead(keys,{hms:true})}
+  <details class="superset-details" data-superset-details="${index}" ${supersetExpanded.get(item)?"open":""}><summary><span>Суперсет</span><small data-super-summary>${item.superset?"Группа "+item.superset+" · "+(item.supersetRest??90)+" с":"Обычное упражнение"}</small></summary><div class="special-set-controls" data-hint-info="superset"><label>Суперсет <select name="super-${index}"><option value="">Обычное упражнение</option>${Array.from({length:25},(_,i)=>`<option value="${i+1}" ${item.superset===i+1?"selected":""}>Группа ${i+1}</option>`).join("")}</select></label><label>Отдых после круга, с<input name="super-rest-${index}" type="number" min="1" max="3600" step="1" value="${item.supersetRest??90}"></label><small>Одинаковая группа, число обычных подходов и отдых у всех её упражнений.</small></div></details>
+  ${!draft.editing||draft.kind!=="workout"?'<div class="set-table-toolbar"><strong>Подходы</strong>'+select("Тип учёта","smart-tracking-"+index,Object.entries(trackingTypes),trackingOf(item))+'</div>':""}
+  <table data-tracking="${trackingOf(item)}" class="sets compact-sets${draft.kind==="workout"&&!draft.editing?" active-sets":""}">${setTableHead(keys,{hms:true})}
   <tbody>${item.sets.map((set,setIndex)=>{
    const key=index+"-"+setIndex;
    return `<tr class="${set.drop?"drop-stage":""}"><th scope="row">${set.drop?"↳ Снижение":setIndex+1}</th>
@@ -1361,6 +1362,8 @@ async function onClick(event) {
 }
 function onField(event) {
  const {target}=event;
+ const superIndex=target.name?.match(/^super-(?:rest-)?(\d+)$/)?.[1];
+ if(superIndex!==undefined&&draft){const card=target.closest("[data-exercise-card]");const group=card?.querySelector('[name="super-'+superIndex+'"]')?.value;const rest=card?.querySelector('[name="super-rest-'+superIndex+'"]')?.value;const label=card?.querySelector("[data-super-summary]");if(label)label.textContent=group?"Группа "+group+" · "+rest+" с":"Обычное упражнение";}
  const modeIndex=target.name?.match(/^smart-tracking-(\d+)$/)?.[1];
  if(modeIndex!==undefined&&event.type==="change"&&draft){rememberForm();const item=draft.items[Number(modeIndex)];if(!item||!trackingTypes[target.value])return;if(item.sets.some(s=>s.drop)||!confirm("Изменить тип учёта? Несовместимые поля будут очищены.")){target.value=trackingOf(item);return;}item.sets=item.sets.map(s=>Object.fromEntries(trackingFields[target.value].map(k=>[k,s[k]??null])));item.tracking=target.value;saveDraft();render();return;}
  const smartField=target.name?.match(/^smart-(search|level|group|equipment|scope|type|muscle)$/)?.[1];if(smartField&&replacementFilters[smartField]!==target.value&&dialog.querySelector("#smart-results")){replacementFilters[smartField]=target.value;dialog.querySelector("#smart-results").innerHTML=replacementRows();}
@@ -1424,6 +1427,7 @@ function onField(event) {
 document.addEventListener("click",onClick);
 document.addEventListener("invalid",event=>{const sheet=event.target.closest?.(".schedule-sheet");if(sheet&&!sheet.open)sheet.showModal();},true);
 document.addEventListener("keydown",event=>{if(event.key==="Enter"&&event.target.closest?.(".schedule-sheet")&&event.target.matches("input,select"))event.preventDefault();},true);
+document.addEventListener("toggle",event=>{const el=event.target;if(el.matches?.("[data-superset-details]")&&el.isConnected&&draft){const item=draft.items[Number(el.dataset.supersetDetails)];if(item)supersetExpanded.set(item,el.open);}},true);
 document.addEventListener("toggle",event=>{const el=event.target;if(el.matches?.("[data-exercise-comment]")&&el.isConnected&&draft){const item=draft.items[Number(el.dataset.exerciseComment)];if(item)commentExpanded.set(item,el.open);}},true);
 function resetVideoPlayers(container){
  container.querySelectorAll(".exercise-video-frame").forEach(frame=>{
@@ -1790,7 +1794,7 @@ async function boot() {
  render();
  maybeImport();syncQueue();
 }
-document.addEventListener("invalid",event=>{const card=event.target.closest?.("[data-exercise-card]");if(card&&draft)setExerciseExpanded(Number(card.dataset.index),true);},true);
+document.addEventListener("invalid",event=>{const card=event.target.closest?.("[data-exercise-card]");if(card&&draft){setExerciseExpanded(Number(card.dataset.index),true);const details=event.target.closest("details");if(details)details.open=true;}},true);
 document.addEventListener("submit",async event=>{
  const form=event.target;
  if(!["editor","access-form","account-form","exercise-form","achievement-settings-form","rest-settings-form","personal-password-form","personal-name-form"].includes(form.id))return;
