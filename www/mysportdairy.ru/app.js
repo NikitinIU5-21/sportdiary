@@ -12,7 +12,7 @@ import {mountGym,mountGymExercise} from './gym.js?v=14-club-memberships';
 import {mountClubAdmin,mountClubStaffAdmin} from './club-admin.js?v=6';
 import {mountClubJoin,activatePendingClub,readPendingClub} from './club-join.js?v=2';
 import {createMotionPass} from './motion-gym-pass.js?v=6-resume';
-import {parseQrHash,mountQrCard,fetchQrCard} from './gym-qr.js?v=6';
+import {parseQrHash,mountQrCard,fetchQrCard,clubJoinReturnQrKey} from './gym-qr.js?v=7';
 import {qrSignupFields,clearQrAnalytics} from './gym-qr-analytics.js?v=1';
 import {qrDraftChoices,qrAppend,qrPrevious} from './gym-qr-workout.js?v=1';
 import {muscles as smartMuscles} from './muscle-classification-data.js?v=20261204-muscles1';
@@ -1490,12 +1490,16 @@ function renderAuth() {
 }
 async function completePendingClubActivation(){
  if(!account||account.temporary||getAthlete())return null;
- const pending=readPendingClub();if(!pending)return null;
+ const pending=readPendingClub();
+ if(!pending){try{sessionStorage.removeItem(clubJoinReturnQrKey);}catch{}return null;}
  try{
   const result=await activatePendingClub();
   if(result?.status==="activated"){
    notify("Клуб "+(result.gym?.name||pending.gymName)+" подключён");
-   if(location.hash!=="#gym")location.hash="#gym";
+   let returnToken=null;
+   try{const saved=JSON.parse(sessionStorage.getItem(clubJoinReturnQrKey)||"null");if(saved&&typeof saved.token==="string"&&Number.isFinite(saved.createdAt)&&Date.now()-saved.createdAt>=0&&Date.now()-saved.createdAt<30*60*1000&&parseQrHash("#gym-qr/"+saved.token)===saved.token)returnToken=saved.token;sessionStorage.removeItem(clubJoinReturnQrKey);}catch{}
+   const next=returnToken?"#gym-qr/"+returnToken:"#gym";
+   if(location.hash!==next)location.hash=next;else render();
    return result;
   }
   if(result?.status==="expired"){
