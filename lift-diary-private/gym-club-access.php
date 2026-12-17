@@ -18,8 +18,8 @@ function gymClubAccessState(PDO $db): string {
   'gym_access_challenges'=>['challenge_hash'=>'binary(32)','access_code_id'=>'char(32)','expires_at'=>'datetime(6)','created_at'=>'datetime(6)','consumed_by'=>'varchar(48)','consumed_at'=>'datetime(6)']
  ];
  $nullable=[
-  'gym_club_staff'=>['revoked_by','revoked_at','active_slot'],
-  'gym_access_codes'=>['redeemed_by','redeemed_at','revoked_by','revoked_at'],
+  'gym_club_staff'=>['granted_by','revoked_by','revoked_at','active_slot'],
+  'gym_access_codes'=>['issued_by','redeemed_by','redeemed_at','revoked_by','revoked_at'],
   'gym_memberships'=>[],
   'gym_access_challenges'=>['consumed_by','consumed_at']
  ];
