@@ -69,7 +69,12 @@ CREATE TABLE gym_access_challenges (
  access_code_id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
  expires_at DATETIME(6) NOT NULL,
  created_at DATETIME(6) NOT NULL,
+ consumed_by VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NULL,
+ consumed_at DATETIME(6) NULL,
  PRIMARY KEY (challenge_hash),
  KEY gym_access_challenges_code_expiry (access_code_id, expires_at),
- CONSTRAINT gym_access_challenges_code_fk FOREIGN KEY (access_code_id) REFERENCES gym_access_codes(id)
+ KEY gym_access_challenges_expiry (expires_at),
+ KEY gym_access_challenges_consumed_by (consumed_by),
+ CONSTRAINT gym_access_challenges_code_fk FOREIGN KEY (access_code_id) REFERENCES gym_access_codes(id),
+ CONSTRAINT gym_access_challenges_consumed_by_fk FOREIGN KEY (consumed_by) REFERENCES accounts(login)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
