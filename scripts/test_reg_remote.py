@@ -183,6 +183,94 @@ class Operations(unittest.TestCase):
         with patch.object(r,"run_auth_schema",side_effect=[["external_identities"],[]]) as m,patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
             with self.assertRaisesRegex(RuntimeError,"changed since preflight"):r.auth_schema(self.home,self.store,p)
             self.assertEqual([x.args[-1] for x in m.call_args_list],[False,False])
+    def club_access_schema_payload(self,apply=False):
+        names=("migrate-gym-club-access.php","storage.php","validation.php","gym.php","gym-club-access.php")
+        return {"operation":"gym_club_access_schema","baseline_commit":"a"*40,
+                "baseline":{self.name:h(b"old")},"apply":apply,
+                "club_access_files":{name:"<?php // fixture" for name in names}}
+    def test_club_access_schema_preview_never_applies_or_backs_up(self):
+        p=self.club_access_schema_payload()
+        with patch.object(r,"run_gym_club_access_schema",return_value="PENDING") as migration,patch.object(r,"backup") as backup:
+            r.gym_club_access_schema(self.home,self.store,p)
+            migration.assert_called_once_with(self.home,self.store,p,False)
+            backup.assert_not_called()
+        self.assertEqual(self.path.read_bytes(),b"old")
+    def test_club_access_schema_apply_verifies_backup_before_ddl(self):
+        p=self.club_access_schema_payload(True)
+        events=[];states=["PENDING","PENDING","READY","READY"]
+        def migration(home,store,payload,apply):
+            events.append("apply" if apply else "preview")
+            return states.pop(0)
+        def backup(*args):
+            events.append("backup")
+            return self.fake_backup()
+        def verify(dest):
+            events.append("verify")
+        with patch.object(r,"run_gym_club_access_schema",side_effect=migration),patch.object(r,"backup",side_effect=backup),patch.object(r,"verify_backup",side_effect=verify),patch.object(r,"health"):
+            r.gym_club_access_schema(self.home,self.store,p)
+        self.assertEqual(events,["preview","backup","verify","preview","apply","preview"])
+        self.assertEqual(self.path.read_bytes(),b"old")
+    def test_club_access_schema_apply_aborts_if_preflight_changes(self):
+        p=self.club_access_schema_payload(True)
+        events=[];states=["PENDING","READY"]
+        def migration(home,store,payload,apply):
+            events.append("apply" if apply else "preview")
+            return states.pop(0)
+        with patch.object(r,"run_gym_club_access_schema",side_effect=migration),patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
+            with self.assertRaisesRegex(RuntimeError,"changed since preflight"):
+                r.gym_club_access_schema(self.home,self.store,p)
+        self.assertEqual(events,["preview","preview"])
+    def test_club_access_schema_already_ready_does_not_back_up(self):
+        p=self.club_access_schema_payload(True)
+        with patch.object(r,"run_gym_club_access_schema",return_value="READY") as migration,patch.object(r,"backup") as backup:
+            r.gym_club_access_schema(self.home,self.store,p)
+            migration.assert_called_once_with(self.home,self.store,p,False)
+            backup.assert_not_called()
+    def test_club_access_schema_rejects_baseline_drift_and_file_upload(self):
+        p=self.club_access_schema_payload(True);self.path.write_bytes(b"drift")
+        with patch.object(r,"run_gym_club_access_schema") as migration,patch.object(r,"backup") as backup:
+            with self.assertRaisesRegex(RuntimeError,"baseline differs"):
+                r.gym_club_access_schema(self.home,self.store,p)
+            migration.assert_not_called();backup.assert_not_called()
+        p=self.club_access_schema_payload();p["target"]={}
+        with patch.object(r,"run_gym_club_access_schema") as migration:
+            with self.assertRaisesRegex(RuntimeError,"cannot upload"):
+                r.gym_club_access_schema(self.home,self.store,p)
+            migration.assert_not_called()
+    def test_run_club_access_schema_stages_exact_cli_bundle(self):
+        config=self.home/r.ROOTS[1]/"config.php";config.write_text("<?php return [];")
+        p=self.club_access_schema_payload()
+        output=b"GYM_CLUB_ACCESS_SCHEMA_STATE=PENDING\\nGYM_CLUB_ACCESS_PREVIEW_OK\\n"
+        def run(command,**kwargs):
+            folder=Path(command[5]).parent
+            self.assertEqual(set(x.name for x in folder.iterdir()),set(p["club_access_files"]))
+            for name,content in p["club_access_files"].items():
+                self.assertEqual((folder/name).read_text(),content)
+            self.assertEqual(command[6],"--preview")
+            return subprocess.CompletedProcess(command,0,stdout=output)
+        with patch.object(r.subprocess,"run",side_effect=run):
+            self.assertEqual(r.run_gym_club_access_schema(self.home,self.store,p,False),"PENDING")
+    def test_run_club_access_schema_apply_requires_exact_success_marker(self):
+        config=self.home/r.ROOTS[1]/"config.php";config.write_text("<?php return [];")
+        p=self.club_access_schema_payload(True)
+        with patch.object(r.subprocess,"run",return_value=subprocess.CompletedProcess([],0,stdout=b"GYM_CLUB_ACCESS_SCHEMA_READY\\n")) as run:
+            self.assertEqual(r.run_gym_club_access_schema(self.home,self.store,p,True),"READY")
+            self.assertEqual(run.call_args.args[0][6],"--apply")
+        with patch.object(r.subprocess,"run",return_value=subprocess.CompletedProcess([],0,stdout=b"unexpected\\n")):
+            with self.assertRaisesRegex(RuntimeError,"Invalid club access apply result"):
+                r.run_gym_club_access_schema(self.home,self.store,p,True)
+    def test_club_access_schema_driver_streams_only_reviewed_migration_sources(self):
+        env={"GITHUB_REF":"refs/heads/main","OPERATION":"gym_club_access_schema","APPLY":"false",
+             "BASELINE":"a"*40,"GITHUB_SHA":"b"*40,"SSH_HOST":"example.invalid","SSH_PORT":"22",
+             "SSH_USER":"fixture","SSH_PRIVATE_KEY":"fixture-key","SSH_KNOWN_HOSTS":"fixture-host-key"}
+        with patch.dict(d.os.environ,env,clear=True),patch.object(d,"git",return_value=b"b"*40),patch.object(d,"tree",return_value={self.name:"oid"}),patch.object(d,"manifest",return_value={self.name:h(b"old")}),patch.object(d.subprocess,"run") as run:
+            run.return_value.returncode=0
+            d.main()
+            payload=json.loads(run.call_args.kwargs["input"].splitlines()[1])
+            self.assertEqual(payload["operation"],"gym_club_access_schema")
+            self.assertFalse(payload["apply"])
+            self.assertEqual(set(payload["club_access_files"]),{"migrate-gym-club-access.php","storage.php","validation.php","gym.php","gym-club-access.php"})
+            self.assertNotIn("target",payload);self.assertNotIn("blobs",payload)
     def test_onboarding_preview_does_not_apply(self):
         p={**self.payload,"operation":"onboarding_release"}
         with patch.object(r,"run_onboarding_migration") as m,patch.object(r,"backup") as b:
