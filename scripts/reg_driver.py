@@ -266,7 +266,7 @@ def main():
         subprocess.run(["git","merge-base","--is-ancestor",baseline,target],check=True)
         payload.update(baseline_commit=baseline,baseline=manifest(tree(baseline)),
                        club_access_files={name:Path("lift-diary-private",name).read_text(encoding="utf-8")
-                                          for name in ("migrate-gym-club-access.php","storage.php","validation.php","gym.php","gym-club-access.php")})
+                                          for name in ("migrate-gym-club-access.php","storage.php","validation.php","gym.php","gym-club-access.php","gym-club-access.sql")})
     elif operation == "gym_inventory":
         baseline = os.environ["BASELINE"]
         target = git("rev-parse","HEAD").decode().strip()
