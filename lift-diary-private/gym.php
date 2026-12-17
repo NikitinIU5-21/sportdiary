@@ -39,7 +39,8 @@ function gymList(PDO $db,bool $admin,?array $gymIds=null): void {
   $gymFilter=$admin?'':' AND archived=0';
   $machineFilter=$admin?'':' AND e.archived=0 AND g.archived=0';
   $gyms=query($db,"SELECT id,name,location,archived,revision FROM gym_locations WHERE id IN ($marks)$gymFilter ORDER BY name,id",...$gymIds)->fetchAll();
-  $rows=query($db,"SELECT e.id,e.gym_id,e.data,e.archived,e.revision,JSON_LENGTH(e.photos) AS photo_count FROM gym_equipment e JOIN gym_locations g ON g.id=e.gym_id WHERE e.gym_id IN ($marks)$machineFilter ORDER BY e.id",...$gymIds)->fetchAll();
+  $rows=query($db,"SELECT e.id,e.gym_id,e.data,e.archived,e.revision,JSON_LENGTH(e.photos) AS photo_count FROM gym_equipment e JOIN gym_locations g ON g.id=e.gym_id WHERE e.gym_id IN ($marks)$machineFilter",...$gymIds)->fetchAll();
+  usort($rows,fn($a,$b)=>strcmp($a["id"],$b["id"]));
  }else{
   $gyms=query($db,'SELECT id,name,location,archived,revision FROM gym_locations'.($admin?'':' WHERE archived=0').' ORDER BY name,id')->fetchAll();
   $rows=query($db,'SELECT e.id,e.gym_id,e.data,e.archived,e.revision,JSON_LENGTH(e.photos) AS photo_count FROM gym_equipment e JOIN gym_locations g ON g.id=e.gym_id'.($admin?'':' WHERE e.archived=0 AND g.archived=0').' ORDER BY e.id')->fetchAll();
