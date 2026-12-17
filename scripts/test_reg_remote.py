@@ -240,7 +240,7 @@ class Operations(unittest.TestCase):
     def test_run_club_access_schema_stages_exact_cli_bundle(self):
         config=self.home/r.ROOTS[1]/"config.php";config.write_text("<?php return [];")
         p=self.club_access_schema_payload()
-        output=b"GYM_CLUB_ACCESS_SCHEMA_STATE=PENDING\\nGYM_CLUB_ACCESS_PREVIEW_OK\\n"
+        output=b"GYM_CLUB_ACCESS_SCHEMA_STATE=PENDING\nGYM_CLUB_ACCESS_PREVIEW_OK\n"
         def run(command,**kwargs):
             folder=Path(command[5]).parent
             self.assertEqual(set(x.name for x in folder.iterdir()),set(p["club_access_files"]))
@@ -253,10 +253,10 @@ class Operations(unittest.TestCase):
     def test_run_club_access_schema_apply_requires_exact_success_marker(self):
         config=self.home/r.ROOTS[1]/"config.php";config.write_text("<?php return [];")
         p=self.club_access_schema_payload(True)
-        with patch.object(r.subprocess,"run",return_value=subprocess.CompletedProcess([],0,stdout=b"GYM_CLUB_ACCESS_SCHEMA_READY\\n")) as run:
+        with patch.object(r.subprocess,"run",return_value=subprocess.CompletedProcess([],0,stdout=b"GYM_CLUB_ACCESS_SCHEMA_READY\n")) as run:
             self.assertEqual(r.run_gym_club_access_schema(self.home,self.store,p,True),"READY")
             self.assertEqual(run.call_args.args[0][6],"--apply")
-        with patch.object(r.subprocess,"run",return_value=subprocess.CompletedProcess([],0,stdout=b"unexpected\\n")):
+        with patch.object(r.subprocess,"run",return_value=subprocess.CompletedProcess([],0,stdout=b"unexpected\n")):
             with self.assertRaisesRegex(RuntimeError,"Invalid club access apply result"):
                 r.run_gym_club_access_schema(self.home,self.store,p,True)
     def test_club_access_schema_driver_streams_only_reviewed_migration_sources(self):
