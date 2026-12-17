@@ -10,7 +10,7 @@ assert.match(app,/button\("register-mode","Создать бесплатный �
 assert.match(app,/request\("registration"\)/);
 assert.match(app,/signupConsentFields/);
 assert.doesNotMatch(app,/mountExternalLogin|data-yandex-login|data-vk-login|data-yandex-link|data-vk-link/);
-assert.match(qr,/if\(!signedIn\)/);
+assert.match(qr,/!signedIn\?/);
 assert.match(qr,/data-qr-auth="register"/);
 
 const root="www/mysportdairy.ru/";
