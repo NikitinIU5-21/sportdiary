@@ -55,7 +55,7 @@ import {hasRepeatedWorkout} from "./smart-hints-engine.js?v=3-catalog5";
 
 import {setTableHead,setMetricInput,formatDuration,parseDuration} from "./workout-set-ui.js?v=2-hms";
 import {filterPicker,pickerRow,pickerSearch} from "./workout-picker-ui.js?v=1";
-import {mountExternalLogin} from "./yandex-login.js?v=5-qr05b";
+import {mountExternalLogin} from "./yandex-login.js?v=6-auth01";
 const root = document.querySelector("#app");
 const dialog = document.querySelector("#dialog");
 const notification = document.querySelector("#notification");
@@ -892,6 +892,7 @@ function motionPassContext(){
 }
 function render(focus=false) {
  const current=page();
+ if(account&&!account.temporary&&pilotRegistrationPage())history.replaceState(null,"","/"+location.hash);
  motionPassController?.sync();
  clearSmartHints();
  pauseContextTour();
