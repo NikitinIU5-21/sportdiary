@@ -13,12 +13,14 @@ function accountPurgeInventory(PDO $db): array {
         'external_registration_consents'=>'owner','account_deletion_requests'=>'owner',
         'exercise_media_links'=>'owner','exercises'=>'owner','coach_roles'=>'coach',
     ];
-    $optional=['generator_preferences'=>'owner'];
+    $optional=['generator_preferences'=>'owner','gym_memberships'=>'account_login','gym_qr_activation_pending'=>'owner'];
     $special=['accounts','coach_links','coach_audit','body_photo_audit','exercise_media_blobs','login_attempts'];
+    $optionalSpecial=['gym_club_staff','gym_access_codes','gym_access_challenges'];
     $global=['catalog_guard','achievement_settings','help_catalog','shared_templates','body_photo_settings',
-        'gym_locations','gym_equipment','lift_schema_migrations'];
+        'gym_locations','gym_equipment','gym_equipment_instances','gym_qr_gym_policy','gym_qr_model_policy',
+        'gym_qr_passports','gym_qr_daily','lift_schema_migrations'];
     $tables=query($db,"SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'")->fetchAll(PDO::FETCH_KEY_PAIR);
-    $known=array_merge(array_keys($required),array_keys($optional),$special,$global);
+    $known=array_merge(array_keys($required),array_keys($optional),$special,$optionalSpecial,$global);
     if(array_diff(array_keys($tables),$known)||array_diff(array_merge(array_keys($required),$special),array_keys($tables)))
         throw new DomainException('Unreviewed or missing table; purge blocked');
     foreach($tables as $engine)if($engine!=='InnoDB')throw new DomainException('Nontransactional table; purge blocked');
@@ -26,6 +28,10 @@ function accountPurgeInventory(PDO $db): array {
     foreach(query($db,"SELECT TABLE_NAME,REFERENCED_TABLE_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL")->fetchAll() as $fk)
         if(!isset($tables[$fk['REFERENCED_TABLE_NAME']]))throw new DomainException('Unreviewed foreign key');
     return $required+array_intersect_key($optional,$tables);
+}
+
+function accountPurgeHasTable(PDO $db,string $table): bool {
+    return (bool)query($db,"SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND TABLE_TYPE='BASE TABLE'",$table)->fetchColumn();
 }
 
 function accountPurgePlan(PDO $db,string $owner): array {
@@ -40,6 +46,12 @@ function accountPurgePlan(PDO $db,string $owner): array {
     $counts['coach_links']=(int)query($db,'SELECT COUNT(*) FROM coach_links WHERE coach=? OR athlete=?',$owner,$owner)->fetchColumn();
     $counts['coach_audit']=(int)query($db,'SELECT COUNT(*) FROM coach_audit WHERE athlete=?',$owner)->fetchColumn();
     $counts['body_photo_audit']=(int)query($db,'SELECT COUNT(*) FROM body_photo_audit WHERE owner=?',$owner)->fetchColumn();
+    if(accountPurgeHasTable($db,'gym_club_staff'))
+        $counts['gym_club_staff']=(int)query($db,'SELECT COUNT(*) FROM gym_club_staff WHERE account_login=? OR granted_by=? OR revoked_by=?',$owner,$owner,$owner)->fetchColumn();
+    if(accountPurgeHasTable($db,'gym_access_codes'))
+        $counts['gym_access_codes']=(int)query($db,'SELECT COUNT(*) FROM gym_access_codes WHERE issued_by=? OR redeemed_by=? OR revoked_by=?',$owner,$owner,$owner)->fetchColumn();
+    if(accountPurgeHasTable($db,'gym_access_challenges'))
+        $counts['gym_access_challenges']=(int)query($db,'SELECT COUNT(*) FROM gym_access_challenges WHERE consumed_by=?',$owner)->fetchColumn();
     $blockers=[];
     if(query($db,'SELECT 1 FROM coach_audit WHERE actor=? AND athlete<>? LIMIT 1',$owner,$owner)->fetchColumn()
        ||query($db,'SELECT 1 FROM body_photo_audit WHERE actor=? AND owner<>? LIMIT 1',$owner,$owner)->fetchColumn())
@@ -64,12 +76,31 @@ function accountPurgeFixture(PDO $db,string $owner,string $digest): array {
         // Fixture policy only. The operator must approve real audit retention separately.
         query($db,'DELETE FROM coach_audit WHERE athlete=?',$owner);
         query($db,'DELETE FROM body_photo_audit WHERE owner=?',$owner);
+        // Preserve club codes while anonymizing actor references before removing the account.
+        if(accountPurgeHasTable($db,'gym_club_staff')){
+            query($db,'DELETE FROM gym_club_staff WHERE account_login=?',$owner);
+            query($db,"UPDATE gym_club_staff SET granted_by='admin' WHERE granted_by=?",$owner);
+            query($db,'UPDATE gym_club_staff SET revoked_by=NULL WHERE revoked_by=?',$owner);
+        }
+        if(accountPurgeHasTable($db,'gym_access_codes')){
+            query($db,"UPDATE gym_access_codes SET issued_by='admin' WHERE issued_by=?",$owner);
+            query($db,'UPDATE gym_access_codes SET redeemed_by=NULL WHERE redeemed_by=?',$owner);
+            query($db,'UPDATE gym_access_codes SET revoked_by=NULL WHERE revoked_by=?',$owner);
+        }
+        if(accountPurgeHasTable($db,'gym_access_challenges'))
+            query($db,'UPDATE gym_access_challenges SET consumed_by=NULL WHERE consumed_by=?',$owner);
         foreach($inventory as $table=>$column)query($db,"DELETE FROM $table WHERE $column=?",$owner);
         foreach($media as $hash)query($db,'DELETE FROM exercise_media_blobs WHERE hash=? AND NOT EXISTS (SELECT 1 FROM exercise_media_links WHERE hash=?)',$hash,$hash);
         if(query($db,'DELETE FROM accounts WHERE login=? AND active=0 AND admin=0',$owner)->rowCount()!==1)
             throw new DomainException('Account purge failed');
         foreach($inventory as $table=>$column)if(query($db,"SELECT 1 FROM $table WHERE $column=? LIMIT 1",$owner)->fetchColumn())
             throw new DomainException('Residual owner data; rollback');
+        if(accountPurgeHasTable($db,'gym_club_staff')&&query($db,'SELECT 1 FROM gym_club_staff WHERE account_login=? OR granted_by=? OR revoked_by=? LIMIT 1',$owner,$owner,$owner)->fetchColumn())
+            throw new DomainException('Residual club staff reference; rollback');
+        if(accountPurgeHasTable($db,'gym_access_codes')&&query($db,'SELECT 1 FROM gym_access_codes WHERE issued_by=? OR redeemed_by=? OR revoked_by=? LIMIT 1',$owner,$owner,$owner)->fetchColumn())
+            throw new DomainException('Residual access code reference; rollback');
+        if(accountPurgeHasTable($db,'gym_access_challenges')&&query($db,'SELECT 1 FROM gym_access_challenges WHERE consumed_by=? LIMIT 1',$owner)->fetchColumn())
+            throw new DomainException('Residual access challenge reference; rollback');
         return ['purged'=>true,'counts'=>$plan['counts']];
     });
 }
