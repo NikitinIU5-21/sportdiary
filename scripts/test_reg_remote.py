@@ -184,7 +184,7 @@ class Operations(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,"changed since preflight"):r.auth_schema(self.home,self.store,p)
             self.assertEqual([x.args[-1] for x in m.call_args_list],[False,False])
     def club_access_schema_payload(self,apply=False):
-        names=("migrate-gym-club-access.php","storage.php","validation.php","gym.php","gym-club-access.php")
+        names=("migrate-gym-club-access.php","storage.php","validation.php","gym.php","gym-club-access.php","gym-club-access.sql")
         return {"operation":"gym_club_access_schema","baseline_commit":"a"*40,
                 "baseline":{self.name:h(b"old")},"apply":apply,
                 "club_access_files":{name:"<?php // fixture" for name in names}}
@@ -269,7 +269,7 @@ class Operations(unittest.TestCase):
             payload=json.loads(run.call_args.kwargs["input"].splitlines()[1])
             self.assertEqual(payload["operation"],"gym_club_access_schema")
             self.assertFalse(payload["apply"])
-            self.assertEqual(set(payload["club_access_files"]),{"migrate-gym-club-access.php","storage.php","validation.php","gym.php","gym-club-access.php"})
+            self.assertEqual(set(payload["club_access_files"]),{"migrate-gym-club-access.php","storage.php","validation.php","gym.php","gym-club-access.php","gym-club-access.sql"})
             self.assertNotIn("target",payload);self.assertNotIn("blobs",payload)
     def test_onboarding_preview_does_not_apply(self):
         p={**self.payload,"operation":"onboarding_release"}
