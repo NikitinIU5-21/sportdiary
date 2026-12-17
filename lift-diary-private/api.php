@@ -480,6 +480,11 @@ function handleRequest(array $config): void
     if (in_array($path,['/api/gym/qr/public','/api/gym/qr/photo'],true)) {
         require_once __DIR__.'/gym-qr-analytics.php';gymQrPublicEndpoint(connectDatabase($config),$path,$post,gymQrAnalyticsEnabled($config));return;
     }
+    if ($path === '/api/gym/access/prepare') {
+        require_once __DIR__.'/gym-club-access.php';
+        gymClubAccessPrepareEndpoint(connectDatabase($config),$post,$body);
+        return;
+    }
     if ($path === '/api/registration') {
         $docs=publicRegistrationDocuments($config);
         if (!$post) {
@@ -551,6 +556,21 @@ function handleRequest(array $config): void
     }
     if ($user['temporary']) {
         fail('Сначала смени временный пароль.', 403);
+        return;
+    }
+    if ($path === '/api/gym/access/activate') {
+        require_once __DIR__.'/gym-club-access.php';
+        gymClubAccessActivateEndpoint($db,$user,$post);
+        return;
+    }
+    if ($path === '/api/gym/access/admin') {
+        require_once __DIR__.'/gym-club-access.php';
+        gymClubAccessAdminEndpoint($db,$user,$post,$body);
+        return;
+    }
+    if ($path === '/api/gym/access/mine') {
+        require_once __DIR__.'/gym-club-access.php';
+        gymClubAccessMineEndpoint($db,$user,$post);
         return;
     }
     if ($path === '/api/privacy') { require_once __DIR__.'/privacy.php'; privacyEndpoint($db,$user,$post,$body,$config,$token); return; }
