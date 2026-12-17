@@ -19,6 +19,10 @@ if(gymClubAccessState($db)==='pending')gymClubAccessInstall($db);
 clubApiCheck(gymClubAccessState($db)==='ready','Club access schema not ready');
 $gym='club-access-api-fixture';
 query($db,'INSERT INTO gym_locations(id,name,location) VALUES(?,?,?) ON DUPLICATE KEY UPDATE name=VALUES(name)',$gym,'Club access API fixture','');
+$fixtureMachine='club-access-api-machine';
+query($db,'DELETE FROM gym_equipment WHERE id=?',$fixtureMachine);
+$fixtureData=['name'=>'Member-only machine','brand'=>'Fixture','model'=>'M1','zone'=>'Test zone','groups'=>['Грудь'],'resistance'=>'Свободные диски','quantity'=>1,'verified'=>false,'notes'=>'','setup'=>'','exerciseIds'=>[]];
+query($db,'INSERT INTO gym_equipment(id,gym_id,data,photos) VALUES(?,?,?,?)',$fixtureMachine,$gym,encodeJson($fixtureData),'[]');
 $platform='club-api-platform';$member='club-api-member';$other='club-api-other';
 foreach([[$platform,1],[$member,0],[$other,0]] as [$login,$isAdmin]){
  query($db,'INSERT INTO accounts(login,display_login,login_key,hash,admin,active,temporary,generation) VALUES(?,?,?,?,?,1,0,0) ON DUPLICATE KEY UPDATE login=login',
@@ -84,9 +88,29 @@ $issuedByEndpoint=clubApiCall(fn()=>gymClubAccessAdminEndpoint($db,$platformUser
 clubApiCheck($issuedByEndpoint['issued']===1&&count($issuedByEndpoint['codes'])===1&&isset($issuedByEndpoint['codes'][0]['code']),'Admin endpoint did not reveal the new code once');
 $mine=clubApiCall(fn()=>gymClubAccessMineEndpoint($db,$memberUser,false));
 clubApiCheck(count($mine['gyms'])===1&&$mine['gyms'][0]['id']===$gym,'Member club list mismatch');
+$memberEquipment=clubApiCall(fn()=>gymEndpoint($db,$memberUser,'/api/gym',false,new stdClass));
+clubApiCheck(count($memberEquipment['gyms'])===1&&$memberEquipment['gyms'][0]['id']===$gym,'Member equipment list was not scoped to active membership');
+clubApiCheck(count($memberEquipment['machines'])===1&&$memberEquipment['machines'][0]['id']===$fixtureMachine,'Member equipment list omitted the club machine');
+$unjoinedEquipment=clubApiCall(fn()=>gymEndpoint($db,$otherUser,'/api/gym',false,new stdClass));
+clubApiCheck($unjoinedEquipment['gyms']===[]&&$unjoinedEquipment['machines']===[],'Unjoined account received club equipment');
+$platformEquipment=clubApiCall(fn()=>gymEndpoint($db,$platformUser,'/api/gym',false,new stdClass));
+clubApiCheck(count($platformEquipment['gyms'])>=2,'Platform administrator lost equipment overview');
+clubApiCheck(gymCanAccessEquipment($db,$memberUser,$fixtureMachine),'Active member cannot read own equipment');
+clubApiCheck(!gymCanAccessEquipment($db,$otherUser,$fixtureMachine),'Unjoined account can read private equipment');
+$seedPhoto=query($db,'SELECT id FROM gym_equipment WHERE JSON_LENGTH(photos)>0 LIMIT 1')->fetchColumn();
+if(is_string($seedPhoto)){
+ $_GET=['id'=>$seedPhoto,'position'=>'0'];
+ clubApiCall(fn()=>gymEndpoint($db,$otherUser,'/api/gym/photo',false,new stdClass),404);
+ $_GET=[];
+}
 clubApiCall(fn()=>gymClubAccessMineEndpoint($db,['login'=>$member,'admin'=>0,'temporary'=>1],false),403);
 $_GET=['athlete'=>$member];clubApiCall(fn()=>gymClubAccessMineEndpoint($db,$memberUser,false),403);$_GET=[];
 $rateIp='203.0.113.'.random_int(1,254);$limited=false;
 for($i=0;$i<31;$i++)$limited=gymAccessRateLimited($db,$rateIp)||$limited;
 clubApiCheck($limited,'Per-IP rate limit did not engage');
+query($db,'DELETE FROM gym_access_challenges WHERE access_code_id IN (SELECT id FROM gym_access_codes WHERE gym_id=?)',$gym);
+query($db,'DELETE FROM gym_memberships WHERE gym_id=?',$gym);
+query($db,'DELETE FROM gym_access_codes WHERE gym_id=?',$gym);
+query($db,'DELETE FROM gym_equipment WHERE id=?',$fixtureMachine);
+query($db,'DELETE FROM gym_locations WHERE id=?',$gym);
 echo "GYM_CLUB_ACCESS_CODE_FORMAT_HASH_30D_RATE_LIMIT_CHALLENGE_ACTIVATION_IDEMPOTENCE_REVOKE_EXPIRE_ADMIN_OK\n";

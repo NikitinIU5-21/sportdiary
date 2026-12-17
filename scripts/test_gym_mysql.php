@@ -34,7 +34,7 @@ $bad=clone $body;$bad->photos=['data:image/svg+xml;base64,PHN2Zy8+'];
 gymCapture(fn()=>gymEndpoint($db,$adminUser,'/api/gym/admin',true,$bad),400);
 gymCapture(fn()=>gymEndpoint($db,$adminUser,'/api/gym/admin',true,$body));
 gymCapture(fn()=>gymEndpoint($db,$adminUser,'/api/gym/admin',true,$body),409);
-$state=gymCapture(fn()=>gymEndpoint($db,['admin'=>0],'/api/gym',false,new stdClass));
+$state=gymCapture(fn()=>gymEndpoint($db,$adminUser,'/api/gym',false,new stdClass));
 $rows=array_column($state['machines'],null,'id');
 gymCheck($rows['fixture-machine']['exerciseIds']===['gym-fixture-exercise'],'Link not saved');
 query($db,"UPDATE exercises SET archived=1 WHERE owner='' AND id='gym-fixture-exercise'");

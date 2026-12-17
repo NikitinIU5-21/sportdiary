@@ -39,6 +39,7 @@ jobs:
       - run: node scripts/test-gym-qr-browser.mjs
       - run: node scripts/test-gym-club-admin-browser.mjs
       - run: node scripts/test-gym-club-join-browser.mjs
+      - run: node scripts/test-auth-simple-club-access.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
