@@ -67,6 +67,8 @@ jobs:
         run: php scripts/test-gym-instances-mysql.php
       - name: Club access schema, constraints and repeatable installer
         run: php scripts/test-gym-club-access-mysql.php
+      - name: Club access code lifecycle, activation and admin API
+        run: php scripts/test-gym-club-access-api-mysql.php
       - name: QR passport issuance and public permission fixture
         run: php scripts/test-gym-qr-mysql.php
       - name: QR opt-in aggregate analytics fixture
