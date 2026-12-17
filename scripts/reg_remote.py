@@ -29,6 +29,8 @@ GYM_PASS_BACKUP_FILES = tuple(ROOTS[0]+"/"+n for n in ("gym.js","app.js","index.
 GYM_MIGRATION_FILES = {ROOTS[1]+"/"+n for n in ("gym.sql","migrate-gym.php")}
 QR_SCHEMA_FILES = {ROOTS[1]+"/"+n for n in ("gym-instances.sql","gym-qr.sql","gym-qr-analytics.sql","migrate-gym-instances.php","migrate-gym-qr.php","migrate-gym-qr-analytics.php","migrate-gym-qr-release.php")}
 CLUB_SCHEMA_FILES = {ROOTS[1]+"/"+n for n in ("gym-club-access.sql","migrate-gym-club-access.php")}
+CLUB_UPDATE_FILES = {ROOTS[1]+"/"+n for n in ("api.php","gym-club-access.php")} | {ROOTS[0]+"/"+n for n in ("app.js","club-admin.js","club-join.js","index.html","rest-timer.js","rest-ui.js","style.css","sw.js")}
+CLUB_UPDATE_BASE = "215fecf4254d00bcc4f08a8f8b5944d58dd4d8a6"
 QR_RELEASE_BUNDLE = {"gym.php","gym-instances.php","gym-qr.php","gym-qr-analytics.php","gym-instances.sql","gym-qr.sql","gym-qr-analytics.sql","migrate-gym-qr-release.php"}
 
 def require(ok, message):
@@ -191,7 +193,11 @@ def plan(home, payload):
         require(BODY_V6_SQL <= set(changed), "Body V6 release requires both reviewed SQL files")
     club = payload.get("operation") == "gym_club_access_release"
     if club:
-        require(CLUB_SCHEMA_FILES <= set(changed) and not (CLUB_SCHEMA_FILES & set(old)), "Club release requires exact new schema files")
+        if payload.get("club_access_update") is True:
+            require(payload["baseline_commit"] == CLUB_UPDATE_BASE, "Club update requires installed access baseline")
+            require(set(old) == set(new) and set(changed) == CLUB_UPDATE_FILES, "Club update requires exact reviewed files and no schema changes")
+        else:
+            require(CLUB_SCHEMA_FILES <= set(changed) and not (CLUB_SCHEMA_FILES & set(old)), "Club release requires exact new schema files")
     for name in changed:
         p = allowed(name)
         wardrobe_fit=name.startswith(ROOTS[0]+"/avatar/wardrobe/fit/") and p.suffix.lower()==".bin"

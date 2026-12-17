@@ -20,3 +20,9 @@ test('timer pure markup and rounding for actual and tutorial views',()=>{
  assert.match(html,/data-seconds="-30"/);assert.match(restMarkup({mode:'stopwatch'},false),/Секундомер/);
  assert.equal(formatTime(90000,'timer'),'01:30');assert.equal(formatTime(89999,'timer'),'01:30');assert.equal(formatTime(89999,'stopwatch'),'01:29');
 });
+
+test('compact timer controls retain ordered symmetric adjustments, start/reset and both modes',()=>{
+ const html=restMarkup({mode:'timer'},true);
+ assert.match(html,/rest-adjust-column[\s\S]*data-seconds="-30"[\s\S]*data-seconds="-15"[\s\S]*data-seconds="-5"[\s\S]*rest-main-actions[\s\S]*data-rest="start"[\s\S]*data-rest="reset"[\s\S]*rest-adjust-column[\s\S]*data-seconds="30"[\s\S]*data-seconds="15"[\s\S]*data-seconds="5"/);
+ const sw=restMarkup({mode:'stopwatch'},true);assert.match(sw,/rest-stopwatch/);assert.doesNotMatch(sw,/data-rest="adjust"/);assert.match(sw,/data-rest="timer"/);assert.match(sw,/data-rest="stopwatch"/);
+});
