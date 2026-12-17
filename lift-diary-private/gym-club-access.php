@@ -381,7 +381,7 @@ function gymClubAccessAdminEndpoint(PDO $db,array $user,bool $post,stdClass $bod
 function gymClubAccessMineEndpoint(PDO $db,array $user,bool $post): void {
  header('Cache-Control: no-store, private');
  if($post){fail('Метод недоступен.',405);return;}
- if(isset($_GET['athlete'])){fail('Действие недоступно для подопечного.',403);return;}
+ if(empty($user['login'])||!is_string($user['login'])||!empty($user['temporary'])||isset($_GET['athlete'])){fail('Действие недоступно.',403);return;}
  try{
   if(gymClubAccessState($db)!=='ready'){fail('Подключение клуба пока недоступно.',503);return;}
   respond(gymAccessMine($db,$user['login']));
