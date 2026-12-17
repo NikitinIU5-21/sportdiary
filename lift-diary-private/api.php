@@ -485,8 +485,10 @@ function handleRequest(array $config): void
         gymClubAccessPrepareEndpoint(connectDatabase($config),$post,$body);
         return;
     }
-    if ($path === '/api/registration') {
-        $docs=publicRegistrationDocuments($config);
+    if (in_array($path,['/api/registration','/api/test-registration'],true)) {
+        // The API route selects the feature flag; clients cannot choose public vs pilot mode.
+        $pilot=$path==='/api/test-registration';
+        $docs=publicRegistrationDocuments($config,null,$pilot);
         if (!$post) {
             respond($docs===null?['enabled'=>false]:['enabled'=>true,'documents'=>['version'=>$docs['version'],'revision'=>$docs['revision'],'paths'=>$docs['paths']]]);
             return;
@@ -503,7 +505,7 @@ function handleRequest(array $config): void
             fail('Сначала выйди из текущего аккаунта.',409);return;
         }
         query($db,'DELETE FROM login_attempts WHERE expires<=?',nowMs());
-        $result=registerPublicAthlete($db,$body,$_SERVER['REMOTE_ADDR']??'unknown',$config);
+        $result=registerPublicAthlete($db,$body,$_SERVER['REMOTE_ADDR']??'unknown',$config,null,$pilot);
         if($result['status']!==201){fail($result['error'],$result['status']);return;}
         if(($body->qrAnalyticsConsent??null)===true){require_once __DIR__.'/gym-qr-analytics.php';if(gymQrAnalyticsEnabled($config))gymQrCountRegistration($db,$body,$result['user']);}
         issueSession($db,$result['user']);
