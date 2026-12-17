@@ -54,7 +54,7 @@ function gymList(PDO $db,bool $admin,?array $gymIds=null): void {
 }
 function gymMemberGymIds(PDO $db,array $user): array {
  if(empty($user['login'])||!is_string($user['login'])||!empty($user['temporary'])||isset($_GET['athlete']))return [];
- if(gymClubAccessState($db)!=='ready')throw new RuntimeException('Club access schema not ready');
+ if(gymClubAccessState($db)!=='ready')return [];
  $mine=gymAccessMine($db,$user['login']);
  return array_values(array_unique(array_map(
   fn($club)=>$club['id'],
