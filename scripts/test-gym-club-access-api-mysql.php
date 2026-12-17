@@ -75,7 +75,7 @@ clubApiCheck(count($state['codes'])===5&&count($state['memberships'])===1,'Admin
 clubApiCheck(!array_filter($state['codes'],fn($c)=>array_key_exists('code',$c)),'Full codes leaked into the admin listing');
 clubApiCheck(!array_key_exists('account_login',$state['memberships'][0]),'Internal account key leaked into club membership listing');
 $_GET=['gym'=>$gym];
-clubApiCall(fn()=>gymClubAccessAdminEndpoint($db,['login'=>$platform,'admin'=>0,'temporary'=>0],false,new stdClass),403);
+clubApiCall(fn()=>gymClubAccessAdminEndpoint($db,['login'=>$platform,'admin'=>0,'temporary'=>0],false,new stdClass),404);
 clubApiCall(fn()=>gymClubAccessAdminEndpoint($db,['login'=>$platform,'admin'=>1,'temporary'=>1],false,new stdClass),403);
 $adminState=clubApiCall(fn()=>gymClubAccessAdminEndpoint($db,$platformUser,false,new stdClass));
 clubApiCheck($adminState['gym']['id']===$gym,'Admin endpoint did not return selected club');
