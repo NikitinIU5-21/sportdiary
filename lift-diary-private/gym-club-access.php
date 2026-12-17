@@ -15,19 +15,19 @@ function gymClubAccessState(PDO $db): string {
   'gym_club_staff'=>['id'=>'char(32)','gym_id'=>'varchar(64)','account_login'=>'varchar(48)','role'=>"enum('club_admin')",'granted_by'=>'varchar(48)','granted_at'=>'datetime(6)','revoked_by'=>'varchar(48)','revoked_at'=>'datetime(6)','active_slot'=>'tinyint'],
   'gym_access_codes'=>['id'=>'char(32)','gym_id'=>'varchar(64)','code_hash'=>'binary(32)','code_hint'=>'char(4)','issued_by'=>'varchar(48)','issued_at'=>'datetime(6)','expires_at'=>'datetime(6)','redeemed_by'=>'varchar(48)','redeemed_at'=>'datetime(6)','revoked_by'=>'varchar(48)','revoked_at'=>'datetime(6)'],
   'gym_memberships'=>['id'=>'char(32)','gym_id'=>'varchar(64)','account_login'=>'varchar(48)','status'=>"enum('active','suspended')",'activated_at'=>'datetime(6)','source_code_id'=>'char(32)','created_at'=>'datetime(6)','updated_at'=>'datetime(6)'],
-  'gym_access_challenges'=>['challenge_hash'=>'binary(32)','access_code_id'=>'char(32)','expires_at'=>'datetime(6)','created_at'=>'datetime(6)']
+  'gym_access_challenges'=>['challenge_hash'=>'binary(32)','access_code_id'=>'char(32)','expires_at'=>'datetime(6)','created_at'=>'datetime(6)','consumed_by'=>'varchar(48)','consumed_at'=>'datetime(6)']
  ];
  $nullable=[
   'gym_club_staff'=>['revoked_by','revoked_at','active_slot'],
   'gym_access_codes'=>['redeemed_by','redeemed_at','revoked_by','revoked_at'],
   'gym_memberships'=>[],
-  'gym_access_challenges'=>[]
+  'gym_access_challenges'=>['consumed_by','consumed_at']
  ];
  $ascii=[
   'gym_club_staff'=>['id','gym_id','account_login','role','granted_by','revoked_by'],
   'gym_access_codes'=>['id','gym_id','code_hint','issued_by','redeemed_by','revoked_by'],
   'gym_memberships'=>['id','gym_id','account_login','status','source_code_id'],
-  'gym_access_challenges'=>['access_code_id']
+  'gym_access_challenges'=>['access_code_id','consumed_by']
  ];
  $actual=[];$generated=[];
  foreach(query($db,'SELECT TABLE_NAME,COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,COLLATION_NAME,EXTRA,GENERATION_EXPRESSION FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('.GYM_CLUB_ACCESS_TABLES.')')->fetchAll() as $r){
@@ -76,7 +76,8 @@ function gymClubAccessState(PDO $db): string {
   'gym_memberships:account_login:accounts:login',
   'gym_memberships:source_code_id:gym_access_codes:id',
   'gym_memberships:gym_id:gym_access_codes:gym_id',
-  'gym_access_challenges:access_code_id:gym_access_codes:id'
+  'gym_access_challenges:access_code_id:gym_access_codes:id',
+  'gym_access_challenges:consumed_by:accounts:login'
  ];
  sort($wantedLinks);
  if($links!==$wantedLinks)throw new RuntimeException('Club access foreign key mismatch');
