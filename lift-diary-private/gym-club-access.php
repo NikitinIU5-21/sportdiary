@@ -331,7 +331,7 @@ function gymClubStaffAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body
   $result=transaction($db,function()use($db,$gymId,$login,$action,$user){
    $gym=query($db,'SELECT id,archived FROM gym_locations WHERE id=? FOR UPDATE',$gymId)->fetch();
    if(!$gym)gymAccessError('Зал не найден.',404);
-   if($gym['archived'])gymAccessError('Архивному залу нельзя назначать администраторов.',409);
+   if($action==='grant'&&$gym['archived'])gymAccessError('Архивному залу нельзя назначать администраторов.',409);
    $target=query($db,'SELECT login,active,temporary FROM accounts WHERE login=? FOR UPDATE',$login)->fetch();
    if(!$target)gymAccessError('Аккаунт не найден.',404);
    if($action==='grant'&&(!(int)$target['active']||(int)$target['temporary']))gymAccessError('Активный аккаунт не найден.',404);
