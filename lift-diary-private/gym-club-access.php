@@ -192,9 +192,9 @@ function gymAccessAdminState(PDO $db,string $gymId): array {
    WHEN redeemed_at IS NOT NULL THEN 'used'
    WHEN expires_at<=UTC_TIMESTAMP(6) THEN 'expired' ELSE 'available' END AS status
   FROM gym_access_codes WHERE gym_id=? ORDER BY issued_at DESC,id DESC LIMIT 100",$gymId)->fetchAll();
- $members=query($db,'SELECT m.account_login,COALESCE(NULLIF(a.display_login,''),'Участник') AS display_login,m.status,m.activated_at
+ $members=query($db,"SELECT m.account_login,COALESCE(NULLIF(a.display_login,''),'Участник') AS display_login,m.status,m.activated_at
   FROM gym_memberships m JOIN accounts a ON a.login=m.account_login
-  WHERE m.gym_id=? ORDER BY m.activated_at DESC,m.account_login LIMIT 200',$gymId)->fetchAll();
+  WHERE m.gym_id=? ORDER BY m.activated_at DESC,m.account_login LIMIT 200",$gymId)->fetchAll();
  foreach($members as &$member){$member['activatedAt']=$member['activated_at'];unset($member['activated_at'],$member['account_login']);}unset($member);
  return ['gym'=>['id'=>$gym['id'],'name'=>$gym['name'],'location'=>$gym['location'],'archived'=>(bool)$gym['archived']],
   'codes'=>$codes,'memberships'=>$members];
