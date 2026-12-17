@@ -62,7 +62,8 @@ function gymQrAnalyticsReport(PDO $db,string $gymId,int $days,bool $activationEn
 function gymQrAnalyticsEndpoint(PDO $db,string $path,bool $post,stdClass $body,array $user=[],bool $enabled=false): void {
  header('Cache-Control: no-store, private');header('X-Robots-Tag: noindex, nofollow');
  if($path==='/api/gym/qr/analytics/admin'){
-  if(empty($user['admin'])||!empty($user['temporary'])||isset($_GET['athlete'])){fail('Недостаточно прав.',403);return;}
+  require_once __DIR__.'/gym-club-access.php';
+  if(empty($user['login'])||!empty($user['temporary'])||isset($_GET['athlete'])){fail('Недостаточно прав.',403);return;}
   if($post){fail('Метод недоступен.',405);return;}
  }elseif(!$post){fail('Метод недоступен.',405);return;}
  if(!$enabled){fail('QR-аналитика пока отключена.',503);return;}
@@ -71,6 +72,7 @@ function gymQrAnalyticsEndpoint(PDO $db,string $path,bool $post,stdClass $body,a
  if($path==='/api/gym/qr/analytics/admin'){
   $days=$_GET['days']??'30';$gym=$_GET['gym']??null;
   if(!gymId($gym)||!is_string($days)||!in_array($days,['7','30','90'],true)){fail('Некорректный период или зал.');return;}
+  if(!gymCanManage($db,$user,$gym)){fail('Зал не найден или нет прав.',404);return;}
   try{respond(gymQrAnalyticsReport($db,$gym,(int)$days));}catch(DomainException $e){fail($e->getMessage(),$e->getCode());}return;
  }
  $token=$body->token??null;$event=$body->event??null;

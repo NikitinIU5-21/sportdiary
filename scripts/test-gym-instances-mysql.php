@@ -8,7 +8,7 @@ $db=new PDO('mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4'
 gymInstall($db);require_once __DIR__.'/../lift-diary-private/migrate-gym-qr-release.php';regCheck(gymQrReleaseState($db)==='pending','QR release must be pending before fixture migration');regCheck(gymRegistryState($db)==='pending','Expected pending schema');gymRegistryInstall($db);gymRegistryInstall($db);regCheck(gymRegistryState($db)==='ready','Schema not ready');
 $id='boomerang-001';query($db,"UPDATE gym_equipment SET data=JSON_SET(data,'$.quantity',3) WHERE id=?",$id);
 $_GET=['equipment'=>$id];
-$admin=['admin'=>1];$call=fn($b)=>regCall(fn()=>gymRegistryEndpoint($db,$admin,true,(object)(['equipmentId'=>$id]+$b)));
+$admin=['login'=>'fixture-admin','admin'=>1,'temporary'=>0];$call=fn($b)=>regCall(fn()=>gymRegistryEndpoint($db,$admin,true,(object)(['equipmentId'=>$id]+$b)));
 regCall(fn()=>gymRegistryEndpoint($db,['admin'=>0],false,new stdClass),403);
 regCall(fn()=>gymRegistryEndpoint($db,['admin'=>1,'temporary'=>1],false,new stdClass),403);
 $_GET['athlete']='another';regCall(fn()=>gymRegistryEndpoint($db,$admin,false,new stdClass),403);unset($_GET['athlete']);
@@ -32,6 +32,6 @@ $gp=$s['permissions']['gym'];$s=$call(['action'=>'gym-policy','allowed'=>false,'
 query($db,"INSERT INTO gym_locations(id,name,location) VALUES('fixture-registry-gym','Fixture registry gym','')");
 $old=query($db,'SELECT data,photos,revision FROM gym_equipment WHERE id=?',$id)->fetch();
 $move=(object)(json_decode($old['data'],true,flags:JSON_THROW_ON_ERROR)+['action'=>'machine','id'=>$id,'gymId'=>'fixture-registry-gym','revision'=>(int)$old['revision'],'archived'=>false,'photos'=>json_decode($old['photos'],true,flags:JSON_THROW_ON_ERROR)]);
-regCall(fn()=>gymAdminSave($db,$move),409);
+regCall(fn()=>gymEndpoint($db,$admin,'/api/gym/admin',true,$move),409);
 regCheck(query($db,'SELECT gym_id FROM gym_equipment WHERE id=?',$id)->fetchColumn()==='boomerang','Physical model silently moved');
 echo "GYM_REGISTRY_SCHEMA_ROLE_BATCH_IDENTITY_ARCHIVE_PERMISSION_OK\n";

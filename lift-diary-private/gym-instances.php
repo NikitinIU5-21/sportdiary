@@ -57,11 +57,12 @@ function gymRegistrySnapshot(PDO $db,array $context,bool $lock=false): array {
  return ['equipmentId'=>$m['id'],'gymName'=>$g['name'],'quantity'=>(int)$data['quantity'],'activeCount'=>$active,'available'=>!$m['archived']&&!$g['archived'],'instances'=>array_map('gymInstanceView',$rows),'permissions'=>gymRegistryPermissions($db,$context,$lock)];
 }
 function gymRegistryError(string $message,int $status=400): never {throw new DomainException($message,$status);}
-function gymRegistryChange(PDO $db,stdClass $b): array {
+function gymRegistryChange(PDO $db,stdClass $b,?array $user=null): array {
  $id=$b->equipmentId??null;$action=$b->action??null;
  if(!gymId($id)||!in_array($action,['create','instance','gym-policy','model-policy'],true))gymRegistryError('Некорректный запрос.');
- return transaction($db,function()use($db,$b,$id,$action){
+ return transaction($db,function()use($db,$b,$id,$action,$user){
   $ctx=gymRegistryModel($db,$id,true);if(!$ctx)gymRegistryError('Карточка не найдена или изменена.',404);
+  if($user!==null&&!gymCanManage($db,$user,$ctx['gym']['id'],true))gymRegistryError('Клуб не найден или нет прав.',404);
   $g=$ctx['gym'];$m=$ctx['model'];$snap=gymRegistrySnapshot($db,$ctx,true);$available=$snap['available'];
   if($action==='create'){
    $count=$b->count??null;$key=$b->requestId??null;$zone=$b->zone??'';
@@ -102,13 +103,14 @@ function gymRegistryChange(PDO $db,stdClass $b): array {
  });
 }
 function gymRegistryEndpoint(PDO $db,array $user,bool $post,stdClass $body): void {
- if(empty($user['admin'])||!empty($user['temporary'])||isset($_GET['athlete'])){fail('Недостаточно прав.',403);return;}
+ require_once __DIR__.'/gym-club-access.php';
+ if(!empty($user['temporary'])||isset($_GET['athlete'])||empty($user['login'])){fail('Недостаточно прав.',403);return;}
  try{if(gymRegistryState($db)!=='ready'){fail('Реестр экземпляров ещё не установлен.',503);return;}}
  catch(RuntimeException $e){fail('Реестр экземпляров недоступен.',503);return;}
  try{
-  if($post){respond(gymRegistryChange($db,$body));return;}
+  if($post){respond(gymRegistryChange($db,$body,$user));return;}
   $id=$_GET['equipment']??null;if(!gymId($id)){fail('Некорректная карточка.');return;}
-  $ctx=gymRegistryModel($db,$id);if(!$ctx){fail('Карточка не найдена.',404);return;}
+  $ctx=gymRegistryModel($db,$id);if(!$ctx||!gymCanManage($db,$user,$ctx['gym']['id'])){fail('Карточка не найдена.',404);return;}
   respond(gymRegistrySnapshot($db,$ctx));
  }catch(DomainException $e){fail($e->getMessage(),$e->getCode());}
 }
