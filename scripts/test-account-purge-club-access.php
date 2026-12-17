@@ -43,9 +43,9 @@ clubPurgeCheck(!query($db,'SELECT 1 FROM accounts WHERE login=?',$owner)->fetchC
 clubPurgeCheck((int)query($db,'SELECT COUNT(*) FROM gym_memberships WHERE account_login=?',$owner)->fetchColumn()===0,'Club membership remains after purge');
 clubPurgeCheck((int)query($db,'SELECT COUNT(*) FROM gym_club_staff WHERE account_login=? OR granted_by=? OR revoked_by=?',$owner,$owner,$owner)->fetchColumn()===0,'Club staff account reference remains');
 $code=query($db,'SELECT issued_by,redeemed_by,revoked_by,redeemed_at,revoked_at FROM gym_access_codes WHERE id=?',$codeId)->fetch();
-clubPurgeCheck($code&&$code['issued_by']==='admin'&&$code['redeemed_by']===null&&$code['revoked_by']===null&&$code['redeemed_at']!==null&&$code['revoked_at']!==null,'Access code was not retained with anonymized actors');
+clubPurgeCheck($code&&$code['issued_by']===null&&$code['redeemed_by']===null&&$code['revoked_by']===null&&$code['redeemed_at']!==null&&$code['revoked_at']!==null,'Access code was not retained with anonymized actors');
 $staff=query($db,'SELECT granted_by,revoked_by,revoked_at FROM gym_club_staff WHERE gym_id=? AND account_login=?',$gym,$other)->fetch();
-clubPurgeCheck($staff&&$staff['granted_by']==='admin'&&$staff['revoked_by']===null&&$staff['revoked_at']!==null,'Club staff audit actor was not anonymized');
+clubPurgeCheck($staff&&$staff['granted_by']===null&&$staff['revoked_by']===null&&$staff['revoked_at']!==null,'Club staff audit actor was not anonymized');
 $challenge=query($db,'SELECT consumed_by,consumed_at FROM gym_access_challenges WHERE access_code_id=?',$codeId)->fetch();
 clubPurgeCheck($challenge&&$challenge['consumed_by']===null&&$challenge['consumed_at']!==null,'Challenge actor was not anonymized');
 query($db,'DELETE FROM gym_access_challenges WHERE access_code_id=?',$codeId);
