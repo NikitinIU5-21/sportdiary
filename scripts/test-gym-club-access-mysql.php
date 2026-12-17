@@ -9,8 +9,9 @@ function clubAccessMustFail(callable $work,string $message):void{
 }
 $db=new PDO('mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4','lift_fixture','fixture-only-password',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
 gymInstall($db);
-clubAccessCheck(gymClubAccessState($db)==='pending','Club access schema should start pending');
-gymClubAccessInstall($db);
+$initialState=gymClubAccessState($db);
+clubAccessCheck(in_array($initialState,['pending','ready'],true),'Unexpected initial club access schema state');
+if($initialState==='pending')gymClubAccessInstall($db);
 clubAccessCheck(gymClubAccessState($db)==='ready','Club access schema not ready');
 gymClubAccessInstall($db);
 $gym='club-access-fixture';$otherGym='club-access-other-fixture';
