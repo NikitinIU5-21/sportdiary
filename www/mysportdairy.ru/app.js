@@ -1178,7 +1178,7 @@ async function onClick(event) {
  const {action,value,day}=control.dataset;
  try {
   if(action==="qr-back"&&!account&&qrRoute()){qrAuth=false;try{sessionStorage.removeItem(qrReturnKey);}catch{}render();return;}
-   if(action==="club-back"){location.hash="#club-join";return;}
+   if(action==="club-back"){if(location.hash!=="#club-join")location.hash="#club-join";else render();return;}
   if(action==="register-mode"&&!account&&registrationAvailable){
    if(root.querySelector('#access-form [type="submit"]')?.disabled)return;
    authMode="register";renderAuth();root.querySelector('[name="firstName"]')?.focus();return;
@@ -1500,7 +1500,7 @@ async function completePendingClubActivation(){
   }
   if(result?.status==="expired"){
    notify(result.error?.message||"Срок подтверждения истёк. Введите код снова.");
-   if(location.hash!=="#club-join")location.hash="#club-join";
+   if(location.hash!=="#club-join")location.hash="#club-join";else render();
    return result;
   }
   return null;
