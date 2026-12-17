@@ -142,6 +142,7 @@ aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'
 aclCheck(!gymCanManage($db,$managerUser,$alpha),'Revoked club administrator retained permissions');
 $_GET=[];
 aclCall(fn()=>gymEndpoint($db,$managerUser,'/api/gym/admin',false,new stdClass),403);
+$_GET=['gym'=>$alpha];
 $history=aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,false,new stdClass));
 aclCheck(count($history['staff'])===2&&$history['staff'][0]['revokedAt']!==null,'Club staff revocation history was not retained');
 aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'grant','gymId'=>$alpha,'accountLogin'=>$manager]));
