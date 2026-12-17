@@ -28,6 +28,7 @@ BODY_V6_SQL = {"lift-diary-private/body-photos.sql","lift-diary-private/body-pho
 GYM_PASS_BACKUP_FILES = tuple(ROOTS[0]+"/"+n for n in ("gym.js","app.js","index.html","sw.js"))
 GYM_MIGRATION_FILES = {ROOTS[1]+"/"+n for n in ("gym.sql","migrate-gym.php")}
 QR_SCHEMA_FILES = {ROOTS[1]+"/"+n for n in ("gym-instances.sql","gym-qr.sql","gym-qr-analytics.sql","migrate-gym-instances.php","migrate-gym-qr.php","migrate-gym-qr-analytics.php","migrate-gym-qr-release.php")}
+CLUB_SCHEMA_FILES = {ROOTS[1]+"/"+n for n in ("gym-club-access.sql","migrate-gym-club-access.php")}
 QR_RELEASE_BUNDLE = {"gym.php","gym-instances.php","gym-qr.php","gym-qr-analytics.php","gym-instances.sql","gym-qr.sql","gym-qr-analytics.sql","migrate-gym-qr-release.php"}
 
 def require(ok, message):
@@ -188,11 +189,14 @@ def plan(home, payload):
     body_v6 = payload.get("operation") == "body_v6_release"
     if body_v6:
         require(BODY_V6_SQL <= set(changed), "Body V6 release requires both reviewed SQL files")
+    club = payload.get("operation") == "gym_club_access_release"
+    if club:
+        require(CLUB_SCHEMA_FILES <= set(changed) and not (CLUB_SCHEMA_FILES & set(old)), "Club release requires exact new schema files")
     for name in changed:
         p = allowed(name)
         wardrobe_fit=name.startswith(ROOTS[0]+"/avatar/wardrobe/fit/") and p.suffix.lower()==".bin"
         reviewed_root_config=name==ROOTS[0]+"/.htaccess"
-        gym_exception=(gym and name in GYM_MIGRATION_FILES or qr and name in QR_SCHEMA_FILES) and name not in old
+        gym_exception=(gym and name in GYM_MIGRATION_FILES or qr and name in QR_SCHEMA_FILES or club and name in CLUB_SCHEMA_FILES) and name not in old
         require(gym_exception or (body_v6 and name in BODY_V6_SQL) or reviewed_root_config or wardrobe_fit or p.suffix.lower() in {".php",".js",".css",".html",".json",".webmanifest",".webp",".png",".jpg",".jpeg",".svg",".glb",".txt",".woff2"}, "Manual review required for " + name)
         require(gym_exception or not (p.name.startswith("migrate-") or p.name in {"install.php","composer.json","composer.lock"} or p.name.startswith("uninstall")), "Migration/dependency changes require manual release")
     drift = [name for name,h in old.items() if current(safe_path(home,name)) != h]
@@ -373,6 +377,10 @@ def deploy(home,store,payload):
     library=payload.get("operation")=="library_release"
     body_v6=payload.get("operation")=="body_v6_release"
     qr=payload.get("operation")=="gym_qr_release"
+    club=payload.get("operation")=="gym_club_access_release"
+    if club:
+        run_onboarding_migration(home,store,payload,False)
+        require(run_gym_club_access_schema(home,store,payload,False)=="READY","Club schema must already be READY")
     if qr:
         run_onboarding_migration(home,store,payload,False)
         qr_state=run_qr_migration(home,store,blobs,False)
@@ -389,6 +397,11 @@ def deploy(home,store,payload):
     dest = backup(home,store)
     # Recheck after backup, before changing anything.
     plan(home,payload)
+    if club:
+        verify_backup(dest)
+        print("VERIFIED_BACKUP_ID="+dest.name,flush=True)
+        run_onboarding_migration(home,store,payload,False)
+        require(run_gym_club_access_schema(home,store,payload,False)=="READY","Club schema changed since preflight")
     journal = {"state":"applying","baseline_commit":payload["baseline_commit"],"target_commit":payload["target_commit"],"files":{}}
     for name in blobs:
         p = safe_path(home,name)
@@ -432,6 +445,9 @@ def deploy(home,store,payload):
         if ROOTS[0]+"/.htaccess" in blobs:
             verify_avatar_headers()
         if library:run_library_seed(home,store,payload,blobs,True)
+        if club:
+            require(run_gym_club_access_schema(home,store,payload,False)=="READY","Club schema post-release check failed")
+            print("CLUB_ACCESS_RELEASE_SCHEMA_READY",flush=True)
         journal["state"] = "deployed"
         write_json(dest / "journal.json",journal)
         print("DEPLOYED_COMMIT=" + payload["target_commit"], flush=True)
@@ -627,7 +643,7 @@ def run_onboarding_migration(home,store,payload,apply):
         else:
             compare_metadata(payload["expected_metadata"],result["metadata"],payload["contract"])
             require(result["pending"] in [[],[expected[0]["id"]]],"Unexpected pending migrations")
-            if payload.get("operation") in {"gym_qr_release","library_release"}:require(not result["pending"],"Onboarding migration must already be installed")
+            if payload.get("operation") in {"gym_qr_release","library_release","gym_club_access_release"}:require(not result["pending"],"Onboarding migration must already be installed")
             print("ONBOARDING_MIGRATION_PENDING="+str(len(result["pending"])),flush=True)
 
 def migration_preview(home,store,payload):
@@ -788,7 +804,7 @@ def stage_part(store,payload,source):
 def stage_finish(home,store,payload,source):
     spec,rid,total=staging_spec(payload)
     require(source.read(1)=="","Unexpected final payload")
-    require(payload["finish_operation"] in {"deploy","migration_preview","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release"},"Invalid finish operation")
+    require(payload["finish_operation"] in {"deploy","migration_preview","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release"},"Invalid finish operation")
     require(all(payload[k]==spec[k] for k in ("baseline_commit","baseline","target")),"Final manifest differs")
     require(isinstance(payload.get("target_commit"),str) and COMMIT.fullmatch(payload["target_commit"]),"Invalid target commit")
     stage=stage_path(store,rid)
@@ -831,7 +847,7 @@ def stage_finish(home,store,payload,source):
         dispatch(home,store,final)
     # Keep successful preview parts for the apply run. Remove only this exact
     # verified stage after successful application; backup/journal remain.
-    if payload.get("apply") and payload["finish_operation"] in {"deploy","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release"}:
+    if payload.get("apply") and payload["finish_operation"] in {"deploy","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release"}:
         shutil.rmtree(stage)
     print("STAGE_FINISH_OK",flush=True)
 
@@ -860,7 +876,7 @@ def main():
         elif payload["operation"]=="stage_finish":
             stage_finish(home,store,payload,sys.stdin)
         elif "stream_names" in payload:
-            require(payload["operation"] in {"deploy","migration_preview","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release"},"Unexpected release stream")
+            require(payload["operation"] in {"deploy","migration_preview","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release"},"Unexpected release stream")
             with tempfile.TemporaryDirectory(prefix=".release-stream-",dir=store) as tmp:
                 receive_release_stream(sys.stdin,payload,Path(tmp))
                 dispatch(home,store,payload)
@@ -1489,7 +1505,7 @@ def dispatch(home,store,payload):
     mode = payload["operation"]
     if mode == "backup":
         backup(home,store)
-    elif mode in {"deploy","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release"}:
+    elif mode in {"deploy","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release"}:
         deploy(home,store,payload)
     elif mode == "rollback":
         rollback(home,store,payload)

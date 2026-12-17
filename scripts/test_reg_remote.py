@@ -271,6 +271,51 @@ class Operations(unittest.TestCase):
             self.assertFalse(payload["apply"])
             self.assertEqual(set(payload["club_access_files"]),{"migrate-gym-club-access.php","storage.php","validation.php","gym.php","gym-club-access.php","gym-club-access.sql"})
             self.assertNotIn("target",payload);self.assertNotIn("blobs",payload)
+    def club_release_payload(self,apply=False):
+        p=json.loads(json.dumps(self.payload))
+        p.update(operation="gym_club_access_release",apply=apply)
+        for name in r.CLUB_SCHEMA_FILES:
+            p["target"][name]=h(b"fixture")
+            p["blobs"][name]=base64.b64encode(b"fixture").decode()
+        return p
+    def test_club_release_preview_is_read_only(self):
+        p=self.club_release_payload()
+        with patch.object(r,"run_onboarding_migration") as onboarding,patch.object(r,"run_gym_club_access_schema",return_value="READY") as schema,patch.object(r,"backup") as backup:
+            r.deploy(self.home,self.store,p)
+            onboarding.assert_called_once_with(self.home,self.store,p,False)
+            schema.assert_called_once_with(self.home,self.store,p,False)
+            backup.assert_not_called()
+        self.assertEqual(self.path.read_bytes(),b"old")
+    def test_club_release_pending_refuses_before_backup(self):
+        p=self.club_release_payload(True)
+        with patch.object(r,"run_onboarding_migration"),patch.object(r,"run_gym_club_access_schema",return_value="PENDING"),patch.object(r,"backup") as backup:
+            with self.assertRaisesRegex(RuntimeError,"must already be READY"):r.deploy(self.home,self.store,p)
+            backup.assert_not_called()
+        self.assertEqual(self.path.read_bytes(),b"old")
+    def test_club_release_apply_rechecks_after_verified_backup_and_never_runs_ddl(self):
+        p=self.club_release_payload(True)
+        with patch.object(r,"run_onboarding_migration") as onboarding,patch.object(r,"run_gym_club_access_schema",return_value="READY") as schema,patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
+            r.deploy(self.home,self.store,p)
+            self.assertEqual([x.args[-1] for x in onboarding.call_args_list],[False,False])
+            self.assertEqual([x.args[-1] for x in schema.call_args_list],[False,False,False])
+        self.assertEqual(self.path.read_bytes(),b"new")
+    def test_club_release_schema_drift_refuses_before_write(self):
+        p=self.club_release_payload(True)
+        with patch.object(r,"run_onboarding_migration"),patch.object(r,"run_gym_club_access_schema",side_effect=["READY","PENDING"]),patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
+            with self.assertRaisesRegex(RuntimeError,"changed since preflight"):r.deploy(self.home,self.store,p)
+        self.assertEqual(self.path.read_bytes(),b"old")
+    def test_club_release_rejects_unrelated_sql(self):
+        p=self.club_release_payload()
+        name=r.ROOTS[1]+"/unreviewed.sql"
+        p["target"][name]=h(b"fixture")
+        p["blobs"][name]=base64.b64encode(b"fixture").decode()
+        with self.assertRaisesRegex(RuntimeError,"Manual review"):r.plan(self.home,p)
+    def test_club_release_postcheck_failure_rolls_back_files(self):
+        p=self.club_release_payload(True)
+        with patch.object(r,"run_onboarding_migration"),patch.object(r,"run_gym_club_access_schema",side_effect=["READY","READY","PENDING"]),patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
+            with self.assertRaisesRegex(RuntimeError,"file rollback completed"):r.deploy(self.home,self.store,p)
+        self.assertEqual(self.path.read_bytes(),b"old")
+        self.assertFalse((self.home/self.added).exists())
     def test_onboarding_preview_does_not_apply(self):
         p={**self.payload,"operation":"onboarding_release"}
         with patch.object(r,"run_onboarding_migration") as m,patch.object(r,"backup") as b:
