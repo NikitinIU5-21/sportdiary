@@ -95,8 +95,8 @@ function gymClubAccessInstall(PDO $db): void {
 
 
 function gymAccessError(string $message,int $status=400): never {throw new DomainException($message,$status);}
-function gymAccessUtcNow(): string {
- return (new DateTimeImmutable('now',new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
+function gymAccessUtcNow(PDO $db): string {
+ return (string)query($db,'SELECT UTC_TIMESTAMP(6)')->fetchColumn();
 }
 function gymAccessId(mixed $value): bool {return is_string($value)&&preg_match('/^[0-9a-f]{32}$/D',$value)===1;}
 function gymAccessNormalizeCode(mixed $value): ?string {
@@ -141,7 +141,7 @@ function gymAccessPrepare(PDO $db,mixed $rawCode,string $ip): array {
    AND c.expires_at>UTC_TIMESTAMP(6) AND g.archived=0',$hash)->fetch();
  if(!$row)gymAccessError('Код не найден или недоступен. Проверьте его или обратитесь к администратору.',404);
  $token=random_bytes(32);$challengeHash=hash('sha256',$token,true);
- $created=gymAccessUtcNow();$expires=(new DateTimeImmutable($created,new DateTimeZone('UTC')))->modify('+15 minutes')->format('Y-m-d H:i:s.u');
+ $created=gymAccessUtcNow($db);$expires=(string)query($db,'SELECT DATE_ADD(?,INTERVAL 15 MINUTE)',$created)->fetchColumn();
  transaction($db,function()use($db,$row,$challengeHash,$created,$expires){
   query($db,'DELETE FROM gym_access_challenges WHERE
    (expires_at<=UTC_TIMESTAMP(6) AND consumed_at IS NULL)
@@ -157,7 +157,7 @@ function gymAccessIssueBatch(PDO $db,string $gymId,string $issuer,int $count): a
   $gym=query($db,'SELECT id,name,archived FROM gym_locations WHERE id=? FOR UPDATE',$gymId)->fetch();
   if(!$gym)gymAccessError('Зал не найден.',404);
   if($gym['archived'])gymAccessError('Архивный зал не может выдавать коды.',409);
-  $issued=gymAccessUtcNow();$expires=(new DateTimeImmutable($issued,new DateTimeZone('UTC')))->modify('+30 days')->format('Y-m-d H:i:s.u');
+  $issued=gymAccessUtcNow($db);$expires=(string)query($db,'SELECT DATE_ADD(?,INTERVAL 30 DAY)',$issued)->fetchColumn();
   $codes=[];
   for($i=0;$i<$count;$i++){
    $code=gymAccessGenerateCode();$id=bin2hex(random_bytes(16));
@@ -177,7 +177,7 @@ function gymAccessRevokeCode(PDO $db,string $gymId,string $codeId,string $actor)
   if(!$code)gymAccessError('Код не найден.',404);
   if($code['redeemed_at']!==null)gymAccessError('Уже использованный код нельзя отозвать. При необходимости приостановите членство.',409);
   if($code['revoked_at']===null)query($db,'UPDATE gym_access_codes SET revoked_by=?,revoked_at=? WHERE id=? AND gym_id=?',
-   $actor,gymAccessUtcNow(),$codeId,$gymId);
+   $actor,gymAccessUtcNow($db),$codeId,$gymId);
   return ['ok'=>true,'revoked'=>true];
  });
 }
@@ -221,17 +221,17 @@ function gymAccessActivate(PDO $db,array $user,string $cookieToken): array {
    }
    gymAccessError('Эта ссылка активации уже использована.',409);
   }
-  if($challenge['expires_at']<=gymAccessUtcNow())gymAccessError('Сессия входа в клуб истекла. Введите код снова.',409);
+  $now=gymAccessUtcNow($db);
+  if($challenge['expires_at']<=$now)gymAccessError('Сессия входа в клуб истекла. Введите код снова.',409);
   if($gym['archived'])gymAccessError('Клуб временно недоступен.',409);
   if($membership){
    if($membership['status']!=='active')gymAccessError('Членство приостановлено. Обратитесь к администратору клуба.',409);
    query($db,'UPDATE gym_access_challenges SET consumed_by=?,consumed_at=? WHERE challenge_hash=? AND consumed_at IS NULL',
-    $login,gymAccessUtcNow(),$challengeHash);
+    $login,$now,$challengeHash);
    return ['ok'=>true,'alreadyMember'=>true,'gym'=>['id'=>$gymId,'name'=>$gym['name']]];
   }
-  if($code['redeemed_at']!==null||$code['revoked_at']!==null||$code['expires_at']<=gymAccessUtcNow())
+  if($code['redeemed_at']!==null||$code['revoked_at']!==null||$code['expires_at']<=$now)
    gymAccessError('Код больше недоступен. Запросите новый у администратора.',409);
-  $now=gymAccessUtcNow();
   $changed=query($db,'UPDATE gym_access_codes SET redeemed_by=?,redeemed_at=?
    WHERE id=? AND redeemed_at IS NULL AND revoked_at IS NULL AND expires_at>UTC_TIMESTAMP(6)',
    $login,$now,$code['id'])->rowCount();
