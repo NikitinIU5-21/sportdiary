@@ -1,0 +1,45 @@
+import {request} from "./account.js?v=20261204-video7";
+const KEY="lift.club.join.pending.v1";
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+export function readPendingClub(){
+ try{const value=JSON.parse(localStorage.getItem(KEY)||"null");if(!value||typeof value.gymName!=="string"||!value.gymName||typeof value.expiresAt!=="string")return null;return value;}catch{return null;}
+}
+function savePendingClub(gym,expiresAt){
+ localStorage.setItem(KEY,JSON.stringify({gymId:gym.id,gymName:gym.name,expiresAt}));
+}
+export function clearPendingClub(){try{localStorage.removeItem(KEY);}catch{}}
+export async function activatePendingClub(){
+ const pending=readPendingClub();if(!pending)return null;
+ try{const result=await request("gym/access/activate",{});clearPendingClub();return {status:"activated",gym:result.gym,alreadyMember:!!result.alreadyMember,pending};}
+ catch(error){if(error.status===409||error.status===404){clearPendingClub();return {status:"expired",error,pending};}throw error;}
+}
+export function mountClubJoin(host,{account,onLogin=()=>{},onActivate=()=>{}}={}){
+ if(!host)return;
+ let pending=readPendingClub(),busy=false,message="";
+ function draw(){
+  if(!host.isConnected)return;
+  host.innerHTML='<section class="panel stack"><h2>Подключение к клубу</h2>'+
+   (pending?'<p class="muted">Код подтверждён для клуба <strong>'+esc(pending.gymName)+'</strong>. Код будет погашен только после успешного входа и активации членства.</p>'+
+    (account&&!account.temporary?'<button type="button" class="button primary" data-join-activate '+(busy?'disabled':'')+'>Завершить подключение</button>':'<button type="button" class="button primary" data-join-login>Войти или создать аккаунт</button>')+
+    '<button type="button" class="button quiet" data-join-reset '+(busy?'disabled':'')+'>Ввести другой код</button>':
+    '<p class="muted">Введите одноразовый код, который выдал администратор клуба.</p><form data-join-code class="stack"><label>Код приглашения<input name="code" autocomplete="off" autocapitalize="characters" maxlength="32" placeholder="BM-XXXX-XXXX-XXXX-XXXX" required></label><button type="submit" class="button primary" '+(busy?'disabled':'')+'>Проверить код</button></form>')+
+   '<p class="error" role="alert" data-join-error>'+esc(message)+'</p><p class="muted">Если код не работает или срок его действия истёк, обратитесь к администратору клуба за новым.</p></section>';
+ }
+ host.addEventListener("submit",async e=>{
+  if(!e.target.matches("[data-join-code]"))return;e.preventDefault();if(busy)return;
+  const code=String(new FormData(e.target).get("code")||"").trim();if(!code)return;
+  busy=true;message="";draw();
+  try{
+   const prepared=await request("gym/access/prepare",{code});
+   savePendingClub(prepared.gym,prepared.expiresAt);pending=readPendingClub();draw();
+   if(account&&!account.temporary)await onActivate();else await onLogin();
+  }catch(error){message=error.message||"Не удалось проверить код.";draw();}
+  finally{busy=false;const submit=host.querySelector("[data-join-code] button");if(submit)submit.disabled=false;const activate=host.querySelector("[data-join-activate]");if(activate)activate.disabled=false;}
+ });
+ host.addEventListener("click",async e=>{
+  if(e.target.closest("[data-join-login]")){onLogin();return;}
+  if(e.target.closest("[data-join-reset]")){if(busy)return;clearPendingClub();pending=null;message="";draw();return;}
+  if(e.target.closest("[data-join-activate]")){if(busy)return;busy=true;message="";draw();try{await onActivate();pending=readPendingClub();}catch(error){message=error.message||"Не удалось завершить подключение.";draw();}finally{busy=false;const activate=host.querySelector("[data-join-activate]");if(activate)activate.disabled=false;}}
+ });
+ draw();
+}
