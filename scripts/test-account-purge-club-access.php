@@ -22,8 +22,8 @@ $now=(new DateTimeImmutable('now',new DateTimeZone('UTC')))->format('Y-m-d H:i:s
 $codeId=bin2hex(random_bytes(16));$hash=hash('sha256',random_bytes(32),true);
 query($db,'INSERT INTO gym_access_codes(id,gym_id,code_hash,code_hint,issued_by,issued_at,expires_at,redeemed_by,redeemed_at,revoked_by,revoked_at)
  VALUES(?,?,?,?,?,?,?,?,?,?,?)',$codeId,$gym,$hash,'8K2P',$owner,$now,'2030-01-01 00:00:00.000000',$owner,$now,$owner,$now);
-query($db,'INSERT INTO gym_memberships(id,gym_id,account_login,status,activated_at,source_code_id,created_at,updated_at)
- VALUES(?,?,?,"active",?,?,?,?)',bin2hex(random_bytes(16)),$gym,$owner,$now,$codeId,$now,$now);
+query($db,"INSERT INTO gym_memberships(id,gym_id,account_login,status,activated_at,source_code_id,created_at,updated_at)
+ VALUES(?,?,?,'active',?,?,?,?)",bin2hex(random_bytes(16)),$gym,$owner,$now,$codeId,$now,$now);
 query($db,'INSERT INTO gym_club_staff(id,gym_id,account_login,role,granted_by,granted_at) VALUES(?,?,?,?,?,?)',
  bin2hex(random_bytes(16)),$gym,$owner,'club_admin',$owner,$now);
 query($db,'INSERT INTO gym_club_staff(id,gym_id,account_login,role,granted_by,granted_at,revoked_by,revoked_at) VALUES(?,?,?,?,?,?,?,?)',
