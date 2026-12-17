@@ -985,6 +985,7 @@ function render(focus=false) {
  for(const [id,admin] of [["#gym-page",false],["#gym-admin",true]])mountGym(root.querySelector(id),{owner:offlineOwner||account?.login,fitScope:currentScope(),admin,platformAdmin:!!account.admin,catalog,onExercise:id=>{const e=getExercise(id);if(e)openDialog(esc(e.name),exerciseDescription(e));}});
   mountClubAdmin(root.querySelector("#club-admin"));
   mountClubStaffAdmin(root.querySelector("#club-staff-admin"));
+  mountClubJoin(root.querySelector("#club-join"),{account,onLogin:()=>renderAuth(),onActivate:async()=>{const result=await completePendingClubActivation();if(result?.status==="error")throw result.error;return result;}});
  if(!motionPassController)motionPassController=createMotionPass({context:motionPassContext});
  motionPassController.sync();
  motionPassController.mount(root.querySelector("#motion-pass-settings"));
@@ -1177,6 +1178,7 @@ async function onClick(event) {
  const {action,value,day}=control.dataset;
  try {
   if(action==="qr-back"&&!account&&qrRoute()){qrAuth=false;try{sessionStorage.removeItem(qrReturnKey);}catch{}render();return;}
+   if(action==="club-back"){location.hash="#club-join";return;}
   if(action==="register-mode"&&!account&&registrationAvailable){
    if(root.querySelector('#access-form [type="submit"]')?.disabled)return;
    authMode="register";renderAuth();root.querySelector('[name="firstName"]')?.focus();return;
@@ -1457,10 +1459,12 @@ function renderAuth() {
  const temporary=account?.temporary;
  if(temporary)authMode="login";
  const registration=!account&&authMode==="register"&&registrationAvailable;
+ const pendingClub=readPendingClub();
  root.innerHTML=`<main id="content" class="auth" tabindex="-1">
   <div class="auth-visual"><span class="auth-brand"><i aria-hidden="true"></i>Дневник тренировок</span></div>
   <section class="auth-content"><form id="access-form" class="panel stack" data-auth-mode="${registration?"register":"login"}">
   <h1>${temporary?"Смена временного пароля":registration?"Создать бесплатный аккаунт":"Вход в дневник"}</h1>
+   ${pendingClub?'<p class="muted">Код подтверждён для клуба <strong>'+esc(pendingClub.gymName)+'</strong>. После входа членство будет активировано.</p>':""}
   ${registration?'<p class="muted">Личный дневник спортсмена. Зал и тренер не обязательны.</p>'+input("Как вас называть? (необязательно)","firstName","","text",'autocomplete="off" maxlength="40" placeholder="Например, Атлет77"')+'<small>Можно придумать никнейм или оставить поле пустым. Настоящее имя не требуется.</small>':""}
   ${temporary?'<p class="muted">Установи новый пароль от 8 символов.</p>'+passwordInput("Новый пароль","password","new-password")+
    passwordInput("Повтори пароль","confirm","new-password"):input("Логин","login","","text",registration?'autocomplete="username" minlength="3" maxlength="48" required':'autocomplete="username" maxlength="48" required')+
@@ -1469,9 +1473,9 @@ function renderAuth() {
   ${registration?signupConsentFields():""}
   ${saveButton(temporary?"Сохранить пароль":registration?"Создать аккаунт":"Войти")}
   ${temporary?button("logout","Выйти",{variant:"quiet"}):registration?button("login-mode","Уже есть аккаунт? Войти",{variant:"quiet"}):'<div data-registration-entry hidden></div>'}
-  <p class="error" role="alert"></p>${qrRoute()&&!temporary?button("qr-back","← К тренажёру",{variant:"quiet"}):""}</form>${!account&&!registration?'<section class="panel stack" data-yandex-login hidden></section><section class="panel stack" data-vk-login hidden></section>':""}</section></main>`;
+  <p class="error" role="alert"></p>${qrRoute()&&!temporary?button("qr-back","← К тренажёру",{variant:"quiet"}):""}${pendingClub?button("club-back","← Назад к подключению клуба",{variant:"quiet"}):""}</form>${!account&&!registration?'<section class="panel stack" data-yandex-login hidden></section><section class="panel stack" data-vk-login hidden></section>':""}</section></main>`;
  if(qrRoute())rememberQr();
- if(!account&&!registration)for(const provider of ["yandex","vk"])void mountExternalLogin(root.querySelector("[data-"+provider+"-login]"),{provider,mode:"login",signupFields:()=>qrSignupFields(qrRoute()),refresh:async()=>{try{await synchronize(true);}catch(e){if(e.status!==401)throw e;renderAuth();return;}if(account){clearQrAnalytics();qrAuth=false;try{sessionStorage.removeItem(qrReturnKey);}catch{}}maybeImport();syncQueue();if(!account)renderAuth();}});
+ if(!account&&!registration)for(const provider of ["yandex","vk"])void mountExternalLogin(root.querySelector("[data-"+provider+"-login]"),{provider,mode:"login",signupFields:()=>qrSignupFields(qrRoute()),refresh:async()=>{try{await synchronize(true);}catch(e){if(e.status!==401)throw e;renderAuth();return;}if(account){clearQrAnalytics();qrAuth=false;try{sessionStorage.removeItem(qrReturnKey);}catch{}await completePendingClubActivation();}maybeImport();syncQueue();if(!account)renderAuth();}});
  const entry=root.querySelector("[data-registration-entry]");
  if(entry){
   registrationAvailable=false;
@@ -1483,6 +1487,24 @@ function renderAuth() {
    if(registrationAvailable){entry.innerHTML=button("register-mode","Создать бесплатный аккаунт",{variant:"quiet"});entry.hidden=false;}
   }).catch(()=>{});
  }
+}
+async function completePendingClubActivation(){
+ if(!account||account.temporary||getAthlete())return null;
+ const pending=readPendingClub();if(!pending)return null;
+ try{
+  const result=await activatePendingClub();
+  if(result?.status==="activated"){
+   notify("Клуб "+(result.gym?.name||pending.gymName)+" подключён");
+   if(location.hash!=="#gym")location.hash="#gym";
+   return result;
+  }
+  if(result?.status==="expired"){
+   notify(result.error?.message||"Срок подтверждения истёк. Введите код снова.");
+   if(location.hash!=="#club-join")location.hash="#club-join";
+   return result;
+  }
+  return null;
+ }catch(error){notify("Не удалось завершить подключение клуба: "+error.message);return {status:"error",error};}
 }
 async function submitAccess(form) {
  const values=Object.fromEntries(new FormData(form));
