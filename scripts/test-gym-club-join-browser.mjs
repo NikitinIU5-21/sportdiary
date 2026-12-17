@@ -71,7 +71,8 @@ try{
  assert.match(redirect,/url=\/#club-join/);
  const app=await fs.readFile("www/mysportdairy.ru/app.js","utf8");
  assert.ok(app.includes('await synchronize(true);\n await completePendingClubActivation();'));
- assert.ok(app.includes('await completePendingClubActivation();}maybeImport();syncQueue();'));
+ assert.ok(app.includes('await completePendingClubActivation();\n if(!wasTemporary&&account'));
+ assert.ok(app.includes('const registering=!account&&form.dataset.authMode==="register";'));
  assert.ok(app.includes("sessionStorage.getItem(clubJoinReturnQrKey)"));
  assert.ok(app.includes('parseQrHash("#gym-qr/"+saved.token)===saved.token'));
  assert.deepEqual(errors,[]);
