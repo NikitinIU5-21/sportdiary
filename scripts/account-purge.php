@@ -79,11 +79,11 @@ function accountPurgeFixture(PDO $db,string $owner,string $digest): array {
         // Preserve club codes while anonymizing actor references before removing the account.
         if(accountPurgeHasTable($db,'gym_club_staff')){
             query($db,'DELETE FROM gym_club_staff WHERE account_login=?',$owner);
-            query($db,"UPDATE gym_club_staff SET granted_by='admin' WHERE granted_by=?",$owner);
+            query($db,'UPDATE gym_club_staff SET granted_by=NULL WHERE granted_by=?',$owner);
             query($db,'UPDATE gym_club_staff SET revoked_by=NULL WHERE revoked_by=?',$owner);
         }
         if(accountPurgeHasTable($db,'gym_access_codes')){
-            query($db,"UPDATE gym_access_codes SET issued_by='admin' WHERE issued_by=?",$owner);
+            query($db,'UPDATE gym_access_codes SET issued_by=NULL WHERE issued_by=?',$owner);
             query($db,'UPDATE gym_access_codes SET redeemed_by=NULL WHERE redeemed_by=?',$owner);
             query($db,'UPDATE gym_access_codes SET revoked_by=NULL WHERE revoked_by=?',$owner);
         }
