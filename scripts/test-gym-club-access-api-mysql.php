@@ -84,6 +84,8 @@ $issuedByEndpoint=clubApiCall(fn()=>gymClubAccessAdminEndpoint($db,$platformUser
 clubApiCheck($issuedByEndpoint['issued']===1&&count($issuedByEndpoint['codes'])===1&&isset($issuedByEndpoint['codes'][0]['code']),'Admin endpoint did not reveal the new code once');
 $mine=clubApiCall(fn()=>gymClubAccessMineEndpoint($db,$memberUser,false));
 clubApiCheck(count($mine['gyms'])===1&&$mine['gyms'][0]['id']===$gym,'Member club list mismatch');
+clubApiCall(fn()=>gymClubAccessMineEndpoint($db,['login'=>$member,'admin'=>0,'temporary'=>1],false),403);
+$_GET=['athlete'=>$member];clubApiCall(fn()=>gymClubAccessMineEndpoint($db,$memberUser,false),403);$_GET=[];
 $rateIp='203.0.113.'.random_int(1,254);$limited=false;
 for($i=0;$i<31;$i++)$limited=gymAccessRateLimited($db,$rateIp)||$limited;
 clubApiCheck($limited,'Per-IP rate limit did not engage');
