@@ -99,17 +99,28 @@ function gymAccessUtcNow(PDO $db): string {
  return (string)query($db,'SELECT UTC_TIMESTAMP(6)')->fetchColumn();
 }
 function gymAccessId(mixed $value): bool {return is_string($value)&&preg_match('/^[0-9a-f]{32}$/D',$value)===1;}
+// Short invitation codes require a server-held secret; a raw SHA-256 hash
+// would be enumerable over only one million values.
+function gymAccessCodeKey(array $config): string {
+ $secret=$config['gym_access_code_key']??$config['db_password']??null;
+ return is_string($secret)&&$secret!==''?hash_hmac('sha256','mysportdiary/gym-code/v2',$secret,true):'';
+}
 function gymAccessNormalizeCode(mixed $value): ?string {
  if(!is_string($value)||strlen($value)>80)return null;
- $compact=strtoupper(preg_replace('/[\s-]+/','',$value)??'');
+ $trimmed=trim($value);
+ if(preg_match('/^[0-9]{6}$/D',$trimmed))return $trimmed;
+ // Compatibility for invitations issued before the six-digit release.
+ $compact=strtoupper(preg_replace('/[\s-]+/','',$trimmed)??'');
  return preg_match('/^BM[0-9A-HJKMNP-TV-Z]{16}$/D',$compact)===1?$compact:null;
 }
-function gymAccessGenerateCode(): array {
- $alphabet='0123456789ABCDEFGHJKMNPQRSTVWXYZ';$bytes=random_bytes(16);$chars='';
- for($i=0;$i<16;$i++)$chars.=$alphabet[ord($bytes[$i])&31];
- $normalized='BM'.$chars;
- return ['normalized'=>$normalized,'display'=>'BM-'.implode('-',str_split($chars,4)),
-  'hash'=>hash('sha256',$normalized,true),'hint'=>substr($chars,-4)];
+function gymAccessCodeHash(string $normalized,string $key): string {
+ if(str_starts_with($normalized,'BM'))return hash('sha256',$normalized,true);
+ if($key==='')throw new RuntimeException('Club code key unavailable');
+ return hash_hmac('sha256','six-digit:'.$normalized,$key,true);
+}
+function gymAccessGenerateCode(string $key): array {
+ $code=str_pad((string)random_int(0,999999),6,'0',STR_PAD_LEFT);
+ return ['normalized'=>$code,'display'=>$code,'hash'=>gymAccessCodeHash($code,$key),'hint'=>substr($code,-2)];
 }
 function gymAccessRateLimited(PDO $db,string $ip,?string $codeHash=null): bool {
  $packed=inet_pton($ip);
@@ -118,21 +129,21 @@ function gymAccessRateLimited(PDO $db,string $ip,?string $codeHash=null): bool {
   if(substr($packed,0,12)===str_repeat("\0",10)."\xff\xff")$packed=substr($packed,12);
   else $packed=substr($packed,0,8);
  }
- $now=nowMs();$keys=[['gip:'.hash('sha256',$packed),30],['gac:global',1000]];
- if($codeHash!==null)$keys[]=['gcc:'.bin2hex($codeHash),10];
+ $now=nowMs();$ipHash=hash('sha256',$packed);$keys=[['gip2:'.$ipHash,5,60000],['gih2:'.$ipHash,20,3600000],['gac2:global',30,60000],['gad2:global',300,86400000]];
+ if($codeHash!==null)$keys[]=['gcc2:'.bin2hex($codeHash),5,60000];
  return transaction($db,function()use($db,$keys,$now){
   $sql='INSERT INTO login_attempts(bucket,expires,attempts) VALUES(?,?,1)
    ON DUPLICATE KEY UPDATE attempts=IF(expires<=?,1,attempts+1),expires=IF(expires<=?,?,expires)';
-  foreach($keys as [$key,$limit]){
-   $until=$now+60000;query($db,$sql,$key,$until,$now,$now,$until);
+  foreach($keys as [$key,$limit,$window]){
+   $until=$now+$window;query($db,$sql,$key,$until,$now,$now,$until);
    if((int)query($db,'SELECT attempts FROM login_attempts WHERE bucket=?',$key)->fetchColumn()>$limit)return true;
   }
   return false;
  });
 }
-function gymAccessPrepare(PDO $db,mixed $rawCode,string $ip): array {
+function gymAccessPrepare(PDO $db,mixed $rawCode,string $ip,string $key): array {
  $normalized=gymAccessNormalizeCode($rawCode);
- $hash=$normalized===null?null:hash('sha256',$normalized,true);
+ $hash=$normalized===null?null:gymAccessCodeHash($normalized,$key);
  if(gymAccessRateLimited($db,$ip,$hash))gymAccessError('Слишком много попыток. Попробуйте позже.',429);
  if($hash===null)gymAccessError('Код не найден или недоступен. Проверьте его или обратитесь к администратору.',404);
  $row=query($db,'SELECT c.id,c.gym_id,g.name FROM gym_access_codes c
@@ -151,9 +162,9 @@ function gymAccessPrepare(PDO $db,mixed $rawCode,string $ip): array {
  });
  return ['gym'=>['id'=>$row['gym_id'],'name'=>$row['name']],'expiresAt'=>$expires,'challengeToken'=>bin2hex($token)];
 }
-function gymAccessIssueBatch(PDO $db,string $gymId,string $issuer,int $count,?array $actorUser=null): array {
+function gymAccessIssueBatch(PDO $db,string $gymId,string $issuer,int $count,string $key,?array $actorUser=null): array {
  if(!is_string($gymId)||!gymId($gymId)||!is_string($issuer)||$issuer===''||!is_int($count)||$count<1||$count>100)gymAccessError('Выберите зал и количество от 1 до 100.');
- return transaction($db,function()use($db,$gymId,$issuer,$count,$actorUser){
+ return transaction($db,function()use($db,$gymId,$issuer,$count,$key,$actorUser){
   $gym=query($db,'SELECT id,name,archived FROM gym_locations WHERE id=? FOR UPDATE',$gymId)->fetch();
   if(!$gym)gymAccessError('Зал не найден.',404);
   if($actorUser!==null&&!gymCanManage($db,$actorUser,$gymId,true))gymAccessError('Зал не найден или нет прав.',404);
@@ -161,9 +172,17 @@ function gymAccessIssueBatch(PDO $db,string $gymId,string $issuer,int $count,?ar
   $issued=gymAccessUtcNow($db);$expires=(string)query($db,'SELECT DATE_ADD(?,INTERVAL 30 DAY)',$issued)->fetchColumn();
   $codes=[];
   for($i=0;$i<$count;$i++){
-   $code=gymAccessGenerateCode();$id=bin2hex(random_bytes(16));
-   query($db,'INSERT INTO gym_access_codes(id,gym_id,code_hash,code_hint,issued_by,issued_at,expires_at) VALUES(?,?,?,?,?,?,?)',
-    $id,$gymId,$code['hash'],$code['hint'],$issuer,$issued,$expires);
+   // The existing unique index is authoritative even for parallel issues in different gyms.
+   $inserted=false;
+   for($attempt=0;$attempt<100;$attempt++){
+    $code=gymAccessGenerateCode($key);$id=bin2hex(random_bytes(16));
+    try{
+     query($db,'INSERT INTO gym_access_codes(id,gym_id,code_hash,code_hint,issued_by,issued_at,expires_at) VALUES(?,?,?,?,?,?,?)',
+      $id,$gymId,$code['hash'],$code['hint'],$issuer,$issued,$expires);
+     $inserted=true;break;
+    }catch(PDOException $e){if((int)($e->errorInfo[1]??0)!==1062)throw $e;}
+   }
+   if(!$inserted)gymAccessError('Не удалось подобрать свободный код. Повторите выпуск позже.',503);
    $codes[]=['id'=>$id,'code'=>$code['display'],'hint'=>$code['hint'],'issuedAt'=>$issued,'expiresAt'=>$expires];
   }
   return ['ok'=>true,'gym'=>['id'=>$gymId,'name'=>$gym['name']],'issued'=>count($codes),'codes'=>$codes];
@@ -253,7 +272,7 @@ function gymAccessMine(PDO $db,string $login): array {
 function gymAccessClearChallengeCookie(): void {
  setcookie('lift_gym_challenge','',['expires'=>time()-3600,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
 }
-function gymClubAccessPrepareEndpoint(PDO $db,bool $post,stdClass $body): void {
+function gymClubAccessPrepareEndpoint(PDO $db,bool $post,stdClass $body,string $key): void {
  header('Cache-Control: no-store, private');header('Referrer-Policy: no-referrer');header('X-Robots-Tag: noindex, nofollow');
  if(!$post){fail('Метод недоступен.',405);return;}
  try{
@@ -265,7 +284,7 @@ function gymClubAccessPrepareEndpoint(PDO $db,bool $post,stdClass $body): void {
    $oldBytes=hex2bin($oldCookie);
    if($oldBytes!==false)query($db,'DELETE FROM gym_access_challenges WHERE challenge_hash=? AND consumed_at IS NULL',hash('sha256',$oldBytes,true));
   }
-  $result=gymAccessPrepare($db,$body->code,(string)($_SERVER['REMOTE_ADDR']??'unknown'));
+  $result=gymAccessPrepare($db,$body->code,(string)($_SERVER['REMOTE_ADDR']??'unknown'),$key);
   setcookie('lift_gym_challenge',$result['challengeToken'],['expires'=>time()+900,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
   unset($result['challengeToken']);respond($result);
  }catch(DomainException $e){fail($e->getMessage(),$e->getCode());}
@@ -355,7 +374,7 @@ function gymClubStaffAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body
  }catch(DomainException $e){fail($e->getMessage(),$e->getCode());}
  catch(RuntimeException $e){fail('Управление ролями клуба пока недоступно.',503);}
 }
-function gymClubAccessAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body): void {
+function gymClubAccessAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body,string $key): void {
  header('Cache-Control: no-store, private');
  if(empty($user['login'])||!empty($user['temporary'])||isset($_GET['athlete'])){fail('Недостаточно прав.',403);return;}
  try{
@@ -369,7 +388,7 @@ function gymClubAccessAdminEndpoint(PDO $db,array $user,bool $post,stdClass $bod
   if(!is_string($gymId)||!gymId($gymId)){fail('Некорректный зал.');return;}
   if(!gymCanManage($db,$user,$gymId)){fail('Зал не найден или нет прав.',404);return;}
   if($action==='issue-batch'&&count($fields)===3&&is_int($body->count??null)){
-   respond(gymAccessIssueBatch($db,$gymId,$user['login'],$body->count,$user));return;
+   respond(gymAccessIssueBatch($db,$gymId,$user['login'],$body->count,$key,$user));return;
   }
   if($action==='revoke-code'&&count($fields)===3&&gymAccessId($body->codeId??null)){
    respond(gymAccessRevokeCode($db,$gymId,$body->codeId,$user['login'],$user));return;

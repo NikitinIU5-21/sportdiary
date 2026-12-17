@@ -482,7 +482,7 @@ function handleRequest(array $config): void
     }
     if ($path === '/api/gym/access/prepare') {
         require_once __DIR__.'/gym-club-access.php';
-        gymClubAccessPrepareEndpoint(connectDatabase($config),$post,$body);
+        gymClubAccessPrepareEndpoint(connectDatabase($config),$post,$body,gymAccessCodeKey($config));
         return;
     }
     if ($path === '/api/registration') {
@@ -565,7 +565,7 @@ function handleRequest(array $config): void
     }
     if ($path === '/api/gym/access/admin') {
         require_once __DIR__.'/gym-club-access.php';
-        gymClubAccessAdminEndpoint($db,$user,$post,$body);
+        gymClubAccessAdminEndpoint($db,$user,$post,$body,gymAccessCodeKey($config));
         return;
     }
     if ($path === '/api/gym/staff/admin') {

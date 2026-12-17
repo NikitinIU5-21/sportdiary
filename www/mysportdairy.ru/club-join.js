@@ -25,7 +25,7 @@ export function mountClubJoin(host,{account,onLogin=()=>{},onActivate=()=>{}}={}
    (pending?'<p class="muted">Код подтверждён для клуба <strong>'+esc(pending.gymName)+'</strong>. Код будет погашен только после успешного входа и активации членства.</p>'+
     (account&&!account.temporary?'<button type="button" class="button primary" data-join-activate '+(busy?'disabled':'')+'>Завершить подключение</button>':'<button type="button" class="button primary" data-join-login>Войти или создать аккаунт</button>')+
     '<button type="button" class="button quiet" data-join-reset '+(busy?'disabled':'')+'>Ввести другой код</button>':
-    '<p class="muted">Введите одноразовый код, который выдал администратор клуба.</p><form data-join-code class="stack"><label>Код приглашения<input name="code" autocomplete="off" autocapitalize="characters" maxlength="32" placeholder="BM-XXXX-XXXX-XXXX-XXXX" required></label><button type="submit" class="button primary" '+(busy?'disabled':'')+'>Проверить код</button></form>')+
+    '<p class="muted">Введите шестизначный одноразовый код, который выдал администратор клуба.</p><form data-join-code class="stack"><label>Код приглашения<input name="code" autocomplete="off" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required></label><button type="submit" class="button primary" '+(busy?'disabled':'')+'>Проверить код</button></form>')+
    '<p class="error" role="alert" data-join-error>'+esc(message)+'</p><p class="muted">Если код не работает или срок его действия истёк, обратитесь к администратору клуба за новым.</p></section>';
  }
  host.addEventListener("submit",async e=>{
