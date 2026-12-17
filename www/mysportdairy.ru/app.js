@@ -8,7 +8,7 @@ import {weeklyPlanComplete,completionEvent} from './motivator-engine.js?v=2.20';
 import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
 import {mountWorkoutLibrary} from './workout-library-ui.js?v=3-map';
 import {mountWorkoutGymFit} from './gym-workout-fit-ui.js?v=1';
-import {mountGym,mountGymExercise} from './gym.js?v=13-club-acl';
+import {mountGym,mountGymExercise} from './gym.js?v=14-club-memberships';
 import {mountClubAdmin,mountClubStaffAdmin} from './club-admin.js?v=6';
 import {mountClubJoin,activatePendingClub,readPendingClub} from './club-join.js?v=1';
 import {createMotionPass} from './motion-gym-pass.js?v=6-resume';
@@ -982,7 +982,7 @@ function render(focus=false) {
  mountWorkoutGenerator();
  mountHelp(root.querySelector("#help-page"),{admin:!!(actorAccount??account).admin,coach:!!coachInfo.role});
  mountHelpAdmin(root.querySelector("#help-admin"));
- for(const [id,admin] of [["#gym-page",false],["#gym-admin",true]])mountGym(root.querySelector(id),{owner:offlineOwner||account?.login,fitScope:currentScope(),admin,platformAdmin:!!account.admin,catalog,onExercise:id=>{const e=getExercise(id);if(e)openDialog(esc(e.name),exerciseDescription(e));}});
+ for(const [id,admin] of [["#gym-page",false],["#gym-admin",true]])mountGym(root.querySelector(id),{owner:offlineOwner||account?.login,fitScope:currentScope(),admin,platformAdmin:!!account.admin,showMemberships:!account.temporary,catalog,onExercise:id=>{const e=getExercise(id);if(e)openDialog(esc(e.name),exerciseDescription(e));}});
   mountClubAdmin(root.querySelector("#club-admin"));
   mountClubStaffAdmin(root.querySelector("#club-staff-admin"));
   mountClubJoin(root.querySelector("#club-join"),{account,onLogin:()=>renderAuth(),onActivate:async()=>{const result=await completePendingClubActivation();if(result?.status==="error")throw result.error;return result;}});
