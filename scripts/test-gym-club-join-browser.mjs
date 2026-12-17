@@ -65,7 +65,7 @@ try{
  assert.match(memberGymText,/Членство активно/);
  assert.match(memberGymText,/Оборудование залов/);
  assert.match(memberGymText,/Силовой тренажёр/);
- activateStatus=409;
+ memberActive=false;activateStatus=409;
  await page.goto("http://127.0.0.1:"+server.address().port+"/");
  await page.locator('[data-join-code] input[name="code"]').fill("BM-AAAA-BBBB-CCCC-DDDD");
  await page.locator('[data-join-code] button[type="submit"]').click();
