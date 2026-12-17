@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#151518">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Вход в MySportDiary — зал «Бумеранг»</title>
+  <link rel="icon" href="/icon-192.png">
+  <link rel="stylesheet" href="./entry.css?v=1">
+</head>
+<body>
+  <main class="entry-page">
+    <a class="brand" href="/" aria-label="MySportDiary">
+      <img src="/icon-192.png" alt="">
+      <span>MySportDiary</span>
+    </a>
+
+    <section class="entry-card" aria-labelledby="entry-title">
+      <p class="club-label"><span class="club-dot" aria-hidden="true"></span> ЗАЛ «БУМЕРАНГ»</p>
+
+      <p class="eyebrow">ПИЛОТНЫЙ ДОСТУП</p>
+      <h1 id="entry-title">Вход в дневник тренировок</h1>
+      <p class="intro">Введите код доступа, который вам выдаст администратор зала.</p>
+
+      <form class="code-form" aria-label="Ввод кода доступа">
+        <label for="access-code">Код доступа</label>
+        <input
+          id="access-code"
+          name="access-code"
+          type="text"
+          inputmode="text"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          maxlength="64"
+          placeholder="Введите код от администратора"
+          aria-describedby="code-note"
+        >
+        <button type="button" disabled>Продолжить</button>
+        <p class="form-note" id="code-note">
+          Страница подготовлена. Проверка кода и переход в приложение будут подключены следующим этапом.
+        </p>
+      </form>
+    </section>
+
+    <footer class="entry-footer">
+      MySportDiary <span aria-hidden="true">·</span> Дневник тренировок
+    </footer>
+  </main>
+</body>
+</html>
