@@ -39,7 +39,7 @@ const server=http.createServer(async(req,res)=>{try{
   }
   return json({error:"Not found"},404);
  }
- if(path==="/")return res.end('<!doctype html><html lang="ru"><body><main><div id="club"></div><div id="staff-admin"></div></main><script type="module">import {mountClubAdmin,mountClubStaffAdmin} from "./club-admin.js?v=1";mountClubAdmin(document.querySelector("#club"));mountClubStaffAdmin(document.querySelector("#staff-admin"));</script></body></html>');
+ if(path==="/"){res.setHeader("content-type","text/html; charset=utf-8");return res.end('<!doctype html><html lang="ru"><body><main><div id="club"></div><div id="staff-admin"></div></main><script type="module">import {mountClubAdmin,mountClubStaffAdmin} from "./club-admin.js?v=1";mountClubAdmin(document.querySelector("#club"));mountClubStaffAdmin(document.querySelector("#staff-admin"));</script></body></html>');}
  const name=path.slice(1).split("?")[0];
  res.setHeader("content-type",name.endsWith(".js")?"text/javascript":"text/plain");
  res.end(await fs.readFile(root+name));
