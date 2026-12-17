@@ -152,7 +152,7 @@ function gymAccessPrepare(PDO $db,mixed $rawCode,string $ip): array {
  return ['gym'=>['id'=>$row['gym_id'],'name'=>$row['name']],'expiresAt'=>$expires,'challengeToken'=>bin2hex($token)];
 }
 function gymAccessIssueBatch(PDO $db,string $gymId,string $issuer,int $count): array {
- if(!gymId($gymId)||!is_int($count)||$count<1||$count>100)gymAccessError('Выберите зал и количество от 1 до 100.');
+ if(!is_string($gymId)||!gymId($gymId)||!is_string($issuer)||$issuer===''||!is_int($count)||$count<1||$count>100)gymAccessError('Выберите зал и количество от 1 до 100.');
  return transaction($db,function()use($db,$gymId,$issuer,$count){
   $gym=query($db,'SELECT id,name,archived FROM gym_locations WHERE id=? FOR UPDATE',$gymId)->fetch();
   if(!$gym)gymAccessError('Зал не найден.',404);
@@ -169,7 +169,7 @@ function gymAccessIssueBatch(PDO $db,string $gymId,string $issuer,int $count): a
  });
 }
 function gymAccessRevokeCode(PDO $db,string $gymId,string $codeId,string $actor): array {
- if(!gymId($gymId)||!gymAccessId($codeId))gymAccessError('Некорректный запрос.');
+ if(!is_string($gymId)||!gymId($gymId)||!gymAccessId($codeId)||!is_string($actor)||$actor==='')gymAccessError('Некорректный запрос.');
  return transaction($db,function()use($db,$gymId,$codeId,$actor){
   $gym=query($db,'SELECT id FROM gym_locations WHERE id=? FOR UPDATE',$gymId)->fetchColumn();
   if(!$gym)gymAccessError('Зал не найден.',404);
@@ -182,7 +182,7 @@ function gymAccessRevokeCode(PDO $db,string $gymId,string $codeId,string $actor)
  });
 }
 function gymAccessAdminState(PDO $db,string $gymId): array {
- if(!gymId($gymId))gymAccessError('Некорректный зал.');
+ if(!is_string($gymId)||!gymId($gymId))gymAccessError('Некорректный зал.');
  $gym=query($db,'SELECT id,name,location,archived FROM gym_locations WHERE id=?',$gymId)->fetch();
  if(!$gym)gymAccessError('Зал не найден.',404);
  $codes=query($db,"SELECT id,code_hint,issued_at,expires_at,redeemed_at,redeemed_by,revoked_at,
@@ -238,7 +238,7 @@ function gymAccessActivate(PDO $db,array $user,string $cookieToken): array {
    $login,$now,$code['id'])->rowCount();
   if($changed!==1)gymAccessError('Код больше недоступен. Запросите новый у администратора.',409);
   query($db,'INSERT INTO gym_memberships(id,gym_id,account_login,status,activated_at,source_code_id,created_at,updated_at)
-   VALUES(?,?,?,'active',?,?,?,?)',bin2hex(random_bytes(16)),$gymId,$login,$now,$code['id'],$now,$now);
+   VALUES(?,?,?,\'active\',?,?,?,?)',bin2hex(random_bytes(16)),$gymId,$login,$now,$code['id'],$now,$now);
   query($db,'UPDATE gym_access_challenges SET consumed_by=?,consumed_at=? WHERE challenge_hash=? AND consumed_at IS NULL',
    $login,$now,$challengeHash);
   return ['ok'=>true,'alreadyMember'=>false,'gym'=>['id'=>$gymId,'name'=>$gym['name']]];
@@ -283,14 +283,14 @@ function gymClubAccessAdminEndpoint(PDO $db,array $user,bool $post,stdClass $bod
  try{
   if(gymClubAccessState($db)!=='ready'){fail('Управление клубным доступом пока недоступно.',503);return;}
   if(!$post){
-   $gymId=$_GET['gym']??null;if(!gymId($gymId)){fail('Некорректный зал.');return;}
+   $gymId=$_GET['gym']??null;if(!is_string($gymId)||!gymId($gymId)){fail('Некорректный зал.');return;}
    respond(gymAccessAdminState($db,$gymId));return;
   }
   $fields=get_object_vars($body);$action=$body->action??null;$gymId=$body->gymId??null;
-  if($action==='issue-batch'&&count($fields)===3&&is_int($body->count??null)){
+  if($action==='issue-batch'&&count($fields)===3&&is_string($gymId)&&gymId($gymId)&&is_int($body->count??null)){
    respond(gymAccessIssueBatch($db,$gymId,$user['login'],$body->count));return;
   }
-  if($action==='revoke-code'&&count($fields)===3&&gymAccessId($body->codeId??null)){
+  if($action==='revoke-code'&&count($fields)===3&&is_string($gymId)&&gymId($gymId)&&gymAccessId($body->codeId??null)){
    respond(gymAccessRevokeCode($db,$gymId,$body->codeId,$user['login']));return;
   }
   fail('Некорректный запрос.');
