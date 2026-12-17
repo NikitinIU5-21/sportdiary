@@ -1,0 +1,56 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/account-purge.php';
+require __DIR__.'/../lift-diary-private/gym-club-access.php';
+function clubPurgeCheck(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
+$db=new PDO('mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4','lift_fixture','fixture-only-password',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
+gymInstall($db);
+if(gymClubAccessState($db)==='pending')gymClubAccessInstall($db);
+if(!accountDeletionTable($db))$db->exec(file_get_contents(__DIR__.'/account-deletion-requests.sql'));
+$owner='club-purge-fixture';$other='club-purge-other';$gym='club-access-purge-fixture';
+foreach([[$owner,0],[$other,0]] as [$login,$active]){
+ query($db,'INSERT INTO accounts(login,display_login,login_key,hash,admin,active,temporary,generation) VALUES(?,?,?,?,0,?,0,1) ON DUPLICATE KEY UPDATE login=login',
+  $login,$login,$login,password_hash('fixture-password',PASSWORD_DEFAULT),$active);
+}
+query($db,'INSERT INTO gym_locations(id,name,location) VALUES(?,?,?) ON DUPLICATE KEY UPDATE name=VALUES(name)',$gym,'Club purge fixture','');
+query($db,'DELETE c FROM gym_access_challenges c JOIN gym_access_codes a ON a.id=c.access_code_id WHERE a.gym_id=?',$gym);
+query($db,'DELETE FROM gym_memberships WHERE gym_id=?',$gym);
+query($db,'DELETE FROM gym_club_staff WHERE gym_id=?',$gym);
+query($db,'DELETE FROM gym_access_codes WHERE gym_id=?',$gym);
+query($db,'DELETE FROM account_deletion_requests WHERE owner=?',$owner);
+$now=(new DateTimeImmutable('now',new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
+$codeId=bin2hex(random_bytes(16));$hash=hash('sha256',random_bytes(32),true);
+query($db,'INSERT INTO gym_access_codes(id,gym_id,code_hash,code_hint,issued_by,issued_at,expires_at,redeemed_by,redeemed_at,revoked_by,revoked_at)
+ VALUES(?,?,?,?,?,?,?,?,?,?,?)',$codeId,$gym,$hash,'8K2P',$owner,$now,'2030-01-01 00:00:00.000000',$owner,$now,$owner,$now);
+query($db,"INSERT INTO gym_memberships(id,gym_id,account_login,status,activated_at,source_code_id,created_at,updated_at)
+ VALUES(?,?,?,'active',?,?,?,?)",bin2hex(random_bytes(16)),$gym,$owner,$now,$codeId,$now,$now);
+query($db,'INSERT INTO gym_club_staff(id,gym_id,account_login,role,granted_by,granted_at) VALUES(?,?,?,?,?,?)',
+ bin2hex(random_bytes(16)),$gym,$owner,'club_admin',$owner,$now);
+query($db,'INSERT INTO gym_club_staff(id,gym_id,account_login,role,granted_by,granted_at,revoked_by,revoked_at) VALUES(?,?,?,?,?,?,?,?)',
+ bin2hex(random_bytes(16)),$gym,$other,'club_admin',$owner,$now,$owner,$now);
+query($db,'INSERT INTO gym_access_challenges(challenge_hash,access_code_id,expires_at,created_at,consumed_by,consumed_at) VALUES(?,?,?,?,?,?)',
+ hash('sha256',random_bytes(32),true),$codeId,'2030-01-01 00:00:00.000000',$now,$owner,$now);
+query($db,'INSERT INTO account_deletion_requests(owner) VALUES(?)',$owner);
+$plan=accountPurgePlan($db,$owner);
+clubPurgeCheck(!$plan['blockers'],'Unexpected account purge blocker');
+clubPurgeCheck(($plan['counts']['gym_memberships']??0)===1,'Membership missing from purge plan');
+clubPurgeCheck(($plan['counts']['gym_club_staff']??0)===2,'Club staff references missing from purge plan');
+clubPurgeCheck(($plan['counts']['gym_access_codes']??0)===1,'Access code actor references missing from purge plan');
+clubPurgeCheck(($plan['counts']['gym_access_challenges']??0)===1,'Challenge actor reference missing from purge plan');
+$result=accountPurgeFixture($db,$owner,$plan['digest']);
+clubPurgeCheck($result['purged']===true,'Account purge did not complete');
+clubPurgeCheck(!query($db,'SELECT 1 FROM accounts WHERE login=?',$owner)->fetchColumn(),'Account row remains after purge');
+clubPurgeCheck((int)query($db,'SELECT COUNT(*) FROM gym_memberships WHERE account_login=?',$owner)->fetchColumn()===0,'Club membership remains after purge');
+clubPurgeCheck((int)query($db,'SELECT COUNT(*) FROM gym_club_staff WHERE account_login=? OR granted_by=? OR revoked_by=?',$owner,$owner,$owner)->fetchColumn()===0,'Club staff account reference remains');
+$code=query($db,'SELECT issued_by,redeemed_by,revoked_by,redeemed_at,revoked_at FROM gym_access_codes WHERE id=?',$codeId)->fetch();
+clubPurgeCheck($code&&$code['issued_by']===null&&$code['redeemed_by']===null&&$code['revoked_by']===null&&$code['redeemed_at']!==null&&$code['revoked_at']!==null,'Access code was not retained with anonymized actors');
+$staff=query($db,'SELECT granted_by,revoked_by,revoked_at FROM gym_club_staff WHERE gym_id=? AND account_login=?',$gym,$other)->fetch();
+clubPurgeCheck($staff&&$staff['granted_by']===null&&$staff['revoked_by']===null&&$staff['revoked_at']!==null,'Club staff audit actor was not anonymized');
+$challenge=query($db,'SELECT consumed_by,consumed_at FROM gym_access_challenges WHERE access_code_id=?',$codeId)->fetch();
+clubPurgeCheck($challenge&&$challenge['consumed_by']===null&&$challenge['consumed_at']!==null,'Challenge actor was not anonymized');
+query($db,'DELETE FROM gym_access_challenges WHERE access_code_id=?',$codeId);
+query($db,'DELETE FROM gym_club_staff WHERE gym_id=?',$gym);
+query($db,'DELETE FROM gym_access_codes WHERE gym_id=?',$gym);
+query($db,'DELETE FROM gym_locations WHERE id=?',$gym);
+query($db,'DELETE FROM accounts WHERE login=?',$other);
+echo "ACCOUNT_PURGE_CLUB_MEMBERSHIP_ROLE_CODE_AND_CHALLENGE_REFERENCE_RETENTION_OK\n";

@@ -3,7 +3,7 @@ CREATE TABLE gym_club_staff (
  gym_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
  account_login VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
  role ENUM('club_admin') CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'club_admin',
- granted_by VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ granted_by VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NULL,
  granted_at DATETIME(6) NOT NULL,
  revoked_by VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NULL,
  revoked_at DATETIME(6) NULL,
@@ -24,7 +24,7 @@ CREATE TABLE gym_access_codes (
  gym_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
  code_hash BINARY(32) NOT NULL,
  code_hint CHAR(4) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
- issued_by VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ issued_by VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NULL,
  issued_at DATETIME(6) NOT NULL,
  expires_at DATETIME(6) NOT NULL,
  redeemed_by VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NULL,
@@ -69,7 +69,12 @@ CREATE TABLE gym_access_challenges (
  access_code_id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
  expires_at DATETIME(6) NOT NULL,
  created_at DATETIME(6) NOT NULL,
+ consumed_by VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NULL,
+ consumed_at DATETIME(6) NULL,
  PRIMARY KEY (challenge_hash),
  KEY gym_access_challenges_code_expiry (access_code_id, expires_at),
- CONSTRAINT gym_access_challenges_code_fk FOREIGN KEY (access_code_id) REFERENCES gym_access_codes(id)
+ KEY gym_access_challenges_expiry (expires_at),
+ KEY gym_access_challenges_consumed_by (consumed_by),
+ CONSTRAINT gym_access_challenges_code_fk FOREIGN KEY (access_code_id) REFERENCES gym_access_codes(id),
+ CONSTRAINT gym_access_challenges_consumed_by_fk FOREIGN KEY (consumed_by) REFERENCES accounts(login)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
