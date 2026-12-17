@@ -7,12 +7,36 @@ function clubAccessMustFail(callable $work,string $message):void{
  try{$work();}catch(PDOException $e){return;}
  throw new RuntimeException($message);
 }
+function clubAccessCli(string $mode):string{
+ $config=tempnam(sys_get_temp_dir(),'club-access-config-');
+ if($config===false)throw new RuntimeException('Unable to create fixture config');
+ $settings=['db_host'=>'127.0.0.1','db_port'=>3306,'db_name'=>'lift_fixture','db_user'=>'lift_fixture','db_password'=>'fixture-only-password'];
+ file_put_contents($config,'<?php return '.var_export($settings,true).';');
+ chmod($config,0600);
+ try{
+  $pipes=[];$proc=proc_open([PHP_BINARY,__DIR__.'/../lift-diary-private/migrate-gym-club-access.php',$mode,$config],
+   [0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes);
+  if(!is_resource($proc))throw new RuntimeException('Unable to start club access migration CLI');
+  fclose($pipes[0]);$stdout=stream_get_contents($pipes[1]);fclose($pipes[1]);
+  stream_get_contents($pipes[2]);fclose($pipes[2]);$status=proc_close($proc);
+  if($status!==0)throw new RuntimeException('Club access migration CLI failed in fixture');
+  return $stdout;
+ }finally{if(is_file($config))unlink($config);}
+}
 $db=new PDO('mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4','lift_fixture','fixture-only-password',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
 gymInstall($db);
 $initialState=gymClubAccessState($db);
 clubAccessCheck(in_array($initialState,['pending','ready'],true),'Unexpected initial club access schema state');
-if($initialState==='pending')gymClubAccessInstall($db);
+$preview=clubAccessCli('--preview');
+clubAccessCheck(str_contains($preview,'GYM_CLUB_ACCESS_SCHEMA_STATE='.strtoupper($initialState))&&str_contains($preview,'GYM_CLUB_ACCESS_PREVIEW_OK'),'Read-only club access preview did not report the expected state');
+if($initialState==='pending'){
+ $before=(int)query($db,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('gym_club_staff','gym_access_codes','gym_memberships','gym_access_challenges')")->fetchColumn();
+ clubAccessCheck($before===0,'Pending schema unexpectedly has club access tables');
+ clubAccessCheck(str_contains(clubAccessCli('--apply'),'GYM_CLUB_ACCESS_SCHEMA_READY'),'Club access CLI apply did not report success');
+}
 clubAccessCheck(gymClubAccessState($db)==='ready','Club access schema not ready');
+$readyPreview=clubAccessCli('--preview');
+clubAccessCheck(str_contains($readyPreview,'GYM_CLUB_ACCESS_SCHEMA_STATE=READY')&&str_contains($readyPreview,'GYM_CLUB_ACCESS_PREVIEW_OK'),'Read-only preview did not verify ready schema');
 gymClubAccessInstall($db);
 $gym='club-access-fixture';$otherGym='club-access-other-fixture';
 query($db,"INSERT INTO gym_locations(id,name,location) VALUES(?,?,?) ON DUPLICATE KEY UPDATE name=VALUES(name)",$gym,'Club access fixture','');

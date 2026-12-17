@@ -1,0 +1,47 @@
+name: Club access schema preview REG.RU
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: 'Full SHA of the installed application files on REG.RU'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate guarded operation locally
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/reg_driver.py scripts/reg_remote.py
+          python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
+      - name: Read-only club access schema preview on REG.RU
+        env:
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: gym_club_access_schema
+          APPLY: 'false'
+          BASELINE: ${{ inputs.baseline }}
+        run: |
+          set -euo pipefail
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/club-access-preview.log"
+          grep -Eq '^GYM_CLUB_ACCESS_SCHEMA_STATE=(PENDING|READY)$' "$RUNNER_TEMP/club-access-preview.log"
+          grep -Fxq 'GYM_CLUB_ACCESS_PREVIEW_OK' "$RUNNER_TEMP/club-access-preview.log"
+          grep -Fxq 'GYM_CLUB_ACCESS_PREVIEW_ONLY' "$RUNNER_TEMP/club-access-preview.log"
+          grep -Fxq 'PRODUCTION_SCHEMA_NOT_MODIFIED' "$RUNNER_TEMP/club-access-preview.log"
+          grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/club-access-preview.log"
+          echo CLUB_ACCESS_PRODUCTION_PREVIEW_READ_ONLY_OK

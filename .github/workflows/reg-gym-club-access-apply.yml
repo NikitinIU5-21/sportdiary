@@ -1,0 +1,53 @@
+name: Club access schema apply REG.RU
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: 'Full SHA of the installed application files on REG.RU'
+        required: true
+        type: string
+      confirmation:
+        description: 'Enter exactly: APPLY GYM CLUB ACCESS SCHEMA'
+        required: true
+        default: 'NO'
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/main' && inputs.confirmation == 'APPLY GYM CLUB ACCESS SCHEMA'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate guarded operation locally
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/reg_driver.py scripts/reg_remote.py
+          python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
+      - name: Backup, verify and apply club access schema
+        env:
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: gym_club_access_schema
+          APPLY: 'true'
+          BASELINE: ${{ inputs.baseline }}
+        run: |
+          set -euo pipefail
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/club-access-apply.log"
+          grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/club-access-apply.log"
+          if grep -Fxq 'GYM_CLUB_ACCESS_SCHEMA_APPLY_OK' "$RUNNER_TEMP/club-access-apply.log"; then
+            grep -E '^VERIFIED_BACKUP_ID=[A-Za-z0-9T-]+-[a-f0-9]{12}$' "$RUNNER_TEMP/club-access-apply.log"
+          else
+            grep -Fxq 'GYM_CLUB_ACCESS_ALREADY_READY' "$RUNNER_TEMP/club-access-apply.log"
+          fi
+          echo CLUB_ACCESS_PRODUCTION_APPLY_VERIFIED

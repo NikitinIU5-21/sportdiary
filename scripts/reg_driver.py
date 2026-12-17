@@ -187,7 +187,7 @@ def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
     operation = os.environ["OPERATION"]
-    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory"}:
+    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","gym_club_access_schema"}:
         raise RuntimeError("Invalid operation")
     # Temporary removal of manual support-confirmation gate; pinned host verification remains mandatory.
     print("NOTICE: external SSH fingerprint not independently confirmed; strict pinned host verification remains enabled", flush=True)
@@ -258,6 +258,15 @@ def main():
         # Always verify the actual installed baseline; never upload application files.
         payload.update(baseline_commit=baseline,baseline=manifest(tree(baseline)),
                        auth_schema_code=Path("scripts/auth-schema-migration.php").read_text(encoding="utf-8"))
+    elif operation == "gym_club_access_schema":
+        baseline = os.environ["BASELINE"]
+        target = git("rev-parse","HEAD").decode().strip()
+        if not re.fullmatch("[0-9a-f]{40}",baseline) or target != os.environ["GITHUB_SHA"]:
+            raise RuntimeError("Exact installed baseline and current main checkout required")
+        subprocess.run(["git","merge-base","--is-ancestor",baseline,target],check=True)
+        payload.update(baseline_commit=baseline,baseline=manifest(tree(baseline)),
+                       club_access_files={name:Path("lift-diary-private",name).read_text(encoding="utf-8")
+                                          for name in ("migrate-gym-club-access.php","storage.php","validation.php","gym.php","gym-club-access.php","gym-club-access.sql")})
     elif operation == "gym_inventory":
         baseline = os.environ["BASELINE"]
         target = git("rev-parse","HEAD").decode().strip()

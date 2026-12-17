@@ -1015,6 +1015,74 @@ def auth_schema(home,store,payload):
     print("AUTH_SCHEMA_APPLY_OK",flush=True)
 
 
+def run_gym_club_access_schema(home,store,payload,apply):
+    files=payload.get("club_access_files")
+    names={"migrate-gym-club-access.php","storage.php","validation.php","gym.php","gym-club-access.php","gym-club-access.sql"}
+    require(isinstance(files,dict) and set(files)==names,"Incomplete club access migration bundle")
+    require(all(isinstance(value,str) and 0<len(value)<100000 for value in files.values()),"Invalid club access migration source")
+    config=home/ROOTS[1]/"config.php"
+    require(config.is_file() and not config.is_symlink(),"Missing server config")
+    with tempfile.TemporaryDirectory(prefix=".gym-club-access-migration-",dir=store) as tmp:
+        target=Path(tmp)
+        for name in sorted(names):
+            atomic_write(target/name,files[name].encode("utf-8"))
+        try:
+            p=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0",
+                              str(target/"migrate-gym-club-access.php"),
+                              "--apply" if apply else "--preview",str(config)],
+                             stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=180,check=True)
+            lines=p.stdout.decode("utf-8","replace").splitlines()
+        except Exception:
+            raise RuntimeError("Club access schema operation refused; inspect schema and backups locally") from None
+        if apply:
+            require(lines==["GYM_CLUB_ACCESS_SCHEMA_READY"],"Invalid club access apply result")
+            print("GYM_CLUB_ACCESS_SCHEMA_READY",flush=True)
+            return "READY"
+        states=[line for line in lines if re.fullmatch(r"GYM_CLUB_ACCESS_SCHEMA_STATE=(PENDING|READY)",line)]
+        require(len(states)==1 and "GYM_CLUB_ACCESS_PREVIEW_OK" in lines and len(lines)==2,
+                "Invalid club access preview result")
+        state=states[0].split("=",1)[1]
+        print("GYM_CLUB_ACCESS_SCHEMA_STATE="+state,flush=True)
+        print("GYM_CLUB_ACCESS_PREVIEW_OK",flush=True)
+        return state
+
+def gym_club_access_schema(home,store,payload):
+    require(payload.get("operation")=="gym_club_access_schema" and type(payload.get("apply")) is bool,
+            "Explicit club access preview/apply required")
+    require(COMMIT.fullmatch(payload.get("baseline_commit","")),"Invalid installed baseline commit")
+    require("target" not in payload and "blobs" not in payload,"Club access schema operation cannot upload application files")
+    baseline=manifest(payload["baseline"])
+    prior=active(store)
+    if prior:
+        require(read_json(prior/"journal.json")["state"] in {"deployed","rolled_back"},
+                "Incomplete deployment: rollback required")
+    def check_baseline():
+        require(all(current(safe_path(home,name))==digest for name,digest in baseline.items()),
+                "Installed application baseline differs")
+    check_baseline()
+    state=run_gym_club_access_schema(home,store,payload,False)
+    if not payload["apply"]:
+        print("GYM_CLUB_ACCESS_PREVIEW_ONLY",flush=True)
+        print("PRODUCTION_SCHEMA_NOT_MODIFIED",flush=True)
+        return
+    if state=="READY":
+        print("GYM_CLUB_ACCESS_ALREADY_READY",flush=True)
+        return
+    require(state=="PENDING","Unexpected club access schema state")
+    health()
+    dest=backup(home,store)
+    verify_backup(dest)
+    print("VERIFIED_BACKUP_ID="+dest.name,flush=True)
+    check_baseline()
+    require(run_gym_club_access_schema(home,store,payload,False)=="PENDING",
+            "Club access schema changed since preflight")
+    run_gym_club_access_schema(home,store,payload,True)
+    check_baseline()
+    health()
+    require(run_gym_club_access_schema(home,store,payload,False)=="READY",
+            "Club access schema post-apply verification failed")
+    print("GYM_CLUB_ACCESS_SCHEMA_APPLY_OK",flush=True)
+
 def schema_inventory(home,payload):
     # Read-only metadata inventory. Never selects application rows or writes schema/data.
     require(payload=={"operation":"schema_inventory","apply":False},"Schema inventory is read-only")
@@ -1443,6 +1511,8 @@ def dispatch(home,store,payload):
         gym_links(home,store,payload)
     elif mode == "migration_preview":
         migration_preview(home,store,payload)
+    elif mode == "gym_club_access_schema":
+        gym_club_access_schema(home,store,payload)
     else:
         raise RuntimeError("Unknown operation")
 
