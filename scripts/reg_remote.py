@@ -1017,7 +1017,7 @@ def auth_schema(home,store,payload):
 
 def run_gym_club_access_schema(home,store,payload,apply):
     files=payload.get("club_access_files")
-    names={"migrate-gym-club-access.php","storage.php","validation.php","gym.php","gym-club-access.php"}
+    names={"migrate-gym-club-access.php","storage.php","validation.php","gym.php","gym-club-access.php","gym-club-access.sql"}
     require(isinstance(files,dict) and set(files)==names,"Incomplete club access migration bundle")
     require(all(isinstance(value,str) and 0<len(value)<100000 for value in files.values()),"Invalid club access migration source")
     config=home/ROOTS[1]/"config.php"
