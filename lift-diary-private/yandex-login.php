@@ -101,12 +101,6 @@ function externalLiveEndpoint(array $config,string $path,string $provider): void
                 if($p['mode']==='login'){
                     try{
                         $pending['linked']=externalAccount($db,$p['identity'])!==null;
-                        if(!$pending['linked']){
-                            $documents=externalRegistrationDocuments($config);
-                            if($documents!==null){
-                                $pending['registration']=['version'=>$documents['version'],'revision'=>$documents['revision'],'paths'=>$documents['paths']];
-                            }
-                        }
                     }catch(DomainException $e){$pending['linked']=false;}
                 }
             }
@@ -154,17 +148,8 @@ function externalLiveEndpoint(array $config,string $path,string $provider): void
         try{
             if($p['mode']==='login'){
                 $account=externalAccount($db,$p['identity']);
-                if($account){
-                    if($b!==['confirm'=>true])throw new DomainException('Confirmation required');
-                    issueSession($db,$account);return;
-                }
-                $documents=externalRegistrationDocuments($config);
-                if($documents===null){fail('Внешний аккаунт ещё не привязан. Войди обычным способом и привяжи его в настройках.',409);return;}
-                $proofFields=$b;unset($proofFields['qrToken'],$proofFields['qrAnalyticsConsent']);
-                $proof=externalRegistrationProof($proofFields,$documents);
-                if(registrationRateLimited($db,$_SERVER['REMOTE_ADDR']??'unknown')){fail('Слишком много попыток регистрации.',429);return;}
-                $account=externalCreateAthlete($db,$p['identity'],$b['login'],$b['password'],$b['firstName'],$proof);
-                if(($b['qrAnalyticsConsent']??null)===true){require_once __DIR__.'/gym-qr-analytics.php';if(gymQrAnalyticsEnabled($config))gymQrCountRegistration($db,(object)$b,$account);}
+                if(!$account){fail('Этот внешний аккаунт ещё не привязан. Сначала создай аккаунт по ссылке тестирования, затем привяжи его в настройках.',409);return;}
+                if($b!==['confirm'=>true])throw new DomainException('Confirmation required');
                 issueSession($db,$account);return;
             }
             if(array_keys($b)!==['password']||!is_string($b['password']))throw new DomainException('Confirmation required');
