@@ -40,6 +40,12 @@ try{
  page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(15000);
  await page.goto(href);
  await page.getByRole('heading',{name:card.name,exact:true}).waitFor();
+ await page.locator('[data-qr-join]').waitFor();
+ await page.locator('[data-qr-join]').click();
+ assert.equal(new URL(page.url()).hash,'#club-join');
+ const returnContext=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('lift.club.join.return.qr.v1')));
+ assert.equal(returnContext.token,token);assert.ok(Number.isFinite(returnContext.createdAt));
+ await page.goto(href);await page.getByRole('heading',{name:card.name,exact:true}).waitFor();
  assert.equal(await page.locator('[data-qr-add]').count(),0);
  assert.equal(await page.locator('[data-qr-analytics-consent]').isChecked(),false);
  assert.match(await page.locator('#public-qr-card').innerText(),/без логинов и идентификаторов аккаунтов/);
