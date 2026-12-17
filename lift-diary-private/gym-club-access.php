@@ -92,3 +92,217 @@ function gymClubAccessInstall(PDO $db): void {
  }
  if(gymClubAccessState($db)!=='ready')throw new RuntimeException('Club access schema not ready');
 }
+
+
+function gymAccessError(string $message,int $status=400): never {throw new DomainException($message,$status);}
+function gymAccessUtcNow(): string {
+ return (new DateTimeImmutable('now',new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
+}
+function gymAccessId(mixed $value): bool {return is_string($value)&&preg_match('/^[0-9a-f]{32}$/D',$value)===1;}
+function gymAccessNormalizeCode(mixed $value): ?string {
+ if(!is_string($value)||strlen($value)>80)return null;
+ $compact=strtoupper(preg_replace('/[\s-]+/','',$value)??'');
+ return preg_match('/^BM[0-9A-HJKMNP-TV-Z]{16}$/D',$compact)===1?$compact:null;
+}
+function gymAccessGenerateCode(): array {
+ $alphabet='0123456789ABCDEFGHJKMNPQRSTVWXYZ';$bytes=random_bytes(16);$chars='';
+ for($i=0;$i<16;$i++)$chars.=$alphabet[ord($bytes[$i])&31];
+ $normalized='BM'.$chars;
+ return ['normalized'=>$normalized,'display'=>'BM-'.implode('-',str_split($chars,4)),
+  'hash'=>hash('sha256',$normalized,true),'hint'=>substr($chars,-4)];
+}
+function gymAccessRateLimited(PDO $db,string $ip,?string $codeHash=null): bool {
+ $packed=inet_pton($ip);
+ if($packed===false)$packed='unknown';
+ elseif(strlen($packed)===16){
+  if(substr($packed,0,12)===str_repeat("\0",10)."\xff\xff")$packed=substr($packed,12);
+  else $packed=substr($packed,0,8);
+ }
+ $now=nowMs();$keys=[['gip:'.hash('sha256',$packed),30],['gac:global',1000]];
+ if($codeHash!==null)$keys[]=['gcc:'.bin2hex($codeHash),10];
+ return transaction($db,function()use($db,$keys,$now){
+  $sql='INSERT INTO login_attempts(bucket,expires,attempts) VALUES(?,?,1)
+   ON DUPLICATE KEY UPDATE attempts=IF(expires<=?,1,attempts+1),expires=IF(expires<=?,?,expires)';
+  foreach($keys as [$key,$limit]){
+   $until=$now+60000;query($db,$sql,$key,$until,$now,$now,$until);
+   if((int)query($db,'SELECT attempts FROM login_attempts WHERE bucket=?',$key)->fetchColumn()>$limit)return true;
+  }
+  return false;
+ });
+}
+function gymAccessPrepare(PDO $db,mixed $rawCode,string $ip): array {
+ $normalized=gymAccessNormalizeCode($rawCode);
+ $hash=$normalized===null?null:hash('sha256',$normalized,true);
+ if(gymAccessRateLimited($db,$ip,$hash))gymAccessError('Слишком много попыток. Попробуйте позже.',429);
+ if($hash===null)gymAccessError('Код не найден или недоступен. Проверьте его или обратитесь к администратору.',404);
+ $row=query($db,'SELECT c.id,c.gym_id,g.name FROM gym_access_codes c
+  JOIN gym_locations g ON g.id=c.gym_id
+  WHERE c.code_hash=? AND c.redeemed_at IS NULL AND c.revoked_at IS NULL
+   AND c.expires_at>UTC_TIMESTAMP(6) AND g.archived=0',$hash)->fetch();
+ if(!$row)gymAccessError('Код не найден или недоступен. Проверьте его или обратитесь к администратору.',404);
+ $token=random_bytes(32);$challengeHash=hash('sha256',$token,true);
+ $created=gymAccessUtcNow();$expires=(new DateTimeImmutable($created,new DateTimeZone('UTC')))->modify('+15 minutes')->format('Y-m-d H:i:s.u');
+ transaction($db,function()use($db,$row,$challengeHash,$created,$expires){
+  query($db,'DELETE FROM gym_access_challenges WHERE
+   (expires_at<=UTC_TIMESTAMP(6) AND consumed_at IS NULL)
+   OR (consumed_at IS NOT NULL AND consumed_at<UTC_TIMESTAMP(6)-INTERVAL 1 DAY)');
+  query($db,'INSERT INTO gym_access_challenges(challenge_hash,access_code_id,expires_at,created_at) VALUES(?,?,?,?)',
+   $challengeHash,$row['id'],$expires,$created);
+ });
+ return ['gym'=>['id'=>$row['gym_id'],'name'=>$row['name']],'expiresAt'=>$expires,'challengeToken'=>bin2hex($token)];
+}
+function gymAccessIssueBatch(PDO $db,string $gymId,string $issuer,int $count): array {
+ if(!gymId($gymId)||!is_int($count)||$count<1||$count>100)gymAccessError('Выберите зал и количество от 1 до 100.');
+ return transaction($db,function()use($db,$gymId,$issuer,$count){
+  $gym=query($db,'SELECT id,name,archived FROM gym_locations WHERE id=? FOR UPDATE',$gymId)->fetch();
+  if(!$gym)gymAccessError('Зал не найден.',404);
+  if($gym['archived'])gymAccessError('Архивный зал не может выдавать коды.',409);
+  $issued=gymAccessUtcNow();$expires=(new DateTimeImmutable($issued,new DateTimeZone('UTC')))->modify('+30 days')->format('Y-m-d H:i:s.u');
+  $codes=[];
+  for($i=0;$i<$count;$i++){
+   $code=gymAccessGenerateCode();$id=bin2hex(random_bytes(16));
+   query($db,'INSERT INTO gym_access_codes(id,gym_id,code_hash,code_hint,issued_by,issued_at,expires_at) VALUES(?,?,?,?,?,?,?)',
+    $id,$gymId,$code['hash'],$code['hint'],$issuer,$issued,$expires);
+   $codes[]=['id'=>$id,'code'=>$code['display'],'hint'=>$code['hint'],'issuedAt'=>$issued,'expiresAt'=>$expires];
+  }
+  return ['ok'=>true,'gym'=>['id'=>$gymId,'name'=>$gym['name']],'issued'=>count($codes),'codes'=>$codes];
+ });
+}
+function gymAccessRevokeCode(PDO $db,string $gymId,string $codeId,string $actor): array {
+ if(!gymId($gymId)||!gymAccessId($codeId))gymAccessError('Некорректный запрос.');
+ return transaction($db,function()use($db,$gymId,$codeId,$actor){
+  $gym=query($db,'SELECT id FROM gym_locations WHERE id=? FOR UPDATE',$gymId)->fetchColumn();
+  if(!$gym)gymAccessError('Зал не найден.',404);
+  $code=query($db,'SELECT redeemed_at,revoked_at FROM gym_access_codes WHERE id=? AND gym_id=? FOR UPDATE',$codeId,$gymId)->fetch();
+  if(!$code)gymAccessError('Код не найден.',404);
+  if($code['redeemed_at']!==null)gymAccessError('Уже использованный код нельзя отозвать. При необходимости приостановите членство.',409);
+  if($code['revoked_at']===null)query($db,'UPDATE gym_access_codes SET revoked_by=?,revoked_at=? WHERE id=? AND gym_id=?',
+   $actor,gymAccessUtcNow(),$codeId,$gymId);
+  return ['ok'=>true,'revoked'=>true];
+ });
+}
+function gymAccessAdminState(PDO $db,string $gymId): array {
+ if(!gymId($gymId))gymAccessError('Некорректный зал.');
+ $gym=query($db,'SELECT id,name,location,archived FROM gym_locations WHERE id=?',$gymId)->fetch();
+ if(!$gym)gymAccessError('Зал не найден.',404);
+ $codes=query($db,"SELECT id,code_hint,issued_at,expires_at,redeemed_at,redeemed_by,revoked_at,
+  CASE WHEN revoked_at IS NOT NULL THEN 'revoked'
+   WHEN redeemed_at IS NOT NULL THEN 'used'
+   WHEN expires_at<=UTC_TIMESTAMP(6) THEN 'expired' ELSE 'available' END AS status
+  FROM gym_access_codes WHERE gym_id=? ORDER BY issued_at DESC,id DESC LIMIT 100",$gymId)->fetchAll();
+ $members=query($db,'SELECT m.account_login,COALESCE(a.display_login,a.login) AS display_login,m.status,m.activated_at
+  FROM gym_memberships m JOIN accounts a ON a.login=m.account_login
+  WHERE m.gym_id=? ORDER BY m.activated_at DESC,m.account_login LIMIT 200',$gymId)->fetchAll();
+ foreach($codes as &$code){$code['redeemedBy']=$code['redeemed_by'];unset($code['redeemed_by']);}unset($code);
+ foreach($members as &$member){$member['activatedAt']=$member['activated_at'];unset($member['activated_at']);}unset($member);
+ return ['gym'=>['id'=>$gym['id'],'name'=>$gym['name'],'location'=>$gym['location'],'archived'=>(bool)$gym['archived']],
+  'codes'=>$codes,'memberships'=>$members];
+}
+function gymAccessActivate(PDO $db,array $user,string $cookieToken): array {
+ $login=$user['login']??null;
+ if(!is_string($login)||$login===''||!preg_match('/^[0-9a-f]{64}$/D',$cookieToken))gymAccessError('Сессия входа в клуб истекла. Введите код снова.',409);
+ $tokenBytes=hex2bin($cookieToken);if($tokenBytes===false)gymAccessError('Сессия входа в клуб истекла. Введите код снова.',409);
+ $challengeHash=hash('sha256',$tokenBytes,true);
+ return transaction($db,function()use($db,$login,$challengeHash){
+  $peek=query($db,'SELECT access_code_id FROM gym_access_challenges WHERE challenge_hash=?',$challengeHash)->fetch();
+  if(!$peek)gymAccessError('Сессия входа в клуб истекла. Введите код снова.',409);
+  $gymId=query($db,'SELECT gym_id FROM gym_access_codes WHERE id=?',$peek['access_code_id'])->fetchColumn();
+  if(!$gymId)gymAccessError('Код больше недоступен. Запросите новый у администратора.',409);
+  // All club-scoped mutations lock the gym first, then the code, then the challenge.
+  $gym=query($db,'SELECT id,name,archived FROM gym_locations WHERE id=? FOR UPDATE',$gymId)->fetch();
+  $code=query($db,'SELECT id,gym_id,redeemed_by,redeemed_at,revoked_at,expires_at
+   FROM gym_access_codes WHERE id=? AND gym_id=? FOR UPDATE',$peek['access_code_id'],$gymId)->fetch();
+  $challenge=query($db,'SELECT access_code_id,expires_at,consumed_by,consumed_at
+   FROM gym_access_challenges WHERE challenge_hash=? FOR UPDATE',$challengeHash)->fetch();
+  if(!$gym||!$code||!$challenge||$challenge['access_code_id']!==$code['id'])gymAccessError('Код больше недоступен. Запросите новый у администратора.',409);
+  $membership=query($db,'SELECT id,status FROM gym_memberships WHERE gym_id=? AND account_login=? FOR UPDATE',$gymId,$login)->fetch();
+  if($challenge['consumed_at']!==null){
+   if($challenge['consumed_by']===$login&&$membership&&$membership['status']==='active'){
+    return ['ok'=>true,'alreadyMember'=>$code['redeemed_by']!==$login,'gym'=>['id'=>$gymId,'name'=>$gym['name']]];
+   }
+   gymAccessError('Эта ссылка активации уже использована.',409);
+  }
+  if($challenge['expires_at']<=gymAccessUtcNow())gymAccessError('Сессия входа в клуб истекла. Введите код снова.',409);
+  if($gym['archived'])gymAccessError('Клуб временно недоступен.',409);
+  if($membership){
+   if($membership['status']!=='active')gymAccessError('Членство приостановлено. Обратитесь к администратору клуба.',409);
+   query($db,'UPDATE gym_access_challenges SET consumed_by=?,consumed_at=? WHERE challenge_hash=? AND consumed_at IS NULL',
+    $login,gymAccessUtcNow(),$challengeHash);
+   return ['ok'=>true,'alreadyMember'=>true,'gym'=>['id'=>$gymId,'name'=>$gym['name']]];
+  }
+  if($code['redeemed_at']!==null||$code['revoked_at']!==null||$code['expires_at']<=gymAccessUtcNow())
+   gymAccessError('Код больше недоступен. Запросите новый у администратора.',409);
+  $now=gymAccessUtcNow();
+  $changed=query($db,'UPDATE gym_access_codes SET redeemed_by=?,redeemed_at=?
+   WHERE id=? AND redeemed_at IS NULL AND revoked_at IS NULL AND expires_at>UTC_TIMESTAMP(6)',
+   $login,$now,$code['id'])->rowCount();
+  if($changed!==1)gymAccessError('Код больше недоступен. Запросите новый у администратора.',409);
+  query($db,'INSERT INTO gym_memberships(id,gym_id,account_login,status,activated_at,source_code_id,created_at,updated_at)
+   VALUES(?,?,?,'active',?,?,?,?)',bin2hex(random_bytes(16)),$gymId,$login,$now,$code['id'],$now,$now);
+  query($db,'UPDATE gym_access_challenges SET consumed_by=?,consumed_at=? WHERE challenge_hash=? AND consumed_at IS NULL',
+   $login,$now,$challengeHash);
+  return ['ok'=>true,'alreadyMember'=>false,'gym'=>['id'=>$gymId,'name'=>$gym['name']]];
+ });
+}
+function gymAccessMine(PDO $db,string $login): array {
+ $rows=query($db,'SELECT m.gym_id,g.name,m.status,m.activated_at FROM gym_memberships m
+  JOIN gym_locations g ON g.id=m.gym_id WHERE m.account_login=? ORDER BY m.activated_at DESC,m.gym_id',$login)->fetchAll();
+ return ['gyms'=>array_map(fn($r)=>['id'=>$r['gym_id'],'name'=>$r['name'],'status'=>$r['status'],'activatedAt'=>$r['activated_at']],$rows)];
+}
+function gymAccessClearChallengeCookie(): void {
+ setcookie('lift_gym_challenge','',['expires'=>time()-3600,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
+}
+function gymClubAccessPrepareEndpoint(PDO $db,bool $post,stdClass $body): void {
+ header('Cache-Control: no-store, private');header('Referrer-Policy: no-referrer');header('X-Robots-Tag: noindex, nofollow');
+ if(!$post){fail('Метод недоступен.',405);return;}
+ try{
+  if(gymClubAccessState($db)!=='ready'){fail('Подключение клуба пока недоступно.',503);return;}
+  if(count(get_object_vars($body))!==1||!property_exists($body,'code')){fail('Некорректный запрос.');return;}
+  $result=gymAccessPrepare($db,$body->code,(string)($_SERVER['REMOTE_ADDR']??'unknown'));
+  setcookie('lift_gym_challenge',$result['challengeToken'],['expires'=>time()+900,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
+  unset($result['challengeToken']);respond($result);
+ }catch(DomainException $e){fail($e->getMessage(),$e->getCode());}
+ catch(RuntimeException $e){fail('Подключение клуба пока недоступно.',503);}
+}
+function gymClubAccessActivateEndpoint(PDO $db,array $user,bool $post): void {
+ header('Cache-Control: no-store, private');
+ if(!$post){fail('Метод недоступен.',405);return;}
+ if(!empty($user['temporary'])||isset($_GET['athlete'])){fail('Недостаточно прав.',403);return;}
+ $cookie=$_COOKIE['lift_gym_challenge']??null;
+ try{
+  if(gymClubAccessState($db)!=='ready'){fail('Подключение клуба пока недоступно.',503);return;}
+  if(!is_string($cookie)){fail('Сессия входа в клуб истекла. Введите код снова.',409);return;}
+  $result=gymAccessActivate($db,$user,$cookie);
+  gymAccessClearChallengeCookie();respond($result);
+ }catch(DomainException $e){fail($e->getMessage(),$e->getCode());}
+ catch(RuntimeException $e){fail('Подключение клуба пока недоступно.',503);}
+}
+function gymClubAccessAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body): void {
+ header('Cache-Control: no-store, private');
+ if(empty($user['admin'])||!empty($user['temporary'])||isset($_GET['athlete'])){fail('Недостаточно прав.',403);return;}
+ try{
+  if(gymClubAccessState($db)!=='ready'){fail('Управление клубным доступом пока недоступно.',503);return;}
+  if(!$post){
+   $gymId=$_GET['gym']??null;if(!gymId($gymId)){fail('Некорректный зал.');return;}
+   respond(gymAccessAdminState($db,$gymId));return;
+  }
+  $fields=get_object_vars($body);$action=$body->action??null;$gymId=$body->gymId??null;
+  if($action==='issue-batch'&&count($fields)===3&&is_int($body->count??null)){
+   respond(gymAccessIssueBatch($db,$gymId,$user['login'],$body->count));return;
+  }
+  if($action==='revoke-code'&&count($fields)===3&&gymAccessId($body->codeId??null)){
+   respond(gymAccessRevokeCode($db,$gymId,$body->codeId,$user['login']));return;
+  }
+  fail('Некорректный запрос.');
+ }catch(DomainException $e){fail($e->getMessage(),$e->getCode());}
+ catch(RuntimeException $e){fail('Управление клубным доступом пока недоступно.',503);}
+}
+function gymClubAccessMineEndpoint(PDO $db,array $user,bool $post): void {
+ header('Cache-Control: no-store, private');
+ if($post){fail('Метод недоступен.',405);return;}
+ if(isset($_GET['athlete'])){fail('Действие недоступно для подопечного.',403);return;}
+ try{
+  if(gymClubAccessState($db)!=='ready'){fail('Подключение клуба пока недоступно.',503);return;}
+  respond(gymAccessMine($db,$user['login']));
+ }catch(RuntimeException $e){fail('Подключение клуба пока недоступно.',503);}
+}
