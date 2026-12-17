@@ -30,6 +30,12 @@ export async function mountQrCard(host,{token,signedIn=false,onLogin=()=>{},onEx
   if(!signedIn&&data.analyticsEnabled===true&&qrAnalyticsContext(token))void qrAnalyticsEvent(token,"open");
   host.addEventListener("change",e=>{if(e.target.matches("[data-qr-analytics-consent]")){if(e.target.checked){acceptQrAnalytics(token);void qrAnalyticsEvent(token,"open");}else clearQrAnalytics();return;}if(e.target.matches("[data-qr-target]")&&!adding)host.querySelectorAll("[data-qr-add]").forEach(b=>b.disabled=!e.target.value);});
   host.addEventListener("click",async e=>{
+   const join=e.target.closest("[data-qr-join]");
+   if(join&&!signedIn){
+    try{if(parseQrHash("#gym-qr/"+token)===token)sessionStorage.setItem(clubJoinReturnQrKey,JSON.stringify({token,createdAt:Date.now()}));}catch{}
+    if(location.hash!=="#club-join")location.hash="#club-join";
+    return;
+   }
    const auth=e.target.closest("[data-qr-auth]"),exercise=e.target.closest("[data-qr-exercise]"),add=e.target.closest("[data-qr-add]");
    if(auth){if(data.analyticsEnabled===true&&auth.dataset.qrAuth==="register")void qrAnalyticsEvent(token,"signup-click");onLogin(auth.dataset.qrAuth);}
    if(exercise&&data.exercises.some(x=>x.id===exercise.dataset.qrExercise))onExercise(exercise.dataset.qrExercise);
