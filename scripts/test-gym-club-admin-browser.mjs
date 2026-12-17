@@ -18,7 +18,7 @@ const server=http.createServer(async(req,res)=>{try{
   if(path==="/api/gym/access/admin"&&req.method==="GET")return json({gym,codes,memberships});
   if(path==="/api/gym/access/admin"&&req.method==="POST"){
    if(body.action==="issue-batch"){
-    const created=Array.from({length:body.count},(_,i)=>({id:"new-"+(i+1),code:"BM-ABCD-EFGH-JKLM-NPQR-"+i,code_hint:"NPQR",issuedAt:"2026-12-17 12:00:00",expiresAt:"2027-01-16 12:00:00"}));
+    const created=Array.from({length:body.count},(_,i)=>({id:"new-"+(i+1),code:'К7М2Р'+String(i),code_hint:String(i),issuedAt:"2026-12-17 12:00:00",expiresAt:"2027-01-16 12:00:00"}));
     codes=[...created.map(c=>({id:c.id,code_hint:c.code_hint,issued_at:c.issuedAt,expires_at:c.expiresAt,status:"available"})),...codes];
     return json({ok:true,gym,issued:created.length,codes:created});
    }
@@ -58,7 +58,7 @@ try{
  assert.doesNotMatch(await page.locator("#club").innerText(),/private-login|account_login/);
  await page.locator('[data-club-issue] input[name="count"]').fill("2");
  await page.locator('[data-club-issue] button[type="submit"]').click();
- await page.getByText("BM-ABCD-EFGH-JKLM-NPQR-0").waitFor();
+ await page.getByText("К7М2Р0").waitFor();
  assert.equal(requests.findLast(x=>x.path==="/api/gym/access/admin"&&x.method==="POST").body.count,2);
  await page.locator('[data-club-revoke="code-1"]').click();
  await page.getByText("Код отозван.").waitFor();

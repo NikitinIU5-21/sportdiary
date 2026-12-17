@@ -208,8 +208,14 @@ def main():
             if migrations != [{"id":"202612130001_onboarding_data","table":"accounts","column":"onboarding_data","type":"JSON"}]:
                 raise RuntimeError("Only exact onboarding migration is allowed")
         if operation == "gym_club_access_release":
-            if baseline != "faa18b5d876d408b5f5b36be774101e51eafb02e" or tree(target) != tree("49e181d9054206249892548dc32715891fbf4864"):
+            reviewed = {
+                "faa18b5d876d408b5f5b36be774101e51eafb02e": "49e181d9054206249892548dc32715891fbf4864",
+                "215fecf4254d00bcc4f08a8f8b5944d58dd4d8a6": "fa064f6bd47e6bc2079b8d210c9988b5164ce39e",
+            }
+            if baseline not in reviewed or tree(target) != tree(reviewed[baseline]):
                 raise RuntimeError("Club release requires exact reviewed application tree and installed baseline")
+            if baseline == "215fecf4254d00bcc4f08a8f8b5944d58dd4d8a6":
+                payload["club_access_update"] = True
             payload["club_access_files"] = {name:Path("lift-diary-private",name).read_text(encoding="utf-8")
                                             for name in ("migrate-gym-club-access.php","storage.php","validation.php","gym.php","gym-club-access.php","gym-club-access.sql")}
         old,new = tree(baseline),tree(target)

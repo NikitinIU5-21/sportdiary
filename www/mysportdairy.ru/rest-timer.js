@@ -5,7 +5,7 @@ export function clock(mode,seconds,now=Date.now()){
 export function elapsed(c,now=Date.now()){return c.elapsed+(c.started===null?0:Math.max(0,now-c.started));}
 export function remaining(c,now=Date.now()){return c.mode==="timer"?Math.max(0,c.duration-elapsed(c,now)):elapsed(c,now);}
 export function adjustTimer(c,delta,now=Date.now()){if(c.mode!=="timer")return;c.duration=Math.max(elapsed(c,now),c.duration+delta*1000);c.done=false;}
-import {formatTime,restMarkup} from "./rest-ui.js?v=1";
+import {formatTime,restMarkup} from "./rest-ui.js?v=2";
 export {formatTime};
 let config={...defaults}, state, key, host, compact, audio;
 function motivation(event){if(typeof document!=="undefined")document.dispatchEvent(new CustomEvent("lift:rest",{detail:event}));}

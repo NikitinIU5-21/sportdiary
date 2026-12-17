@@ -278,6 +278,42 @@ class Operations(unittest.TestCase):
             p["target"][name]=h(b"fixture")
             p["blobs"][name]=base64.b64encode(b"fixture").decode()
         return p
+    def club_update_payload(self,apply=False):
+        p={"operation":"gym_club_access_release","club_access_update":True,
+           "baseline_commit":r.CLUB_UPDATE_BASE,"target_commit":"b"*40,
+           "apply":apply,"baseline":{},"target":{},"blobs":{}}
+        for name in sorted(r.CLUB_UPDATE_FILES):
+            path=r.safe_path(self.home,name)
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(b"old")
+            p["baseline"][name]=h(b"old")
+            p["target"][name]=h(b"new")
+            p["blobs"][name]=base64.b64encode(b"new").decode()
+        return p
+    def test_club_update_preview_rechecks_schema_without_backup(self):
+        p=self.club_update_payload()
+        with patch.object(r,"run_onboarding_migration") as onboarding,patch.object(r,"run_gym_club_access_schema",return_value="READY") as schema,patch.object(r,"backup") as backup:
+            r.deploy(self.home,self.store,p)
+            onboarding.assert_called_once_with(self.home,self.store,p,False)
+            schema.assert_called_once_with(self.home,self.store,p,False)
+            backup.assert_not_called()
+        self.assertEqual(self.path.read_bytes(),b"old")
+    def test_club_update_rejects_wrong_baseline_and_extra_sql(self):
+        p=self.club_update_payload()
+        p["baseline_commit"]="a"*40
+        with self.assertRaisesRegex(RuntimeError,"installed access baseline"):r.plan(self.home,p)
+        p["baseline_commit"]=r.CLUB_UPDATE_BASE
+        name=next(iter(r.CLUB_SCHEMA_FILES))
+        p["target"][name]=h(b"new")
+        p["blobs"][name]=base64.b64encode(b"new").decode()
+        with self.assertRaisesRegex(RuntimeError,"exact reviewed files"):r.plan(self.home,p)
+    def test_club_update_verified_apply_no_schema_changes(self):
+        p=self.club_update_payload(True)
+        with patch.object(r,"run_onboarding_migration") as onboarding,patch.object(r,"run_gym_club_access_schema",return_value="READY") as schema,patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
+            r.deploy(self.home,self.store,p)
+            self.assertEqual([x.args[-1] for x in onboarding.call_args_list],[False,False])
+            self.assertEqual([x.args[-1] for x in schema.call_args_list],[False,False,False])
+        self.assertEqual(self.path.read_bytes(),b"new")
     def test_club_release_preview_is_read_only(self):
         p=self.club_release_payload()
         with patch.object(r,"run_onboarding_migration") as onboarding,patch.object(r,"run_gym_club_access_schema",return_value="READY") as schema,patch.object(r,"backup") as backup:
