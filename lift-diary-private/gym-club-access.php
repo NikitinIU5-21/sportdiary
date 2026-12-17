@@ -306,7 +306,7 @@ function gymManagedGymIds(PDO $db,array $user): array {
 }
 function gymClubStaffAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body): void {
  header('Cache-Control: no-store, private');
- if(empty($user['admin'])||!empty($user['temporary'])||isset($_GET['athlete'])){fail('Недостаточно прав.',403);return;}
+ if(empty($user['admin'])||empty($user['login'])||!empty($user['temporary'])||isset($_GET['athlete'])){fail('Недостаточно прав.',403);return;}
  try{
   if(gymClubAccessState($db)!=='ready'){fail('Управление ролями клуба пока недоступно.',503);return;}
   if(!$post){
