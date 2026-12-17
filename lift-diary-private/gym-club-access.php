@@ -185,7 +185,7 @@ function gymAccessAdminState(PDO $db,string $gymId): array {
  if(!is_string($gymId)||!gymId($gymId))gymAccessError('Некорректный зал.');
  $gym=query($db,'SELECT id,name,location,archived FROM gym_locations WHERE id=?',$gymId)->fetch();
  if(!$gym)gymAccessError('Зал не найден.',404);
- $codes=query($db,"SELECT id,code_hint,issued_at,expires_at,redeemed_at,redeemed_by,revoked_at,
+ $codes=query($db,"SELECT id,code_hint,issued_at,expires_at,redeemed_at,revoked_at,
   CASE WHEN revoked_at IS NOT NULL THEN 'revoked'
    WHEN redeemed_at IS NOT NULL THEN 'used'
    WHEN expires_at<=UTC_TIMESTAMP(6) THEN 'expired' ELSE 'available' END AS status
@@ -193,8 +193,7 @@ function gymAccessAdminState(PDO $db,string $gymId): array {
  $members=query($db,'SELECT m.account_login,COALESCE(a.display_login,a.login) AS display_login,m.status,m.activated_at
   FROM gym_memberships m JOIN accounts a ON a.login=m.account_login
   WHERE m.gym_id=? ORDER BY m.activated_at DESC,m.account_login LIMIT 200',$gymId)->fetchAll();
- foreach($codes as &$code){$code['redeemedBy']=$code['redeemed_by'];unset($code['redeemed_by']);}unset($code);
- foreach($members as &$member){$member['activatedAt']=$member['activated_at'];unset($member['activated_at']);}unset($member);
+ foreach($members as &$member){$member['activatedAt']=$member['activated_at'];unset($member['activated_at'],$member['account_login']);}unset($member);
  return ['gym'=>['id'=>$gym['id'],'name'=>$gym['name'],'location'=>$gym['location'],'archived'=>(bool)$gym['archived']],
   'codes'=>$codes,'memberships'=>$members];
 }
@@ -258,6 +257,12 @@ function gymClubAccessPrepareEndpoint(PDO $db,bool $post,stdClass $body): void {
  try{
   if(gymClubAccessState($db)!=='ready'){fail('Подключение клуба пока недоступно.',503);return;}
   if(count(get_object_vars($body))!==1||!property_exists($body,'code')){fail('Некорректный запрос.');return;}
+  $oldCookie=$_COOKIE['lift_gym_challenge']??null;
+  gymAccessClearChallengeCookie();
+  if(is_string($oldCookie)&&preg_match('/^[0-9a-f]{64}$/D',$oldCookie)){
+   $oldBytes=hex2bin($oldCookie);
+   if($oldBytes!==false)query($db,'DELETE FROM gym_access_challenges WHERE challenge_hash=? AND consumed_at IS NULL',hash('sha256',$oldBytes,true));
+  }
   $result=gymAccessPrepare($db,$body->code,(string)($_SERVER['REMOTE_ADDR']??'unknown'));
   setcookie('lift_gym_challenge',$result['challengeToken'],['expires'=>time()+900,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
   unset($result['challengeToken']);respond($result);
