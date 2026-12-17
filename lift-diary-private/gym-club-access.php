@@ -333,12 +333,13 @@ function gymClubStaffAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body
    if(!$gym)gymAccessError('Зал не найден.',404);
    if($gym['archived'])gymAccessError('Архивному залу нельзя назначать администраторов.',409);
    $target=query($db,'SELECT login,active,temporary FROM accounts WHERE login=? FOR UPDATE',$login)->fetch();
-   if(!$target||!(int)$target['active']||(int)$target['temporary'])gymAccessError('Активный аккаунт не найден.',404);
+   if(!$target)gymAccessError('Аккаунт не найден.',404);
+   if($action==='grant'&&(!(int)$target['active']||(int)$target['temporary']))gymAccessError('Активный аккаунт не найден.',404);
    $current=query($db,'SELECT id FROM gym_club_staff WHERE gym_id=? AND account_login=? AND revoked_at IS NULL FOR UPDATE',$gymId,$login)->fetchColumn();
    if($action==='grant'){
     if($current)return ['ok'=>true,'granted'=>true,'alreadyGranted'=>true];
-    query($db,'INSERT INTO gym_club_staff(id,gym_id,account_login,role,granted_by,granted_at)
-     VALUES(?,?,?,'club_admin',?,UTC_TIMESTAMP(6))',bin2hex(random_bytes(16)),$gymId,$login,$user['login']);
+    query($db,"INSERT INTO gym_club_staff(id,gym_id,account_login,role,granted_by,granted_at)
+     VALUES(?,?,?,'club_admin',?,UTC_TIMESTAMP(6))",bin2hex(random_bytes(16)),$gymId,$login,$user['login']);
     return ['ok'=>true,'granted'=>true,'alreadyGranted'=>false];
    }
    if(!$current)return ['ok'=>true,'revoked'=>false];
