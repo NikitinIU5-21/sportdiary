@@ -72,6 +72,7 @@ function gymQrAnalyticsEndpoint(PDO $db,string $path,bool $post,stdClass $body,a
  if($path==='/api/gym/qr/analytics/admin'){
   $days=$_GET['days']??'30';$gym=$_GET['gym']??null;
   if(!gymId($gym)||!is_string($days)||!in_array($days,['7','30','90'],true)){fail('Некорректный период или зал.');return;}
+  if(!gymCanManage($db,$user,$gym)){fail('Зал не найден или нет прав.',404);return;}
   try{respond(gymQrAnalyticsReport($db,$gym,(int)$days));}catch(DomainException $e){fail($e->getMessage(),$e->getCode());}return;
  }
  $token=$body->token??null;$event=$body->event??null;
