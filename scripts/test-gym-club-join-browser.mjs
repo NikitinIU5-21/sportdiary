@@ -28,7 +28,7 @@ const server=http.createServer(async(req,res)=>{try{
  }
  if(path==="/"){
   res.setHeader("content-type","text/html; charset=utf-8");
-  return res.end('<!doctype html><html lang="ru"><body><main><div id="join"></div><div id="gym"></div></main><script type="module">import {mountClubJoin,activatePendingClub,readPendingClub} from "./club-join.js?v=2";import {mountGym} from "./gym.js?v=14-club-memberships";window.clubTest={activatePendingClub,readPendingClub};mountClubJoin(document.querySelector("#join"),{account:null,onLogin:()=>{window.loginShown=true;},onActivate:()=>activatePendingClub()});mountGym(document.querySelector("#gym"),{owner:null,fitScope:null,admin:false,showMemberships:true,catalog:[]});</script></body></html>');
+  return res.end('<!doctype html><html lang="ru"><body><main><div id="join"></div><div id="gym"></div></main><script type="module">import {mountClubJoin,activatePendingClub,readPendingClub} from "./club-join.js?v=2";import {mountGym} from "./gym.js?v=14-club-memberships";window.clubTest={activatePendingClub,readPendingClub};mountClubJoin(document.querySelector("#join"),{account:new URLSearchParams(location.search).has("member")?{login:"member"}:null,onLogin:()=>{window.loginShown=true;},onActivate:()=>activatePendingClub()});mountGym(document.querySelector("#gym"),{owner:null,fitScope:null,admin:false,showMemberships:true,catalog:[]});</script></body></html>');
  }
  const name=path.slice(1).split("?")[0];res.setHeader("content-type",name.endsWith(".js")?"text/javascript":"text/plain");res.end(await fs.readFile(root+name));
  }catch(e){res.statusCode=404;res.end(String(e));}});
@@ -53,18 +53,25 @@ try{
  const pending=await page.evaluate(()=>window.clubTest.readPendingClub());
  assert.equal(pending.gymName,"Клуб Бумеранг");
  assert.doesNotMatch(JSON.stringify(pending),/BM-ABCD|challengeToken|code/);
- const activated=await page.evaluate(()=>window.clubTest.activatePendingClub());
- assert.equal(activated.status,"activated");assert.equal(activateCalls,1);
- assert.equal(await page.evaluate(()=>window.clubTest.readPendingClub()),null);
+ await page.goto("http://127.0.0.1:"+server.address().port+"/?member");
+ await page.getByRole("button",{name:"Завершить подключение"}).click();
+ await page.locator('[data-join-code] input[name="code"]').waitFor();
+ assert.equal(activateCalls,1);assert.equal(await page.evaluate(()=>window.clubTest.readPendingClub()),null);
  activateStatus=409;
- await page.reload();
+ await page.goto("http://127.0.0.1:"+server.address().port+"/");
  await page.locator('[data-join-code] input[name="code"]').fill("BM-AAAA-BBBB-CCCC-DDDD");
  await page.locator('[data-join-code] button[type="submit"]').click();
  await page.getByRole("button",{name:"Войти или создать аккаунт"}).waitFor();
- const expired=await page.evaluate(()=>window.clubTest.activatePendingClub());
- assert.equal(expired.status,"expired");assert.equal(await page.evaluate(()=>window.clubTest.readPendingClub()),null);
+ await page.goto("http://127.0.0.1:"+server.address().port+"/?member");
+ await page.getByRole("button",{name:"Завершить подключение"}).click();
+ await page.locator('[data-join-code] input[name="code"]').waitFor();
+ assert.equal(activateCalls,2);assert.equal(await page.evaluate(()=>window.clubTest.readPendingClub()),null);
+ assert.match(await page.locator("#join").innerText(),/Сессия входа в клуб истекла/);
  const redirect=await fs.readFile("www/mysportdairy.ru/club/boomerang/index.html","utf8");
  assert.match(redirect,/url=\/#club-join/);
+ const app=await fs.readFile("www/mysportdairy.ru/app.js","utf8");
+ assert.ok(app.includes('await synchronize(true);\n await completePendingClubActivation();'));
+ assert.ok(app.includes('await completePendingClubActivation();}maybeImport();syncQueue();'));
  assert.deepEqual(errors,[]);
  console.log("CLUB_JOIN_PREFLIGHT_PENDING_AUTH_ACTIVATION_EXPIRY_AND_PERMANENT_URL_OK");
 }finally{await browser?.close();server.close();}
