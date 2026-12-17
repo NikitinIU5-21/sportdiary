@@ -31,14 +31,14 @@ export async function compressGymPhoto(file){
  }
  throw Error("Не удалось сжать фотографию.");
 }
-export async function mountGym(host,{owner,fitScope,admin=false,platformAdmin=admin,catalog=[],onExercise=()=>{}}={}){
+export async function mountGym(host,{owner,fitScope,admin=false,platformAdmin=admin,showMemberships=!admin,catalog=[],onExercise=()=>{}}={}){
  if(!host)return;
  if(getAthlete()){host.textContent="Оборудование доступно в личном дневнике. Вернись к своему профилю.";return;}
  if(!admin&&owner)mountPass(host,owner);
  const endpoint=admin?"gym/admin":"gym",exercises=new Map(catalog.filter(x=>!x.personal&&!x.archived&&!x.removed).map(x=>[x.id,x]));
- let data,gymId=admin?"":readTrainingGym(fitScope),search="",group="",detail="",editor=null,busy=false,qrMode=false;
+ let data,memberships=[],gymId=admin?"":readTrainingGym(fitScope),search="",group="",detail="",editor=null,busy=false,qrMode=false;
  host.innerHTML='<p class="muted" role="status">Загрузка оборудования…</p><p data-gym-error role="alert" class="error"></p>';
- const load=async()=>{data=await request(endpoint);if(!host.isConnected)return;if(gymId&&!data.gyms.some(g=>g.id===gymId))gymId="";render();};
+ const load=async()=>{data=await request(endpoint);if(!admin&&showMemberships){try{memberships=(await request("gym/access/mine")).gyms??[];}catch{memberships=[];}}if(!host.isConnected)return;if(gymId&&!data.gyms.some(g=>g.id===gymId))gymId="";render();};
  function render(){
   if(!host.isConnected)return;
   host.innerHTML='<p class="error" data-gym-error role="alert"></p>';
@@ -46,6 +46,10 @@ export async function mountGym(host,{owner,fitScope,admin=false,platformAdmin=ad
   if(qrMode&&admin&&gymId){host.insertAdjacentHTML("beforeend",btn("qr-back","← К оборудованию"));const section=document.createElement("div");host.append(section);void mountQrCenter(section,gymId);return;}
   const machine=data.machines.find(m=>m.id===detail);
   if(machine){renderDetail(machine);return;}
+  if(!admin&&showMemberships){
+   const cards=memberships.map(m=>'<div class="coach-entry"><span><strong>'+esc(m.name)+'</strong><br><small>'+esc(m.status==="active"?"Членство активно":"Членство приостановлено")+' · подключён '+esc(m.activatedAt||"")+'</small></span>'+(m.status==="active"&&data.gyms.some(g=>g.id===m.id)?btn("member-gym","Оборудование клуба",m.id,"primary"):"")+'</div>').join("");
+   host.insertAdjacentHTML("beforeend",'<section class="panel stack"><div class="section-head"><h2>Мои клубы</h2>'+btn("join-club","Подключить клуб","","primary")+'</div>'+(cards||'<p class="muted">Подключённых клубов пока нет. Получи код приглашения у администратора своего зала.</p>')+'</section>');
+  }
   host.insertAdjacentHTML("beforeend",'<section class="panel stack"><div class="section-head"><h2>Оборудование залов</h2>'+(platformAdmin?btn("new-gym","Добавить зал","","primary"):"")+'</div><label>Зал<select data-gym-filter="gymId">'+opt("","Все залы",gymId)+data.gyms.map(g=>opt(g.id,g.name+(g.archived?" (архив)":""),gymId)).join("")+'</select></label><div class="filters"><label>Поиск<input type="search" data-gym-filter="search" value="'+esc(search)+'" placeholder="Название, модель, зона"></label><label>Группа мышц<select data-gym-filter="group">'+opt("","Все группы",group)+groups.map(g=>opt(g,g,group)).join("")+'</select></label></div>'+(admin?'<div class="actions">'+btn("new-machine","Добавить тренажёр","","primary")+(gymId?(platformAdmin?btn("edit-gym","Редактировать зал",gymId):"")+btn("qr-center","QR-паспорта",gymId,"primary"):"")+'</div>':'')+'<p class="muted" data-gym-count></p><div class="cards" data-gym-list></div></section>');
   if(!admin&&fitScope){
    const selected=data.gyms.find(g=>g.id===readTrainingGym(fitScope));
@@ -96,6 +100,8 @@ export async function mountGym(host,{owner,fitScope,admin=false,platformAdmin=ad
     render();return;
    }
    if(a==="qr-center"&&admin&&data.gyms.some(g=>g.id===id)){gymId=id;qrMode=true;render();}
+    if(a==="join-club"){location.hash="#club-join";return;}
+    if(a==="member-gym"&&data.gyms.some(g=>g.id===id)){gymId=id;detail="";render();}
    if(a==="qr-back"){qrMode=false;render();}
    if(a==="detail"){detail=id;render();}
    if(a==="back"){detail="";render();}
