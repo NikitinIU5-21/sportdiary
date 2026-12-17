@@ -94,7 +94,7 @@ try{
  await page.evaluate(async()=>{
   const node=document.createElement('section');node.id='gym-test';node.className='stack';document.body.append(node);
   const {mountGym}=await import('/gym.js?v=3');
-  await mountGym(node,{catalog:[{id:'bench',name:'Жим штанги лёжа',group:'Грудь'}],onExercise:id=>node.dataset.selected=id});
+  await mountGym(node,{showMemberships:false,catalog:[{id:'bench',name:'Жим штанги лёжа',group:'Грудь'}],onExercise:id=>node.dataset.selected=id});
  });
  const gym=page.locator('#gym-test');
  assert.equal(await gym.locator('.gym-card').count(),2);
