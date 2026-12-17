@@ -1523,6 +1523,7 @@ async function submitAccess(form) {
  }else {await request("login",values);}
  clearQrAnalytics();qrAuth=false;try{sessionStorage.removeItem(qrReturnKey);}catch{}
  await synchronize(true);
+ await completePendingClubActivation();
  if(!wasTemporary&&account&&!account.temporary&&!account.admin&&!getAthlete())analytics.goal("login_complete");
  maybeImport();syncQueue();
 }
