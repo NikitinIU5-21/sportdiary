@@ -59,7 +59,7 @@ clubApiExpectError(fn()=>gymAccessActivate($db,$otherUser,$prepared['challengeTo
 clubApiExpectError(fn()=>gymAccessPrepare($db,$first['code'],$ip),404,'A redeemed code was accepted again');
 $secondChallenge=gymAccessPrepare($db,$second['code'],$ip);
 gymAccessRevokeCode($db,$gym,$second['id'],$platform);
-clubApiExpectError(fn()=>gymAccessActivate($db,$memberUser,$secondChallenge['challengeToken']),409,'A revoked code was activated');
+clubApiExpectError(fn()=>gymAccessActivate($db,$otherUser,$secondChallenge['challengeToken']),409,'A revoked code was activated');
 query($db,'UPDATE gym_access_codes SET expires_at=? WHERE id=?','2000-01-01 00:00:00.000000',$third['id']);
 clubApiExpectError(fn()=>gymAccessPrepare($db,$third['code'],$ip),404,'An expired code was prepared');
 $alreadyChallenge=gymAccessPrepare($db,$fourth['code'],$ip);
