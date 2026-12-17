@@ -55,7 +55,6 @@ import {hasRepeatedWorkout} from "./smart-hints-engine.js?v=3-catalog5";
 
 import {setTableHead,setMetricInput,formatDuration,parseDuration} from "./workout-set-ui.js?v=2-hms";
 import {filterPicker,pickerRow,pickerSearch} from "./workout-picker-ui.js?v=1";
-import {mountExternalLogin} from "./yandex-login.js?v=5-qr05b";
 const root = document.querySelector("#app");
 const dialog = document.querySelector("#dialog");
 const notification = document.querySelector("#notification");
@@ -969,8 +968,7 @@ function render(focus=false) {
    const owner=offlineOwner??account.login;
    mountTimerSettings(root.querySelector("#rest-settings-form"),{save:async settings=>{if(!account||getAthlete()||(offlineOwner??account.login)!==owner)throw Error("Сменился аккаунт.");const result=await request("rest/settings",settings);if(!account||getAthlete()||(offlineOwner??account.login)!==owner)throw Error("Сменился аккаунт.");restSettings=result.restSettings;return restSettings;}});
   }
-  if(current==="settings-account"&&!account.admin)for(const provider of ["yandex","vk"])void mountExternalLogin(root.querySelector("[data-"+provider+"-link]"),{provider,mode:"link",refresh:()=>render()});
- if(current==="settings-body")mountBody(root.querySelector("#settings-body"),false,false,{owner:offlineOwner??account.login,profileOnly:true});
+  if(current==="settings-body")mountBody(root.querySelector("#settings-body"),false,false,{owner:offlineOwner??account.login,profileOnly:true});
   if(current==="settings-sync")root.querySelector("#settings-sync-now")?.addEventListener("click",async e=>{const b=e.currentTarget;b.disabled=true;try{await syncQueue();if(b.isConnected)render();}finally{b.disabled=false;}});
  }
  if(learningAllowed&&current==="overview")openLearning=mountOnboardingEntry(content,learningOptions);
@@ -1473,9 +1471,8 @@ function renderAuth() {
   ${registration?signupConsentFields():""}
   ${saveButton(temporary?"Сохранить пароль":registration?"Создать аккаунт":"Войти")}
   ${temporary?button("logout","Выйти",{variant:"quiet"}):registration?button("login-mode","Уже есть аккаунт? Войти",{variant:"quiet"}):'<div data-registration-entry hidden></div>'}
-  <p class="error" role="alert"></p>${qrRoute()&&!temporary?button("qr-back","← К тренажёру",{variant:"quiet"}):""}${pendingClub?button("club-back","← Назад к подключению клуба",{variant:"quiet"}):""}</form>${!account&&!registration?'<section class="panel stack" data-yandex-login hidden></section><section class="panel stack" data-vk-login hidden></section>':""}</section></main>`;
+  <p class="error" role="alert"></p>${qrRoute()&&!temporary?button("qr-back","← К тренажёру",{variant:"quiet"}):""}${pendingClub?button("club-back","← Назад к подключению клуба",{variant:"quiet"}):""}</form></section></main>`;
  if(qrRoute())rememberQr();
- if(!account&&!registration)for(const provider of ["yandex","vk"])void mountExternalLogin(root.querySelector("[data-"+provider+"-login]"),{provider,mode:"login",signupFields:()=>qrSignupFields(qrRoute()),refresh:async()=>{try{await synchronize(true);}catch(e){if(e.status!==401)throw e;renderAuth();return;}if(account){clearQrAnalytics();qrAuth=false;try{sessionStorage.removeItem(qrReturnKey);}catch{}await completePendingClubActivation();}maybeImport();syncQueue();if(!account)renderAuth();}});
  const entry=root.querySelector("[data-registration-entry]");
  if(entry){
   registrationAvailable=false;
@@ -1612,7 +1609,7 @@ function settingsPage(id){
  if(getAthlete())return head+panel("Доступно только в собственном дневнике.");
  if(id==="settings-motion")return head+'<div id="motion-pass-settings" class="stack settings-detail"></div>';
  if(id==="settings-navigation")return head+'<div id="bottom-navigation-builder" class="stack"></div>';
- if(id==="settings-account")return head+panel('<div class="stack"><h2>'+esc(account.login)+'</h2><form id="personal-name-form" class="stack">'+input("Как вас называть? (необязательно)","firstName",personalName(),"text",'autocomplete="off" maxlength="40"')+'<small>Никнейм используется в приветствиях. Можно изменить или удалить его. Логин остаётся прежним.</small>'+saveButton("Сохранить никнейм")+'<p class="error" role="alert"></p></form><p class="muted">Управление паролем</p><form id="personal-password-form" class="stack">'+passwordInput("Текущий пароль","current","current-password")+passwordInput("Новый пароль","password","new-password")+passwordInput("Повтори пароль","confirm","new-password")+saveButton("Изменить пароль")+'<p class="error" role="alert"></p></form>'+button("logout","Выйти из аккаунта",{variant:"danger"})+'</div>')+(!account.admin?'<section class="panel stack" data-yandex-link hidden></section><section class="panel stack" data-vk-link hidden></section>':"");
+ if(id==="settings-account")return head+panel('<div class="stack"><h2>'+esc(account.login)+'</h2><form id="personal-name-form" class="stack">'+input("Как вас называть? (необязательно)","firstName",personalName(),"text",'autocomplete="off" maxlength="40"')+'<small>Никнейм используется в приветствиях. Можно изменить или удалить его. Логин остаётся прежним.</small>'+saveButton("Сохранить никнейм")+'<p class="error" role="alert"></p></form><p class="muted">Управление паролем</p><form id="personal-password-form" class="stack">'+passwordInput("Текущий пароль","current","current-password")+passwordInput("Новый пароль","password","new-password")+passwordInput("Повтори пароль","confirm","new-password")+saveButton("Изменить пароль")+'<p class="error" role="alert"></p></form>'+button("logout","Выйти из аккаунта",{variant:"danger"})+'</div>');
  if(id==="settings-notifications")return head+'<section id="push-settings" class="panel stack settings-detail">Загрузка…</section>';
  if(id==="settings-coaches")return head+'<section id="coach-consent" class="panel stack settings-detail"></section>';
  if(id==="settings-privacy")return head+'<section class="panel stack"><h2>Мои данные</h2><p>Настоящее имя, телефон и электронная почта не обязательны для дневника. Управляй только теми данными, которые нужны тебе.</p>'+navButton("settings-account","Изменить или удалить никнейм")+navButton("settings-body","Очистить необязательные параметры тела")+navButton("settings-backup","Скачать копию тренировок и замеров")+navButton("settings-coaches","Управление тренерами")+'<small>Резервная копия не является полной выгрузкой всех персональных данных.</small></section><div id="settings-privacy" class="stack"></div>';
