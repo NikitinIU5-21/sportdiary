@@ -897,7 +897,7 @@ function render(focus=false) {
  pauseContextTour();
  reconcileOnboarding(!account||account.temporary||getAthlete()||draft||!onboardingSettings().intro?null:(offlineOwner??account.login));
  if(!account||account.temporary||getAthlete())setOnboardingAccount(null);
- if(!account||account.temporary){root.classList.remove("winter-active");clearMotivator();mountRest(null,restSettings,null);if(!account&&current==="club-join"){analyticsContext(null);root.innerHTML='<main id="content" class="auth-content stack"><header class="page-head"><h2>MySportDiary</h2></header><div id="club-join" class="stack"></div></main>';mountClubJoin(root.querySelector("#club-join"),{account:null,onLogin:()=>{authMode="login";renderAuth();}});return;}if(!account&&qrRoute()&&!qrAuth){analyticsContext(null);root.innerHTML='<main id="content" class="auth-content stack"><header class="page-head"><h2>MySportDiary</h2></header><div id="public-qr-card"></div></main>';void mountQrCard(root.querySelector("#public-qr-card"),{token:qrRoute(),onLogin:async mode=>{const token=qrRoute();rememberQr();qrAuth=true;authMode="login";if(mode==="register"){try{const result=await request("registration");const docs=result.documents;registrationDocuments=result.enabled===true&&typeof docs?.version==="string"&&/^[a-f0-9]{64}$/.test(docs?.revision??"")?docs:null;registrationAvailable=!!registrationDocuments;if(registrationAvailable)authMode="register";}catch{}}if(qrRoute()===token&&!account)renderAuth();}});return;}renderAuth();return;}
+ if(!account||account.temporary){root.classList.remove("winter-active");clearMotivator();mountRest(null,restSettings,null);if(!account&&current==="club-join"){analyticsContext(null);root.innerHTML='<main id="content" class="auth-content stack"><header class="page-head"><h2>MySportDiary</h2></header><div id="club-join" class="stack"></div></main>';mountClubJoin(root.querySelector("#club-join"),{account:null,onLogin:()=>{authMode="login";renderAuth();}});return;}if(!account&&qrRoute()&&!qrAuth&&!pilotRegistrationPage()){analyticsContext(null);root.innerHTML='<main id="content" class="auth-content stack"><header class="page-head"><h2>MySportDiary</h2></header><div id="public-qr-card"></div></main>';void mountQrCard(root.querySelector("#public-qr-card"),{token:qrRoute(),onLogin:async mode=>{const token=qrRoute();if(mode==="register"){location.assign("/test-registration"+location.hash);return;}rememberQr();qrAuth=true;authMode="login";if(qrRoute()===token&&!account)renderAuth();}});return;}renderAuth();return;}
  applyWinter();
  if(current!=="overview"||draft||overviewDraft?.owner!==overviewOwner())overviewDraft=null;
  analyticsContext(!getAthlete()&&!account.admin&&!clubAdmin?currentScope():null);
@@ -1179,12 +1179,9 @@ async function onClick(event) {
  try {
   if(action==="qr-back"&&!account&&qrRoute()){qrAuth=false;try{sessionStorage.removeItem(qrReturnKey);}catch{}render();return;}
    if(action==="club-back"){if(location.hash!=="#club-join")location.hash="#club-join";else render();return;}
-  if(action==="register-mode"&&!account&&registrationAvailable){
-   if(root.querySelector('#access-form [type="submit"]')?.disabled)return;
-   authMode="register";renderAuth();root.querySelector('[name="firstName"]')?.focus();return;
-  }
   if(action==="login-mode"&&!account){
    if(root.querySelector('#access-form [type="submit"]')?.disabled)return;
+   if(pilotRegistrationPage()){location.assign("/"+location.hash);return;}
    authMode="login";renderAuth();root.querySelector('[name="login"]')?.focus();return;
   }
   if(action==="toggle-exercise"&&draft){const i=Number(value);setExerciseExpanded(i,!(exerciseExpanded.get(draft.items[i])??false));return;}
@@ -1448,17 +1445,37 @@ function passwordInput(label,name,autocomplete) {
   <button type="button" class="button quiet" data-action="toggle-password" aria-pressed="false">Показать</button></span></label>`;
 }
 const saveButton=(label,value="")=>`<button type="submit" class="button primary" value="${value}">${label}</button>`;
-let authMode="login", registrationAvailable=false, registrationDocuments=null;
-const signupConsentFields=()=>[
- ["terms","Принимаю условия использования","/legal/terms.html"],
- ["privacy","Ознакомился с политикой конфиденциальности","/legal/privacy.html"],
- ["consent","Даю отдельное согласие на обработку персональных данных","/legal/consent.html"]
-].map(([key,label,path])=>'<label class="settings-switch"><span><a href="'+path+'" target="_blank" rel="noopener noreferrer">'+label+'</a></span><input type="checkbox" name="'+key+'" required></label>').join("");
+const pilotRegistrationPage=()=>location.pathname==="/test-registration";
+const registrationEndpoint=()=>pilotRegistrationPage()?"test-registration":"registration";
+let authMode="login", registrationAvailable=false, registrationDocuments=null, registrationCheckPending=false;
+const signupConsentFields=()=>'<label class="settings-switch"><span>Принимаю <a href="/legal/terms.html" target="_blank" rel="noopener noreferrer">пользовательское соглашение</a>, ознакомлен с <a href="/legal/privacy.html" target="_blank" rel="noopener noreferrer">политикой конфиденциальности</a> и даю <a href="/legal/consent.html" target="_blank" rel="noopener noreferrer">согласие на обработку персональных данных</a>.</span><input type="checkbox" name="signupConsent" required></label>';
 function renderAuth() {
  analyticsContext(null);
  const temporary=account?.temporary;
+ const pilot=pilotRegistrationPage();
  if(temporary)authMode="login";
- const registration=!account&&authMode==="register"&&registrationAvailable;
+ const registration=pilot&&!account&&!temporary&&registrationAvailable;
+ if(pilot&&!temporary&&!registrationAvailable){
+  root.innerHTML='<main id="content" class="auth" tabindex="-1"><div class="auth-visual"><span class="auth-brand"><i aria-hidden="true"></i>Дневник тренировок</span></div><section class="auth-content"><section class="panel stack"><h1>Тестовая регистрация</h1><p class="muted" data-pilot-status role="status">Проверяем доступность регистрации…</p><a class="button quiet" href="/">Войти в существующий аккаунт</a></section></section></main>';
+  if(!registrationCheckPending){
+   registrationCheckPending=true;
+   request("test-registration").then(result=>{
+    registrationCheckPending=false;
+    if(!root.querySelector("[data-pilot-status]")||account||!pilotRegistrationPage())return;
+    const docs=result.documents;
+    registrationDocuments=result.enabled===true&&typeof docs?.version==="string"&&/^[a-f0-9]{64}$/.test(docs?.revision??"")?docs:null;
+    registrationAvailable=!!registrationDocuments;
+    if(registrationAvailable){authMode="register";renderAuth();return;}
+    const status=root.querySelector("[data-pilot-status]");
+    if(status)status.textContent="Тестовая регистрация пока недоступна. Для входа в существующий аккаунт перейди на главную страницу.";
+   }).catch(()=>{
+    registrationCheckPending=false;
+    const status=root.querySelector("[data-pilot-status]");
+    if(status)status.textContent="Не удалось проверить доступность регистрации. Попробуй позже или перейди на главную страницу для входа.";
+   });
+  }
+  return;
+ }
  const pendingClub=readPendingClub();
  root.innerHTML=`<main id="content" class="auth" tabindex="-1">
   <div class="auth-visual"><span class="auth-brand"><i aria-hidden="true"></i>Дневник тренировок</span></div>
@@ -1472,21 +1489,10 @@ function renderAuth() {
    (registration?passwordInput("Повтори пароль","confirm","new-password")+'<small>Логин: от 3 до 48 букв, цифр, точек, дефисов или подчёркиваний. Пароль: от 8 символов. Сохрани пароль в надёжном месте.</small>':"")}
   ${registration?signupConsentFields():""}
   ${saveButton(temporary?"Сохранить пароль":registration?"Создать аккаунт":"Войти")}
-  ${temporary?button("logout","Выйти",{variant:"quiet"}):registration?button("login-mode","Уже есть аккаунт? Войти",{variant:"quiet"}):'<div data-registration-entry hidden></div>'}
-  <p class="error" role="alert"></p>${qrRoute()&&!temporary?button("qr-back","← К тренажёру",{variant:"quiet"}):""}${pendingClub?button("club-back","← Назад к подключению клуба",{variant:"quiet"}):""}</form>${!account&&!registration?'<section class="panel stack" data-yandex-login hidden></section><section class="panel stack" data-vk-login hidden></section>':""}</section></main>`;
+  ${temporary?button("logout","Выйти",{variant:"quiet"}):registration?button("login-mode","Уже есть аккаунт? Войти",{variant:"quiet"}):""}
+  <p class="error" role="alert"></p>${qrRoute()&&!temporary&&!pilot?button("qr-back","← К тренажёру",{variant:"quiet"}):""}${pendingClub?button("club-back","← Назад к подключению клуба",{variant:"quiet"}):""}</form>${!account&&!pilot?'<section class="panel stack" data-yandex-login hidden></section><section class="panel stack" data-vk-login hidden></section>':""}</section></main>`;
  if(qrRoute())rememberQr();
- if(!account&&!registration)for(const provider of ["yandex","vk"])void mountExternalLogin(root.querySelector("[data-"+provider+"-login]"),{provider,mode:"login",signupFields:()=>qrSignupFields(qrRoute()),refresh:async()=>{try{await synchronize(true);}catch(e){if(e.status!==401)throw e;renderAuth();return;}if(account){clearQrAnalytics();qrAuth=false;try{sessionStorage.removeItem(qrReturnKey);}catch{}await completePendingClubActivation();}maybeImport();syncQueue();if(!account)renderAuth();}});
- const entry=root.querySelector("[data-registration-entry]");
- if(entry){
-  registrationAvailable=false;
-  request("registration").then(result=>{
-   if(!entry.isConnected||account)return;
-   const docs=result.documents;
-   registrationDocuments=result.enabled===true&&typeof docs?.version==="string"&&/^[a-f0-9]{64}$/.test(docs?.revision??"")?docs:null;
-   registrationAvailable=!!registrationDocuments;
-   if(registrationAvailable){entry.innerHTML=button("register-mode","Создать бесплатный аккаунт",{variant:"quiet"});entry.hidden=false;}
-  }).catch(()=>{});
- }
+ if(!account&&!pilot)for(const provider of ["yandex","vk"])void mountExternalLogin(root.querySelector("[data-"+provider+"-login]"),{provider,mode:"login",signupFields:()=>qrSignupFields(qrRoute()),refresh:async()=>{try{await synchronize(true);}catch(e){if(e.status!==401)throw e;renderAuth();return;}if(account){clearQrAnalytics();qrAuth=false;try{sessionStorage.removeItem(qrReturnKey);}catch{}await completePendingClubActivation();}maybeImport();syncQueue();if(!account)renderAuth();}});
 }
 async function completePendingClubActivation(){
  if(!account||account.temporary||getAthlete())return null;
@@ -1519,14 +1525,16 @@ async function submitAccess(form) {
   await request("password",{password:values.password});
  }else if(registering){
   if(values.password!==values.confirm)throw new Error("Пароли не совпадают.");
-  if(!registrationDocuments||!["terms","privacy","consent"].every(k=>values[k]==="on"))throw new Error("Прочитай и подтверди каждый документ.");
-  await request("registration",{...values,terms:true,privacy:true,consent:true,version:registrationDocuments.version,revision:registrationDocuments.revision,...qrSignupFields(qrRoute())});
+  if(!pilotRegistrationPage()||!registrationDocuments||values.signupConsent!=="on")throw new Error("Подтверди пользовательское соглашение и согласие на обработку персональных данных.");
+  const {signupConsent,...signupValues}=values;
+  await request(registrationEndpoint(),{...signupValues,terms:true,privacy:true,consent:true,version:registrationDocuments.version,revision:registrationDocuments.revision,...qrSignupFields(qrRoute())});
   clearQrAnalytics();
   authMode="login";registrationAvailable=false;registrationDocuments=null;
   clearSnapshot();
  }else {await request("login",values);}
  clearQrAnalytics();qrAuth=false;try{sessionStorage.removeItem(qrReturnKey);}catch{}
  await synchronize(true);
+ if(pilotRegistrationPage()&&account&&!account.temporary)history.replaceState(null,"","/"+location.hash);
  await completePendingClubActivation();
  if(!wasTemporary&&account&&!account.temporary&&!account.admin&&!getAthlete())analytics.goal("login_complete");
  maybeImport();syncQueue();
