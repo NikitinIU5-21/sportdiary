@@ -287,20 +287,20 @@ function gymClubAccessActivateEndpoint(PDO $db,array $user,bool $post): void {
 function gymCanManage(PDO $db,array $user,string $gymId,bool $lock=false): bool {
  if(!gymId($gymId)||empty($user['login'])||!is_string($user['login'])||!empty($user['temporary'])||isset($_GET['athlete']))return false;
  if(!empty($user['admin']))return true;
- if(gymClubAccessState($db)!=='ready')return false;
+ try{if(gymClubAccessState($db)!=='ready')return false;}catch(RuntimeException $e){return false;}
  $sql='SELECT 1 FROM gym_club_staff WHERE gym_id=? AND account_login=? AND revoked_at IS NULL LIMIT 1'.($lock?' FOR UPDATE':'');
  return (bool)query($db,$sql,$gymId,$user['login'])->fetchColumn();
 }
 function gymCanManageAny(PDO $db,array $user): bool {
  if(empty($user['login'])||!is_string($user['login'])||!empty($user['temporary'])||isset($_GET['athlete']))return false;
  if(!empty($user['admin']))return true;
- if(gymClubAccessState($db)!=='ready')return false;
+ try{if(gymClubAccessState($db)!=='ready')return false;}catch(RuntimeException $e){return false;}
  return (bool)query($db,'SELECT 1 FROM gym_club_staff WHERE account_login=? AND revoked_at IS NULL LIMIT 1',$user['login'])->fetchColumn();
 }
 function gymManagedGymIds(PDO $db,array $user): array {
  if(empty($user['login'])||!is_string($user['login'])||!empty($user['temporary'])||isset($_GET['athlete']))return [];
  if(!empty($user['admin']))return query($db,'SELECT id FROM gym_locations ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
- if(gymClubAccessState($db)!=='ready')return [];
+ try{if(gymClubAccessState($db)!=='ready')return [];}catch(RuntimeException $e){return [];}
  return query($db,'SELECT s.gym_id FROM gym_club_staff s JOIN gym_locations g ON g.id=s.gym_id
   WHERE s.account_login=? AND s.revoked_at IS NULL ORDER BY g.name,s.gym_id',$user['login'])->fetchAll(PDO::FETCH_COLUMN);
 }
