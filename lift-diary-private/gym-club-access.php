@@ -100,7 +100,7 @@ function gymAccessUtcNow(PDO $db): string {
 }
 function gymAccessId(mixed $value): bool {return is_string($value)&&preg_match('/^[0-9a-f]{32}$/D',$value)===1;}
 // Short invitation codes require a server-held secret; a raw SHA-256 hash
-// would be enumerable over only one million values.
+// would be enumerable over the relatively small invitation space.
 function gymAccessCodeKey(array $config): string {
  $secret=$config['gym_access_code_key']??$config['db_password']??null;
  return is_string($secret)&&$secret!==''?hash_hmac('sha256','mysportdiary/gym-code/v2',$secret,true):'';
@@ -108,7 +108,11 @@ function gymAccessCodeKey(array $config): string {
 function gymAccessNormalizeCode(mixed $value): ?string {
  if(!is_string($value)||strlen($value)>80)return null;
  $trimmed=trim($value);
- if(preg_match('/^[0-9]{6}$/D',$trimmed))return $trimmed;
+ $lower=preg_split('//u','абвгдеёжзийклмнопрстуфхцчшщъыьэюя',-1,PREG_SPLIT_NO_EMPTY);
+ $upper=preg_split('//u','АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ',-1,PREG_SPLIT_NO_EMPTY);
+ $short=strtr($trimmed,array_combine($lower,$upper));
+ if(preg_match('/^[АВГДЕЖИЙКЛМНПРСТУФХЦШЩЭЮЯ0-9]{6}$/uD',$short)
+  &&preg_match('/[0-9]/',$short)&&preg_match('/[А-Я]/u',$short))return $short;
  // Compatibility for invitations issued before the six-digit release.
  $compact=strtoupper(preg_replace('/[\s-]+/','',$trimmed)??'');
  return preg_match('/^BM[0-9A-HJKMNP-TV-Z]{16}$/D',$compact)===1?$compact:null;
@@ -116,11 +120,17 @@ function gymAccessNormalizeCode(mixed $value): ?string {
 function gymAccessCodeHash(string $normalized,string $key): string {
  if(str_starts_with($normalized,'BM'))return hash('sha256',$normalized,true);
  if($key==='')throw new RuntimeException('Club code key unavailable');
- return hash_hmac('sha256','six-digit:'.$normalized,$key,true);
+ return hash_hmac('sha256','six-mixed-cyrillic:'.$normalized,$key,true);
 }
 function gymAccessGenerateCode(string $key): array {
- $code=str_pad((string)random_int(0,999999),6,'0',STR_PAD_LEFT);
- return ['normalized'=>$code,'display'=>$code,'hash'=>gymAccessCodeHash($code,$key),'hint'=>substr($code,-2)];
+ $alphabet=preg_split('//u','АВГДЕЖИЙКЛМНПРСТУФХЦШЩЭЮЯ0123456789',-1,PREG_SPLIT_NO_EMPTY);
+ do{
+  $code='';
+  for($i=0;$i<6;$i++)$code.=$alphabet[random_int(0,count($alphabet)-1)];
+ }while(!preg_match('/[0-9]/',$code)||!preg_match('/[А-Я]/u',$code));
+ // The existing hint column is ASCII. Keep only the last digit, not Cyrillic bytes.
+ $digits=preg_replace('/[^0-9]/','',$code);
+ return ['normalized'=>$code,'display'=>$code,'hash'=>gymAccessCodeHash($code,$key),'hint'=>substr($digits,-1)];
 }
 function gymAccessRateLimited(PDO $db,string $ip,?string $codeHash=null): bool {
  $packed=inet_pton($ip);

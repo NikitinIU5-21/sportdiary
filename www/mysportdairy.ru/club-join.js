@@ -25,9 +25,10 @@ export function mountClubJoin(host,{account,onLogin=()=>{},onActivate=()=>{}}={}
    (pending?'<p class="muted">Код подтверждён для клуба <strong>'+esc(pending.gymName)+'</strong>. Код будет погашен только после успешного входа и активации членства.</p>'+
     (account&&!account.temporary?'<button type="button" class="button primary" data-join-activate '+(busy?'disabled':'')+'>Завершить подключение</button>':'<button type="button" class="button primary" data-join-login>Войти или создать аккаунт</button>')+
     '<button type="button" class="button quiet" data-join-reset '+(busy?'disabled':'')+'>Ввести другой код</button>':
-    '<p class="muted">Введите шестизначный одноразовый код, который выдал администратор клуба.</p><form data-join-code class="stack"><label>Код приглашения<input name="code" autocomplete="off" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required></label><button type="submit" class="button primary" '+(busy?'disabled':'')+'>Проверить код</button></form>')+
+    '<p class="muted">Введите одноразовый код из 6 символов: заглавные русские буквы и цифры.</p><form data-join-code class="stack"><label>Код приглашения<input name="code" autocomplete="off" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" pattern="(?=.*[0-9])(?=.*[А-Я])[АВГДЕЖИЙКЛМНПРСТУФХЦШЩЭЮЯ0-9]{6}" maxlength="6" placeholder="К7М2Р9" required></label><button type="submit" class="button primary" '+(busy?'disabled':'')+'>Проверить код</button></form>')+
    '<p class="error" role="alert" data-join-error>'+esc(message)+'</p><p class="muted">Если код не работает или срок его действия истёк, обратитесь к администратору клуба за новым.</p></section>';
  }
+ host.addEventListener("input",e=>{if(e.target.matches('[data-join-code] input[name="code"]'))e.target.value=e.target.value.toLocaleUpperCase("ru-RU");});
  host.addEventListener("submit",async e=>{
   if(!e.target.matches("[data-join-code]"))return;e.preventDefault();if(busy)return;
   const code=String(new FormData(e.target).get("code")||"").trim();if(!code)return;
