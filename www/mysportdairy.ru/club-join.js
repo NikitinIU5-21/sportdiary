@@ -1,13 +1,16 @@
 import {request} from "./account.js?v=20261204-video7";
 const KEY="lift.club.join.pending.v1";
+let memoryPending=null;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 export function readPendingClub(){
- try{const value=JSON.parse(localStorage.getItem(KEY)||"null");if(!value||typeof value.gymName!=="string"||!value.gymName||typeof value.expiresAt!=="string")return null;return value;}catch{return null;}
+ let raw=null;try{raw=localStorage.getItem(KEY);}catch{}if(!raw)try{raw=sessionStorage.getItem(KEY);}catch{}
+ try{const value=JSON.parse(raw||"null")||memoryPending;if(!value||typeof value.gymName!=="string"||!value.gymName||typeof value.expiresAt!=="string")return null;return value;}catch{return memoryPending;}
 }
 function savePendingClub(gym,expiresAt){
- localStorage.setItem(KEY,JSON.stringify({gymId:gym.id,gymName:gym.name,expiresAt}));
+ memoryPending={gymId:gym.id,gymName:gym.name,expiresAt};const raw=JSON.stringify(memoryPending);
+ try{localStorage.setItem(KEY,raw);return;}catch{}try{sessionStorage.setItem(KEY,raw);}catch{}
 }
-export function clearPendingClub(){try{localStorage.removeItem(KEY);}catch{}}
+export function clearPendingClub(){memoryPending=null;try{localStorage.removeItem(KEY);}catch{}try{sessionStorage.removeItem(KEY);}catch{}}
 export async function activatePendingClub(){
  const pending=readPendingClub();if(!pending)return null;
  try{const result=await request("gym/access/activate",{});clearPendingClub();return {status:"activated",gym:result.gym,alreadyMember:!!result.alreadyMember,pending};}
