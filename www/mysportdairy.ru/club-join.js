@@ -32,14 +32,14 @@ export function mountClubJoin(host,{account,onLogin=()=>{},onActivate=()=>{}}={}
   try{
    const prepared=await request("gym/access/prepare",{code});
    savePendingClub(prepared.gym,prepared.expiresAt);pending=readPendingClub();draw();
-   if(account&&!account.temporary)await onActivate();else await onLogin();
+   if(account&&!account.temporary){const outcome=await onActivate();pending=readPendingClub();if(outcome?.status==="expired")message=outcome.error?.message||"Сессия входа истекла. Введите код снова.";draw();}else await onLogin();
   }catch(error){message=error.message||"Не удалось проверить код.";draw();}
   finally{busy=false;const submit=host.querySelector("[data-join-code] button");if(submit)submit.disabled=false;const activate=host.querySelector("[data-join-activate]");if(activate)activate.disabled=false;}
  });
  host.addEventListener("click",async e=>{
   if(e.target.closest("[data-join-login]")){onLogin();return;}
   if(e.target.closest("[data-join-reset]")){if(busy)return;clearPendingClub();pending=null;message="";draw();return;}
-  if(e.target.closest("[data-join-activate]")){if(busy)return;busy=true;message="";draw();try{await onActivate();pending=readPendingClub();}catch(error){message=error.message||"Не удалось завершить подключение.";draw();}finally{busy=false;const activate=host.querySelector("[data-join-activate]");if(activate)activate.disabled=false;}}
+  if(e.target.closest("[data-join-activate]")){if(busy)return;busy=true;message="";draw();try{const outcome=await onActivate();pending=readPendingClub();if(outcome?.status==="expired")message=outcome.error?.message||"Сессия входа истекла. Введите код снова.";draw();}catch(error){message=error.message||"Не удалось завершить подключение.";pending=readPendingClub();draw();}finally{busy=false;const activate=host.querySelector("[data-join-activate]");if(activate)activate.disabled=false;}}
  });
  draw();
 }
