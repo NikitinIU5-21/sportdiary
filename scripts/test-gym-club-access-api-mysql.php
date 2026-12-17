@@ -108,4 +108,9 @@ $_GET=['athlete'=>$member];clubApiCall(fn()=>gymClubAccessMineEndpoint($db,$memb
 $rateIp='203.0.113.'.random_int(1,254);$limited=false;
 for($i=0;$i<31;$i++)$limited=gymAccessRateLimited($db,$rateIp)||$limited;
 clubApiCheck($limited,'Per-IP rate limit did not engage');
+query($db,'DELETE FROM gym_access_challenges WHERE access_code_id IN (SELECT id FROM gym_access_codes WHERE gym_id=?)',$gym);
+query($db,'DELETE FROM gym_memberships WHERE gym_id=?',$gym);
+query($db,'DELETE FROM gym_access_codes WHERE gym_id=?',$gym);
+query($db,'DELETE FROM gym_equipment WHERE id=?',$fixtureMachine);
+query($db,'DELETE FROM gym_locations WHERE id=?',$gym);
 echo "GYM_CLUB_ACCESS_CODE_FORMAT_HASH_30D_RATE_LIMIT_CHALLENGE_ACTIVATION_IDEMPOTENCE_REVOKE_EXPIRE_ADMIN_OK\n";
