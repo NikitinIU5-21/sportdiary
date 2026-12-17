@@ -573,6 +573,11 @@ function handleRequest(array $config): void
         gymClubStaffAdminEndpoint($db,$user,$post,$body);
         return;
     }
+    if ($path === '/api/gym/permissions' && !$post) {
+        require_once __DIR__.'/gym-club-access.php';
+        gymClubPermissionsEndpoint($db,$user);
+        return;
+    }
     if ($path === '/api/gym/access/mine') {
         require_once __DIR__.'/gym-club-access.php';
         gymClubAccessMineEndpoint($db,$user,$post);
