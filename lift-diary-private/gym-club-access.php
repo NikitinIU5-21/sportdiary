@@ -237,7 +237,7 @@ function gymAccessActivate(PDO $db,array $user,string $cookieToken): array {
    $login,$now,$code['id'])->rowCount();
   if($changed!==1)gymAccessError('Код больше недоступен. Запросите новый у администратора.',409);
   query($db,'INSERT INTO gym_memberships(id,gym_id,account_login,status,activated_at,source_code_id,created_at,updated_at)
-   VALUES(?,?,?,\'active\',?,?,?,?)',bin2hex(random_bytes(16)),$gymId,$login,$now,$code['id'],$now,$now);
+   VALUES(?,?,?,'active',?,?,?,?)',bin2hex(random_bytes(16)),$gymId,$login,$now,$code['id'],$now,$now);
   query($db,'UPDATE gym_access_challenges SET consumed_by=?,consumed_at=? WHERE challenge_hash=? AND consumed_at IS NULL',
    $login,$now,$challengeHash);
   return ['ok'=>true,'alreadyMember'=>false,'gym'=>['id'=>$gymId,'name'=>$gym['name']]];
