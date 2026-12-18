@@ -6,7 +6,10 @@ const root="www/mysportdairy.ru/";
 const gym={id:"alpha",name:"Клуб Бумеранг",location:"Павловский Посад",archived:false};
 let codes=[{id:"code-1",code_hint:"ABCD",issued_at:"2026-12-17 10:00:00.000000",expires_at:"2027-01-16 10:00:00.000000",status:"available"}];
 let memberships=[{display_login:"Спортсмен",status:"active",activatedAt:"2026-12-16 10:00:00.000000"}];
-let staff=[{id:"staff-1",login:"manager@example.test",displayLogin:"Менеджер",role:"club_admin",grantedAt:"2026-12-15 10:00:00.000000",grantedBy:"root",revokedAt:null,revokedBy:null}];
+const gyms=[gym,{id:"beta",name:"Второй клуб",archived:false}];
+let admins=[{login:"manager",displayLogin:"Менеджер",active:true,temporary:false,clubs:[gym]},{login:"orphan",displayLogin:"Без клуба",active:false,temporary:true,clubs:[]}];
+let events=[];
+const event=(action,account)=>events.unshift({id:String(events.length+1),action,actor:"root",target:account.displayLogin,clubs:account.clubs,createdAt:"2026-12-17 12:00:00",result:"success"});
 const requests=[];
 const server=http.createServer(async(req,res)=>{try{
  const url=new URL(req.url,"http://localhost"),path=url.pathname;
@@ -24,18 +27,17 @@ const server=http.createServer(async(req,res)=>{try{
    }
    if(body.action==="revoke-code"){codes=codes.map(c=>c.id===body.codeId?{...c,status:"revoked"}:c);return json({ok:true,revoked:true});}
   }
-  if(path==="/api/gym/staff/admin"&&req.method==="GET")return json({gym,staff});
+  if(path==="/api/gym/staff/admin"&&req.method==="GET")return url.searchParams.get("view")==="history"?json({events,nextBefore:null}):json({gyms,admins});
+  if(path==="/api/accounts/club-admin"&&req.method==="POST"){
+   assert.equal(body.gymId,"alpha");assert.equal(body.login,"НовыйАдмин");
+   const account={login:"~created",displayLogin:body.login,active:true,temporary:true,clubs:[gym]};
+   admins.push(account);event("create",account);
+   return json({ok:true,accountType:"club_admin",gymId:body.gymId,granted:true});
+  }
   if(path==="/api/gym/staff/admin"&&req.method==="POST"){
-   if(body.action==="grant"){
-    const active=staff.find(s=>s.login===body.accountLogin&&!s.revokedAt);
-    if(!active)staff.push({id:"staff-"+(staff.length+1),login:body.accountLogin,displayLogin:body.accountLogin,role:"club_admin",grantedAt:"2026-12-17 12:00:00",grantedBy:"root",revokedAt:null,revokedBy:null});
-    return json({ok:true,granted:true});
-   }
-   if(body.action==="revoke"){
-    const active=staff.find(s=>s.login===body.accountLogin&&!s.revokedAt);
-    if(active)active.revokedAt="2026-12-17 12:05:00";
-    return json({ok:true,revoked:true});
-   }
+   const account=admins.find(a=>a.login===body.accountId);assert(account);
+   if(body.action==="access"){account.active=body.active;event(body.active?"enable":"disable",account);return json({ok:true,changed:true});}
+   if(body.action==="reset"){assert.equal(body.password,"fixture-reset-password");account.temporary=true;event("reset_password",account);return json({ok:true,changed:true});}
   }
   return json({error:"Not found"},404);
  }
@@ -52,7 +54,7 @@ try{
  page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());page.setDefaultTimeout(10000);
  await page.goto("http://127.0.0.1:"+server.address().port+"/");
  await page.getByRole("heading",{name:"Кабинет клуба"}).waitFor();
- await page.getByRole("heading",{name:"Назначение администраторов клубов"}).waitFor();
+ await page.getByRole("heading",{name:"Администраторы клубов"}).waitFor();
  assert.match(await page.locator("#club").innerText(),/Клуб Бумеранг/);
  assert.match(await page.locator("#club").innerText(),/Спортсмен/);
  assert.doesNotMatch(await page.locator("#club").innerText(),/private-login|account_login/);
@@ -63,13 +65,38 @@ try{
  await page.locator('[data-club-revoke="code-1"]').click();
  await page.getByText("Код отозван.").waitFor();
  assert.equal(codes.find(c=>c.id==="code-1").status,"revoked");
- await page.locator('[data-staff-grant] input[name="accountLogin"]').fill("new-manager@example.test");
- await page.locator('[data-staff-grant] button[type="submit"]').click();
- await page.getByText("Роль администратора назначена.").waitFor();
- assert(staff.some(s=>s.login==="new-manager@example.test"&&!s.revokedAt));
- await page.locator('[data-staff-revoke="new-manager@example.test"]').click();
- await page.getByText("Роль отозвана. Доступ к кабинету клуба закрыт.").waitFor();
- assert(staff.some(s=>s.login==="new-manager@example.test"&&s.revokedAt));
+ assert.match(await page.locator("#staff-admin").innerText(),/Без клуба/);
+ await page.locator("[data-staff-search]").fill("Менеджер");
+ assert.doesNotMatch(await page.locator("[data-staff-rows]").innerText(),/Без клуба/);
+ await page.locator("[data-staff-search]").fill("");
+ await page.locator("[data-staff-filter-club]").selectOption("unassigned");
+ assert.match(await page.locator("[data-staff-rows]").innerText(),/Без клуба/);
+ await page.locator("[data-staff-filter-club]").selectOption("");
+ assert.equal(await page.locator('[data-staff-form]').count(),0);
+ await page.locator("[data-staff-open]").click();
+ await page.locator('[data-staff-form] select[name="gymId"]').selectOption("alpha");
+ await page.locator('[data-staff-form] input[name="login"]').fill("НовыйАдмин");
+ await page.locator('[data-staff-form] input[name="password"]').fill("fixture-password");
+ await page.locator('[data-staff-form] button[type="submit"]').click();
+ await page.getByText("Учётная запись создана, роль администратора назначена.").waitFor();
+ assert(admins.some(s=>s.login==="~created"&&s.clubs[0].id==="alpha"));
+ assert.equal(requests.findLast(x=>x.path==="/api/accounts/club-admin").body.gymId,"alpha");
+ assert(!requests.some(x=>x.path==="/api/gym/staff/admin"&&x.method==="POST"),"Creation should not make a separate grant request");
+ await page.locator('[data-staff-access="~created"]').click();
+ await page.getByText("Доступ отключён.",{exact:true}).waitFor();
+ assert.equal(admins.find(a=>a.login==="~created").active,false);
+ await page.locator('[data-staff-access="~created"]').click();
+ await page.getByText("Доступ восстановлен.",{exact:true}).waitFor();
+ await page.locator('[data-staff-reset="~created"]').click();
+ await page.locator('[data-staff-form] input[name="password"]').fill("fixture-reset-password");
+ await page.locator('[data-staff-form] button[type="submit"]').click();
+ await page.getByText("Временный пароль установлен.").waitFor();
+ await page.locator('[data-staff-view="history"]').click();
+ await page.getByText("Сброс пароля",{exact:true}).waitFor();
+ assert.match(await page.locator("[data-staff-history-rows]").innerText(),/Создание и назначение клуба/);
+ assert.doesNotMatch(await page.locator("[data-staff-history-rows]").innerText(),/fixture-password/);
+ assert.equal(await page.locator("[data-staff-open]").count(),0);
+ assert.deepEqual(events.map(e=>e.action),["reset_password","enable","disable","create"]);
  assert.deepEqual(errors,[]);
  console.log("CLUB_ADMIN_ACCESS_CODES_MEMBERSHIP_AND_STAFF_UI_OK");
 }finally{await browser?.close();server.close();}

@@ -159,3 +159,17 @@ The owner clarified that former club administrators who previously used their ac
 **Safety boundary:** production preview/apply have not been run. The new MySQL cleanup scenario and latest full CI are pending. The next step is a read-only production preview only after the latest CI passes. No account data will be deleted until aggregate counts and classifications have been reviewed.
 
 **Still not complete:** validate the cleanup script and tests in CI, run the read-only production preview, review aggregate conversion/deletion counts, then perform a separately approved backup and apply. Do not deploy this branch as a completed role-separation feature.
+
+
+### Исправление назначения администратора клуба (#133)
+
+Создание администратора требует выбрать клуб. API `POST /api/accounts/club-admin` принимает `login`, `password`, `gymId` и атомарно создаёт `club_admin` и запись назначения. При сбое назначение и учётная запись откатываются. Отдельное назначение существующих аккаунтов удалено из UI; устаревшие запросы grant отклоняются. Спортсмен никогда не переводится в администратора. В разделе «Администраторы клубов» отображаются все клубные административные учётные записи с клубами, статусом (включая ранее созданные без назначения) и действиями отключения/восстановления. Отключение отзывает сессии; ранее созданные аккаунты не удаляются, автоматически не привязываются. В общем списке пользователей UI клубные администраторы скрыты. Схема базы не меняется.
+
+
+## Dedicated club administrator registry and audit
+
+The super administrator creates a dedicated club account and its selected assignment in one transaction. Cyrillic logins use the existing public login key and internal ASCII account identifier. Standalone grant/revoke requests are rejected (409), including old cached clients. Existing unassigned dedicated identities remain visible; no automatic deletion or reassignment. The general user page excludes club administrators. Deactivation and reactivation preserve assignments, invalidate sessions and update the account generation. Reset uses a temporary password and invalidates sessions. The separate append-only history stores only successful committed changes, actor and target display snapshots, club snapshots, operation and UTC date; no passwords. No historical events are fabricated. The history is read-only and uses cursor pagination. Prior assignments remain untouched by the migration.
+
+### Release prerequisite
+
+The new table is additive and independent of existing gym and base schema contracts. Before publishing application files, back up the production database, run the migration preview and verify its output; apply only using the controlled deployment process. The CLI helper `php scripts/club-admin-audit-migration.php preview|apply` validates the table contract and creates it only when absent. On already deployed hosts, stage the new audit PHP/SQL and helper outside the public directory before running it. Run preview again and require `ready`. No application account changes are part of this migration. The old application can continue to operate with the additional table; rollback of application files must not delete audit rows. Do not merge/deploy until a guarded migration step and CI verification are in place.

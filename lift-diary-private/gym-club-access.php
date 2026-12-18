@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/gym.php';
+require_once __DIR__.'/club-admin-audit.php';
+require_once __DIR__.'/account-deletion.php';
 
 const GYM_CLUB_ACCESS_TABLES="'gym_club_staff','gym_access_codes','gym_memberships','gym_access_challenges'";
 
@@ -318,7 +320,7 @@ function gymCanManage(PDO $db,array $user,string $gymId,bool $lock=false): bool 
  if(empty($user['admin'])&&($user['account_type']??'athlete')!=='club_admin')return false;
  if(!empty($user['admin']))return true;
  try{if(gymClubAccessState($db)!=='ready')return false;}catch(RuntimeException $e){return false;}
-  $sql="SELECT 1 FROM gym_club_staff WHERE gym_id=? AND account_login=? AND role='club_admin' AND revoked_at IS NULL LIMIT 1".($lock?' FOR UPDATE':'');
+  $sql="SELECT 1 FROM gym_club_staff WHERE gym_id=? AND account_login=? AND role='club_admin' AND revoked_at IS NULL AND EXISTS (SELECT 1 FROM accounts a WHERE a.login=gym_club_staff.account_login AND a.active=1 AND a.temporary=0 AND a.account_type='club_admin') LIMIT 1".($lock?' FOR UPDATE':'');
  return (bool)query($db,$sql,$gymId,$user['login'])->fetchColumn();
 }
 function gymCanManageAny(PDO $db,array $user): bool {
@@ -326,7 +328,7 @@ function gymCanManageAny(PDO $db,array $user): bool {
  if(empty($user['admin'])&&($user['account_type']??'athlete')!=='club_admin')return false;
  if(!empty($user['admin']))return true;
  try{if(gymClubAccessState($db)!=='ready')return false;}catch(RuntimeException $e){return false;}
-  return (bool)query($db,"SELECT 1 FROM gym_club_staff WHERE account_login=? AND role='club_admin' AND revoked_at IS NULL LIMIT 1",$user['login'])->fetchColumn();
+  return (bool)query($db,"SELECT 1 FROM gym_club_staff WHERE account_login=? AND role='club_admin' AND revoked_at IS NULL AND EXISTS (SELECT 1 FROM accounts a WHERE a.login=gym_club_staff.account_login AND a.active=1 AND a.temporary=0 AND a.account_type='club_admin') LIMIT 1",$user['login'])->fetchColumn();
 }
 function gymManagedGymIds(PDO $db,array $user): array {
  if(empty($user['login'])||!is_string($user['login'])||!empty($user['temporary'])||isset($_GET['athlete']))return [];
@@ -334,60 +336,69 @@ function gymManagedGymIds(PDO $db,array $user): array {
  if(!empty($user['admin']))return query($db,'SELECT id FROM gym_locations ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
  try{if(gymClubAccessState($db)!=='ready')return [];}catch(RuntimeException $e){return [];}
   return query($db,"SELECT s.gym_id FROM gym_club_staff s JOIN gym_locations g ON g.id=s.gym_id
-   WHERE s.account_login=? AND s.role='club_admin' AND s.revoked_at IS NULL ORDER BY g.name,s.gym_id",$user['login'])->fetchAll(PDO::FETCH_COLUMN);
+   WHERE s.account_login=? AND s.role='club_admin' AND s.revoked_at IS NULL AND EXISTS (SELECT 1 FROM accounts a WHERE a.login=s.account_login AND a.active=1 AND a.temporary=0 AND a.account_type='club_admin') ORDER BY g.name,s.gym_id",$user['login'])->fetchAll(PDO::FETCH_COLUMN);
 }
 function gymClubPermissionsEndpoint(PDO $db,array $user): void {
  header('Cache-Control: no-store, private');
  try{$ids=gymManagedGymIds($db,$user);respond(['canManage'=>count($ids)>0]);}
  catch(RuntimeException $e){respond(['canManage'=>false]);}
 }
+/** Staff lookup separates ASCII internal IDs from normalized public logins. */
+function gymClubStaffTarget(PDO $db,string $login): array|false {
+ $fields='login,active,temporary,admin,account_type';
+ if(preg_match('/^~[a-f0-9]{40}$/D',$login))
+  return query($db,"SELECT $fields FROM accounts WHERE login=? FOR UPDATE",$login)->fetch();
+ if(!validLogin($login))return false;
+ $key=loginName($login);
+ $target=query($db,"SELECT $fields FROM accounts WHERE login_key=? FOR UPDATE",$key)->fetch();
+ if(!$target&&preg_match('/^[a-z0-9._-]+$/D',$key))
+  $target=query($db,"SELECT $fields FROM accounts WHERE login_key IS NULL AND LOWER(login)=? LIMIT 1 FOR UPDATE",$key)->fetch();
+ return $target;
+}
+function gymClubStaffInsert(PDO $db,string $gymId,string $accountLogin,string $actorLogin): void {
+ query($db,"INSERT INTO gym_club_staff(id,gym_id,account_login,role,granted_by,granted_at)
+  VALUES(?,?,?,'club_admin',?,UTC_TIMESTAMP(6))",bin2hex(random_bytes(16)),$gymId,$accountLogin,$actorLogin);
+}
+function gymClubStaffLogFailure(string $operation,RuntimeException $error): void {
+ // Log machine-readable codes only: no logins, credentials, SQL or database values.
+ $code=$error instanceof PDOException?(string)($error->errorInfo[1]??'unknown'):'schema_or_runtime';
+ error_log('club_staff_'.$operation.'_failure code='.$code);
+}
 function gymClubStaffAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body): void {
  header('Cache-Control: no-store, private');
- if(empty($user['admin'])||empty($user['login'])||!empty($user['temporary'])||isset($_GET['athlete'])){fail('Недостаточно прав.',403);return;}
+ if(empty($user['admin'])||($user['account_type']??'')!=='super_admin'||empty($user['login'])||!empty($user['temporary'])||isset($_GET['athlete'])){fail('Недостаточно прав.',403);return;}
  try{
-  if(gymClubAccessState($db)!=='ready'){fail('Управление ролями клуба пока недоступно.',503);return;}
+  if(gymClubAccessState($db)!=='ready'||clubAdminAuditState($db)!=='ready'){fail('Управление администраторами клубов пока недоступно.',503);return;}
   if(!$post){
-   $gymId=$_GET['gym']??null;
-   if(!is_string($gymId)||!gymId($gymId)){fail('Некорректный зал.');return;}
-   $gym=query($db,'SELECT id,name FROM gym_locations WHERE id=?',$gymId)->fetch();
-   if(!$gym){fail('Зал не найден.',404);return;}
-   $staff=query($db,'SELECT s.id,s.account_login,COALESCE(a.display_login,a.login) AS display_login,s.role,
-    s.granted_at,COALESCE(ga.display_login,ga.login) AS granted_by,s.revoked_at,
-    COALESCE(ra.display_login,ra.login) AS revoked_by
-    FROM gym_club_staff s JOIN accounts a ON a.login=s.account_login
-    LEFT JOIN accounts ga ON ga.login=s.granted_by LEFT JOIN accounts ra ON ra.login=s.revoked_by
-    WHERE s.gym_id=? ORDER BY s.granted_at DESC,s.id',$gymId)->fetchAll();
-   respond(['gym'=>$gym,'staff'=>array_map(fn($r)=>[
-    'id'=>$r['id'],'login'=>$r['account_login'],'displayLogin'=>$r['display_login'],'role'=>$r['role'],
-    'grantedAt'=>$r['granted_at'],'grantedBy'=>$r['granted_by'],'revokedAt'=>$r['revoked_at'],'revokedBy'=>$r['revoked_by']
-   ],$staff)]);return;
+   if(($_GET['view']??'')==='history'){respond(clubAdminAuditHistory($db));return;}
+   $gyms=query($db,'SELECT id,name,archived FROM gym_locations ORDER BY name,id')->fetchAll();
+   $admins=query($db,"SELECT login,COALESCE(display_login,login) AS display_login,active,temporary FROM accounts WHERE account_type='club_admin' AND admin=0 ORDER BY display_login,login")->fetchAll();
+   $clubsByLogin=[];
+   foreach(query($db,"SELECT s.account_login,g.id,g.name FROM gym_club_staff s JOIN gym_locations g ON g.id=s.gym_id WHERE s.role='club_admin' AND s.revoked_at IS NULL ORDER BY g.name,g.id")->fetchAll() as $row)
+    $clubsByLogin[$row['account_login']][]=['id'=>$row['id'],'name'=>$row['name']];
+   $admins=array_map(fn($r)=>['login'=>$r['login'],'displayLogin'=>$r['display_login'],'active'=>(bool)$r['active'],'temporary'=>(bool)$r['temporary'],'clubs'=>$clubsByLogin[$r['login']]??[]],$admins);
+   respond(['gyms'=>array_map(fn($g)=>['id'=>$g['id'],'name'=>$g['name'],'archived'=>(bool)$g['archived']],$gyms),'admins'=>$admins]);return;
   }
-  $fields=get_object_vars($body);$action=$body->action??null;$gymId=$body->gymId??null;$login=$body->accountLogin??null;
-  if(count($fields)!==3||!is_string($gymId)||!gymId($gymId)||!is_string($login)||$login===''||strlen($login)>48||preg_match('/[\\x00-\\x1f\\x7f]/',$login)){fail('Некорректный запрос.');return;}
-  if(!in_array($action,['grant','revoke'],true)){fail('Некорректный запрос.');return;}
-  $lookupKey=loginName($login);
-  $result=transaction($db,function()use($db,$gymId,$login,$lookupKey,$action,$user){
-   $gym=query($db,'SELECT id,archived FROM gym_locations WHERE id=? FOR UPDATE',$gymId)->fetch();
-   if(!$gym)gymAccessError('Зал не найден.',404);
-   if($action==='grant'&&$gym['archived'])gymAccessError('Архивному залу нельзя назначать администраторов.',409);
-   $target=query($db,'SELECT login,active,temporary,admin,account_type FROM accounts WHERE login=? OR login_key=? OR (login_key IS NULL AND LOWER(login)=?) LIMIT 1 FOR UPDATE',$login,$lookupKey,$lookupKey)->fetch();
-   if(!$target)gymAccessError('Аккаунт не найден.',404);
-   $accountLogin=$target['login'];
-   if($action==='grant'&&(!(int)$target['active']||(int)$target['admin']!==0||($target['account_type']??'athlete')!=='club_admin'))gymAccessError('Нужна отдельная активная учётная запись администратора клуба.',409);
-   $current=query($db,'SELECT id FROM gym_club_staff WHERE gym_id=? AND account_login=? AND revoked_at IS NULL FOR UPDATE',$gymId,$accountLogin)->fetchColumn();
-   if($action==='grant'){
-    if($current)return ['ok'=>true,'granted'=>true,'alreadyGranted'=>true];
-    query($db,"INSERT INTO gym_club_staff(id,gym_id,account_login,role,granted_by,granted_at)
-     VALUES(?,?,?,'club_admin',?,UTC_TIMESTAMP(6))",bin2hex(random_bytes(16)),$gymId,$accountLogin,$user['login']);
-    return ['ok'=>true,'granted'=>true,'alreadyGranted'=>false];
-   }
-   if(!$current)return ['ok'=>true,'revoked'=>false];
-   query($db,'UPDATE gym_club_staff SET revoked_by=?,revoked_at=UTC_TIMESTAMP(6) WHERE id=? AND revoked_at IS NULL',$user['login'],$current);
-   return ['ok'=>true,'revoked'=>true];
+  $fields=get_object_vars($body);$action=$body->action??null;$id=$body->accountId??null;
+  if(in_array($action,['grant','revoke'],true)){fail('Клуб назначается только при создании отдельного администратора; доступ меняется через список администраторов.',409);return;}
+  if(count($fields)!==3||!is_string($id)||!preg_match('/^[a-zA-Z0-9._~-]{1,48}$/D',$id)){fail('Некорректный запрос.');return;}
+  if($action==='access'&&is_bool($body->active??null)){$event=$body->active?'enable':'disable';$hash=null;}
+  elseif($action==='reset'&&validPassword($body->password??null)){$event='reset_password';$hash=makePasswordHash($body->password);}
+  else{fail('Некорректный запрос.');return;}
+  $result=transaction($db,function()use($db,$user,$id,$body,$event,$hash){
+   $target=query($db,"SELECT login,COALESCE(display_login,login) AS display_login,active FROM accounts WHERE login=? AND account_type='club_admin' AND admin=0 FOR UPDATE",$id)->fetch();
+   if(!$target)gymAccessError('Администратор клуба не найден.',404);
+   if(!accountAdminMutable($db,$id))gymAccessError('Аккаунт недоступен для изменения.',409);
+   if($event!=='reset_password'&&(bool)$target['active']===$body->active)return ['ok'=>true,'changed'=>false];
+   if($event==='reset_password')query($db,'UPDATE accounts SET hash=?,temporary=1,generation=generation+1 WHERE login=?',$hash,$id);
+   else query($db,'UPDATE accounts SET active=?,generation=generation+1 WHERE login=?',(int)$body->active,$id);
+   query($db,'DELETE FROM sessions WHERE login=?',$id);
+   clubAdminAuditWrite($db,$user,$id,$target['display_login'],$event);
+   return ['ok'=>true,'changed'=>true];
   });
   respond($result);
  }catch(DomainException $e){fail($e->getMessage(),$e->getCode());}
- catch(RuntimeException $e){fail('Управление ролями клуба пока недоступно.',503);}
+ catch(RuntimeException $e){gymClubStaffLogFailure('operation',$e);fail('Не удалось выполнить операцию. Изменения не сохранены.',503);}
 }
 function gymClubAccessAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body,string $key): void {
  header('Cache-Control: no-store, private');

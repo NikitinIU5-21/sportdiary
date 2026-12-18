@@ -624,7 +624,7 @@ function handleRequest(array $config): void
     }
     if ($path === '/api/accounts/club-admin' && $post) {
         if (empty($user['admin'])) { fail('Недостаточно прав.',403); return; }
-        createClubAdminAccount($db,$body);
+        createClubAdminAccount($db,$user,$body);
         return;
     }
     if ($path === '/api/gym/access/activate') {
@@ -713,7 +713,7 @@ function handleRequest(array $config): void
         $path === '/api/exercises/remove' && $post => removeExercises($db, $user, $body),
         $path === '/api/achievements/settings' && $post && $user['admin'] => saveAchievementSettings($db, $body),
         $path === '/api/accounts' && $user['admin'] => $post ? accountAdmin($db, $body)
-            : respond(['accounts' => array_map('accountView', query($db, 'SELECT login, display_login, admin, account_type, active, temporary FROM accounts ORDER BY display_login')->fetchAll())]),
+            : respond(['accounts' => array_map('accountView', query($db, 'SELECT login, display_login, admin, account_type, active, temporary FROM accounts WHERE account_type<>\'club_admin\' ORDER BY display_login')->fetchAll())]),
         default => fail('Раздел недоступен.', 404),
     };
 }
