@@ -187,13 +187,13 @@ def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
     operation = os.environ["OPERATION"]
-    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","gym_club_access_schema","gym_club_access_release","account_role_preview"}:
+    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","gym_club_access_schema","gym_club_access_release","account_role_preview","account_role_release"}:
         raise RuntimeError("Invalid operation")
     # Temporary removal of manual support-confirmation gate; pinned host verification remains mandatory.
     print("NOTICE: external SSH fingerprint not independently confirmed; strict pinned host verification remains enabled", flush=True)
     payload = {"operation":operation,"apply":os.environ.get("APPLY") == "true"}
     stream_entries = None
-    if operation in {"deploy","migration_preview","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release"}:
+    if operation in {"deploy","migration_preview","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release","account_role_release"}:
         baseline = os.environ["BASELINE"]
         target = git("rev-parse","HEAD").decode().strip()
         if not re.fullmatch("[0-9a-f]{40}",baseline) or target != os.environ["GITHUB_SHA"]:
@@ -218,6 +218,11 @@ def main():
                 payload["club_access_update"] = True
             payload["club_access_files"] = {name:Path("lift-diary-private",name).read_text(encoding="utf-8")
                                             for name in ("migrate-gym-club-access.php","storage.php","validation.php","gym.php","gym-club-access.php","gym-club-access.sql")}
+        if operation=="account_role_release":
+            if os.environ.get("APPLY") not in {"true","false"} or baseline!="528fca217fb4a24a8b9e6b381a0b6b5aa8160027" or tree(target)!=tree("21fa711dda32a628aa78b1fd037cf8814f9f3cbc"):
+                raise RuntimeError("Role release requires exact reviewed app tree, baseline and explicit mode")
+            payload["role_release_files"]={name:Path("scripts",name).read_text(encoding="utf-8")
+                for name in ("club_admin_role_preview.php","account_role_additive.php")}
         old,new = tree(baseline),tree(target)
         a,b = manifest(old),manifest(new)
         payload.update(baseline_commit=baseline,target_commit=target,baseline=a,target=b)

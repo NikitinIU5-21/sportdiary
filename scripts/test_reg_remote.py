@@ -73,6 +73,51 @@ class Operations(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 r.account_role_preview(self.home,self.store,p)
 
+    def role_release_payload(self):
+        names=r.ACCOUNT_ROLE_RELEASE_FILES
+        migration="lift-diary-private/migrate-account-types.php"
+        old={}
+        for name in names-{migration}:
+            path=r.safe_path(self.home,name)
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(b"old")
+            old[name]=h(b"old")
+        return {"operation":"account_role_release","apply":False,
+                "baseline_commit":r.ACCOUNT_ROLE_RELEASE_BASE,"target_commit":"b"*40,
+                "baseline":old,"target":dict.fromkeys(names,h(b"new")),
+                "blobs":dict.fromkeys(names,base64.b64encode(b"new").decode())}
+
+    def test_role_release_preview_then_backup_before_additive_apply(self):
+        p=self.role_release_payload()
+        events=[]
+        def migration(home,store,payload,apply):
+            events.append("apply" if apply else "preview")
+            return "READY" if apply or "apply" in events else "PENDING"
+        def backup(*args):
+            events.append("backup")
+            return self.fake_backup()
+        with patch.object(r,"run_account_role_additive",side_effect=migration),patch.object(r,"backup",side_effect=backup),patch.object(r,"health"):
+            r.deploy(self.home,self.store,p)
+            self.assertEqual(events,["preview"])
+            p["apply"]=True
+            r.deploy(self.home,self.store,p)
+            self.assertEqual(events,["preview","preview","backup","preview","apply","preview"])
+        self.assertEqual(r.safe_path(self.home,"www/mysportdairy.ru/app.js").read_bytes(),b"new")
+        self.assertEqual(r.read_json(r.active(self.store)/"journal.json")["state"],"deployed")
+
+    def test_role_release_refuses_unreviewed_paths_and_rolls_back_after_apply_failure(self):
+        p=self.role_release_payload()
+        with self.assertRaises(RuntimeError):
+            r.plan(self.home,{**p,"baseline_commit":"a"*40})
+        with self.assertRaises(RuntimeError):
+            r.plan(self.home,{**p,"target":{**p["target"],"www/mysportdairy.ru/extra.js":h(b"extra")}})
+        p["apply"]=True
+        with patch.object(r,"run_account_role_additive",side_effect=["PENDING","PENDING",RuntimeError("fixture")]),patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
+            with self.assertRaisesRegex(RuntimeError,"file rollback completed"):
+                r.deploy(self.home,self.store,p)
+        self.assertEqual(r.safe_path(self.home,"www/mysportdairy.ru/app.js").read_bytes(),b"old")
+        self.assertFalse(r.safe_path(self.home,"lift-diary-private/migrate-account-types.php").exists())
+
     def test_library_preview_never_applies(self):
         p={**self.payload,"operation":"library_release"}
         with patch.object(r,"run_library_seed") as seed,patch.object(r,"run_onboarding_migration") as schema,patch.object(r,"backup") as backup:
