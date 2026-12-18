@@ -80,7 +80,7 @@ aclCheck($createdType==='club_admin','Dedicated club administrator account was n
 $createdLogin=query($db,'SELECT login FROM accounts WHERE login_key=?','acl-new-club-admin')->fetchColumn();
 query($db,'UPDATE accounts SET temporary=0 WHERE login=?',$createdLogin);
 aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'grant','gymId'=>$alpha,'accountLogin'=>$createdAdmin]));
-aclCheck(gymCanManage($db,['login'=>$createdLogin,'admin'=>0,'temporary'=>0],$alpha),'New dedicated club administrator could not be assigned');
+aclCheck(gymCanManage($db,['login'=>$createdLogin,'admin'=>0,'account_type'=>'club_admin','temporary'=>0],$alpha),'New dedicated club administrator could not be assigned');
 
 aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'grant','gymId'=>$alpha,'accountLogin'=>$manager]));
 aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'grant','gymId'=>$beta,'accountLogin'=>$second]));
