@@ -17,7 +17,7 @@ MySportDiary — персональный дневник силовых трен
 
 **Разделение ролей и администраторы:** [Issue #130](https://github.com/NikitinIU5-21/sportdiary/issues/130), [Issue #133](https://github.com/NikitinIU5-21/sportdiary/issues/133), [PR #134](https://github.com/NikitinIU5-21/sportdiary/pull/134).
 
-**Подтверждённая production-версия (19.12.2026, 01:09 МСК):** `c1f926c77b28984699f59168b5bd98ab507282ca` — [успешный Apply](https://github.com/NikitinIU5-21/sportdiary/actions/runs/50391752369), затем [read-only Preview #3](https://github.com/NikitinIU5-21/sportdiary/actions/runs/50398721256) подтвердил совпадение файлов и состояние схемы READY. Это историческая отметка, перед следующим Apply baseline необходимо повторно подтвердить. PR #142 ещё не опубликован.
+**Подтверждённая production-версия (19.12.2026, 01:09 МСК):** `c1f926c77b28984699f59168b5bd98ab507282ca` — [успешный Apply](https://github.com/NikitinIU5-21/sportdiary/actions/runs/50391752369), затем [read-only Preview #3](https://github.com/NikitinIU5-21/sportdiary/actions/runs/50398721256) подтвердил прежнее состояние, а [Preview #4](https://github.com/NikitinIU5-21/sportdiary/actions/runs/50400849971) после PR #143 повторно подтвердил baseline и схему READY при APPLY=false. Это историческая отметка, перед следующим Apply baseline необходимо повторно подтвердить. PR #142/143 входят в текущую целевую редакцию main, но новая редакция ещё не опубликована.
 
 ## Принципы работы
 
