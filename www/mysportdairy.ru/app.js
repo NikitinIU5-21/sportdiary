@@ -1253,7 +1253,7 @@ async function onClick(event) {
   if(action==="delete")await removeCurrent();
   if(action==="logout"){
    if(isAutosaved(draft)&&!confirmLeave())return;
-   if(syncingQueue){notify("Дождись синхронизации.");return;}await flushLayouts();await request("logout",{});clearSnapshot();generatorModule?.clearGenerator();
+   if(syncingQueue){notify("Дождись синхронизации.");return;}if(account?.role!=="club_admin")await flushLayouts();await request("logout",{});clearSnapshot();generatorModule?.clearGenerator();
    try{sessionStorage.removeItem(`lift-body-session:${offlineOwner??actorAccount?.login??account.login}`);}catch{}setAthlete("");coachInfo={role:false,athletes:[],coaches:[]};actorAccount=undefined;
    syncVersion++;selectedExercises.clear();account=undefined;diary=undefined;catalog=[];sharedTemplates=[];exercises.clear();draft=undefined;adminAccounts=[];pendingImport=[];importOffered=false;clubAdmin=false;
    if(dialog.open)dialog.close();
