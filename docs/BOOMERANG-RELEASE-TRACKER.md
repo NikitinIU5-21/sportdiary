@@ -3,6 +3,7 @@
 > Последнее обновление: 2026-12-18  
 > Рабочая ветка: `feature/boomerang-comprehensive-release`  
 > Единая задача: [#128 — комплексная редакция клубного доступа, ролей и QR-инфраструктуры](https://github.com/NikitinIU5-21/sportdiary/issues/128)  
+> Draft PR: [#129 — комплексная редакция](https://github.com/NikitinIU5-21/sportdiary/pull/129)  
 > Подробные требования: [BOOMERANG-CLUB-ACCESS-SPEC.md](./BOOMERANG-CLUB-ACCESS-SPEC.md)
 
 ## Текущее состояние
@@ -38,6 +39,7 @@
 - [x] `scripts/test-gym-club-admin-browser.mjs` — коды, участники, отдельная учётная запись, массовый QR и размеры/печать наклеек.
 - [x] `scripts/test-gym-qr-labels.mjs` — брендирование, отсутствие внутреннего кода, пресеты и произвольный размер.
 - [ ] Прогнать CI и исправить выявленные ошибки.
+- [x] Создан draft PR #129 для запуска проверок и review.
 - [ ] Проверить Preview и согласованность зависимых PR.
 - [ ] Провести read-only production schema preview и проверить backup baseline.
 - [ ] Получить отдельное подтверждение на применение миграции и отдельное подтверждение на публикацию.
