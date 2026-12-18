@@ -2,7 +2,7 @@ import {request} from "./account.js?v=20261204-video7";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const option=(v,label,selected)=>'<option value="'+esc(v)+'" '+(v===selected?'selected':'')+'>'+esc(label)+'</option>';
 const date=v=>{if(!v)return"—";const raw=String(v).replace(" ","T").replace(/(\.\d{3})\d+/,"$1");const d=new Date(raw.endsWith("Z")?raw:raw+"Z");return Number.isNaN(d.getTime())?String(v):d.toLocaleString("ru-RU",{dateStyle:"short",timeStyle:"short"});};
-const codeStatus={available:"Действует",used:"Использован",expired:"Истёк",revoked:"Отозван"};
+const codeStatus={available:"Доступен для активации",used:"Использован",expired:"Срок активации истёк",revoked:"Отозван"};
 const memberStatus={active:"Активно",suspended:"Приостановлено",revoked:"Закрыто"};
 function errorText(host,message){const el=host.querySelector("[data-club-error]");if(el)el.textContent=message||"Не удалось выполнить операцию.";}
 export function mountClubAdmin(host){
