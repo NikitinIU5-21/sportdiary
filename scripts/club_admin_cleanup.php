@@ -7,9 +7,6 @@ declare(strict_types=1);
  * Usage: php club_admin_cleanup.php [--preview|--apply] /absolute/path/config.php
  */
 function cleanupRequire(bool $ok,string $message):void { if(!$ok)throw new RuntimeException($message); }
-function cleanupTable(PDO $db,string $name):bool {
- return (bool)$db->prepare("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND TABLE_TYPE='BASE TABLE'")->execute([$name]);
-}
 function cleanupHasTable(PDO $db,string $name):bool {
  $s=$db->prepare("SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND TABLE_TYPE='BASE TABLE'");
  $s->execute([$name]);$engine=$s->fetchColumn();return $engine==='InnoDB';
@@ -97,7 +94,12 @@ $config=require $configPath;
 cleanupRequire(is_array($config),'Invalid database config');
 $db=new PDO('mysql:host='.$config['db_host'].';port='.($config['db_port']??3306).';dbname='.$config['db_name'].';charset=utf8mb4',
  $config['db_user'],$config['db_password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false]);
-$result=$mode==='--apply'?cleanupApply($db):cleanupPreview($db);
+if($mode==='--apply')$result=cleanupApply($db);
+else{
+ $db->exec('SET TRANSACTION READ ONLY');$db->beginTransaction();
+ try{$result=cleanupPreview($db);$db->rollBack();}
+ catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+}
 unset($result['keep_logins'],$result['delete_logins']);
 echo json_encode(['mode'=>$mode,'result'=>$result],JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT),PHP_EOL;
 echo $mode==='--apply'?"CLUB_ADMIN_CLEANUP_APPLIED\n":"CLUB_ADMIN_CLEANUP_PREVIEW_ONLY\n";
