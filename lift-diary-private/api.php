@@ -579,7 +579,7 @@ function handleRequest(array $config): void
         $allowed=['/api/password','/api/logout','/api/gym/permissions','/api/gym/qr/public','/api/gym/access/admin','/api/gym/qr/analytics/admin','/api/gym/qr/admin','/api/gym/instances/admin','/api/gym/admin','/api/gym/photo'];
         if(!in_array($path,$allowed,true)){fail('Эта учётная запись предназначена только для управления клубом.',403);return;}
     }elseif($accountRole==='super_admin'){
-        $allowed=['/api/password','/api/logout','/api/gym/permissions','/api/gym/access/admin','/api/gym/qr/analytics/admin','/api/gym/qr/admin','/api/gym/instances/admin','/api/gym/admin','/api/gym/photo','/api/gym/staff/admin','/api/accounts','/api/onboarding/report','/api/help/admin','/api/coach/admin','/api/body/photo-admin','/api/achievements/settings','/api/templates/shared','/api/exercise','/api/exercises/remove','/api/exercise/media'];
+        $allowed=['/api/password','/api/logout','/api/gym/permissions','/api/gym/qr/public','/api/gym/access/admin','/api/gym/qr/analytics/admin','/api/gym/qr/admin','/api/gym/instances/admin','/api/gym/admin','/api/gym/photo','/api/gym/staff/admin','/api/accounts','/api/onboarding/report','/api/help/admin','/api/coach/admin','/api/body/photo-admin','/api/achievements/settings','/api/templates/shared','/api/exercise','/api/exercises/remove','/api/exercise/media'];
         if(!in_array($path,$allowed,true)&&!str_starts_with($path,'/api/anatomy-extra/')){fail('Эта учётная запись предназначена только для администрирования MySportDiary.',403);return;}
     }
     if ($user['temporary']) {
