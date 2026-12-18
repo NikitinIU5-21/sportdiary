@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import urllib.request
 import urllib.error
 import uuid
@@ -462,6 +463,8 @@ def deploy(home,store,payload):
     if audit:
         verify_backup(dest)
         print("VERIFIED_BACKUP_ID="+dest.name,flush=True)
+        verify_restore(home,store,{"backup_id":dest.name,"baseline":payload["baseline"]})
+        print("BACKUP_RESTORE_TEST_OK="+dest.name,flush=True)
         require(run_club_admin_audit_migration(home,store,blobs,False)==audit_state,"Club audit schema changed since preflight")
     journal = {"state":"applying","baseline_commit":payload["baseline_commit"],"target_commit":payload["target_commit"],"files":{}}
     for name in blobs:
