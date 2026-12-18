@@ -168,6 +168,7 @@ const accountRole=()=>account?.role??(account?.admin?"super_admin":clubAdmin?"cl
 const page=()=>{
  const role=accountRole();
  if(role!=="athlete"){
+  if(qrRoute())return "gym-qr";
   const id=location.hash.slice(1);
   if(role==="super_admin"&&(Object.hasOwn(adminNav,id)||Object.hasOwn(clubNav,id)))return id;
   if(role==="club_admin"&&(id==="club-admin"||id==="gym-admin"))return id;
@@ -915,6 +916,11 @@ function render(focus=false) {
  const pages={"gym-qr":()=>'<div id="public-qr-card" class="stack"></div>',more:()=>heading("Ещё")+moreMenu({nav,adminNav,clubNav,admin:!!account.admin,clubAdmin:!!account.admin||clubAdmin,coach:!!coachInfo.role,own:!getAthlete(),login:account.login,icon,esc,bottomLayout:overviewOwner()?bottomLayout:defaultBottomLayout,pendingImport:!getAthlete()&&pendingImport.length?button("show-import","Перенести записи",{variant:"quiet"}):""}),"onboarding-report":()=>heading("Аналитика обучения")+'<div id="onboarding-report" class="stack"></div>',character:()=>heading("Персонаж-помощник",navButton("settings","← Настройки"))+'<div id="motivator-settings" class="stack"></div>',generator:()=>heading("Генератор тренировок")+'<div id="workout-generator"></div>',gym:()=>heading("Мой зал")+'<div id="gym-page" class="stack"></div>',"gym-admin":()=>heading("Оборудование залов")+'<div id="gym-admin" class="stack"></div>',"club-admin":()=>heading("Кабинет клуба")+'<div id="club-admin" class="stack"></div>',"club-staff-admin":()=>heading("Администраторы клубов")+'<div id="club-staff-admin" class="stack"></div>',"club-join":()=>heading("Подключить клуб")+'<div id="club-join" class="stack"></div>',"anatomy-extra-admin":()=>heading("Шуточный режим")+'<div id="anatomy-extra-admin"></div>',anatomy:()=>heading("Анатомия")+'<div id="anatomy-page"></div>',"photo-admin":()=>heading("Фотодневник")+'<div id="photo-admin"></div>',help:()=>heading("О приложении")+'<div id="help-page" class="stack"></div>',"help-admin":()=>heading("Редактор справки")+'<div id="help-admin" class="stack"></div>',overview,coach:()=>heading("Мои подопечные")+'<div id="coach-summary" class="stack">Загрузка…</div>',"coach-admin":()=>heading("Тренеры")+'<div id="coach-admin">Загрузка…</div>',body:()=>heading("Моё тело")+(!getAthlete()?'<section class="panel stack"><div class="section-head"><div><h2>Мой персонаж</h2><small>Настрой внешний вид и имя напарника.</small></div>'+navButton("character","Настроить")+'</div></section>':"")+'<div id="body-page" class="stack">Загрузка…</div>',settings:settingsHome,...Object.fromEntries(settingsRoutes.map(id=>[id,()=>settingsPage(id)])),"achievement-settings":achievementSettingsPage,achievements:achievementsPage,plan:planCards,templates,history,progress:progressPanel,catalog:catalogPage,users:accountsPage,common:()=>catalogPage(true),
   "shared-templates":sharedTemplatesAdmin};
  if(accountRole()!=="athlete"){
+  if(current==="gym-qr"){
+   root.innerHTML='<main id="content" class="public-qr-shell"><div id="public-qr-card" class="stack"></div></main>';
+   void mountQrCard(root.querySelector("#public-qr-card"),{token:qrRoute(),signedIn:false});
+   return;
+  }
   const role=accountRole(),superAdmin=role==="super_admin";
   const navLink=(id,label,ico)=>'<a href="#'+id+'" '+(current===id?'aria-current="page"':'')+'>'+icon(ico||"circle")+'<span>'+esc(label)+'</span></a>';
   const clubLinks=navLink("club-admin","Кабинет клуба","building-2")+navLink("gym-admin","Оборудование и QR","qr-code");
