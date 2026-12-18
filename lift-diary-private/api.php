@@ -221,7 +221,7 @@ function platformAdminState(PDO $db,array $user): void {
         $sharedTemplates[]=$data;
     }
     respond([
-        'account'=>accountView($user,$db),
+        'account'=>accountView($user),
         'exercises'=>array_map('exerciseView',$rows),
         'sharedTemplates'=>$sharedTemplates,
         'achievementSettings'=>achievementSettings($db)

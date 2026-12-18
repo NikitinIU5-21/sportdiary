@@ -37,6 +37,7 @@
 - [x] `scripts/test-gym-club-access-api-mysql.php` — шифрование, отображение кода, срок членства, управление доступом, создание отдельного CLUB_ADMIN и API allowlist.
 - [x] `scripts/test-gym-club-access-mysql.php` — read-only preview и additive upgrade старой схемы.
 - [x] `scripts/test-gym-club-acl-mysql.php` — изоляция клубов, роли, QR, доступ к фотографиям, admin-only state SUPER_ADMIN и запрет athlete API/контекста.
+- [x] `scripts/test-super-admin-browser.mjs` — отдельная панель SUPER_ADMIN, отсутствие athlete-навигации, доступ к глобальному управлению пользователями.
 - [x] `scripts/test-gym-club-admin-browser.mjs` — коды, участники, отдельная учётная запись, массовый QR и размеры/печать наклеек.
 - [x] `scripts/test-gym-qr-labels.mjs` — брендирование, отсутствие внутреннего кода, пресеты и произвольный размер.
 - [ ] Прогнать CI и исправить выявленные ошибки.

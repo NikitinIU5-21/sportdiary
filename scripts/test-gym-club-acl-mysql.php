@@ -72,7 +72,7 @@ $platformUser=['login'=>$platform,'admin'=>1,'temporary'=>0];
 $adminState=aclCall(fn()=>platformAdminState($db,$platformUser));
 aclCheck(!array_key_exists('diary',$adminState)&&!array_key_exists('offlineOwner',$adminState)&&!array_key_exists('coachInfo',$adminState),'SUPER_ADMIN state exposed athlete diary context');
 aclCheck(isset($adminState['exercises'])&&isset($adminState['sharedTemplates'])&&isset($adminState['achievementSettings']),'SUPER_ADMIN state omitted platform administration data');
-aclCheck(accountView($platformUser,$db)['role']==='super_admin','Platform account role was not identified as SUPER_ADMIN');
+aclCheck(accountView($platformUser)['role']==='super_admin','Platform account role was not identified as SUPER_ADMIN');
 foreach(['/api/record','/api/body','/api/body/measurement','/api/personal-backup','/api/gym/access/activate','/api/gym/access/mine','/api/gym/qr/activation','/api/coach/summary','/api/coach/consent','/api/generator/settings','/api/navigation/config'] as $athletePath)
  aclCheck(!superAdminAllowedRequest($athletePath,true,new stdClass),'SUPER_ADMIN unexpectedly retained athlete endpoint '.$athletePath);
 aclCheck(!superAdminAllowedRequest('/api/gym/admin',false,new stdClass,true),'SUPER_ADMIN could enter athlete/coach context');

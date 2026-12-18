@@ -495,7 +495,7 @@ Production preview, production backup и production apply ещё не запус
 - CLUB_ADMIN может получить фото только если назначен на клуб, которому принадлежит соответствующий экземпляр оборудования. SUPER_ADMIN сохраняет глобальный доступ.
 
 ### 22.6 Проверки перед объединением
-- Проверить PHP/API/MySQL миграционные тесты, браузерный тест кабинета клуба, QR-label unit tests и полный CI.
+- Проверить PHP/API/MySQL миграционные тесты, браузерные тесты кабинетов CLUB_ADMIN и SUPER_ADMIN, QR-label unit tests и полный CI.
 - Отдельно проверить, что старые коды без ciphertext продолжают активироваться в пределах их исходного срока и отображаются без полного значения.
 - Проверить, что CLUB_ADMIN и SUPER_ADMIN не могут читать /api/record, /api/body, /api/workouts, athlete photo endpoints и личные endpoints спортсмена; SUPER_ADMIN при этом сохраняет доступ к глобальному администрированию и любому клубу.
 - Не применять миграцию к production и не публиковать на REG.RU без read-only preview, backup verification и отдельных подтверждений.
