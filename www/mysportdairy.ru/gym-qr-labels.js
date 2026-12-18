@@ -29,7 +29,7 @@ export function qrMatrix(token){
  return Array.from({length:q.getModuleCount()},(_,r)=>Array.from({length:q.getModuleCount()},(_,c)=>q.isDark(r,c)));
 }
 function wrapName(value,max){
- const words=String(value??"").trim().split(/\\s+/).flatMap(w=>Array.from(w).length>max?Array.from({length:Math.ceil(Array.from(w).length/max)},(_,i)=>Array.from(w).slice(i*max,(i+1)*max).join("")):[w]);
+ const words=String(value??"").trim().split(/\s+/).flatMap(w=>Array.from(w).length>max?Array.from({length:Math.ceil(Array.from(w).length/max)},(_,i)=>Array.from(w).slice(i*max,(i+1)*max).join("")):[w]);
  const lines=[];let current="";
  for(const word of words){if(!current)current=word;else if(Array.from(current+" "+word).length<=max)current+=" "+word;else{lines.push(current);current=word;}}
  if(current)lines.push(current);
@@ -70,7 +70,7 @@ export function labelPages(items,size="50x70"){
  return Array.from({length:Math.ceil(items.length/perPage)},(_,i)=>items.slice(i*perPage,(i+1)*perPage));
 }
 function downloadLabel(item,size,style,format){
- const a=document.createElement("a"),cfg=resolveSize(size),name=String(item.name||"equipment").normalize("NFKC").replace(/[^\\p{L}\\p{N}-]+/gu,"-").replace(/^-|-$/g,"").slice(0,50)||"equipment";
+ const a=document.createElement("a"),cfg=resolveSize(size),name=String(item.name||"equipment").normalize("NFKC").replace(/[^\p{L}\p{N}-]+/gu,"-").replace(/^-|-$/g,"").slice(0,50)||"equipment";
  a.download="qr-"+name+"-"+cfg.w+"x"+cfg.h+"."+format;
  let objectUrl;
  if(format==="svg"){objectUrl=URL.createObjectURL(new Blob([labelSvg(item,size,style)],{type:"image/svg+xml;charset=utf-8"}));a.href=objectUrl;}else a.href=labelCanvas(item,size,style).toDataURL("image/png");
