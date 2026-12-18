@@ -31,7 +31,8 @@ $preview=clubAccessCli('--preview');
 clubAccessCheck(str_contains($preview,'GYM_CLUB_ACCESS_SCHEMA_STATE='.strtoupper($initialState))&&str_contains($preview,'GYM_CLUB_ACCESS_PREVIEW_OK'),'Read-only club access preview did not report the expected state');
 if($initialState!=='ready'){
  $before=(int)query($db,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('gym_club_staff','gym_access_codes','gym_memberships','gym_access_challenges')")->fetchColumn();
- clubAccessCheck($before===0,'Pending schema unexpectedly has club access tables');
+ if($initialState==='pending')clubAccessCheck($before===0,'Pending schema unexpectedly has club access tables');
+ else clubAccessCheck($before===4,'Legacy schema tables are incomplete before additive upgrade');
  clubAccessCheck(str_contains(clubAccessCli('--apply'),'GYM_CLUB_ACCESS_SCHEMA_READY'),'Club access CLI apply did not report success');
 }
 clubAccessCheck(gymClubAccessState($db)==='ready','Club access schema not ready');
