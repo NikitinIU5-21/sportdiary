@@ -922,7 +922,7 @@ function render(focus=false) {
   const labels={overview:"Панель управления",...Object.fromEntries(links.map(([id,label])=>[id,label]))};
   root.innerHTML='<div class="shell app-navigation"><aside class="sidebar"><div class="sidebar-top"><a class="brand" href="#overview"><span class="brand-mark">'+icon("dumbbell")+'</span><span>MySportDiary<br>Администрирование</span></a><div class="actions"><button class="button menu-toggle" type="button" data-action="role-menu-toggle" aria-expanded="false">Разделы</button><button class="button quiet" type="button" data-action="logout">Выйти</button></div></div><nav class="desktop-nav" aria-label="Администрирование">'+links.map(([id,label])=>'<a class="nav-link '+(active===id?'active':'')+'" href="#'+id+'">'+esc(label)+'</a>').join("")+'</nav></aside><main id="content" tabindex="-1"><header class="page-head"><h1>'+esc(labels[active]||"Администрирование")+'</h1></header>'+(draft?.shared?editorPage():(pages[active]||pages.overview))+'</main></div>';
   if(active==="club-admin")mountClubAdmin(root.querySelector("#role-club-admin"));
-  if(active==="gym-admin")mountGym(root.querySelector("#role-gym-admin"),{owner:account.login,fitScope:null,admin:true,platformAdmin:superAdmin,showMemberships:false,catalog:[],onExercise:()=>{}});
+  if(active==="gym-admin")mountGym(root.querySelector("#role-gym-admin"),{owner:account.login,fitScope:null,admin:true,platformAdmin:superAdmin,showMemberships:false,catalog,onExercise:id=>{const e=getExercise(id);if(e)openDialog(esc(e.name),exerciseDescription(e));}});
   if(!superAdmin)return;
   if(active==="onboarding-report"){const host=root.querySelector("#onboarding-report");import("./onboarding-report.js?v=4").then(m=>{if(host?.isConnected)m.mountOnboardingReport(host,request);}).catch(()=>{if(host?.isConnected)host.textContent="Не удалось загрузить отчёт.";});}
   if(active==="club-staff-admin")mountClubStaffAdmin(root.querySelector("#role-club-staff"));
@@ -1595,11 +1595,11 @@ async function synchronize(redraw) {
   clubAdmin=account.accountType==="club_admin";
   diary=undefined;offlineOwner=null;coachInfo={role:false,athletes:[],coaches:[]};restSettings={...restDefaults};
   bottomLayout=[...defaultBottomLayout];bottomBase=[...defaultBottomLayout];overviewLayout=[...defaultLayout];overviewBase=[...defaultLayout];
+  catalog=state.exercises??[];exercises.clear();for(const item of catalog)exercises.set(item.id,item);
   if(account.accountType==="super_admin"){
-   catalog=state.exercises??[];sharedTemplates=state.sharedTemplates??[];
+   sharedTemplates=state.sharedTemplates??[];
    achievementConfig=state.achievementSettings??{thresholds:defaultThresholds,revision:0};
-   exercises.clear();for(const item of catalog)exercises.set(item.id,item);
-  }else{catalog=[];sharedTemplates=[];exercises.clear();}
+  }else sharedTemplates=[];
   if(redraw)render();
   return;
  }
