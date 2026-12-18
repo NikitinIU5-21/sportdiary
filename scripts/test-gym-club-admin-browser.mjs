@@ -57,7 +57,7 @@ try{
  page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());page.setDefaultTimeout(10000);
  await page.goto("http://127.0.0.1:"+server.address().port+"/");
  await page.getByRole("heading",{name:"Кабинет клуба"}).waitFor();
- await page.getByRole("heading",{name:"Назначение администраторов клубов"}).waitFor();
+ await page.getByRole("heading",{name:"Администраторы клубов"}).waitFor();
  assert.match(await page.locator("#club").innerText(),/Клуб Бумеранг/);
  assert.match(await page.locator("#club").innerText(),/Спортсмен/);
  assert.match(await page.locator("#club").innerText(),/Код подключения: К7М2Р9/);
