@@ -420,7 +420,6 @@ def deploy(home,store,payload):
     try:
         if club and payload.get("club_access_update") is True:
             verify_backup(dest)
-            run_onboarding_migration(home,store,payload,False)
             require(run_gym_club_access_schema(home,store,payload,False)=="READY","Club schema changed since preflight")
             run_gym_club_access_schema(home,store,payload,True)
             require(run_gym_club_access_schema(home,store,payload,False)=="READY","Club schema upgrade postcondition failed")
