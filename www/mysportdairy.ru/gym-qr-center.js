@@ -52,8 +52,8 @@ export async function mountQrCenter(host,gymId){
   else if(key==="status")status=e.target.value;
   else if(key==="size")size=e.target.value;
   else if(key==="style")style=e.target.value;
-  else if(key==="custom-width")customWidth=Number(e.target.value);
-  else if(key==="custom-height")customHeight=Number(e.target.value);
+  else if(key==="custom-width")customWidth=Math.max(25,Math.min(150,Math.round(Number(e.target.value)||50)));
+  else if(key==="custom-height")customHeight=Math.max(35,Math.min(200,Math.round(Number(e.target.value)||70)));
   else return;
   render();
  });
