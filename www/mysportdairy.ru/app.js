@@ -899,6 +899,23 @@ function render(focus=false) {
  reconcileOnboarding(!account||account.temporary||getAthlete()||draft||!onboardingSettings().intro?null:(offlineOwner??account.login));
  if(!account||account.temporary||getAthlete())setOnboardingAccount(null);
  if(!account||account.temporary){root.classList.remove("winter-active");clearMotivator();mountRest(null,restSettings,null);if(!account&&current==="club-join"){analyticsContext(null);root.innerHTML='<main id="content" class="auth-content stack"><header class="page-head"><h2>MySportDiary</h2></header><div id="club-join" class="stack"></div></main>';mountClubJoin(root.querySelector("#club-join"),{account:null,onLogin:()=>{authMode="login";renderAuth();}});return;}if(!account&&qrRoute()&&!qrAuth){analyticsContext(null);root.innerHTML='<main id="content" class="auth-content stack"><header class="page-head"><h2>MySportDiary</h2></header><div id="public-qr-card"></div></main>';void mountQrCard(root.querySelector("#public-qr-card"),{token:qrRoute(),onLogin:async mode=>{const token=qrRoute();rememberQr();qrAuth=true;authMode="login";if(mode==="register"){try{const result=await request("registration");const docs=result.documents;registrationDocuments=result.enabled===true&&typeof docs?.version==="string"&&/^[a-f0-9]{64}$/.test(docs?.revision??"")?docs:null;registrationAvailable=!!registrationDocuments;if(registrationAvailable)authMode="register";}catch{}}if(qrRoute()===token&&!account)renderAuth();}});return;}renderAuth();return;}
+ if(account.accountType&&account.accountType!=="athlete"){
+  root.classList.remove("winter-active");clearMotivator();mountRest(null,restSettings,null);
+  const superAdmin=account.accountType==="super_admin";
+  const links=superAdmin?[["overview","Панель управления"],["gym-admin","Клубы и оборудование"],["club-admin","Кабинет клуба"],["club-staff-admin","Администраторы клубов"],["users","Пользователи"]]:[["club-admin","Кабинет клуба"]];
+  const active=superAdmin?current:"club-admin";
+  const content=active==="club-admin"?'<div id="role-club-admin" class="stack"></div>':
+   active==="gym-admin"?'<div id="role-gym-admin" class="stack"></div>':
+   active==="club-staff-admin"?'<div id="role-club-staff" class="stack"></div>':
+   active==="users"?'<div id="role-users" class="stack">Загружаем пользователей…</div>':
+   '<section class="panel stack"><h2>Панель управления MySportDiary</h2><p>Административная учётная запись приложения. Спортсменский дневник в этой учётной записи недоступен.</p></section>';
+  root.innerHTML='<div class="shell app-navigation"><aside class="sidebar"><div class="sidebar-top"><a class="brand" href="#overview"><span class="brand-mark">'+icon("dumbbell")+'</span><span>MySportDiary<br>Администрирование</span></a></div><nav class="desktop-nav" aria-label="Администрирование">'+links.map(([id,label])=>'<a class="nav-link '+(active===id?'active':'')+'" href="#'+id+'">'+esc(label)+'</a>').join("")+'</nav><div class="sidebar-note"><span>'+icon("lock")+' '+esc(account.login)+'</span><button class="button quiet" type="button" data-action="logout">Выйти</button></div></aside><main id="content" tabindex="-1"><header class="page-head"><h1>'+esc(superAdmin?'Панель администратора приложения':'Кабинет администратора клуба')+'</h1></header>'+content+'</main></div>';
+  if(active==="club-admin")mountClubAdmin(root.querySelector("#role-club-admin"));
+  if(active==="gym-admin")mountGym(root.querySelector("#role-gym-admin"),{owner:account.login,fitScope:null,admin:true,platformAdmin:true,showMemberships:false,catalog:[],onExercise:()=>{}});
+  if(active==="club-staff-admin")mountClubStaffAdmin(root.querySelector("#role-club-staff"));
+  if(active==="users"){request("accounts").then(result=>{adminAccounts=result.accounts||[];const host=root.querySelector("#role-users");if(host?.isConnected)host.innerHTML=accountsPage();}).catch(error=>{const host=root.querySelector("#role-users");if(host)host.textContent=error.message;});}
+  return;
+ }
  applyWinter();
  if(current!=="overview"||draft||overviewDraft?.owner!==overviewOwner())overviewDraft=null;
  analyticsContext(!getAthlete()&&!account.admin&&!clubAdmin?currentScope():null);
@@ -1556,6 +1573,13 @@ async function synchronize(redraw) {
  if(version!==syncVersion)return;
  offlineOwner=state.offlineOwner??null;account=state.account;actorAccount=state.actor??state.account;coachInfo=state.coachInfo??{role:false,athletes:[],coaches:[]};
  if(getAthlete())account={...account,admin:false};
+ if(account.accountType&&account.accountType!=="athlete"){
+  clubAdmin=account.accountType==="club_admin";
+  diary=undefined;offlineOwner=null;coachInfo={role:false,athletes:[],coaches:[]};restSettings={...restDefaults};
+  bottomLayout=[...defaultBottomLayout];bottomBase=[...defaultBottomLayout];overviewLayout=[...defaultLayout];overviewBase=[...defaultLayout];
+  if(redraw)render();
+  return;
+ }
   clubAdmin=false;
   if(fromNetwork&&!getAthlete()&&!account.temporary&&!account.admin){
    try{const permissions=await request("gym/permissions");clubAdmin=permissions.canManage===true;}
