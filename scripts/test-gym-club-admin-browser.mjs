@@ -95,6 +95,7 @@ try{
  assert.match(await page.evaluate(()=>window.__lastPrint.style),/@page\{size:45mm 65mm;margin:0\}/);
  await page.locator('[data-qr-select="instance-2"]').check();
  await page.locator('[data-qr-center="print"]').click();
+ await page.waitForFunction(()=>window.__lastPrint?.className==="qr-print");
  assert.equal(await page.evaluate(()=>window.__lastPrint.className),"qr-print");
  assert.equal(await page.evaluate(()=>window.__lastPrint.style),"");
  assert.match(await page.locator("#club").innerText(),/Клуб Бумеранг/);
