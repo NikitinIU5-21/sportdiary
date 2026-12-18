@@ -38,6 +38,10 @@ clubAccessCheck(gymClubAccessState($db)==='ready','Club access schema not ready'
 $readyPreview=clubAccessCli('--preview');
 clubAccessCheck(str_contains($readyPreview,'GYM_CLUB_ACCESS_SCHEMA_STATE=READY')&&str_contains($readyPreview,'GYM_CLUB_ACCESS_PREVIEW_OK'),'Read-only preview did not verify ready schema');
 gymClubAccessInstall($db);
+$db->exec('ALTER TABLE gym_access_codes DROP COLUMN code_ciphertext');
+clubAccessCheck(gymClubAccessState($db)==='ready','Legacy club access schema without encrypted display column should remain recognizable');
+gymClubAccessInstall($db);
+clubAccessCheck((bool)query($db,"SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_access_codes' AND COLUMN_NAME='code_ciphertext'")->fetchColumn(),'Additive migration did not restore the encrypted display column');
 $gym='club-access-fixture';$otherGym='club-access-other-fixture';
 query($db,"INSERT INTO gym_locations(id,name,location) VALUES(?,?,?) ON DUPLICATE KEY UPDATE name=VALUES(name)",$gym,'Club access fixture','');
 query($db,"INSERT INTO gym_locations(id,name,location) VALUES(?,?,?) ON DUPLICATE KEY UPDATE name=VALUES(name)",$otherGym,'Other club fixture','');
