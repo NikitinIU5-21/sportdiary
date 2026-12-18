@@ -1117,7 +1117,9 @@ class Operations(unittest.TestCase):
         payload["target"][self.added]=h(big)
         entries={self.name:"one",self.added:"two"}
         values={"one":b"new","two":big}
-        code=Path(r.__file__).read_text(encoding="utf-8")
+        # This isolated subprocess uses synthetic files; provide deterministic free-space
+        # headroom so the production staging guard is tested independently of runner disk size.
+        code="import shutil; shutil.disk_usage=lambda path: (10**9,0,10**9)\n"+Path(r.__file__).read_text(encoding="utf-8")
         args=[sys.executable,"-c",d.BOOTSTRAP]
         with tempfile.TemporaryDirectory() as tmp,patch.dict(d.os.environ,{"HOME":str(self.home)}),patch.object(d,"content",side_effect=lambda oid:values[oid]),patch.object(r,"run_onboarding_migration"):
             folder=Path(tmp)
