@@ -70,6 +70,11 @@ foreach([[$alpha,'ACL Club Alpha'],[$beta,'ACL Club Beta']] as [$gym,$name])
 foreach([[$equipA,$alpha],[$equipB,$beta]] as [$equipment,$gym])
  query($db,'INSERT INTO gym_equipment(id,gym_id,data,photos) SELECT ?,?,data,photos FROM gym_equipment WHERE id=?',$equipment,$gym,'boomerang-001');
 $platformUser=['login'=>$platform,'admin'=>1,'account_type'=>'super_admin','temporary'=>0];
+$adminBootstrap=aclCall(fn()=>adminState($db,$platformUser));
+aclCheck(($adminBootstrap['roleHome']??false)===true&&isset($adminBootstrap['exercises'],$adminBootstrap['sharedTemplates'],$adminBootstrap['achievementSettings']),'Super-admin bootstrap is missing required platform data');
+foreach(['diary','offlineOwner','restSettings','overviewLayout','bottomNavigation','characterSettings','coachInfo'] as $forbidden)
+ aclCheck(!array_key_exists($forbidden,$adminBootstrap),'Super-admin bootstrap leaked athlete state: '.$forbidden);
+
 $managerUser=['login'=>$manager,'admin'=>0,'account_type'=>'club_admin','temporary'=>0];
 $secondUser=['login'=>$second,'admin'=>0,'account_type'=>'club_admin','temporary'=>0];
 $outsiderUser=['login'=>$outsider,'admin'=>0,'account_type'=>'athlete','temporary'=>0];
