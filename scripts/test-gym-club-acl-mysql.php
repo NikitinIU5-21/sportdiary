@@ -53,7 +53,7 @@ foreach($equipmentIds as $id){
 foreach($gymIds as $gym)query($db,'DELETE FROM gym_qr_gym_policy WHERE gym_id=?',$gym);
 foreach($gymIds as $gym)query($db,'DELETE FROM gym_locations WHERE id=?',$gym);
 foreach(array_merge($logins,[$managerLogin,$secondLogin]) as $login)query($db,'DELETE FROM accounts WHERE login=?',$login);
-foreach([[$platform,1,1],[$manager,0,1],[$second,0,1],[$outsider,0,1],[$inactive,0,0]] as [$login,$admin,$active]){
+foreach([[$platform,1,1],[$athlete,0,1],[$outsider,0,1],[$inactive,0,0]] as [$login,$admin,$active]){
  query($db,'INSERT INTO accounts(login,display_login,login_key,hash,admin,active,temporary,generation) VALUES(?,?,?,?,?,?,0,0)',
   $login,$login,$login,password_hash('fixture-password',PASSWORD_DEFAULT),$admin,$active);
 }
@@ -74,8 +74,8 @@ $secondUser=['login'=>$secondLogin,'admin'=>0,'temporary'=>0];
 aclCheck(gymIsClubAdminAccount($db,$managerLogin)&&gymIsClubAdminAccount($db,$secondLogin)&&!gymIsClubAdminAccount($db,$athlete),'CLUB_ADMIN and ATHLETE identities were not separated');
 $outsiderUser=['login'=>$outsider,'admin'=>0,'temporary'=>0];
 aclCheck(gymCanManage($db,$platformUser,$alpha)&&gymCanManage($db,$platformUser,$beta),'Platform admin lost global access');
-aclCheck(!gymCanManage($db,$managerUser,$alpha)&&!gymCanManageAny($db,$managerUser),'Unassigned account received club access');
-$permissions=aclCall(fn()=>gymClubPermissionsEndpoint($db,$managerUser));aclCheck($permissions['canManage']===false,'Unassigned account permission probe was positive');
+aclCheck(gymCanManage($db,$managerUser,$alpha)&&gymCanManageAny($db,$managerUser),'New club-admin account did not receive its assigned club access');
+$permissions=aclCall(fn()=>gymClubPermissionsEndpoint($db,$managerUser));aclCheck($permissions['canManage']===true,'Assigned club administrator permission probe was negative');
 $_GET=[];
 aclCall(fn()=>gymClubStaffAdminEndpoint($db,$managerUser,true,(object)['action'=>'grant','gymId'=>$alpha,'accountLogin'=>$manager]),403);
 aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'grant','gymId'=>$alpha,'accountLogin'=>$athlete]),409);
