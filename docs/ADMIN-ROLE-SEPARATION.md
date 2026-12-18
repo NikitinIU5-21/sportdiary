@@ -181,3 +181,14 @@ Dedicated production workflow: `reg-club-admin-audit-release.yml` (manual only, 
 The production preview also checks the existing gym/club schema and required account columns in read-only mode; if either is incompatible it refuses to publish, rather than silently creating inaccessible accounts.
 
 Совместимость с проверкой удаления аккаунтов: журнал включён в проверенный инвентарь только при ожидаемой схеме и отсутствии внешних ключей. Обычная спортсменская учётная запись без ссылки в журнале удаляется независимо от истории администраторов. Если в журнале есть прямая историческая ссылка на удаляемую учётную запись, автоматическое удаление блокируется до отдельного решения по хранению журнала; события не удаляются и не переписываются автоматически. Производственная утилита удаления не включается этой доработкой.
+
+
+## Актуальный статус на 19.12.2026
+
+- Базовая модель ATHLETE / CLUB_ADMIN / SUPER_ADMIN и исходная role migration опубликованы через PR #131; см. [Issue #130](https://github.com/NikitinIU5-21/sportdiary/issues/130).
+- Управление отдельными администраторами — атомарное создание, список, деактивация/восстановление, сброс временного пароля и журнал операций — реализовано и объединено через PR #134. Отдельный production release этой редакции ещё требует подтверждения; см. [Issue #133](https://github.com/NikitinIU5-21/sportdiary/issues/133).
+- QR-центр для CLUB_ADMIN исправлен в PR #142; фотографии оборудования для CLUB_ADMIN/SUPER_ADMIN — в PR #144. Обе функциональности требуют отдельной production-проверки и smoke-test.
+- Последний Deploy #50408523769 успешен, но журнал подтверждает передачу только gym-admin-selection.js, gym.js и sw.js; БД не изменялась. Не трактовать его как публикацию полного PR #134 или #144.
+- Подробный совместный план: [docs/BOOMERANG-RELEASE-TRACKER.md](BOOMERANG-RELEASE-TRACKER.md).
+
+**Оставшаяся приёмка:** живые сессии трёх типов аккаунтов, запрет athlete API для административных ролей, изоляция CLUB_ADMIN по клубу, QR-центр и фотографии после целевого релиза. Issue #130 остаётся открытой до пользовательской приёмки.
