@@ -69,6 +69,7 @@ jobs:
             'lift-diary-private/gym.php' \
             'www/mysportdairy.ru/app.js' \
             'www/mysportdairy.ru/club-admin.js' \
+            'www/mysportdairy.ru/club-join.js' \
             'www/mysportdairy.ru/gym-instances.js' \
             'www/mysportdairy.ru/gym-qr-center.js' \
             'www/mysportdairy.ru/gym-qr-labels.js' \
