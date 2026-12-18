@@ -42,6 +42,7 @@ function setSessionCookie(string $token, int $age): void
 function accountView(array $user, ?PDO $db=null): array
 {
     return ['login' => $user['display_login'] ?? $user['login'], 'admin' => (bool) $user['admin'],
+        'accountType' => $user['account_type'] ?? (!empty($user['admin']) ? 'super_admin' : 'athlete'),
         'active' => (bool) $user['active'], 'temporary' => (bool) $user['temporary'],
         'firstName' => $db===null?'':accountFirstName($db,$user['login'])];
 }
