@@ -60,7 +60,6 @@ try {
     }
     // Preserve all existing identities and data. Only legacy super-admin flags are mapped.
     query($db, "UPDATE accounts SET account_type='super_admin' WHERE admin=1 AND account_type<>'super_admin'");
-    query($db, "UPDATE accounts SET account_type='athlete' WHERE admin=0 AND account_type='super_admin'");
     $invalid = (int)query($db, "SELECT COUNT(*) FROM accounts
         WHERE (admin=1 AND account_type<>'super_admin')
            OR (admin=0 AND account_type='super_admin')")->fetchColumn();
