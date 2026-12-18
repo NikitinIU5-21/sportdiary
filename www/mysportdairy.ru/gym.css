@@ -9,20 +9,39 @@
 .gym-link img{width:76px;height:76px;object-fit:contain;background:var(--subtle);border-radius:8px}
 .gym-link>div{min-width:0;overflow-wrap:anywhere}
 
-/* QR labels: preview is responsive; print dimensions stay physical. */
+/* QR labels: the preview follows the selected physical size; print is sized in millimetres. */
 .qr-label-preview{display:flex;justify-content:center;padding:1rem;background:#e6e8eb;border-radius:12px}
-.qr-label-preview svg{max-width:100%;height:auto;max-height:300px}
+.qr-label-preview svg{max-width:100%;height:auto;max-height:360px}
 #gym-qr-print{display:none}
-@page qrSheet{size:A4 portrait;margin:10mm}
 @media print{
  body.qr-printing{display:block!important;background:#fff!important;padding:0!important;margin:0!important;min-height:0!important}
  body.qr-printing>*:not(#gym-qr-print){display:none!important}
- body.qr-printing #gym-qr-print{display:block!important;page:qrSheet;background:#fff;color:#000}
+ body.qr-printing #gym-qr-print{display:block!important;background:#fff;color:#000}
  .qr-print-sheet{display:grid;justify-content:start;align-content:start;gap:3mm;break-after:page;page-break-after:always;break-inside:avoid}
  .qr-print-sheet:last-child{break-after:auto;page-break-after:auto}
- .qr-large .qr-print-sheet{grid-template-columns:repeat(3,50mm)}
- .qr-small .qr-print-sheet{grid-template-columns:repeat(4,40mm)}
  .qr-print-sheet svg{display:block;max-width:none;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+
+/* Separate administration workspace for platform and club administrators. */
+.admin-portal{min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
+.admin-portal-header{display:flex;align-items:center;gap:1rem;padding:1rem clamp(1rem,3vw,2.5rem);border-bottom:1px solid var(--line);background:var(--surface)}
+.admin-portal-brand{font-weight:800;font-size:1.15rem;letter-spacing:-.02em}
+.admin-portal-caption{color:var(--muted);font-size:.85rem}
+.admin-portal-user{margin-left:auto;display:flex;align-items:center;gap:.75rem;min-width:0}
+.admin-portal-layout{width:min(1500px,100%);margin:0 auto;padding:1.25rem clamp(.75rem,2.5vw,2rem);display:grid;grid-template-columns:250px minmax(0,1fr);gap:1.25rem;align-items:start}
+.admin-portal-menu{position:sticky;top:1rem;display:grid;gap:.35rem;padding:.75rem;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.admin-portal-group{padding:.45rem .6rem .25rem;color:var(--muted);font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.admin-portal-menu a{display:flex;align-items:center;gap:.65rem;padding:.7rem .75rem;border-radius:10px;color:var(--text);text-decoration:none}
+.admin-portal-menu a:hover,.admin-portal-menu a[aria-current="page"]{background:var(--subtle)}
+.admin-portal-menu a[aria-current="page"]{box-shadow:inset 3px 0 var(--accent);font-weight:700}
+.admin-portal-content{min-width:0}
+.admin-portal-footer{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1rem clamp(1rem,3vw,2.5rem);border-top:1px solid var(--line);color:var(--muted);font-size:.8rem;margin-top:auto}
+@media(max-width:820px){
+ .admin-portal-layout{display:block;padding:.75rem}
+ .admin-portal-menu{position:static;display:flex;overflow-x:auto;gap:.25rem;margin-bottom:1rem}
+ .admin-portal-group{display:none}
+ .admin-portal-menu a{white-space:nowrap;flex:none;padding:.65rem}
+ .admin-portal-footer{padding:.75rem 1rem}
 }
 
 .gym-pass-barcode{display:block;width:100%;height:min(45vh,220px);image-rendering:pixelated;background:#fff}.gym-motion-pass{width:min(96vw,640px);max-width:96vw;max-height:94dvh;padding:14px;box-sizing:border-box;border:0;border-radius:20px;margin:auto;background:var(--surface);color:var(--text);overflow:auto;text-align:center}.gym-motion-pass::backdrop{background:#000b}
