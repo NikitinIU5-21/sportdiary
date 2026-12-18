@@ -550,7 +550,12 @@ function handleRequest(array $config): void
         if($path==='/api/record'&&$post){writeRecord($db,$target,$body,$user['login']);return;}
         fail('Действие недоступно.',403);return;
     }
+    $accountType=$user['account_type']??(!empty($user['admin'])?'super_admin':'athlete');
     if ($path === '/api/state' && !$post) {
+        if($accountType!=='athlete') {
+            respond(['account'=>accountView($user,$db),'roleHome'=>true]);
+            return;
+        }
         if(!$user['temporary'])onboardingObserve($db,$user);
         $user['temporary'] ? respond(['account' => accountView($user)]) : diaryState($db, $user);
         return;
@@ -558,6 +563,19 @@ function handleRequest(array $config): void
     if ($user['temporary']) {
         fail('Сначала смени временный пароль.', 403);
         return;
+    }
+    $clubAdminRoutes=['/api/state','/api/logout','/api/password','/api/gym/permissions','/api/gym/access/admin',
+        '/api/gym/qr/admin','/api/gym/qr/analytics/admin','/api/gym/instances/admin','/api/gym','/api/gym/photo','/api/gym/admin'];
+    $superAdminRoutes=['/api/state','/api/logout','/api/password','/api/accounts','/api/accounts/club-admin',
+        '/api/gym/staff/admin','/api/gym/permissions','/api/gym/access/admin','/api/gym/qr/admin',
+        '/api/gym/qr/analytics/admin','/api/gym/instances/admin','/api/gym','/api/gym/photo','/api/gym/admin',
+        '/api/help/admin','/api/coach/admin','/api/body/photo-admin','/api/achievements/settings',
+        '/api/templates/shared','/api/exercise','/api/exercises/remove'];
+    if($accountType==='club_admin'&&!in_array($path,$clubAdminRoutes,true)) {
+        fail('Эта функция недоступна для администратора клуба.',403);return;
+    }
+    if($accountType==='super_admin'&&!in_array($path,$superAdminRoutes,true)) {
+        fail('Эта функция доступна только в учётной записи спортсмена.',403);return;
     }
     if ($path === '/api/accounts/club-admin' && $post) {
         if (empty($user['admin'])) { fail('Недостаточно прав.',403); return; }
