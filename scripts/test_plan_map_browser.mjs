@@ -89,11 +89,12 @@ try{
  
  // Test actual gym module against an isolated catalog response before offline checks.
  const gymData={gyms:[{id:'one',name:'Бумеранг',location:'',archived:false,revision:1}],machines:[{id:'test-machine',gymId:'one',name:'Рычажный жим',brand:'Hammer',model:'Press',groups:['Грудь'],notes:'',setup:'',zone:'Силовая',resistance:'Свободные диски',quantity:1,verified:true,exerciseIds:['bench'],photoCount:0,archived:false,revision:1},{id:'draft-machine',gymId:'one',name:'Тяга',brand:'',model:'',groups:['Спина'],notes:'',setup:'',zone:'',resistance:'Свободные диски',quantity:1,verified:false,exerciseIds:[],photoCount:0,archived:false,revision:1}]};
+ await page.route('**/api/gym/access/mine',route=>route.fulfill({json:{gyms:[{id:'one',name:'Бумеранг',status:'active'}]}}));
  await page.route('**/api/gym',route=>route.fulfill({json:gymData}));
  await page.evaluate(async()=>{
   const node=document.createElement('section');node.id='gym-test';node.className='stack';document.body.append(node);
   const {mountGym}=await import('/gym.js?v=3');
-  await mountGym(node,{catalog:[{id:'bench',name:'Жим штанги лёжа',group:'Грудь'}],onExercise:id=>node.dataset.selected=id});
+  await mountGym(node,{showMemberships:false,catalog:[{id:'bench',name:'Жим штанги лёжа',group:'Грудь'}],onExercise:id=>node.dataset.selected=id});
  });
  const gym=page.locator('#gym-test');
  assert.equal(await gym.locator('.gym-card').count(),2);
