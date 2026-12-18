@@ -1,5 +1,5 @@
 import qrcode from "./vendor/qrcode-generator.js?v=2.0.4-pinned1";
-import {qrUrl} from "./gym-qr.js?v=1";
+import {qrUrl} from "./gym-qr.js?v=3";
 const page={w:190,h:277,gap:3};
 function configFor(w,h){
  const qr=Math.max(20,Math.min(w-10,h-22));
@@ -40,7 +40,7 @@ export function labelLayout(item,size="50x70",style="brand"){
  const cfg=resolveSize(size);
  if(!item||!qrUrl(item.token)||typeof item.name!=="string"||!item.name.trim()||!["brand","mono"].includes(style))throw Error("Некорректная наклейка.");
  const matrix=qrMatrix(item.token),n=matrix.length,step=cfg.qr/(n+8),x=(cfg.w-cfg.qr)/2+4*step,y=cfg.y+4*step;
- const club=String(item.gymName||"Бумеранг").trim();
+ const rawClub=String(item.gymName||"Бумеранг").trim(),club=Array.from(rawClub).length>Math.max(12,Math.floor(cfg.w/2))?Array.from(rawClub).slice(0,Math.max(11,Math.floor(cfg.w/2)-1)).join("")+"…":rawClub;
  const text=[
   {value:"MySportDiary",y:5,size:Math.min(3.3,cfg.w*.09),bold:true,color:style==="brand"?"#a51f3b":"#111111"},
   {value:club,y:10,size:Math.min(3,cfg.w*.08),bold:true,color:"#111111"}
