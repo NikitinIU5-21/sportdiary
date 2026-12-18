@@ -8,6 +8,8 @@ const ui=fs.readFileSync("www/mysportdairy.ru/gym.js","utf8");
 assert.match(app,/const accountRole=\(\)=>account\?\.role/);
 assert.match(app,/class="admin-portal"/);
 assert.match(app,/if\(accountRole\(\)!=="athlete"\)/);
+assert.match(app,/if\(qrRoute\(\)\)return "gym-qr"/);
+assert.match(app,/token:qrRoute\(\),signedIn:false/);
 assert.match(app,/navLink\("club-admin","Кабинет клуба"/);
 assert.match(app,/navLink\("gym-admin","Тренажёры, QR и статистика"/);
 assert.doesNotMatch(app,/mountExternalLogin|data-yandex-login|data-vk-login|data-yandex-link|data-vk-link/);
