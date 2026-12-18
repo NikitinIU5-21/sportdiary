@@ -366,9 +366,9 @@ function gymClubStaffAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body
    $gym=query($db,'SELECT id,archived FROM gym_locations WHERE id=? FOR UPDATE',$gymId)->fetch();
    if(!$gym)gymAccessError('Зал не найден.',404);
    if($action==='grant'&&$gym['archived'])gymAccessError('Архивному залу нельзя назначать администраторов.',409);
-   $target=query($db,'SELECT login,active,temporary FROM accounts WHERE login=? FOR UPDATE',$login)->fetch();
+   $target=query($db,'SELECT login,active,temporary,admin,account_type FROM accounts WHERE login=? FOR UPDATE',$login)->fetch();
    if(!$target)gymAccessError('Аккаунт не найден.',404);
-   if($action==='grant'&&(!(int)$target['active']||(int)$target['temporary']))gymAccessError('Активный аккаунт не найден.',404);
+   if($action==='grant'&&(!(int)$target['active']||(int)$target['temporary']||(int)$target['admin']!==0||($target['account_type']??'athlete')!=='club_admin'))gymAccessError('Нужна отдельная активная учётная запись администратора клуба.',409);
    $current=query($db,'SELECT id FROM gym_club_staff WHERE gym_id=? AND account_login=? AND revoked_at IS NULL FOR UPDATE',$gymId,$login)->fetchColumn();
    if($action==='grant'){
     if($current)return ['ok'=>true,'granted'=>true,'alreadyGranted'=>true];
