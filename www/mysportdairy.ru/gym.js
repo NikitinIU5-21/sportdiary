@@ -1,7 +1,7 @@
 import {readTrainingGym,saveTrainingGym} from './gym-workout-fit.js?v=1';
 import {request,getAthlete} from "./account.js?v=20261204-video7";
 import {mountGymInstances} from "./gym-instances.js?v=2";
-import {mountQrCenter} from "./gym-qr-center.js?v=6-boomerang-labels";
+import {mountQrCenter} from "./gym-qr-center.js?v=7-boomerang-labels";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const groups=["Грудь","Спина","Ноги","Плечи","Руки","Корпус","Кардио","Другое"];
 const resistance=["Свободные диски","Весовой стек","Собственный вес","Свободные веса","Кардио","Другое"];
