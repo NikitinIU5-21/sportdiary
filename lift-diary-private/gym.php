@@ -96,7 +96,15 @@ function gymEndpoint(PDO $db,array $user,string $path,bool $post,stdClass $body)
  if($path==='/api/gym/admin'&&(!empty($user['temporary'])||!gymCanManageAny($db,$user))){fail('Недостаточно прав.',403);return;}
  if(!gymSchemaReady($db)){fail('Каталог оборудования ещё не установлен.',503);return;}
  if($path==='/api/gym'&&!$post){gymList($db,false);return;}
- if($path==='/api/gym/photo'&&!$post){gymReadPhoto($db);return;}
+ if($path==='/api/gym/photo'&&!$post){
+  $accountType=$user['account_type']??(!empty($user['admin'])?'super_admin':'athlete');
+  if($accountType==='club_admin'){
+   $id=$_GET['id']??null;
+   $gym=$id!==null?query($db,'SELECT gym_id FROM gym_equipment WHERE id=?',$id)->fetchColumn():false;
+   if(!is_string($gym)||!gymCanManage($db,$user,$gym)){fail('Фото не найдено.',404);return;}
+  }
+  gymReadPhoto($db);return;
+ }
  if($path==='/api/gym/admin'){
   if($post){gymAdminSave($db,$body,$user);return;}
   if(isset($_GET['id'])){
