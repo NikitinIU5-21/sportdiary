@@ -4,8 +4,8 @@ import fs from "node:fs/promises";
 import http from "node:http";
 const root="www/mysportdairy.ru/";
 const gym={id:"alpha",name:"Клуб Бумеранг",location:"Павловский Посад",archived:false};
-let codes=[{id:"code-1",code_hint:"ABCD",issued_at:"2026-12-17 10:00:00.000000",expires_at:"2027-01-16 10:00:00.000000",status:"available"}];
-let memberships=[{display_login:"Спортсмен",status:"active",activatedAt:"2026-12-16 10:00:00.000000"}];
+let codes=[{id:"code-1",code:"К7М2Р9",code_hint:"9",issued_at:"2026-12-17 10:00:00.000000",expires_at:"2027-01-16 10:00:00.000000",status:"available"}];
+let memberships=[{id:"membership-1",display_login:"Спортсмен",status:"active",activatedAt:"2026-12-16 10:00:00.000000",activationCode:"К7М2Р9"}];
 let staff=[{id:"staff-1",login:"manager@example.test",displayLogin:"Менеджер",role:"club_admin",grantedAt:"2026-12-15 10:00:00.000000",grantedBy:"root",revokedAt:null,revokedBy:null}];
 const requests=[];
 const server=http.createServer(async(req,res)=>{try{
@@ -23,6 +23,7 @@ const server=http.createServer(async(req,res)=>{try{
     return json({ok:true,gym,issued:created.length,codes:created});
    }
    if(body.action==="revoke-code"){codes=codes.map(c=>c.id===body.codeId?{...c,status:"revoked"}:c);return json({ok:true,revoked:true});}
+   if(body.action==="set-member-status"){memberships=memberships.map(m=>m.id===body.membershipId?{...m,status:body.status}:m);return json({ok:true,membershipId:body.membershipId,status:body.status});}
   }
   if(path==="/api/gym/staff/admin"&&req.method==="GET")return json({gym,staff});
   if(path==="/api/gym/staff/admin"&&req.method==="POST"){
@@ -55,11 +56,18 @@ try{
  await page.getByRole("heading",{name:"Назначение администраторов клубов"}).waitFor();
  assert.match(await page.locator("#club").innerText(),/Клуб Бумеранг/);
  assert.match(await page.locator("#club").innerText(),/Спортсмен/);
+ assert.match(await page.locator("#club").innerText(),/Код подключения: К7М2Р9/);
  assert.doesNotMatch(await page.locator("#club").innerText(),/private-login|account_login/);
  await page.locator('[data-club-issue] input[name="count"]').fill("2");
  await page.locator('[data-club-issue] button[type="submit"]').click();
  await page.getByText("К7М2Р0").waitFor();
  assert.equal(requests.findLast(x=>x.path==="/api/gym/access/admin"&&x.method==="POST").body.count,2);
+ await page.locator('[data-club-member-status="membership-1"]').click();
+ await page.getByText("Доступ участника отключён.").waitFor();
+ assert.equal(memberships[0].status,"suspended");
+ await page.locator('[data-club-member-status="membership-1"]').click();
+ await page.getByText("Доступ участника восстановлен.").waitFor();
+ assert.equal(memberships[0].status,"active");
  await page.locator('[data-club-revoke="code-1"]').click();
  await page.getByText("Код отозван.").waitFor();
  assert.equal(codes.find(c=>c.id==="code-1").status,"revoked");
