@@ -13,13 +13,13 @@ function gymClubAccessState(PDO $db): string {
  if(count($tables)!==4||array_filter($tables,fn($engine)=>$engine!=='InnoDB'))throw new RuntimeException('Partial or incompatible club access schema');
  $expected=[
   'gym_club_staff'=>['id'=>'char(32)','gym_id'=>'varchar(64)','account_login'=>'varchar(48)','role'=>"enum('club_admin')",'granted_by'=>'varchar(48)','granted_at'=>'datetime(6)','revoked_by'=>'varchar(48)','revoked_at'=>'datetime(6)','active_slot'=>'tinyint'],
-  'gym_access_codes'=>['id'=>'char(32)','gym_id'=>'varchar(64)','code_hash'=>'binary(32)','code_hint'=>'char(4)','issued_by'=>'varchar(48)','issued_at'=>'datetime(6)','expires_at'=>'datetime(6)','redeemed_by'=>'varchar(48)','redeemed_at'=>'datetime(6)','revoked_by'=>'varchar(48)','revoked_at'=>'datetime(6)'],
+  'gym_access_codes'=>['id'=>'char(32)','gym_id'=>'varchar(64)','code_hash'=>'binary(32)','code_ciphertext'=>'varbinary(128)','code_hint'=>'char(4)','issued_by'=>'varchar(48)','issued_at'=>'datetime(6)','expires_at'=>'datetime(6)','redeemed_by'=>'varchar(48)','redeemed_at'=>'datetime(6)','revoked_by'=>'varchar(48)','revoked_at'=>'datetime(6)'],
   'gym_memberships'=>['id'=>'char(32)','gym_id'=>'varchar(64)','account_login'=>'varchar(48)','status'=>"enum('active','suspended')",'activated_at'=>'datetime(6)','source_code_id'=>'char(32)','created_at'=>'datetime(6)','updated_at'=>'datetime(6)'],
   'gym_access_challenges'=>['challenge_hash'=>'binary(32)','access_code_id'=>'char(32)','expires_at'=>'datetime(6)','created_at'=>'datetime(6)','consumed_by'=>'varchar(48)','consumed_at'=>'datetime(6)']
  ];
  $nullable=[
   'gym_club_staff'=>['granted_by','revoked_by','revoked_at','active_slot'],
-  'gym_access_codes'=>['issued_by','redeemed_by','redeemed_at','revoked_by','revoked_at'],
+  'gym_access_codes'=>['code_ciphertext','issued_by','redeemed_by','redeemed_at','revoked_by','revoked_at'],
   'gym_memberships'=>[],
   'gym_access_challenges'=>['consumed_by','consumed_at']
  ];
@@ -29,7 +29,7 @@ function gymClubAccessState(PDO $db): string {
   'gym_memberships'=>['id','gym_id','account_login','status','source_code_id'],
   'gym_access_challenges'=>['access_code_id','consumed_by']
  ];
- $actual=[];$generated=[];
+ $actual=[];$generated=[];$upgradePending=false;
  foreach(query($db,'SELECT TABLE_NAME,COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,COLLATION_NAME,EXTRA,GENERATION_EXPRESSION FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('.GYM_CLUB_ACCESS_TABLES.')')->fetchAll() as $r){
   $table=$r['TABLE_NAME'];$column=$r['COLUMN_NAME'];
   if(!isset($expected[$table][$column]))throw new RuntimeException('Unexpected club access column');
@@ -37,7 +37,7 @@ function gymClubAccessState(PDO $db): string {
   $wantNullable=in_array($column,$nullable[$table],true)?'YES':'NO';
   if($r['IS_NULLABLE']!==$wantNullable)throw new RuntimeException('Club access nullability mismatch');
   if(in_array($column,$ascii[$table],true)&&$r['COLLATION_NAME']!=='ascii_bin')throw new RuntimeException('Club access collation mismatch');
-  if(in_array($column,['code_hash','challenge_hash'],true)&&$r['COLLATION_NAME']!==null)throw new RuntimeException('Club access binary hash mismatch');
+  if(in_array($column,['code_hash','code_ciphertext','challenge_hash'],true)&&$r['COLLATION_NAME']!==null)throw new RuntimeException('Club access binary hash mismatch');
   if(str_contains($r['EXTRA'],'GENERATED')){
    if($table!=='gym_club_staff'||$column!=='active_slot'||!str_contains($r['EXTRA'],'STORED GENERATED'))throw new RuntimeException('Unexpected generated club access column');
    $expression=strtolower(preg_replace('/[`()\s]/','',$r['GENERATION_EXPRESSION']));
@@ -47,7 +47,11 @@ function gymClubAccessState(PDO $db): string {
  }
  foreach($expected as $table=>$columns){
   $got=$actual[$table]??[];ksort($got);ksort($columns);
-  if($got!==$columns)throw new RuntimeException('Club access column contract mismatch');
+  if($table==='gym_access_codes'&&!array_key_exists('code_ciphertext',$got)){
+   $legacy=$columns;unset($legacy['code_ciphertext']);ksort($legacy);
+   if($got!==$legacy)throw new RuntimeException('Club access column contract mismatch');
+   $upgradePending=true;
+  }elseif($got!==$columns)throw new RuntimeException('Club access column contract mismatch');
  }
  if(empty($generated['gym_club_staff']['active_slot']))throw new RuntimeException('Club staff active slot missing');
  $indexes=[];
@@ -81,14 +85,17 @@ function gymClubAccessState(PDO $db): string {
  ];
  sort($wantedLinks);
  if($links!==$wantedLinks)throw new RuntimeException('Club access foreign key mismatch');
- return 'ready';
+ return $upgradePending?'upgrade_pending':'ready';
 }
 
 function gymClubAccessInstall(PDO $db): void {
- if(gymClubAccessState($db)==='pending'){
+ $state=gymClubAccessState($db);
+ if($state==='pending'){
   $sql=file_get_contents(__DIR__.'/gym-club-access.sql');
   if(!is_string($sql)||trim($sql)==='')throw new RuntimeException('Club access migration missing');
   foreach(explode(';',$sql) as $statement)if(trim($statement)!=='')$db->exec($statement);
+ }elseif($state==='upgrade_pending'){
+  $db->exec('ALTER TABLE gym_access_codes ADD COLUMN code_ciphertext VARBINARY(128) NULL AFTER code_hash');
  }
  if(gymClubAccessState($db)!=='ready')throw new RuntimeException('Club access schema not ready');
 }
@@ -117,6 +124,24 @@ function gymAccessNormalizeCode(mixed $value): ?string {
  $compact=strtoupper(preg_replace('/[\s-]+/','',$trimmed)??'');
  return preg_match('/^BM[0-9A-HJKMNP-TV-Z]{16}$/D',$compact)===1?$compact:null;
 }
+function gymAccessEncryptionKey(string $key): string {
+ if($key==='')throw new RuntimeException('Club code encryption key unavailable');
+ return hash_hmac('sha256','mysportdiary/gym-code-encryption/v1',$key,true);
+}
+function gymAccessEncryptCode(string $normalized,string $key): string {
+ if(!function_exists('openssl_encrypt'))throw new RuntimeException('OpenSSL AES-GCM unavailable');
+ $nonce=random_bytes(12);$tag='';
+ $cipher=openssl_encrypt($normalized,'aes-256-gcm',gymAccessEncryptionKey($key),OPENSSL_RAW_DATA,$nonce,$tag,'mysportdiary/gym-access-code:v1',16);
+ if(!is_string($cipher)||strlen($tag)!==16)throw new RuntimeException('Unable to encrypt club access code');
+ return "\x01".$nonce.$tag.$cipher;
+}
+function gymAccessDecryptCode(?string $encrypted,string $key): ?string {
+ if($encrypted===null)return null;
+ if(strlen($encrypted)<30||$encrypted[0]!=="\x01"||!function_exists('openssl_decrypt'))throw new RuntimeException('Stored club access code is unreadable');
+ $plain=openssl_decrypt(substr($encrypted,29),'aes-256-gcm',gymAccessEncryptionKey($key),OPENSSL_RAW_DATA,substr($encrypted,1,12),substr($encrypted,13,16),'mysportdiary/gym-access-code:v1',16);
+ if(!is_string($plain)||gymAccessNormalizeCode($plain)!==$plain)throw new RuntimeException('Stored club access code authentication failed');
+ return $plain;
+}
 function gymAccessCodeHash(string $normalized,string $key): string {
  if(str_starts_with($normalized,'BM'))return hash('sha256',$normalized,true);
  if($key==='')throw new RuntimeException('Club code key unavailable');
@@ -130,7 +155,7 @@ function gymAccessGenerateCode(string $key): array {
  }while(!preg_match('/[0-9]/',$code)||!preg_match('/[А-Я]/u',$code));
  // The existing hint column is ASCII. Keep only the last digit, not Cyrillic bytes.
  $digits=preg_replace('/[^0-9]/','',$code);
- return ['normalized'=>$code,'display'=>$code,'hash'=>gymAccessCodeHash($code,$key),'hint'=>substr($digits,-1)];
+ return ['normalized'=>$code,'display'=>$code,'hash'=>gymAccessCodeHash($code,$key),'ciphertext'=>gymAccessEncryptCode($code,$key),'hint'=>substr($digits,-1)];
 }
 function gymAccessRateLimited(PDO $db,string $ip,?string $codeHash=null): bool {
  $packed=inet_pton($ip);
@@ -187,8 +212,8 @@ function gymAccessIssueBatch(PDO $db,string $gymId,string $issuer,int $count,str
    for($attempt=0;$attempt<100;$attempt++){
     $code=gymAccessGenerateCode($key);$id=bin2hex(random_bytes(16));
     try{
-     query($db,'INSERT INTO gym_access_codes(id,gym_id,code_hash,code_hint,issued_by,issued_at,expires_at) VALUES(?,?,?,?,?,?,?)',
-      $id,$gymId,$code['hash'],$code['hint'],$issuer,$issued,$expires);
+     query($db,'INSERT INTO gym_access_codes(id,gym_id,code_hash,code_ciphertext,code_hint,issued_by,issued_at,expires_at) VALUES(?,?,?,?,?,?,?,?)',
+      $id,$gymId,$code['hash'],$code['ciphertext'],$code['hint'],$issuer,$issued,$expires);
      $inserted=true;break;
     }catch(PDOException $e){if((int)($e->errorInfo[1]??0)!==1062)throw $e;}
    }
@@ -212,21 +237,35 @@ function gymAccessRevokeCode(PDO $db,string $gymId,string $codeId,string $actor,
   return ['ok'=>true,'revoked'=>true];
  });
 }
-function gymAccessAdminState(PDO $db,string $gymId): array {
+function gymAccessAdminState(PDO $db,string $gymId,string $key): array {
  if(!is_string($gymId)||!gymId($gymId))gymAccessError('Некорректный зал.');
  $gym=query($db,'SELECT id,name,location,archived FROM gym_locations WHERE id=?',$gymId)->fetch();
  if(!$gym)gymAccessError('Зал не найден.',404);
- $codes=query($db,"SELECT id,code_hint,issued_at,expires_at,redeemed_at,revoked_at,
+ $codes=query($db,"SELECT id,code_ciphertext,code_hint,issued_at,expires_at,redeemed_at,revoked_at,
   CASE WHEN revoked_at IS NOT NULL THEN 'revoked'
    WHEN redeemed_at IS NOT NULL THEN 'used'
    WHEN expires_at<=UTC_TIMESTAMP(6) THEN 'expired' ELSE 'available' END AS status
   FROM gym_access_codes WHERE gym_id=? ORDER BY issued_at DESC,id DESC LIMIT 100",$gymId)->fetchAll();
- $members=query($db,"SELECT m.account_login,COALESCE(NULLIF(a.display_login,''),'Участник') AS display_login,m.status,m.activated_at
+ foreach($codes as &$code){$code['code']=gymAccessDecryptCode($code['code_ciphertext'],$key);unset($code['code_ciphertext']);}unset($code);
+ $members=query($db,"SELECT m.id,m.account_login,COALESCE(NULLIF(a.display_login,''),'Участник') AS display_login,m.status,m.activated_at,c.code_ciphertext
   FROM gym_memberships m JOIN accounts a ON a.login=m.account_login
+  LEFT JOIN gym_access_codes c ON c.id=m.source_code_id
   WHERE m.gym_id=? ORDER BY m.activated_at DESC,m.account_login LIMIT 200",$gymId)->fetchAll();
- foreach($members as &$member){$member['activatedAt']=$member['activated_at'];unset($member['activated_at'],$member['account_login']);}unset($member);
+ foreach($members as &$member){$member['activatedAt']=$member['activated_at'];$member['activationCode']=gymAccessDecryptCode($member['code_ciphertext'],$key);unset($member['activated_at'],$member['account_login'],$member['code_ciphertext']);}unset($member);
  return ['gym'=>['id'=>$gym['id'],'name'=>$gym['name'],'location'=>$gym['location'],'archived'=>(bool)$gym['archived']],
   'codes'=>$codes,'memberships'=>$members];
+}
+function gymAccessSetMembershipStatus(PDO $db,string $gymId,string $membershipId,string $status,string $actor,?array $actorUser=null): array {
+ if(!gymId($gymId)||!gymAccessId($membershipId)||!in_array($status,['active','suspended'],true)||$actor==='')gymAccessError('Некорректный запрос.');
+ return transaction($db,function()use($db,$gymId,$membershipId,$status,$actor,$actorUser){
+  $gym=query($db,'SELECT id FROM gym_locations WHERE id=? FOR UPDATE',$gymId)->fetchColumn();
+  if(!$gym)gymAccessError('Зал не найден.',404);
+  if($actorUser!==null&&!gymCanManage($db,$actorUser,$gymId,true))gymAccessError('Зал не найден или нет прав.',404);
+  $member=query($db,'SELECT id,status FROM gym_memberships WHERE id=? AND gym_id=? FOR UPDATE',$membershipId,$gymId)->fetch();
+  if(!$member)gymAccessError('Участник не найден.',404);
+  if($member['status']!==$status)query($db,'UPDATE gym_memberships SET status=?,updated_at=? WHERE id=? AND gym_id=?',$status,gymAccessUtcNow($db),$membershipId,$gymId);
+  return ['ok'=>true,'membershipId'=>$membershipId,'status'=>$status];
+ });
 }
 function gymAccessActivate(PDO $db,array $user,string $cookieToken): array {
  $login=$user['login']??null;
@@ -392,13 +431,17 @@ function gymClubAccessAdminEndpoint(PDO $db,array $user,bool $post,stdClass $bod
   if(!$post){
    $gymId=$_GET['gym']??null;if(!is_string($gymId)||!gymId($gymId)){fail('Некорректный зал.');return;}
    if(!gymCanManage($db,$user,$gymId)){fail('Зал не найден или нет прав.',404);return;}
-   respond(gymAccessAdminState($db,$gymId));return;
+   respond(gymAccessAdminState($db,$gymId,$key));return;
   }
   $fields=get_object_vars($body);$action=$body->action??null;$gymId=$body->gymId??null;
   if(!is_string($gymId)||!gymId($gymId)){fail('Некорректный зал.');return;}
   if(!gymCanManage($db,$user,$gymId)){fail('Зал не найден или нет прав.',404);return;}
   if($action==='issue-batch'&&count($fields)===3&&is_int($body->count??null)){
    respond(gymAccessIssueBatch($db,$gymId,$user['login'],$body->count,$key,$user));return;
+  }
+  if($action==='set-member-status'&&count($fields)===4&&gymAccessId($body->membershipId??null)
+   &&in_array($body->status??null,['active','suspended'],true)){
+   respond(gymAccessSetMembershipStatus($db,$gymId,$body->membershipId,$body->status,$user['login'],$user));return;
   }
   if($action==='revoke-code'&&count($fields)===3&&gymAccessId($body->codeId??null)){
    respond(gymAccessRevokeCode($db,$gymId,$body->codeId,$user['login'],$user));return;
