@@ -17,17 +17,25 @@ MySportDiary — персональный дневник силовых трен
 | Интерактивное обучение | Бэклог — Issue #16. | Планировать отдельно. |
 
 **Единый трекер клубного релиза:** [Issue #128](https://github.com/NikitinIU5-21/sportdiary/issues/128).  
+**Аудит старых PR и уникальных изменений:** [Issue #147](https://github.com/NikitinIU5-21/sportdiary/issues/147).  
+**Подзадачи аудита:** [#148 — защищённые коды](https://github.com/NikitinIU5-21/sportdiary/issues/148), [#149 — размеры QR-наклеек](https://github.com/NikitinIU5-21/sportdiary/issues/149), [#150 — membership gate](https://github.com/NikitinIU5-21/sportdiary/issues/150), [#151 — входной URL клуба](https://github.com/NikitinIU5-21/sportdiary/issues/151).  
 **QR-регрессия:** [Issue #141](https://github.com/NikitinIU5-21/sportdiary/issues/141).  
 **Разделение ролей:** [Issue #130](https://github.com/NikitinIU5-21/sportdiary/issues/130).  
 **Управление администраторами:** [Issue #133](https://github.com/NikitinIU5-21/sportdiary/issues/133).
 
 ### Последний подтверждённый технический Deploy
 
-- Main SHA: 5d115c1d1bfe4ff3f2aae37fd1c0869a1c6e888d.
+- Main SHA after documentation PR #146: 5c7a5b00e3ec0c17c80a50ece3776aca02686ae6.
 - [Deploy REG.RU #50408523769](https://github.com/NikitinIU5-21/sportdiary/actions/runs/50408523769) завершился успешно.
 - Журнал этого запуска показывает передачу трёх клиентских файлов: gym-admin-selection.js, gym.js, sw.js; БД не изменялась.
 - Это подтверждает только этот конкретный Deploy. Он не подтверждает публикацию всех изменений PR #134, #142 и #144.
 - Production baseline перед следующим Apply необходимо заново подтвердить read-only Preview.
+
+### Последняя документационная поставка
+
+- [PR #146](https://github.com/NikitinIU5-21/sportdiary/pull/146) объединён в main; добавлены issue-first правила, трекер клубного релиза и актуализация разделения ролей.
+- В аудите старых PR подтверждены отсутствующие в main блоки: AEAD-хранение кодов, произвольные размеры QR-наклеек и серверное ограничение каталога активным членством.
+- Старые PR #115/#124/#127/#129 остаются открытыми до классификации всех уникальных изменений.
 
 ## Обязательные правила разработки
 
