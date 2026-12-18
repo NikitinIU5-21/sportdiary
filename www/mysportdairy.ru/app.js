@@ -1660,7 +1660,7 @@ async function submitAchievementSettings(form){
 }
 function accountsPage() {
  return heading("Пользователи",button("account-form","Создать аккаунт",{value:"create",variant:"primary",symbol:"plus"}))+
-  panel(`<div class="list account-list">${adminAccounts.map(user=>`<div><div><strong>${esc(user.login)}</strong><small>${user.admin?"Администратор":"Участник"}</small></div>
+  panel(`<div class="list account-list">${adminAccounts.map(user=>`<div><div><strong>${esc(user.login)}</strong><small>${user.role==="super_admin"?"Суперадминистратор":user.role==="club_admin"?"Администратор клуба":"Спортсмен"}</small></div>
   <div class="actions">${badge(!user.active?"Доступ отключён":user.temporary?"Временный пароль":"Активен")}
    ${user.admin?"":button("account-form","Сбросить пароль",{value:"reset",day:user.login})+
     button("access-account",user.active?"Отключить доступ":"Восстановить доступ",{value:user.login,day:user.active?"disable":"enable",variant:user.active?"danger":""})}</div></div>`).join("")}</div>`);
