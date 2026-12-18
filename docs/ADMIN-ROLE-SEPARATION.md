@@ -1,7 +1,9 @@
 # Разделение учётных записей и административных ролей
 
-Статус: спецификация реализации, 2026-12-18  
-Связанная задача: #130
+Статус: актуальная спецификация и история реализации, 2026-12-18  
+Связанные задачи: #130 (разделение ролей), #133 (атомарное создание, реестр, журнал).
+
+**Актуальная редакция #133:** правила в конце документа заменяют раннюю модель назначения после создания. Новая учётная запись администратора клуба создаётся только одновременно с назначением одного выбранного клуба. Старые операции назначения/отзыва роли запрещены, существующие учётные записи не удаляются, новых исторических событий задним числом нет. Отключение доступа не удаляет назначение. Журнал — отдельная неизменяемая серверная таблица. Разделы ниже до #133 сохранены как история разработки, а не требования новой редакции.
 
 ## Принятое продуктовое решение
 
@@ -156,14 +158,14 @@ The owner clarified that former club administrators who previously used their ac
 - Added the cleanup utility to full CI PHP syntax checks.
 - Added MySQL fixture coverage: a former athlete account with a workout is converted to athlete with its workout retained; a dedicated club-admin-only account is deleted; an existing athlete with a club assignment stays athlete with its workout; all staff assignment history is removed; the super-admin account remains unchanged.
 
-**Safety boundary:** production preview/apply have not been run. The new MySQL cleanup scenario and latest full CI are pending. The next step is a read-only production preview only after the latest CI passes. No account data will be deleted until aggregate counts and classifications have been reviewed.
+**Historical safety boundary (prior role-separation release):** production preview/apply had not been run at that point. The new MySQL cleanup scenario and latest full CI are pending. The next step is a read-only production preview only after the latest CI passes. No account data will be deleted until aggregate counts and classifications have been reviewed.
 
 **Still not complete:** validate the cleanup script and tests in CI, run the read-only production preview, review aggregate conversion/deletion counts, then perform a separately approved backup and apply. Do not deploy this branch as a completed role-separation feature.
 
 
 ### Исправление назначения администратора клуба (#133)
 
-Создание администратора требует выбрать клуб. API `POST /api/accounts/club-admin` принимает `login`, `password`, `gymId` и атомарно создаёт `club_admin` и запись назначения. При сбое назначение и учётная запись откатываются. Отдельное назначение существующих аккаунтов удалено из UI; устаревшие запросы grant отклоняются. Спортсмен никогда не переводится в администратора. В разделе «Администраторы клубов» отображаются все клубные административные учётные записи с клубами, статусом (включая ранее созданные без назначения) и действиями отключения/восстановления. Отключение отзывает сессии; ранее созданные аккаунты не удаляются, автоматически не привязываются. В общем списке пользователей UI клубные администраторы скрыты. Схема базы не меняется.
+Создание администратора требует выбрать клуб. API `POST /api/accounts/club-admin` принимает `login`, `password`, `gymId` и атомарно создаёт `club_admin` и запись назначения. При сбое назначение и учётная запись откатываются. Отдельное назначение существующих аккаунтов удалено из UI; устаревшие запросы grant отклоняются. Спортсмен никогда не переводится в администратора. В разделе «Администраторы клубов» отображаются все клубные административные учётные записи с клубами, статусом (включая ранее созданные без назначения) и действиями отключения/восстановления. Отключение отзывает сессии; ранее созданные аккаунты не удаляются, автоматически не привязываются. В общем списке пользователей клубные администраторы исключены и в UI, и в API списка. Существующие таблицы не изменяются; аддитивная миграция создаёт только новую таблицу журнала `club_admin_audit`.
 
 
 ## Dedicated club administrator registry and audit
