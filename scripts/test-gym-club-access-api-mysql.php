@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__.'/../lift-diary-private/api.php';
-require __DIR__.'/../lift-diary-private/gym-club-access.php';
+require_once __DIR__.'/../lift-diary-private/gym-club-access.php';
 function clubApiCheck(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
 function clubApiExpectError(callable $work,int $status,string $message):void{
  try{$work();}catch(DomainException $e){clubApiCheck($e->getCode()===$status,$message.' (status '.$e->getCode().')');return;}
