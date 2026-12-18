@@ -920,7 +920,7 @@ function render(focus=false) {
    "shared-templates":sharedTemplatesAdmin()
   };
   const labels={overview:"Панель управления",...Object.fromEntries(links.map(([id,label])=>[id,label]))};
-  root.innerHTML='<div class="shell app-navigation"><aside class="sidebar"><div class="sidebar-top"><a class="brand" href="#overview"><span class="brand-mark">'+icon("dumbbell")+'</span><span>MySportDiary<br>Администрирование</span></a></div><nav class="desktop-nav" aria-label="Администрирование">'+links.map(([id,label])=>'<a class="nav-link '+(active===id?'active':'')+'" href="#'+id+'">'+esc(label)+'</a>').join("")+'</nav><div class="sidebar-note"><span>'+icon("lock")+' '+esc(account.login)+'</span><button class="button quiet" type="button" data-action="logout">Выйти</button></div></aside><main id="content" tabindex="-1"><header class="page-head"><h1>'+esc(labels[active]||"Администрирование")+'</h1></header>'+(pages[active]||pages.overview)+'</main></div>';
+  root.innerHTML='<div class="shell app-navigation"><aside class="sidebar"><div class="sidebar-top"><a class="brand" href="#overview"><span class="brand-mark">'+icon("dumbbell")+'</span><span>MySportDiary<br>Администрирование</span></a><div class="actions"><button class="button menu-toggle" type="button" data-action="role-menu-toggle" aria-expanded="false">Разделы</button><button class="button quiet" type="button" data-action="logout">Выйти</button></div></div><nav class="desktop-nav" aria-label="Администрирование">'+links.map(([id,label])=>'<a class="nav-link '+(active===id?'active':'')+'" href="#'+id+'">'+esc(label)+'</a>').join("")+'</nav></aside><main id="content" tabindex="-1"><header class="page-head"><h1>'+esc(labels[active]||"Администрирование")+'</h1></header>'+(pages[active]||pages.overview)+'</main></div>';
   if(!superAdmin){mountClubAdmin(root.querySelector("#role-club-admin"));return;}
   if(active==="onboarding-report"){const host=root.querySelector("#onboarding-report");import("./onboarding-report.js?v=4").then(m=>{if(host?.isConnected)m.mountOnboardingReport(host,request);}).catch(()=>{if(host?.isConnected)host.textContent="Не удалось загрузить отчёт.";});}
   if(active==="gym-admin")mountGym(root.querySelector("#role-gym-admin"),{owner:account.login,fitScope:null,admin:true,platformAdmin:true,showMemberships:false,catalog,onExercise:id=>{const e=getExercise(id);if(e)openDialog(esc(e.name),exerciseDescription(e));}});
@@ -1212,6 +1212,7 @@ async function onClick(event) {
  }
  const {action,value,day}=control.dataset;
  try {
+  if(action==="role-menu-toggle"){const sidebar=control.closest(".sidebar");const open=sidebar?.classList.toggle("open")??false;control.setAttribute("aria-expanded",String(open));return;}
   if(action==="qr-back"&&!account&&qrRoute()){qrAuth=false;try{sessionStorage.removeItem(qrReturnKey);}catch{}render();return;}
    if(action==="club-back"){if(location.hash!=="#club-join")location.hash="#club-join";else render();return;}
   if(action==="register-mode"&&!account&&registrationAvailable){
