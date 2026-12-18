@@ -13,6 +13,8 @@ function clubApiCall(callable $work,int $status=200):array{
  clubApiCheck(http_response_code()===$status,'Unexpected endpoint status '.http_response_code());
  return json_decode($raw,true,flags:JSON_THROW_ON_ERROR);
 }
+clubApiCheck(clubAdminAllowedPath('/api/state')&&clubAdminAllowedPath('/api/password')&&clubAdminAllowedPath('/api/gym/admin')&&clubAdminAllowedPath('/api/gym/qr/admin'),'Club-admin equipment routes were not allowlisted');
+clubApiCheck(!clubAdminAllowedPath('/api/record')&&!clubAdminAllowedPath('/api/body')&&!clubAdminAllowedPath('/api/workouts')&&!clubAdminAllowedPath('/api/gym/access/activate')&&!clubAdminAllowedPath('/api/gym/staff/admin'),'Club-admin API allowlist includes athlete or super-admin-only routes');
 $db=new PDO('mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4','lift_fixture','fixture-only-password',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
 gymInstall($db);
 if(gymClubAccessState($db)!=='ready')gymClubAccessInstall($db);
