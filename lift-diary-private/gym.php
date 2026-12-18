@@ -50,10 +50,11 @@ function gymList(PDO $db,bool $admin,?array $gymIds=null): void {
  }
  respond(['gyms'=>$gyms,'machines'=>$machines]);
 }
-function gymReadPhoto(PDO $db): void {
+function gymReadPhoto(PDO $db,?array $user=null): void {
  $id=$_GET['id']??null;$pos=$_GET['position']??null;
  if(!gymId($id)||!is_string($pos)||!preg_match('/^[0-4]$/D',$pos)){fail('Фото не найдено.',404);return;}
- $row=query($db,'SELECT e.photos FROM gym_equipment e JOIN gym_locations g ON g.id=e.gym_id WHERE e.id=? AND e.archived=0 AND g.archived=0',$id)->fetch();
+ $row=query($db,'SELECT e.photos,e.gym_id FROM gym_equipment e JOIN gym_locations g ON g.id=e.gym_id WHERE e.id=? AND e.archived=0 AND g.archived=0',$id)->fetch();
+ if($row&&$user!==null&&empty($user['admin'])&&gymIsClubAdminAccount($db,(string)($user['login']??''))&&!gymCanManage($db,$user,$row['gym_id'])){$row=false;}
  $src=$row?(json_decode($row['photos'],true)[(int)$pos]??null):null;
  if(!gymPhotoValid($src)){fail('Фото не найдено.',404);return;}
  preg_match('~^data:image/(webp|jpeg);base64,(.+)$~D',$src,$m);
@@ -96,7 +97,7 @@ function gymEndpoint(PDO $db,array $user,string $path,bool $post,stdClass $body)
  if($path==='/api/gym/admin'&&(!empty($user['temporary'])||!gymCanManageAny($db,$user))){fail('Недостаточно прав.',403);return;}
  if(!gymSchemaReady($db)){fail('Каталог оборудования ещё не установлен.',503);return;}
  if($path==='/api/gym'&&!$post){gymList($db,false);return;}
- if($path==='/api/gym/photo'&&!$post){gymReadPhoto($db);return;}
+ if($path==='/api/gym/photo'&&!$post){gymReadPhoto($db,$user);return;}
  if($path==='/api/gym/admin'){
   if($post){gymAdminSave($db,$body,$user);return;}
   if(isset($_GET['id'])){
