@@ -91,6 +91,7 @@ function cleanupApply(PDO $db):array {
  }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
 }
 
+if(PHP_SAPI==='cli' && realpath($_SERVER['SCRIPT_FILENAME']??'')===__FILE__){
 $mode=$argv[1]??'--preview';$configPath=$argv[2]??null;
 if(!in_array($mode,['--preview','--apply'],true)||!is_string($configPath)||!is_file($configPath)||is_link($configPath)){
  fwrite(STDERR,"Usage: php club_admin_cleanup.php [--preview|--apply] /absolute/path/config.php\n");exit(2);
@@ -108,3 +109,5 @@ else{
 unset($result['keep_logins'],$result['delete_logins']);
 echo json_encode(['mode'=>$mode,'result'=>$result],JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT),PHP_EOL;
 echo $mode==='--apply'?"CLUB_ADMIN_CLEANUP_APPLIED\n":"CLUB_ADMIN_CLEANUP_PREVIEW_ONLY\n";
+
+}
