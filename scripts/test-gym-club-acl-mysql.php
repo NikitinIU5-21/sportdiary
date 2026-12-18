@@ -41,6 +41,8 @@ foreach($equipmentIds as $id){
 }
 foreach($gymIds as $gym)query($db,'DELETE FROM gym_qr_gym_policy WHERE gym_id=?',$gym);
 foreach($gymIds as $gym)query($db,'DELETE FROM gym_locations WHERE id=?',$gym);
+query($db,'DELETE FROM gym_club_staff WHERE account_login=?',$createdLogin);
+query($db,'DELETE FROM accounts WHERE login=?',$createdLogin);
 foreach($logins as $login)query($db,'DELETE FROM accounts WHERE login=?',$login);
 foreach([[$platform,1,1,'super_admin'],[$manager,0,1,'club_admin'],[$second,0,1,'club_admin'],[$outsider,0,1,'athlete'],[$inactive,0,0,'club_admin']] as [$login,$admin,$active,$type]){
  query($db,'INSERT INTO accounts(login,display_login,login_key,hash,admin,account_type,active,temporary,generation) VALUES(?,?,?,?,?,?,?,0,0)',
@@ -60,6 +62,15 @@ $permissions=aclCall(fn()=>gymClubPermissionsEndpoint($db,$managerUser));aclChec
 $_GET=[];
 aclCall(fn()=>gymClubStaffAdminEndpoint($db,$managerUser,true,(object)['action'=>'grant','gymId'=>$alpha,'accountLogin'=>$manager]),403);
 aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'grant','gymId'=>$alpha,'accountLogin'=>$manager]));
+aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'grant','gymId'=>$alpha,'accountLogin'=>$outsider]),409);
+$createdAdmin='acl-new-club-admin';
+aclCall(fn()=>createClubAdminAccount($db,(object)['login'=>$createdAdmin,'password'=>'fixture-password-2']));
+$createdType=query($db,'SELECT account_type FROM accounts WHERE login_key=?','acl-new-club-admin')->fetchColumn();
+aclCheck($createdType==='club_admin','Dedicated club administrator account was not created with club_admin type');
+$createdLogin=query($db,'SELECT login FROM accounts WHERE login_key=?','acl-new-club-admin')->fetchColumn();
+aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'grant','gymId'=>$alpha,'accountLogin'=>$createdLogin]));
+aclCheck(gymCanManage($db,['login'=>$createdLogin,'admin'=>0,'temporary'=>0],$alpha),'New dedicated club administrator could not be assigned');
+
 aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'grant','gymId'=>$alpha,'accountLogin'=>$manager]));
 aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'grant','gymId'=>$beta,'accountLogin'=>$second]));
 aclCheck(gymCanManage($db,$managerUser,$alpha)&&!gymCanManage($db,$managerUser,$beta),'Club ACL does not isolate assigned gym');
