@@ -11,7 +11,7 @@ import sys
 
 
 def run_mysql(container, args, *, stream=None):
-    command = ["docker", "exec", "-i", container, "mysql", "--binary-mode=1",
+    command = ["docker", "exec", "-i", "-e", "MYSQL_PWD", container, "mysql", "--binary-mode=1",
                "--protocol=socket", "-uroot", *args]
     env = os.environ.copy()
     env["MYSQL_PWD"] = env.pop("RESTORE_MYSQL_ROOT_PASSWORD", "")
