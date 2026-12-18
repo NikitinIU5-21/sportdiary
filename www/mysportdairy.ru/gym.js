@@ -38,7 +38,7 @@ export async function mountGym(host,{owner,fitScope,admin=false,platformAdmin=ad
  const endpoint=admin?"gym/admin":"gym",exercises=new Map(catalog.filter(x=>!x.personal&&!x.archived&&!x.removed).map(x=>[x.id,x]));
  let data,memberships=[],gymId=admin?"":readTrainingGym(fitScope),search="",group="",detail="",editor=null,busy=false,qrMode=false;
  host.innerHTML='<p class="muted" role="status">Загрузка оборудования…</p><p data-gym-error role="alert" class="error"></p>';
- const load=async()=>{data=await request(endpoint);if(!admin&&showMemberships){try{memberships=(await request("gym/access/mine")).gyms??[];}catch{memberships=[];}}if(!host.isConnected)return;if(gymId&&!data.gyms.some(g=>g.id===gymId))gymId="";render();};
+ const load=async()=>{data=await request(endpoint);if(!admin&&showMemberships){try{memberships=(await request("gym/access/mine")).gyms??[];}catch{memberships=[];}}if(!host.isConnected)return;if(gymId&&!data.gyms.some(g=>g.id===gymId))gymId="";if(admin&&!platformAdmin&&!gymId&&data.gyms.length===1)gymId=data.gyms[0].id;render();};
  function render(){
   if(!host.isConnected)return;
   host.innerHTML='<p class="error" data-gym-error role="alert"></p>';
