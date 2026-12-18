@@ -373,9 +373,13 @@ def run_club_admin_audit_migration(home,store,blobs,apply=False):
         folder=Path(tmp)
         for path in sorted(CLUB_ADMIN_AUDIT_NEW):
             atomic_copy(folder/Path(path).name,blobs[path],0o600)
-        for name in ("storage.php","validation.php"):
+        for name in ("storage.php","validation.php","gym.php"):
             atomic_copy(folder/name,safe_path(home,ROOTS[1]+"/"+name),0o600)
+        atomic_copy(folder/"gym-club-access.php",blobs[ROOTS[1]+"/gym-club-access.php"],0o600)
         try:
+            preflight='require $argv[1]; require $argv[2]; $db=connectDatabase(require $argv[3]); if(gymClubAccessState($db)!=="ready")exit(2); query($db,"SELECT login,display_login,login_key,admin,account_type,active,temporary,generation FROM accounts LIMIT 0"); echo "READY";'
+            checked=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0","-r",preflight,str(folder/"storage.php"),str(folder/"gym-club-access.php"),str(config)],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=180,check=True)
+            require(checked.stdout==b"READY","Invalid prerequisite schema check")
             p=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0",str(folder/"migrate-club-admin-audit.php"),"--apply" if apply else "--preview",str(config)],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=180,check=True)
             result=json.loads(p.stdout)
         except Exception:

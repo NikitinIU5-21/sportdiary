@@ -61,7 +61,7 @@ jobs:
           set -euo pipefail
           test "$TARGET" = "$GITHUB_SHA"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          git diff --exit-code b4b61b47357a46701075700c64393eeeb28f15bf HEAD -- www/mysportdairy.ru lift-diary-private
+          git diff --exit-code f564bc66473de8ca5d3a7ffdc9dc86e2e664cffd HEAD -- www/mysportdairy.ru lift-diary-private
           gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$TARGET&branch=main&status=success" | jq -e --arg sha "$TARGET" '.workflow_runs | any(.head_sha==$sha and .conclusion=="success" and .head_branch=="main")' >/dev/null
           if [ "$APPLY" = true ]; then
             test "$CONFIRMATION" = 'PUBLISH CLUB ADMIN AUDIT'

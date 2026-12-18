@@ -219,7 +219,7 @@ def main():
             payload["club_access_files"] = {name:Path("lift-diary-private",name).read_text(encoding="utf-8")
                                             for name in ("migrate-gym-club-access.php","storage.php","validation.php","gym.php","gym-club-access.php","gym-club-access.sql")}
         if operation=="club_admin_audit_release":
-            if os.environ.get("APPLY") not in {"true","false"} or baseline!="65bb8876c9b10237b59cdd93c3c4d5e33a8d1dc9" or tree(target)!=tree("b4b61b47357a46701075700c64393eeeb28f15bf"):
+            if os.environ.get("APPLY") not in {"true","false"} or baseline!="65bb8876c9b10237b59cdd93c3c4d5e33a8d1dc9" or tree(target)!=tree("f564bc66473de8ca5d3a7ffdc9dc86e2e664cffd"):
                 raise RuntimeError("Club administrator release requires exact reviewed app tree, baseline and explicit mode")
         if operation=="account_role_release":
             if os.environ.get("APPLY") not in {"true","false"} or baseline!="528fca217fb4a24a8b9e6b381a0b6b5aa8160027" or tree(target)!=tree("21fa711dda32a628aa78b1fd037cf8814f9f3cbc"):

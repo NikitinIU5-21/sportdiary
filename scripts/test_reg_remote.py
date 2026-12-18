@@ -161,6 +161,18 @@ class Operations(unittest.TestCase):
         self.assertEqual(self.path.read_bytes(),b"old")
         self.assertFalse(r.safe_path(self.home,"lift-diary-private/club-admin-audit.sql").exists())
 
+    def test_club_admin_audit_migration_requires_existing_club_schema(self):
+        for name in ("config.php","storage.php","validation.php","gym.php"):
+            (self.home/r.ROOTS[1]/name).write_text("<?php /* fixture */")
+        blobs=dict.fromkeys(r.CLUB_ADMIN_AUDIT_NEW|{r.ROOTS[1]+"/gym-club-access.php"},b"<?php /* fixture */")
+        with patch.object(r.subprocess,"run",return_value=subprocess.CompletedProcess([],0,b"NOT_READY")) as run:
+            with self.assertRaises(RuntimeError):r.run_club_admin_audit_migration(self.home,self.store,blobs,True)
+            self.assertEqual(run.call_count,1)
+        with patch.object(r.subprocess,"run",side_effect=[subprocess.CompletedProcess([],0,b"READY"),subprocess.CompletedProcess([],0,b'{"before":"pending","after":"pending"}')]) as run:
+            self.assertEqual(r.run_club_admin_audit_migration(self.home,self.store,blobs,False),"pending")
+            self.assertIn("--preview",run.call_args.args[0])
+            self.assertNotIn("--apply",run.call_args.args[0])
+
     def test_library_preview_never_applies(self):
         p={**self.payload,"operation":"library_release"}
         with patch.object(r,"run_library_seed") as seed,patch.object(r,"run_onboarding_migration") as schema,patch.object(r,"backup") as backup:
