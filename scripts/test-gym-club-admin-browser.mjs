@@ -92,7 +92,7 @@ try{
  await page.locator('[data-staff-form] button[type="submit"]').click();
  await page.getByText("Временный пароль установлен.").waitFor();
  await page.locator('[data-staff-view="history"]').click();
- await page.getByText("Сброс пароля",{exact:true}).waitFor();
+ await page.locator("[data-staff-history-rows]").getByText("Сброс пароля",{exact:true}).waitFor();
  assert.match(await page.locator("[data-staff-history-rows]").innerText(),/Создание и назначение клуба/);
  assert.doesNotMatch(await page.locator("[data-staff-history-rows]").innerText(),/fixture-password/);
  assert.equal(await page.locator("[data-staff-open]").count(),0);
