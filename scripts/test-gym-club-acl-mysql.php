@@ -13,6 +13,18 @@ function aclCall(callable $work,int $status=200):array{
  return json_decode($raw,true,flags:JSON_THROW_ON_ERROR);
 }
 $db=new PDO('mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4','lift_fixture','fixture-only-password',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
+aclCheck(accountRouteAllowed('athlete','/api/record'),'Athlete lost access to personal diary API');
+aclCheck(!accountRouteAllowed('athlete','/api/accounts'),'Athlete can reach account administration API');
+aclCheck(!accountRouteAllowed('athlete','/api/gym/access/admin'),'Athlete can reach club access administration API');
+aclCheck(accountRouteAllowed('club_admin','/api/gym/admin'),'Club admin cannot reach club equipment workspace');
+aclCheck(accountRouteAllowed('club_admin','/api/gym/qr/admin'),'Club admin cannot reach QR administration');
+aclCheck(!accountRouteAllowed('club_admin','/api/accounts'),'Club admin can reach platform account administration');
+aclCheck(!accountRouteAllowed('club_admin','/api/record'),'Club admin can reach athlete diary API');
+aclCheck(accountRouteAllowed('super_admin','/api/accounts'),'Super admin cannot reach platform account administration');
+aclCheck(accountRouteAllowed('super_admin','/api/gym/staff/admin'),'Super admin cannot manage club administrators');
+aclCheck(!accountRouteAllowed('super_admin','/api/record'),'Super admin can reach athlete diary API');
+aclCheck(!accountRouteAllowed('unknown','/api/state'),'Unknown account type was not denied by default');
+
 gymInstall($db);
 if(gymClubAccessState($db)==='pending')gymClubAccessInstall($db);
 if(gymRegistryState($db)==='pending')gymRegistryInstall($db);
