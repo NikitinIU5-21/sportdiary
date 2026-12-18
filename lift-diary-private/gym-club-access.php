@@ -378,7 +378,7 @@ function gymManagedGymIds(PDO $db,array $user): array {
 function gymAccountRole(PDO $db,array $user): string {
  if(!empty($user['admin']))return 'super_admin';
  $login=$user['login']??null;
- if(!is_string($login)||$login===''||!empty($user['temporary']))return 'athlete';
+ if(!is_string($login)||$login==='')return 'athlete';
  try{
   if(gymClubAccessState($db)!=='ready')return 'athlete';
   return query($db,"SELECT 1 FROM gym_club_staff WHERE account_login=? AND role='club_admin' LIMIT 1",$login)->fetchColumn()?'club_admin':'athlete';
