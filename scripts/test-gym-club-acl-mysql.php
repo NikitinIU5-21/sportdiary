@@ -20,6 +20,13 @@ function aclPhoto(PDO $db,array $user,string $equipment,int $status):void{
  $_GET=[];
 }
 $db=new PDO('mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4','lift_fixture','fixture-only-password',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
+
+aclCheck(accountIdentityValid(['account_type'=>'athlete','admin'=>0]),'Valid athlete account identity rejected');
+aclCheck(accountIdentityValid(['account_type'=>'club_admin','admin'=>0]),'Valid club admin identity rejected');
+aclCheck(accountIdentityValid(['account_type'=>'super_admin','admin'=>1]),'Valid super admin identity rejected');
+aclCheck(!accountIdentityValid(['account_type'=>'club_admin','admin'=>1]),'Mismatched club admin with platform flag accepted');
+aclCheck(!accountIdentityValid(['account_type'=>'super_admin','admin'=>0]),'Mismatched super admin without platform flag accepted');
+aclCheck(!accountIdentityValid(['account_type'=>'unknown','admin'=>0]),'Unknown account identity accepted');
 aclCheck(accountRouteAllowed('athlete','/api/record'),'Athlete lost access to personal diary API');
 aclCheck(!accountRouteAllowed('athlete','/api/accounts'),'Athlete can reach account administration API');
 aclCheck(!accountRouteAllowed('athlete','/api/gym/access/admin'),'Athlete can reach club access administration API');
