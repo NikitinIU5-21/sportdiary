@@ -888,7 +888,7 @@ function notify(text) {
 }
 let motionPassController=null;
 function motionPassContext(){
- if(!account||account.temporary||getAthlete())return null;
+ if(!account||account.temporary||getAthlete()||account.role==="club_admin")return null;
  return {owner:offlineOwner||account.login,page:page(),allowed:!draft&&!overviewDraft&&!root.inert&&!isOnboardingActive()&&!isContextActive()};
 }
 function renderClubAdminPortal(){
@@ -902,7 +902,7 @@ function renderClubAdminPortal(){
 }
 function render(focus=false) {
  const current=page();
- if(account?.role==="club_admin"&&!account.temporary&&!getAthlete()){renderClubAdminPortal();return;}
+ if(account?.role==="club_admin"&&!account.temporary&&!getAthlete()){clearSmartHints();pauseContextTour();motionPassController?.sync();analyticsContext(null);renderClubAdminPortal();return;}
  motionPassController?.sync();
  clearSmartHints();
  pauseContextTour();
