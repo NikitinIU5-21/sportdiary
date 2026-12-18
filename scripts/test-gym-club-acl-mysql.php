@@ -238,15 +238,25 @@ query($db,'INSERT INTO accounts(login,display_login,login_key,hash,admin,account
 query($db,'INSERT INTO records(owner,kind,id,data) VALUES(?,?,?,?)',$legacyAdmin,'workout','acl-cleanup-workout','{}');
 query($db,'INSERT INTO records(owner,kind,id,data) VALUES(?,?,?,?)',$ordinaryAthlete,'workout','acl-cleanup-athlete-workout','{}');
 query($db,'INSERT INTO gym_locations(id,name,location) VALUES(?,?,?)',$cleanupGym,'Cleanup fixture','Fixture');
+// Earlier integration scenarios share this fixture database. Count their assignments too.
+$existingAssignments=(int)query($db,'SELECT COUNT(*) FROM gym_club_staff')->fetchColumn();
 foreach([$legacyAdmin,$dedicatedAdmin,$ordinaryAthlete] as $login)
  query($db,'INSERT INTO gym_club_staff(id,gym_id,account_login,role,granted_by,granted_at) VALUES(?,?,?,?,?,NOW(6))',
   bin2hex(random_bytes(16)),$cleanupGym,$login,'club_admin',$cleanupSuper);
+// Exercise revoked history explicitly in addition to the three active assignments.
+query($db,'INSERT INTO gym_club_staff(id,gym_id,account_login,role,granted_by,granted_at,revoked_by,revoked_at) VALUES(?,?,?,?,?,NOW(6),?,NOW(6))',
+ bin2hex(random_bytes(16)),$cleanupGym,$legacyAdmin,'club_admin',$cleanupSuper,$cleanupSuper);
+$expectedAssignments=$existingAssignments+4;
+aclCheck((int)query($db,'SELECT COUNT(*) FROM gym_club_staff WHERE gym_id=?',$cleanupGym)->fetchColumn()===4,
+ 'Cleanup fixture did not create its three active and one revoked assignment');
 $before=cleanupPreview($db);
 aclCheck($before['club_admin_accounts']===2&&$before['convert_to_athlete']===1&&$before['delete_dedicated_admins']===1,
  'Cleanup preview did not correctly classify former athlete and dedicated admin accounts');
-aclCheck($before['club_staff_assignments']===3,'Cleanup preview missed assignment history');
+aclCheck($before['club_staff_assignments']===$expectedAssignments,'Cleanup preview missed assignment history');
+aclCheck((int)query($db,'SELECT COUNT(*) FROM gym_club_staff')->fetchColumn()===$expectedAssignments,
+ 'Cleanup preview modified assignment history');
 $applied=cleanupApply($db);
-aclCheck($applied['club_staff_assignments']===3,'Cleanup apply preview counts changed');
+aclCheck($applied['club_staff_assignments']===$expectedAssignments,'Cleanup apply preview counts changed');
 aclCheck(query($db,'SELECT account_type FROM accounts WHERE login=?',$legacyAdmin)->fetchColumn()==='athlete',
  'Former athlete admin was not converted to athlete');
 aclCheck((int)query($db,'SELECT COUNT(*) FROM records WHERE owner=?',$legacyAdmin)->fetchColumn()===1,
@@ -254,14 +264,17 @@ aclCheck((int)query($db,'SELECT COUNT(*) FROM records WHERE owner=?',$legacyAdmi
 aclCheck(query($db,'SELECT account_type FROM accounts WHERE login=?',$ordinaryAthlete)->fetchColumn()==='athlete'
  && (int)query($db,'SELECT COUNT(*) FROM records WHERE owner=?',$ordinaryAthlete)->fetchColumn()===1,
  'Ordinary athlete account or history was changed');
-aclCheck(query($db,'SELECT COUNT(*) FROM accounts WHERE login=?',$dedicatedAdmin)->fetchColumn()===0,
+aclCheck((int)query($db,'SELECT COUNT(*) FROM accounts WHERE login=?',$dedicatedAdmin)->fetchColumn()===0,
  'Dedicated admin account was not deleted');
 aclCheck((int)query($db,'SELECT COUNT(*) FROM gym_club_staff')->fetchColumn()===0,
  'Club assignment history was not fully removed');
 aclCheck(query($db,'SELECT account_type FROM accounts WHERE login=?',$cleanupSuper)->fetchColumn()==='super_admin'
   && (int)query($db,'SELECT admin FROM accounts WHERE login=?',$cleanupSuper)->fetchColumn()===1,
  'Super administrator account was modified');
-query($db,'DELETE FROM records WHERE owner IN (?,?,?)',$legacyAdmin,$ordinaryAthlete,$platform);
+$repeat=cleanupPreview($db);
+aclCheck($repeat['club_admin_accounts']===0&&$repeat['club_staff_assignments']===0,
+ 'Cleanup was not idempotent on a second preview');
+query($db,'DELETE FROM records WHERE owner IN (?,?)',$legacyAdmin,$ordinaryAthlete);
 query($db,'DELETE FROM accounts WHERE login IN (?,?,?)',$legacyAdmin,$ordinaryAthlete,$cleanupSuper);
 query($db,'DELETE FROM gym_locations WHERE id=?',$cleanupGym);
 
