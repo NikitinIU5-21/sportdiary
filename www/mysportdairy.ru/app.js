@@ -902,17 +902,34 @@ function render(focus=false) {
  if(account.accountType&&account.accountType!=="athlete"){
   root.classList.remove("winter-active");clearMotivator();mountRest(null,restSettings,null);
   const superAdmin=account.accountType==="super_admin";
-  const links=superAdmin?[["overview","Панель управления"],["gym-admin","Клубы и оборудование"],["club-admin","Кабинет клуба"],["club-staff-admin","Администраторы клубов"],["users","Пользователи"]]:[["club-admin","Кабинет клуба"]];
-  const active=superAdmin?current:"club-admin";
-  const content=active==="club-admin"?'<div id="role-club-admin" class="stack"></div>':
-   active==="gym-admin"?'<div id="role-gym-admin" class="stack"></div>':
-   active==="club-staff-admin"?'<div id="role-club-staff" class="stack"></div>':
-   active==="users"?'<div id="role-users" class="stack">Загружаем пользователей…</div>':
-   '<section class="panel stack"><h2>Панель управления MySportDiary</h2><p>Административная учётная запись приложения. Спортсменский дневник в этой учётной записи недоступен.</p></section>';
-  root.innerHTML='<div class="shell app-navigation"><aside class="sidebar"><div class="sidebar-top"><a class="brand" href="#overview"><span class="brand-mark">'+icon("dumbbell")+'</span><span>MySportDiary<br>Администрирование</span></a></div><nav class="desktop-nav" aria-label="Администрирование">'+links.map(([id,label])=>'<a class="nav-link '+(active===id?'active':'')+'" href="#'+id+'">'+esc(label)+'</a>').join("")+'</nav><div class="sidebar-note"><span>'+icon("lock")+' '+esc(account.login)+'</span><button class="button quiet" type="button" data-action="logout">Выйти</button></div></aside><main id="content" tabindex="-1"><header class="page-head"><h1>'+esc(superAdmin?'Панель администратора приложения':'Кабинет администратора клуба')+'</h1></header>'+content+'</main></div>';
+  const links=superAdmin?[["overview","Панель управления"],...Object.entries(adminNav).map(([id,value])=>[id,value[0]])]:[["club-admin","Кабинет клуба"]];
+  const active=superAdmin?(links.some(([id])=>id===current)?current:"overview"):"club-admin";
+  const pages={
+   overview:'<section class="panel stack"><h2>Панель управления MySportDiary</h2><p>Административная учётная запись приложения. Спортсменский дневник, личные тренировки и замеры в ней недоступны.</p><p class="muted">Выбери нужный раздел в меню.</p></section>',
+   "onboarding-report":'<div id="onboarding-report" class="stack">Загрузка аналитики обучения…</div>',
+   "gym-admin":'<div id="role-gym-admin" class="stack"></div>',
+   "club-admin":'<div id="role-club-admin" class="stack"></div>',
+   "club-staff-admin":'<div id="role-club-staff" class="stack"></div>',
+   "anatomy-extra-admin":'<div id="anatomy-extra-admin" class="stack"></div>',
+   "photo-admin":'<div id="photo-admin" class="stack"></div>',
+   "help-admin":'<div id="help-admin" class="stack"></div>',
+   "coach-admin":'<div id="coach-admin" class="stack"></div>',
+   "achievement-settings":achievementSettingsPage(),
+   users:'<div id="role-users" class="stack">Загружаем пользователей…</div>',
+   common:catalogPage(true),
+   "shared-templates":sharedTemplatesAdmin()
+  };
+  const labels={overview:"Панель управления",...Object.fromEntries(links.map(([id,label])=>[id,label]))};
+  root.innerHTML='<div class="shell app-navigation"><aside class="sidebar"><div class="sidebar-top"><a class="brand" href="#overview"><span class="brand-mark">'+icon("dumbbell")+'</span><span>MySportDiary<br>Администрирование</span></a></div><nav class="desktop-nav" aria-label="Администрирование">'+links.map(([id,label])=>'<a class="nav-link '+(active===id?'active':'')+'" href="#'+id+'">'+esc(label)+'</a>').join("")+'</nav><div class="sidebar-note"><span>'+icon("lock")+' '+esc(account.login)+'</span><button class="button quiet" type="button" data-action="logout">Выйти</button></div></aside><main id="content" tabindex="-1"><header class="page-head"><h1>'+esc(labels[active]||"Администрирование")+'</h1></header>'+(pages[active]||pages.overview)+'</main></div>';
+  if(!superAdmin){mountClubAdmin(root.querySelector("#role-club-admin"));return;}
+  if(active==="onboarding-report"){const host=root.querySelector("#onboarding-report");import("./onboarding-report.js?v=4").then(m=>{if(host?.isConnected)m.mountOnboardingReport(host,request);}).catch(()=>{if(host?.isConnected)host.textContent="Не удалось загрузить отчёт.";});}
+  if(active==="gym-admin")mountGym(root.querySelector("#role-gym-admin"),{owner:account.login,fitScope:null,admin:true,platformAdmin:true,showMemberships:false,catalog,onExercise:id=>{const e=getExercise(id);if(e)openDialog(esc(e.name),exerciseDescription(e));}});
   if(active==="club-admin")mountClubAdmin(root.querySelector("#role-club-admin"));
-  if(active==="gym-admin")mountGym(root.querySelector("#role-gym-admin"),{owner:account.login,fitScope:null,admin:true,platformAdmin:true,showMemberships:false,catalog:[],onExercise:()=>{}});
   if(active==="club-staff-admin")mountClubStaffAdmin(root.querySelector("#role-club-staff"));
+  if(active==="photo-admin")mountPhotoAdmin(root.querySelector("#photo-admin"));
+  if(active==="help-admin")mountHelpAdmin(root.querySelector("#help-admin"));
+  if(active==="coach-admin")mountCoachAdmin(root.querySelector("#coach-admin"));
+  if(active==="anatomy-extra-admin"){const host=root.querySelector("#anatomy-extra-admin");import("./anatomy-extra/extra.js?v=20261205-extra2").then(m=>{if(host?.isConnected)m.mountExtra({management:host});}).catch(()=>{if(host?.isConnected)host.textContent="Не удалось загрузить управление.";});}
   if(active==="users"){request("accounts").then(result=>{adminAccounts=result.accounts||[];const host=root.querySelector("#role-users");if(host?.isConnected)host.innerHTML=accountsPage();}).catch(error=>{const host=root.querySelector("#role-users");if(host)host.textContent=error.message;});}
   return;
  }
@@ -1577,6 +1594,11 @@ async function synchronize(redraw) {
   clubAdmin=account.accountType==="club_admin";
   diary=undefined;offlineOwner=null;coachInfo={role:false,athletes:[],coaches:[]};restSettings={...restDefaults};
   bottomLayout=[...defaultBottomLayout];bottomBase=[...defaultBottomLayout];overviewLayout=[...defaultLayout];overviewBase=[...defaultLayout];
+  if(account.accountType==="super_admin"){
+   catalog=state.exercises??[];sharedTemplates=state.sharedTemplates??[];
+   achievementConfig=state.achievementSettings??{thresholds:defaultThresholds,revision:0};
+   exercises.clear();for(const item of catalog)exercises.set(item.id,item);
+  }else{catalog=[];sharedTemplates=[];exercises.clear();}
   if(redraw)render();
   return;
  }
