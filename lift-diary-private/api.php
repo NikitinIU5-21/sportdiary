@@ -166,6 +166,12 @@ function selectExercises(PDO $db, string $login): array
     return query($db, "SELECT * FROM exercises WHERE owner='' OR owner=? ORDER BY name", $login)->fetchAll();
 }
 
+function clubAdminState(PDO $db,array $user): void
+{
+    respond(['account'=>accountView($user,$db),'roleHome'=>true,
+        'exercises'=>array_map('exerciseView',selectExercises($db,''))]);
+}
+
 function adminState(PDO $db,array $user): void
 {
     [$catalog,$sharedRows,$settings]=transaction($db,fn()=>[
@@ -591,11 +597,7 @@ function handleRequest(array $config): void
     $accountType=$user['account_type']??(!empty($user['admin'])?'super_admin':'athlete');
     if ($path === '/api/state' && !$post) {
         if($accountType==='super_admin') { adminState($db,$user); return; }
-        if($accountType==='club_admin') {
-            respond(['account'=>accountView($user,$db),'roleHome'=>true,
-                'exercises'=>array_map('exerciseView',selectExercises($db,''))]);
-            return;
-        }
+        if($accountType==='club_admin') { clubAdminState($db,$user); return; }
         if($accountType!=='athlete') {
             fail('Тип учётной записи не поддерживается.',403);return;
         }
