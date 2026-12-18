@@ -18,11 +18,13 @@
  body.qr-printing{display:block!important;background:#fff!important;padding:0!important;margin:0!important;min-height:0!important}
  body.qr-printing>*:not(#gym-qr-print){display:none!important}
  body.qr-printing #gym-qr-print{display:block!important;page:qrSheet;background:#fff;color:#000}
+ body.qr-printing #gym-qr-print.qr-print-single{page:auto}
  .qr-print-sheet{display:grid;justify-content:start;align-content:start;gap:3mm;break-after:page;page-break-after:always;break-inside:avoid}
  .qr-print-sheet:last-child{break-after:auto;page-break-after:auto}
- .qr-large .qr-print-sheet{grid-template-columns:repeat(3,50mm)}
- .qr-small .qr-print-sheet{grid-template-columns:repeat(4,40mm)}
+ .qr-print-sheet{grid-template-columns:repeat(var(--qr-columns),var(--qr-width))}
  .qr-print-sheet svg{display:block;max-width:none;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .qr-print-single .qr-print-sheet{display:block;width:var(--qr-width);height:var(--qr-height);gap:0;break-after:auto;page-break-after:auto}
+ .qr-print-single .qr-print-sheet svg{width:var(--qr-width);height:var(--qr-height)}
 }
 
 .gym-pass-barcode{display:block;width:100%;height:min(45vh,220px);image-rendering:pixelated;background:#fff}.gym-motion-pass{width:min(96vw,640px);max-width:96vw;max-height:94dvh;padding:14px;box-sizing:border-box;border:0;border-radius:20px;margin:auto;background:var(--surface);color:var(--text);overflow:auto;text-align:center}.gym-motion-pass::backdrop{background:#000b}

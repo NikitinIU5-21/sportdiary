@@ -209,3 +209,14 @@ await import('./test_motion_calibration.mjs');
 for(const p of ["/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-catalogschedule5-pwacanonical1-acl1-gymqr05b-analyticsgate1-aggregateon1-hms1-library55-stretch-gymfit-hms1-catalog2-covers1-maps1-motionpass1-motionsettings1-motioncalibration1","/motion-gym-pass.js?v=3-calibration","/motion-calibration.js?v=1"])assert(cached.includes(p));
 
 for(const p of ["/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-catalogschedule5-pwacanonical1-acl1-gymqr05b-analyticsgate1-aggregateon1-hms1-library55-stretch-gymfit-hms1-catalog2-covers1-maps1-motionpass1-motionsettings1-motioncalibration1-longaxis1","/motion-gym-pass.js?v=4-long-axis","/motion-gym-pass-engine.js?v=3-long-axis","/motion-calibration.js?v=2-long-axis"])assert(cached.includes(p));
+
+
+for(const p of [
+ "/gym.js?v=17-boomerang-qr",
+ "/gym-qr-center.js?v=7-boomerang-labels",
+ "/gym-qr-labels.js?v=4-boomerang-stickers",
+ "/gym-qr.js?v=3",
+ "/gym.css?v=6-boomerang-qr",
+ "/club-admin.js?v=9-boomerang-members",
+ "/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-catalogschedule5-pwacanonical1-acl1-gymqr05b-analyticsgate1-aggregateon1-hms1-library55-stretch-gymfit-hms1-catalog2-covers1-maps1-motionpass1-motionsettings1-motioncalibration1-longaxis1-relativepose1-motionresume1-clubaccess08-workoutcompact1-boomerangqr5"
+])assert(cached.includes(p),'Missing Boomerang offline resource '+p);
