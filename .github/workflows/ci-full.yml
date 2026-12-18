@@ -49,6 +49,7 @@ jobs:
       - run: node --test scripts/test-smart-hints-engine.mjs scripts/test-smart-hints-stats.mjs
       - run: php scripts/test-onboarding-state.php
       - run: php scripts/test-smart-hints-state.php
+      - run: php -l scripts/club_admin_cleanup.php
       - run: composer validate --no-check-publish
         working-directory: lift-diary-private
 
