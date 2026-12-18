@@ -6,7 +6,7 @@ const root="www/mysportdairy.ru/";
 const gym={id:"alpha",name:"Клуб Бумеранг",location:"Павловский Посад",archived:false};
 let codes=[{id:"code-1",code:"К7М2Р9",code_hint:"9",issued_at:"2026-12-17 10:00:00.000000",expires_at:"2027-01-16 10:00:00.000000",status:"available"}];
 let memberships=[{id:"membership-1",display_login:"Спортсмен",status:"active",activatedAt:"2026-12-16 10:00:00.000000",activationCode:"К7М2Р9"}];
-let staff=[{id:"staff-1",login:"manager@example.test",displayLogin:"Менеджер",role:"club_admin",grantedAt:"2026-12-15 10:00:00.000000",grantedBy:"root",revokedAt:null,revokedBy:null}];
+let staff=[{id:"staff-1",displayLogin:"Менеджер",role:"club_admin",grantedAt:"2026-12-15 10:00:00.000000",grantedBy:"root",revokedAt:null,revokedBy:null}];
 const requests=[];
 const server=http.createServer(async(req,res)=>{try{
  const url=new URL(req.url,"http://localhost"),path=url.pathname;
@@ -27,13 +27,17 @@ const server=http.createServer(async(req,res)=>{try{
   }
   if(path==="/api/gym/staff/admin"&&req.method==="GET")return json({gym,staff});
   if(path==="/api/gym/staff/admin"&&req.method==="POST"){
+   if(body.action==="create"){
+    const item={id:"staff-"+(staff.length+1),displayLogin:body.accountLogin,role:"club_admin",grantedAt:"2026-12-17 12:00:00",grantedBy:"root",revokedAt:null,revokedBy:null};
+    staff.push(item);return json({ok:true,created:true,granted:true,displayLogin:body.accountLogin,temporaryPassword:true});
+   }
    if(body.action==="grant"){
-    const active=staff.find(s=>s.login===body.accountLogin&&!s.revokedAt);
-    if(!active)staff.push({id:"staff-"+(staff.length+1),login:body.accountLogin,displayLogin:body.accountLogin,role:"club_admin",grantedAt:"2026-12-17 12:00:00",grantedBy:"root",revokedAt:null,revokedBy:null});
+    const active=staff.find(s=>s.displayLogin===body.accountLogin&&!s.revokedAt);
+    if(!active)staff.push({id:"staff-"+(staff.length+1),displayLogin:body.accountLogin,role:"club_admin",grantedAt:"2026-12-17 12:00:00",grantedBy:"root",revokedAt:null,revokedBy:null});
     return json({ok:true,granted:true});
    }
    if(body.action==="revoke"){
-    const active=staff.find(s=>s.login===body.accountLogin&&!s.revokedAt);
+    const active=staff.find(s=>s.id===body.staffId&&!s.revokedAt);
     if(active)active.revokedAt="2026-12-17 12:05:00";
     return json({ok:true,revoked:true});
    }
@@ -71,13 +75,16 @@ try{
  await page.locator('[data-club-revoke="code-1"]').click();
  await page.getByText("Код отозван.").waitFor();
  assert.equal(codes.find(c=>c.id==="code-1").status,"revoked");
- await page.locator('[data-staff-grant] input[name="accountLogin"]').fill("new-manager@example.test");
- await page.locator('[data-staff-grant] button[type="submit"]').click();
- await page.getByText("Роль администратора назначена.").waitFor();
- assert(staff.some(s=>s.login==="new-manager@example.test"&&!s.revokedAt));
- await page.locator('[data-staff-revoke="new-manager@example.test"]').click();
+ await page.locator('[data-staff-create] input[name="accountLogin"]').fill("new-manager@example.test");
+ await page.locator('[data-staff-create] input[name="password"]').fill("Temporary-password-1");
+ await page.locator('[data-staff-create] button[type="submit"]').click();
+ await page.getByText("Учётная запись администратора создана и назначена клубу.").waitFor();
+ const createdStaff=staff.find(s=>s.displayLogin==="new-manager@example.test");
+ assert(createdStaff&&!createdStaff.revokedAt);
+ assert.equal(requests.findLast(x=>x.path==="/api/gym/staff/admin"&&x.method==="POST").body.action,"create");
+ await page.locator('[data-staff-revoke="'+createdStaff.id+'"]').click();
  await page.getByText("Роль отозвана. Доступ к кабинету клуба закрыт.").waitFor();
- assert(staff.some(s=>s.login==="new-manager@example.test"&&s.revokedAt));
+ assert(staff.some(s=>s.displayLogin==="new-manager@example.test"&&s.revokedAt));
  assert.deepEqual(errors,[]);
  console.log("CLUB_ADMIN_ACCESS_CODES_MEMBERSHIP_AND_STAFF_UI_OK");
 }finally{await browser?.close();server.close();}
