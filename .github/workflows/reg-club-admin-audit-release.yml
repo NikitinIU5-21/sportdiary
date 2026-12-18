@@ -77,6 +77,8 @@ jobs:
       - run: php -l lift-diary-private/migrate-club-admin-audit.php
       - run: php -l scripts/club-admin-audit-migration.php
       - run: python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
+      - name: Test runner-side streamed MySQL restore verifier
+        run: python3 -m unittest discover -s scripts -p 'test_restore_mysql_stream.py'
       - name: Reconfirm main before touching production
         env:
           GH_TOKEN: ${{ github.token }}
