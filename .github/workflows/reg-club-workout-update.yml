@@ -62,7 +62,7 @@ jobs:
           test "$TARGET" = "$GITHUB_SHA"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git diff --check fa064f6bd47e6bc2079b8d210c9988b5164ce39e HEAD -- www/mysportdairy.ru lift-diary-private
-          expected_files="$(printf '%s\\n' \
+          expected_files="$(printf '%s\n' \
             'lift-diary-private/api.php' \
             'lift-diary-private/gym-club-access.php' \
             'lift-diary-private/gym-club-access.sql' \
@@ -77,7 +77,7 @@ jobs:
             'www/mysportdairy.ru/index.html' \
             'www/mysportdairy.ru/sw.js' | sort)"
           actual_files="$(git diff --name-only fa064f6bd47e6bc2079b8d210c9988b5164ce39e HEAD -- www/mysportdairy.ru lift-diary-private | sort)"
-          diff -u <(printf '%s\\n' "$expected_files") <(printf '%s\\n' "$actual_files")
+          diff -u <(printf '%s\n' "$expected_files") <(printf '%s\n' "$actual_files")
           if [ "$APPLY" = true ]; then
             test "$CONFIRMATION" = 'PUBLISH CLUB WORKOUT UPDATE'
             [[ "$PREVIEW_ID" =~ ^[0-9]+$ ]]
