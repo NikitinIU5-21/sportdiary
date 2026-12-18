@@ -12,6 +12,13 @@ function aclCall(callable $work,int $status=200):array{
  aclCheck(http_response_code()===$status,'Unexpected API status '.http_response_code().' (expected '.$status.')');
  return json_decode($raw,true,flags:JSON_THROW_ON_ERROR);
 }
+function aclPhoto(PDO $db,array $user,string $equipment,int $status):void{
+ $_GET=['id'=>$equipment,'position'=>'0'];http_response_code(200);ob_start();
+ gymEndpoint($db,$user,'/api/gym/photo',false,new stdClass);$raw=ob_get_clean();
+ aclCheck(http_response_code()===$status,'Unexpected equipment photo status '.http_response_code().' (expected '.$status.')');
+ if($status===200)aclCheck(strlen($raw)>100,'Expected equipment photo bytes were not returned');
+ $_GET=[];
+}
 $db=new PDO('mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4','lift_fixture','fixture-only-password',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
 aclCheck(accountRouteAllowed('athlete','/api/record'),'Athlete lost access to personal diary API');
 aclCheck(!accountRouteAllowed('athlete','/api/accounts'),'Athlete can reach account administration API');
@@ -88,6 +95,8 @@ aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'
 aclCheck(gymCanManage($db,$managerUser,$alpha)&&!gymCanManage($db,$managerUser,$beta),'Club ACL does not isolate assigned gym');
 $permissions=aclCall(fn()=>gymClubPermissionsEndpoint($db,$managerUser));aclCheck($permissions['canManage']===true,'Assigned club administrator permission probe was negative');
 aclCheck(gymCanManage($db,$secondUser,$beta)&&!gymCanManage($db,$secondUser,$alpha),'Second club ACL does not isolate assigned gym');
+aclPhoto($db,$managerUser,$equipA,200);aclPhoto($db,$managerUser,$equipB,404);
+aclPhoto($db,$platformUser,$equipA,200);aclPhoto($db,$platformUser,$equipB,200);
 $_GET=['gym'=>$alpha];
 $staff=aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,false,new stdClass));
 aclCheck(count($staff['staff'])===2&&count(array_filter($staff['staff'],fn($r)=>in_array($r['login'],[$manager,$createdLogin],true)))===2,'Platform staff listing mismatch');
