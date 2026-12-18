@@ -52,7 +52,7 @@ foreach($equipmentIds as $id){
 }
 foreach($gymIds as $gym)query($db,'DELETE FROM gym_qr_gym_policy WHERE gym_id=?',$gym);
 foreach($gymIds as $gym)query($db,'DELETE FROM gym_locations WHERE id=?',$gym);
-foreach(array_merge($logins,[$managerLogin,$secondLogin]) as $login)query($db,'DELETE FROM accounts WHERE login=?',$login);
+foreach($logins as $login)query($db,'DELETE FROM accounts WHERE login=?',$login);
 foreach([[$platform,1,1],[$athlete,0,1],[$outsider,0,1],[$inactive,0,0]] as [$login,$admin,$active]){
  query($db,'INSERT INTO accounts(login,display_login,login_key,hash,admin,active,temporary,generation) VALUES(?,?,?,?,?,?,0,0)',
   $login,$login,$login,password_hash('fixture-password',PASSWORD_DEFAULT),$admin,$active);
