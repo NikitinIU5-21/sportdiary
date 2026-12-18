@@ -569,7 +569,7 @@ function handleRequest(array $config): void
         fail('Действие недоступно.',403);return;
     }
     if ($path === '/api/state' && !$post) {
-        if(!$user['temporary'])onboardingObserve($db,$user);
+        if(!$user['temporary']&&!$clubAdminAccount)onboardingObserve($db,$user);
         if($clubAdminAccount){respond(['account'=>accountView($user,$db)]);return;}
         $user['temporary'] ? respond(['account' => accountView($user,$db)]) : diaryState($db, $user);
         return;
