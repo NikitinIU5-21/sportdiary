@@ -115,4 +115,12 @@
 - Offline athlete queue, local import and pending QR club activation are skipped for administrative identities.
 - ACL MySQL tests cover account-type-aware permissions, rejection of stale athlete staff assignments, creation of a dedicated club admin, and assignment by the visible login.
 
+## Implementation progress — phase 3
+
+- Centralized role-to-route authorization in accountRouteAllowed(); unknown account types are denied by default.
+- Athlete accounts are explicitly blocked from administrative API routes, including account management, club access/code/QR administration, equipment administration, shared catalog administration, and platform help/coach/body administration.
+- Added direct policy assertions for athlete, club_admin, super_admin, and unknown account types to the MySQL ACL test.
+- The super-admin account list now returns account_type and displays distinct labels for athlete, club administrator, and super administrator.
+- A newly created club-admin account can be assigned to a club before its first login. The temporary-password guard still prevents access to the club cabinet until the employee changes the password.
+
 **Still not complete:** CI for the latest backend and UI commits must pass; more complete super-admin tools and direct-route tests remain; production migration/preflight and replacement of existing staff assignments have not been performed. The migration must be previewed and reviewed before any production apply. Do not deploy this branch as a completed role-separation feature.
