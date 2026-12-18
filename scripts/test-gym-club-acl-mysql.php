@@ -76,7 +76,7 @@ aclCheck(gymCanManage($db,$secondUser,$beta)&&!gymCanManage($db,$secondUser,$alp
 
 $_GET=['gym'=>$alpha];
 $staff=aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,false,new stdClass));
-aclCheck(count($staff['staff'])===1&&$staff['staff'][0]['login']===$manager,'Platform staff listing mismatch');
+aclCheck(count($staff['staff'])===1&&$staff['staff'][0]['login']===$managerAccount['login'],'Platform staff listing mismatch');
 $_GET=['gym'=>$alpha];
 $access=aclCall(fn()=>gymClubAccessAdminEndpoint($db,$managerUser,false,new stdClass,$key));
 aclCheck($access['gym']['id']===$alpha,'Club admin cannot read own access registry');
@@ -150,8 +150,9 @@ $_GET=['athlete'=>$manager];
 aclCheck(!gymCanManage($db,$managerUser,$alpha),'Athlete context retained club permissions');
 aclCall(fn()=>gymRegistryEndpoint($db,$managerUser,false,new stdClass),403);
 unset($_GET['athlete']);
-aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'revoke','gymId'=>$alpha,'accountLogin'=>$manager]));
+aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'revoke','gymId'=>$alpha,'accountLogin'=>$managerAccount['login']]));
 aclCheck(!gymCanManage($db,$managerUser,$alpha),'Revoked club administrator retained permissions');
+aclCheck(gymAccountRole($db,$managerUser)==='club_admin','Revoking a club assignment must not turn the login into an athlete account');
 $permissions=aclCall(fn()=>gymClubPermissionsEndpoint($db,$managerUser));aclCheck($permissions['canManage']===false,'Revoked club administrator permission probe remained positive');
 $_GET=[];
 aclCall(fn()=>gymEndpoint($db,$managerUser,'/api/gym/admin',false,new stdClass),403);
@@ -160,7 +161,7 @@ $history=aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,false,new std
 aclCheck(count($history['staff'])===1&&$history['staff'][0]['revokedAt']!==null,'Club staff revocation history was not retained');
 aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'create','gymId'=>$alpha,'login'=>'acl-club-manager-returned']));
 $returnedAccount=query($db,'SELECT login FROM accounts WHERE login_key=?','acl-club-manager-returned')->fetch();
-$returnedUser=['login'=>$returnedAccount['login'],'admin'=>0,'temporary'=>1];
+$returnedUser=['login'=>$returnedAccount['login'],'admin'=>0,'temporary'=>1];$logins[]=$returnedAccount['login'];
 aclCheck(gymAccountRole($db,$returnedUser)==='club_admin','New replacement admin was not classified as CLUB_ADMIN');
 $_GET=['gym'=>$alpha];
 $history=aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,false,new stdClass));
