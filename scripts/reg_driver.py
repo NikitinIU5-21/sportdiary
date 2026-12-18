@@ -187,7 +187,7 @@ def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
     operation = os.environ["OPERATION"]
-    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","gym_club_access_schema","gym_club_access_release"}:
+    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","gym_club_access_schema","gym_club_access_release","account_role_preview"}:
         raise RuntimeError("Invalid operation")
     # Temporary removal of manual support-confirmation gate; pinned host verification remains mandatory.
     print("NOTICE: external SSH fingerprint not independently confirmed; strict pinned host verification remains enabled", flush=True)
@@ -269,6 +269,14 @@ def main():
         # Always verify the actual installed baseline; never upload application files.
         payload.update(baseline_commit=baseline,baseline=manifest(tree(baseline)),
                        auth_schema_code=Path("scripts/auth-schema-migration.php").read_text(encoding="utf-8"))
+    elif operation == "account_role_preview":
+        baseline = os.environ["BASELINE"]
+        target = git("rev-parse","HEAD").decode().strip()
+        if os.environ.get("APPLY") != "false" or not re.fullmatch(r"[0-9a-f]{40}",baseline) or target != os.environ["GITHUB_SHA"]:
+            raise RuntimeError("Account role preview requires explicit read-only mode and exact main baseline")
+        subprocess.run(["git","merge-base","--is-ancestor",baseline,target],check=True)
+        payload.update(baseline_commit=baseline,baseline=manifest(tree(baseline)),
+                       role_preview_code=Path("scripts/club_admin_role_preview.php").read_text(encoding="utf-8"))
     elif operation == "gym_club_access_schema":
         baseline = os.environ["BASELINE"]
         target = git("rev-parse","HEAD").decode().strip()
