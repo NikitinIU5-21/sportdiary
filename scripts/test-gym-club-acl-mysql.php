@@ -69,7 +69,7 @@ foreach([[$alpha,'ACL Club Alpha'],[$beta,'ACL Club Beta']] as [$gym,$name])
  query($db,'INSERT INTO gym_locations(id,name,location) VALUES(?,?,?)',$gym,$name,'Fixture address');
 foreach([[$equipA,$alpha],[$equipB,$beta]] as [$equipment,$gym])
  query($db,'INSERT INTO gym_equipment(id,gym_id,data,photos) SELECT ?,?,data,photos FROM gym_equipment WHERE id=?',$equipment,$gym,'boomerang-001');
-$platformUser=['login'=>$platform,'admin'=>1,'account_type'=>'super_admin','temporary'=>0];
+$platformUser=['login'=>$platform,'admin'=>1,'account_type'=>'super_admin','active'=>1,'temporary'=>0];
 $adminBootstrap=aclCall(fn()=>adminState($db,$platformUser));
 aclCheck(($adminBootstrap['roleHome']??false)===true&&isset($adminBootstrap['exercises'],$adminBootstrap['sharedTemplates'],$adminBootstrap['achievementSettings']),'Super-admin bootstrap is missing required platform data');
 foreach(['diary','offlineOwner','restSettings','overviewLayout','bottomNavigation','characterSettings','coachInfo'] as $forbidden)
