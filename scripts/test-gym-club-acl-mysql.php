@@ -69,6 +69,19 @@ foreach([[$equipA,$alpha],[$equipB,$beta]] as [$equipment,$gym])
 $fixtureJpeg='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD3+iiigD//2Q==';
 foreach([$equipA,$equipB] as $equipment)query($db,'UPDATE gym_equipment SET photos=? WHERE id=?',encodeJson([$fixtureJpeg]),$equipment);
 $platformUser=['login'=>$platform,'admin'=>1,'temporary'=>0];
+$adminState=aclCall(fn()=>platformAdminState($db,$platformUser));
+aclCheck(!array_key_exists('diary',$adminState)&&!array_key_exists('offlineOwner',$adminState)&&!array_key_exists('coachInfo',$adminState),'SUPER_ADMIN state exposed athlete diary context');
+aclCheck(isset($adminState['exercises'])&&isset($adminState['sharedTemplates'])&&isset($adminState['achievementSettings']),'SUPER_ADMIN state omitted platform administration data');
+aclCheck(accountView($platformUser,$db)['role']==='super_admin','Platform account role was not identified as SUPER_ADMIN');
+foreach(['/api/record','/api/body','/api/body/measurement','/api/personal-backup','/api/gym/access/activate','/api/gym/access/mine','/api/gym/qr/activation','/api/coach/summary','/api/coach/consent','/api/generator/settings','/api/navigation/config'] as $athletePath)
+ aclCheck(!superAdminAllowedRequest($athletePath,true,new stdClass),'SUPER_ADMIN unexpectedly retained athlete endpoint '.$athletePath);
+aclCheck(!superAdminAllowedRequest('/api/gym/admin',false,new stdClass,true),'SUPER_ADMIN could enter athlete/coach context');
+aclCheck(superAdminAllowedRequest('/api/gym/admin',false,new stdClass),'SUPER_ADMIN lost global gym administration');
+aclCheck(superAdminAllowedRequest('/api/gym/staff/admin',false,new stdClass),'SUPER_ADMIN lost club staff administration');
+aclCheck(superAdminAllowedRequest('/api/accounts',false,new stdClass),'SUPER_ADMIN lost global account administration');
+aclCheck(superAdminAllowedRequest('/api/exercise',true,(object)['scope'=>'common']),'SUPER_ADMIN lost common catalog administration');
+aclCheck(!superAdminAllowedRequest('/api/exercise',true,(object)['scope'=>'personal']),'SUPER_ADMIN retained personal exercise editing');
+aclCheck(!superAdminAllowedRequest('/api/exercise/media',true,(object)['scope'=>'personal']),'SUPER_ADMIN retained personal exercise media access');
 $managerUser=['login'=>$managerLogin,'admin'=>0,'temporary'=>0];
 $secondUser=['login'=>$secondLogin,'admin'=>0,'temporary'=>0];
 // Model the first-login password change before testing a later reassignment.

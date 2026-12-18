@@ -47,6 +47,20 @@ function clubAdminAllowedPath(string $path): bool {
         '/api/gym/qr/admin','/api/gym/qr/analytics/admin'
     ],true);
 }
+function superAdminAllowedRequest(string $path,bool $post,stdClass $body,bool $athleteContext=false): bool {
+    if($athleteContext)return false;
+    if(in_array($path,['/api/exercise','/api/exercise/media','/api/exercises/remove'],true))
+        return $post&&($body->scope??null)==='common';
+    return in_array($path,[
+        '/api/state','/api/logout','/api/password','/api/privacy','/api/profile/name',
+        '/api/help','/api/help/admin','/api/onboarding/report',
+        '/api/gym/permissions','/api/gym/access/admin','/api/gym/staff/admin',
+        '/api/gym/admin','/api/gym/photo','/api/gym/instances/admin',
+        '/api/gym/qr/admin','/api/gym/qr/analytics/admin',
+        '/api/coach/admin','/api/body/photo-admin','/api/achievements/settings',
+        '/api/accounts','/api/templates/shared','/api/anatomy-extra/admin'
+    ],true);
+}
 function accountView(array $user, ?PDO $db=null): array
 {
     $role=!empty($user['admin'])?'super_admin':'athlete';
@@ -195,6 +209,23 @@ function diaryState(PDO $db, array $user, ?array $actor=null): void
         }
     }
     respond(['account' => accountView($user,$db), 'diary' => $diary, 'exercises' => $exercises, 'sharedTemplates' => $sharedTemplates, 'achievementPlanHistory' => $planHistory, 'achievementSettings' => $settings, 'restSettings' => restSettings($db, ($actor??$user)['login']), 'overviewLayout' => $actor===null?overviewLayout($db,$user['login']):null, 'overviewConfig' => $actor===null?overviewConfig($db,$user['login']):null, 'bottomNavigation' => $actor===null?bottomNavigationConfig($db,$user['login']):null, 'characterSettings' => $actor===null?characterSettings($db,$user['login']):null, 'coachInfo'=>coachInfo($db,$actor??$user), 'actor'=>accountView($actor??$user,$db),'offlineOwner'=>$actor===null?$user['login']:null]);
+}
+
+function platformAdminState(PDO $db,array $user): void {
+    $rows=query($db,"SELECT * FROM exercises WHERE owner='' ORDER BY name")->fetchAll();
+    $sharedRows=query($db,'SELECT data,revision FROM shared_templates ORDER BY id')->fetchAll();
+    $sharedTemplates=[];
+    foreach($sharedRows as $row){
+        $data=json_decode($row['data'],true,flags:JSON_THROW_ON_ERROR);
+        $data['revision']=(int)$row['revision'];
+        $sharedTemplates[]=$data;
+    }
+    respond([
+        'account'=>accountView($user,$db),
+        'exercises'=>array_map('exerciseView',$rows),
+        'sharedTemplates'=>$sharedTemplates,
+        'achievementSettings'=>achievementSettings($db)
+    ]);
 }
 
 function writeSharedTemplate(PDO $db, array $user, stdClass $body): void
@@ -545,6 +576,9 @@ function handleRequest(array $config): void
     if($clubAdminAccount&&!clubAdminAllowedPath($path)){
         fail('Эта учётная запись предназначена только для управления клубом.',403);return;
     }
+    if(!empty($user['admin'])&&isset($_GET['athlete'])){
+        fail('Суперадминистратор не может переходить в режим спортсмена или подопечного.',403);return;
+    }
     if ($path === '/api/logout' && $post) {
         query($db, 'DELETE FROM sessions WHERE token=?', $token);
         setSessionCookie('', -3600);
@@ -569,14 +603,19 @@ function handleRequest(array $config): void
         fail('Действие недоступно.',403);return;
     }
     if ($path === '/api/state' && !$post) {
-        if(!$user['temporary']&&!$clubAdminAccount)onboardingObserve($db,$user);
+        if(!$user['temporary']&&!$clubAdminAccount&&empty($user['admin']))onboardingObserve($db,$user);
+        if($user['temporary']){respond(['account'=>accountView($user,$db)]);return;}
         if($clubAdminAccount){respond(['account'=>accountView($user,$db)]);return;}
-        $user['temporary'] ? respond(['account' => accountView($user,$db)]) : diaryState($db, $user);
+        if(!empty($user['admin'])){platformAdminState($db,$user);return;}
+        diaryState($db, $user);
         return;
     }
     if ($user['temporary']) {
         fail('Сначала смени временный пароль.', 403);
         return;
+    }
+    if(!empty($user['admin'])&&!superAdminAllowedRequest($path,$post,$body)){
+        fail('Суперадминистратор не имеет доступа к функциям спортсмена.',403);return;
     }
     if ($path === '/api/gym/access/activate') {
         require_once __DIR__.'/gym-club-access.php';
