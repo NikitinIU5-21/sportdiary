@@ -140,4 +140,18 @@
 
 **Verification:** CI release gate passed for the role-separation branch at commit `d38072ee9d9593d38bb7632b9560087a5a51b1f4`: PHP/JS and browser suite, MySQL ACL/migration fixture, desktop/iOS/Android map browsers, and Python operations tests all passed. REG.RU publication was skipped because this is a feature branch.
 
-**Still not complete:** production migration preview/apply, review and replacement of existing active `gym_club_staff` assignments with separate `club_admin` accounts, and final release approval. Existing athlete accounts and their data must remain intact; do not auto-convert or merge them. Do not deploy this branch as a completed role-separation feature.
+## Revised legacy cleanup decision
+
+The owner clarified that former club administrators who previously used their account as an athlete must remain athletes with their complete history. The cleanup removes club-administration privileges and assignment history, not people or athlete data.
+
+- Delete all rows from `gym_club_staff`, including revoked assignment history.
+- Leave existing `athlete` accounts unchanged, even if they had club-staff assignments.
+- For each `club_admin` account, preserve and convert it to `athlete` if athlete-owned records, exercise catalog, body measurements/photos/drafts, coaching history, gym membership, personal settings, or other retained account references exist.
+- Delete only dedicated `club_admin` accounts with no retained personal-data or account references.
+- Remove old club-admin attribution from access-code issuer/redeemer/revoker fields; keep access codes, equipment, clubs, memberships, and QR data otherwise intact.
+- Never alter `super_admin` accounts. The platform administrator's separate athlete account and its diary remain untouched.
+- Added `scripts/club_admin_cleanup.php`. Default `--preview` is read-only and reports aggregate counts only. `--apply` uses a transaction, locks account rows, revokes sessions for affected accounts, and rolls back on unexpected retained references.
+
+**Safety boundary:** no production preview or apply has been run. The cleanup script is being validated in CI; the next step is a read-only production preview. No account data will be deleted until its counts and classifications have been reviewed.
+
+**Still not complete:** validate the cleanup script and tests in CI, run the read-only production preview, review aggregate conversion/deletion counts, then perform a separately approved backup and apply. Do not deploy this branch as a completed role-separation feature.
