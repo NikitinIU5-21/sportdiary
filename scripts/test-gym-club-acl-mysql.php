@@ -50,10 +50,10 @@ foreach([[$alpha,'ACL Club Alpha'],[$beta,'ACL Club Beta']] as [$gym,$name])
  query($db,'INSERT INTO gym_locations(id,name,location) VALUES(?,?,?)',$gym,$name,'Fixture address');
 foreach([[$equipA,$alpha],[$equipB,$beta]] as [$equipment,$gym])
  query($db,'INSERT INTO gym_equipment(id,gym_id,data,photos) SELECT ?,?,data,photos FROM gym_equipment WHERE id=?',$equipment,$gym,'boomerang-001');
-$platformUser=['login'=>$platform,'admin'=>1,'temporary'=>0];
-$managerUser=['login'=>$manager,'admin'=>0,'temporary'=>0];
-$secondUser=['login'=>$second,'admin'=>0,'temporary'=>0];
-$outsiderUser=['login'=>$outsider,'admin'=>0,'temporary'=>0];
+$platformUser=['login'=>$platform,'admin'=>1,'account_type'=>'super_admin','temporary'=>0];
+$managerUser=['login'=>$manager,'admin'=>0,'account_type'=>'club_admin','temporary'=>0];
+$secondUser=['login'=>$second,'admin'=>0,'account_type'=>'club_admin','temporary'=>0];
+$outsiderUser=['login'=>$outsider,'admin'=>0,'account_type'=>'athlete','temporary'=>0];
 aclCheck(gymCanManage($db,$platformUser,$alpha)&&gymCanManage($db,$platformUser,$beta),'Platform admin lost global access');
 aclCheck(!gymCanManage($db,$managerUser,$alpha)&&!gymCanManageAny($db,$managerUser),'Unassigned account received club access');
 $permissions=aclCall(fn()=>gymClubPermissionsEndpoint($db,$managerUser));aclCheck($permissions['canManage']===false,'Unassigned account permission probe was positive');
@@ -145,6 +145,7 @@ $_GET=['gym'=>$beta,'days'=>'30'];
 aclCall(fn()=>gymQrAnalyticsEndpoint($db,'/api/gym/qr/analytics/admin',false,new stdClass,$managerUser,true),404);
 $_GET=[];
 aclCheck(!gymCanManageAny($db,$outsiderUser),'Unassigned account can manage a club');
+aclCheck(!gymCanManage($db,['login'=>$manager,'admin'=>0,'account_type'=>'athlete','temporary'=>0],$alpha),'Athlete identity with stale staff assignment retained club access');
 $temporary=['login'=>$manager,'admin'=>0,'temporary'=>1];
 aclCheck(!gymCanManage($db,$temporary,$alpha),'Temporary account retained club permissions');
 $_GET=['athlete'=>$manager];
