@@ -6,7 +6,8 @@ export async function mountQrCenter(host,gymId){
  if(!host)return;let data,selected=new Set(),size="50x70",customWidth=50,customHeight=70,style="brand",filter="",status="all",busy=false,period="30",report=null;
  const endpoint="gym/qr/admin";const isValid=()=>host.isConnected;
  const error=message=>{const el=host.querySelector("[data-qr-center-error]");if(el)el.textContent=message;};
- const selectedItems=()=>data.items.filter(i=>selected.has(i.instanceId)&&i.eligible);\n const activeSize=()=>size==="custom"?customLabelSize(customWidth,customHeight):sizes[size];
+ const selectedItems=()=>data.items.filter(i=>selected.has(i.instanceId)&&i.eligible);
+ const activeSize=()=>size==="custom"?customLabelSize(customWidth,customHeight):sizes[size];
  const visible=()=>data.items.filter(i=>(status==="all"||status==="issued"&&i.eligible&&i.token||status==="missing"&&i.eligible&&!i.token||status==="blocked"&&!i.eligible)&&[i.name,i.code,i.zone].join(" ").toLocaleLowerCase("ru").includes(filter.toLocaleLowerCase("ru").trim()));
  function render(){
   if(!isValid())return;
