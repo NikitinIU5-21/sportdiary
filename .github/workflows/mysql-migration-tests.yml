@@ -31,6 +31,7 @@ jobs:
           extensions: pdo_mysql
           coverage: none
       - run: php -l scripts/migration_engine.php
+      - run: php -l lift-diary-private/migrate-account-types.php
       - name: Validate metadata fixture
         run: |
           php scripts/export_fixture_schema.php > "$RUNNER_TEMP/lift-expected-schema.json"
