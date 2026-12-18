@@ -24,6 +24,9 @@ foreach([[$platform,1],[$member,0],[$other,0]] as [$login,$isAdmin]){
  query($db,'INSERT INTO accounts(login,display_login,login_key,hash,admin,active,temporary,generation) VALUES(?,?,?,?,?,1,0,0) ON DUPLICATE KEY UPDATE login=login',
   $login,$login,$login,password_hash('fixture-password',PASSWORD_DEFAULT),$isAdmin);
 }
+query($db,'DELETE FROM gym_club_staff WHERE gym_id=?',$gym);
+query($db,'DELETE FROM sessions WHERE login IN (SELECT login FROM accounts WHERE login_key=?)','club-admin-fixture-new');
+query($db,'DELETE FROM accounts WHERE login_key=?','club-admin-fixture-new');
 query($db,'DELETE c FROM gym_access_challenges c JOIN gym_access_codes a ON a.id=c.access_code_id WHERE a.gym_id=?',$gym);
 query($db,'DELETE FROM gym_memberships WHERE gym_id=?',$gym);
 query($db,'DELETE FROM gym_access_codes WHERE gym_id=?',$gym);
@@ -54,6 +57,8 @@ $activated=gymAccessActivate($db,$memberUser,$prepared['challengeToken']);
 clubApiCheck($activated['ok']===true&&$activated['alreadyMember']===false,'First activation failed');
 $membership=query($db,'SELECT status,source_code_id FROM gym_memberships WHERE gym_id=? AND account_login=?',$gym,$member)->fetch();
 clubApiCheck($membership&&$membership['status']==='active'&&$membership['source_code_id']===$first['id'],'Membership was not created from the selected code');
+query($db,'UPDATE gym_access_codes SET expires_at=? WHERE id=?','2000-01-01 00:00:00.000000',$first['id']);
+clubApiCheck(query($db,'SELECT status FROM gym_memberships WHERE gym_id=? AND account_login=?',$gym,$member)->fetchColumn()==='active','An activated membership must remain active after its code activation deadline');
 $codeRow=query($db,'SELECT redeemed_by,redeemed_at FROM gym_access_codes WHERE id=?',$first['id'])->fetch();
 clubApiCheck($codeRow['redeemed_by']===$member&&$codeRow['redeemed_at']!==null,'Code was not atomically redeemed');
 $retry=gymAccessActivate($db,$memberUser,$prepared['challengeToken']);
