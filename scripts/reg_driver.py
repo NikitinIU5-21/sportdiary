@@ -209,6 +209,7 @@ def main():
                 raise RuntimeError("Only exact onboarding migration is allowed")
         if operation == "gym_club_access_release":
             reviewed = {
+                "c1f926c77b28984699f59168b5bd98ab507282ca": "ab4fc2e8dac6283dda61184ce5d199b4c82e8238",
                 "faa18b5d876d408b5f5b36be774101e51eafb02e": "49e181d9054206249892548dc32715891fbf4864",
                 "215fecf4254d00bcc4f08a8f8b5944d58dd4d8a6": "fa064f6bd47e6bc2079b8d210c9988b5164ce39e",
             }
