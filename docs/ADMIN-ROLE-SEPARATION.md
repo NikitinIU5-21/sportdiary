@@ -92,3 +92,14 @@
 5. Добавить интеграционные тесты на прямые API-запросы и миграцию.
 6. Провести preflight на production-копии, затем согласовать перенос действующих клубных администраторов.
 7. Выпустить через текущий GitHub → checks → preview → apply процесс. До успешного прохождения тестов не выкатывать на production.
+
+
+## Implementation progress — phase 1
+
+- Fresh-install schema now has `accounts.account_type` with the three approved values and athlete as the safe default.
+- The bootstrap account created by first installation is explicitly `super_admin`.
+- API account serialization now exposes `accountType`; older rows remain compatible until the migration is applied.
+- Added CLI migration `migrate-account-types.php` with `--preview` and `--apply`. Preview reports current account counts and active club-staff assignments. Apply adds the field if missing and maps legacy `admin=1` accounts to `super_admin`. It does not convert or remove club staff, change passwords, revoke sessions, or delete user data.
+- Added PHP syntax lint to the MySQL migration workflow.
+
+**Not yet implemented:** strict endpoint isolation, separate club-admin account creation, admin-only bootstrap UI, migration of existing club staff to separate accounts, and integration tests for the final role boundaries. The migration must be previewed and reviewed before any production apply. Do not deploy this phase by itself as a completed role-separation feature.
