@@ -130,4 +130,14 @@
 - Club administrators may read equipment photos only from their assigned clubs. Public athlete equipment-photo reads remain unchanged; super administrators retain platform-wide access.
 - Added MySQL ACL coverage for assigned-vs-unassigned equipment photo reads.
 
-**Still not complete:** CI for the latest backend and UI commits must pass; more complete super-admin tools and direct-route tests remain; production migration/preflight and replacement of existing staff assignments have not been performed. The migration must be previewed and reviewed before any production apply. Do not deploy this branch as a completed role-separation feature.
+## Implementation progress — phase 5
+
+- Club administrators now have two navigation destinations: the club cabinet and the equipment/QR workspace. The equipment workspace is filtered to their assigned clubs.
+- Both club administrators and super administrators receive only the shared exercise catalog needed to link equipment to exercises. Neither bootstrap includes athlete diary records, body measurements, personal settings, shared templates (for club admins), or offline ownership.
+- Club administrators cannot activate athlete QR memberships. Their temporary-password state blocks club permissions until the first password change, even if a club assignment was prepared in advance.
+- The API now validates the consistency of account_type and the legacy admin flag; unknown or mismatched identities are rejected.
+- The MySQL ACL fixture verifies scoped club bootstrap, platform bootstrap without athlete data, role-to-route boundaries, temporary account restrictions, and cross-club photo isolation.
+
+**Verification:** CI release gate passed for the role-separation branch at commit `d38072ee9d9593d38bb7632b9560087a5a51b1f4`: PHP/JS and browser suite, MySQL ACL/migration fixture, desktop/iOS/Android map browsers, and Python operations tests all passed. REG.RU publication was skipped because this is a feature branch.
+
+**Still not complete:** production migration preview/apply, review and replacement of existing active `gym_club_staff` assignments with separate `club_admin` accounts, and final release approval. Existing athlete accounts and their data must remain intact; do not auto-convert or merge them. Do not deploy this branch as a completed role-separation feature.
