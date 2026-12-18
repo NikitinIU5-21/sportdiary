@@ -39,6 +39,14 @@ function setSessionCookie(string $token, int $age): void
     ]);
 }
 
+function clubAdminAllowedPath(string $path): bool {
+    return in_array($path,[
+        '/api/state','/api/logout','/api/password',
+        '/api/gym/permissions','/api/gym/access/admin',
+        '/api/gym/admin','/api/gym/photo','/api/gym/instances/admin',
+        '/api/gym/qr/admin','/api/gym/qr/analytics/admin'
+    ],true);
+}
 function accountView(array $user, ?PDO $db=null): array
 {
     $role=!empty($user['admin'])?'super_admin':'athlete';
@@ -534,12 +542,7 @@ function handleRequest(array $config): void
     }
     require_once __DIR__.'/gym-club-access.php';
     $clubAdminAccount=empty($user['admin'])&&gymIsClubAdminAccount($db,(string)$user['login']);
-    if($clubAdminAccount&&!in_array($path,[
-        '/api/state','/api/logout','/api/password',
-        '/api/gym/permissions','/api/gym/access/admin',
-        '/api/gym/admin','/api/gym/photo','/api/gym/instances/admin',
-        '/api/gym/qr/admin','/api/gym/qr/analytics/admin'
-    ],true)){
+    if($clubAdminAccount&&!clubAdminAllowedPath($path)){
         fail('Эта учётная запись предназначена только для управления клубом.',403);return;
     }
     if ($path === '/api/logout' && $post) {
