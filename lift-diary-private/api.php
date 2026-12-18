@@ -559,6 +559,11 @@ function handleRequest(array $config): void
         fail('Сначала смени временный пароль.', 403);
         return;
     }
+    if ($path === '/api/accounts/club-admin' && $post) {
+        if (empty($user['admin'])) { fail('Недостаточно прав.',403); return; }
+        createClubAdminAccount($db,$body);
+        return;
+    }
     if ($path === '/api/gym/access/activate') {
         require_once __DIR__.'/gym-club-access.php';
         gymClubAccessActivateEndpoint($db,$user,$post);
