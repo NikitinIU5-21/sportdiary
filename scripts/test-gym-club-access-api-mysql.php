@@ -98,6 +98,9 @@ $clubAdminAccount=query($db,'SELECT login,display_login,admin,active,temporary F
 clubApiCheck($clubAdminAccount&&$clubAdminAccount['admin']==0&&(int)$clubAdminAccount['active']===1&&(int)$clubAdminAccount['temporary']===1,'Club administrator account was not created as a separate temporary account');
 clubApiCheck($clubAdminCreate['displayLogin']==='club-admin-fixture-new'&&strlen($clubAdminCreate['temporaryPassword'])>=12,'Initial club administrator credentials were not returned');
 clubApiCheck(gymAccountRole($db,$clubAdminAccount)==='club_admin','New club account was not classified as CLUB_ADMIN');
+clubApiCheck(!gymCanManage($db,$clubAdminAccount,$gym),'Temporary club administrator must change the initial password before managing the club');
+query($db,'UPDATE accounts SET temporary=0 WHERE login=?',$clubAdminAccount['login']);$clubAdminAccount['temporary']=0;
+clubApiCheck(gymCanManage($db,$clubAdminAccount,$gym),'Active club administrator could not manage its assigned club');
 $_GET=['gym'=>$gym];
 $staffState=clubApiCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,false,new stdClass));
 clubApiCheck(count($staffState['staff'])===1&&$staffState['staff'][0]['displayLogin']==='club-admin-fixture-new','Club administrator assignment was not listed');
@@ -107,6 +110,9 @@ clubApiCheck((int)query($db,'SELECT active FROM accounts WHERE login=?',$clubAdm
 clubApiCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'account-status','gymId'=>$gym,'accountLogin'=>$clubAdminAccount['login'],'active'=>true]));
 $reset=clubApiCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'reset-password','gymId'=>$gym,'accountLogin'=>$clubAdminAccount['login']]));
 clubApiCheck($reset['displayLogin']==='club-admin-fixture-new'&&strlen($reset['temporaryPassword'])>=12,'Club administrator password reset did not return one-time credentials');
+clubApiCheck(!gymCanManage($db,$clubAdminAccount,$gym),'Password reset must require a new password before club access');
+query($db,'UPDATE accounts SET temporary=0 WHERE login=?',$clubAdminAccount['login']);$clubAdminAccount['temporary']=0;
+clubApiCheck(gymCanManage($db,$clubAdminAccount,$gym),'Club admin could not regain access after completing password reset');
 clubApiCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'revoke','gymId'=>$gym,'accountLogin'=>$clubAdminAccount['login']]));
 clubApiCheck(gymAccountRole($db,$clubAdminAccount)==='club_admin','Revoking a club assignment must not turn its account into an athlete account');
 clubApiCheck(!gymCanManage($db,$clubAdminAccount,$gym),'Revoked club administrator retained equipment permissions');
