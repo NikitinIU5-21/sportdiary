@@ -40,7 +40,10 @@ class Operations(unittest.TestCase):
     def test_regular_deploy_refuses_pending_onboarding_migration_before_backup(self):
         p={**self.payload,"operation":"deploy","apply":True}
         calls=[]
-        with patch.object(r,"run_onboarding_migration",side_effect=lambda *a:(calls.append("preview"),"PENDING")[1]),patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
+        def pending(*args):
+            calls.append("preview")
+            raise RuntimeError("pending migration")
+        with patch.object(r,"run_onboarding_migration",side_effect=pending),patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
             with self.assertRaises(RuntimeError):
                 r.deploy(self.home,self.store,p)
         self.assertEqual(calls,["preview"])
@@ -1032,11 +1035,11 @@ class Operations(unittest.TestCase):
             log.assert_called_with("STAGE_PRESENT=[0]",flush=True)
         payload={k:v for k,v in self.payload.items() if k!="blobs"}
         req={**payload,**common,"finish_operation":"deploy"}
-        r.stage_finish(self.home,self.store,req,io.StringIO(""))
-        self.assertEqual(self.path.read_bytes(),b"old")
-        self.assertTrue(stage.exists())
-        req["apply"]=True
-        with patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
+        with patch.object(r,"run_onboarding_migration"),patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
+            r.stage_finish(self.home,self.store,req,io.StringIO(""))
+            self.assertEqual(self.path.read_bytes(),b"old")
+            self.assertTrue(stage.exists())
+            req["apply"]=True
             r.stage_finish(self.home,self.store,req,io.StringIO(""))
             self.assertEqual(self.path.read_bytes(),b"new")
             self.assertFalse(stage.exists())
@@ -1083,7 +1086,8 @@ class Operations(unittest.TestCase):
             for i in range(2):
                 raw=(folder/("part-%04d"%i)).read_bytes()
                 r.stage_part(self.store,{**common,"part_index":i},io.StringIO(base64.b64encode(raw).decode()+"\n"))
-            r.stage_finish(self.home,self.store,{**payload,**common,"finish_operation":"deploy"},io.StringIO(""))
+            with patch.object(r,"run_onboarding_migration"):
+                r.stage_finish(self.home,self.store,{**payload,**common,"finish_operation":"deploy"},io.StringIO(""))
             self.assertEqual(self.path.read_bytes(),b"old")
         code="import sys,json; p=json.loads(sys.stdin.readline()); print('STAGE_PRESENT=[]',flush=True)"
         lines=d.send_request([sys.executable,"-c",d.BOOTSTRAP],code,{"operation":"stage_status"},timeout=10)
@@ -1115,7 +1119,7 @@ class Operations(unittest.TestCase):
         values={"one":b"new","two":big}
         code=Path(r.__file__).read_text(encoding="utf-8")
         args=[sys.executable,"-c",d.BOOTSTRAP]
-        with tempfile.TemporaryDirectory() as tmp,patch.dict(d.os.environ,{"HOME":str(self.home)}),patch.object(d,"content",side_effect=lambda oid:values[oid]):
+        with tempfile.TemporaryDirectory() as tmp,patch.dict(d.os.environ,{"HOME":str(self.home)}),patch.object(d,"content",side_effect=lambda oid:values[oid]),patch.object(r,"run_onboarding_migration"):
             folder=Path(tmp)
             d.resumable_release(args,code,payload,entries,folder)
             rid,spec,total=d.prepare_parts(folder,entries,payload)
