@@ -86,6 +86,8 @@ try{
  await page.locator('[data-qr-filter="custom-width"]').fill("45");await page.locator('[data-qr-filter="custom-width"]').press("Tab");
  await page.locator('[data-qr-filter="custom-height"]').fill("65");await page.locator('[data-qr-filter="custom-height"]').press("Tab");
  await page.getByText(/45 × 65 мм/).waitFor();
+ await page.locator('[data-qr-select="instance-1"]').check();
+ assert.equal(await page.locator('[data-qr-select="instance-1"]').isChecked(),true);
  await page.locator('[data-qr-center="print"]').click();
  assert.equal(await page.evaluate(()=>window.__lastPrint.className),"qr-print qr-print-single");
  assert.match(await page.evaluate(()=>window.__lastPrint.style),/@page\{size:45mm 65mm;margin:0\}/);
