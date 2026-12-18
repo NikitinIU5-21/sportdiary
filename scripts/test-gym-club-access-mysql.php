@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__.'/../lift-diary-private/api.php';
-require __DIR__.'/../lift-diary-private/gym-club-access.php';
+require_once __DIR__.'/../lift-diary-private/gym-club-access.php';
 function clubAccessCheck(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
 function clubAccessMustFail(callable $work,string $message):void{
  try{$work();}catch(PDOException $e){return;}
