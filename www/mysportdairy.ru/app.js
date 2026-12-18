@@ -896,8 +896,8 @@ function render(focus=false) {
  motionPassController?.sync();
  clearSmartHints();
  pauseContextTour();
- reconcileOnboarding(!account||account.temporary||getAthlete()||draft||!onboardingSettings().intro?null:(offlineOwner??account.login));
- if(!account||account.temporary||getAthlete())setOnboardingAccount(null);
+ reconcileOnboarding(!account||account.temporary||getAthlete()||(account.accountType&&account.accountType!=="athlete")||draft||!onboardingSettings().intro?null:(offlineOwner??account.login));
+ if(!account||account.temporary||getAthlete()||(account.accountType&&account.accountType!=="athlete"))setOnboardingAccount(null);
  if(!account||account.temporary){root.classList.remove("winter-active");clearMotivator();mountRest(null,restSettings,null);if(!account&&current==="club-join"){analyticsContext(null);root.innerHTML='<main id="content" class="auth-content stack"><header class="page-head"><h2>MySportDiary</h2></header><div id="club-join" class="stack"></div></main>';mountClubJoin(root.querySelector("#club-join"),{account:null,onLogin:()=>{authMode="login";renderAuth();}});return;}if(!account&&qrRoute()&&!qrAuth){analyticsContext(null);root.innerHTML='<main id="content" class="auth-content stack"><header class="page-head"><h2>MySportDiary</h2></header><div id="public-qr-card"></div></main>';void mountQrCard(root.querySelector("#public-qr-card"),{token:qrRoute(),onLogin:async mode=>{const token=qrRoute();rememberQr();qrAuth=true;authMode="login";if(mode==="register"){try{const result=await request("registration");const docs=result.documents;registrationDocuments=result.enabled===true&&typeof docs?.version==="string"&&/^[a-f0-9]{64}$/.test(docs?.revision??"")?docs:null;registrationAvailable=!!registrationDocuments;if(registrationAvailable)authMode="register";}catch{}}if(qrRoute()===token&&!account)renderAuth();}});return;}renderAuth();return;}
  if(account.accountType&&account.accountType!=="athlete"){
   root.classList.remove("winter-active");clearMotivator();mountRest(null,restSettings,null);
