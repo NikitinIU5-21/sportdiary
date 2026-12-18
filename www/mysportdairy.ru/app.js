@@ -1528,7 +1528,7 @@ function renderAuth() {
  }
 }
 async function completePendingClubActivation(){
- if(!account||account.temporary||getAthlete())return null;
+ if(!account||account.temporary||getAthlete()||(account.accountType&&account.accountType!=="athlete"))return null;
  const pending=readPendingClub();
  if(!pending){try{sessionStorage.removeItem(clubJoinReturnQrKey);}catch{}return null;}
  try{
