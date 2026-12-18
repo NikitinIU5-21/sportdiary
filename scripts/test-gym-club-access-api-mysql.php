@@ -42,7 +42,8 @@ clubApiCheck(($createdAdmin['created']??false)&&($createdAdmin['temporaryPasswor
 $clubAdminLogin=loginName($clubAdminDisplay);
 $clubAdminRow=query($db,'SELECT login,display_login,login_key,hash,admin,active,temporary FROM accounts WHERE login_key=?',$clubAdminLogin)->fetch();
 clubApiCheck($clubAdminRow&&$clubAdminRow['display_login']===$clubAdminDisplay&&(int)$clubAdminRow['admin']===0&&(int)$clubAdminRow['active']===1&&(int)$clubAdminRow['temporary']===1,'Dedicated club-admin account flags are invalid');
-clubApiCheck(password_verify('Temporary-password-1',$clubAdminRow['hash'])&&gymIsClubAdminAccount($db,$clubAdminRow['login']),'Created account credentials or role marker are missing');
+clubApiCheck(password_verify(passwordInput('Temporary-password-1'),$clubAdminRow['hash']),'Created account password hash is invalid');
+clubApiCheck(gymIsClubAdminAccount($db,$clubAdminRow['login']),'Created account role marker is missing');
 clubApiCheck(accountView($clubAdminRow,$db)['role']==='club_admin','Account API did not expose CLUB_ADMIN role');
 clubApiCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)[
  'action'=>'grant','gymId'=>$gym,'accountLogin'=>$member
