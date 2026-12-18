@@ -18,6 +18,7 @@ require_once __DIR__ . '/personal-backup.php';
 require_once __DIR__ . '/registration.php';
 require_once __DIR__ . '/account-deletion.php';
 require_once __DIR__ . '/account-admin.php';
+require_once __DIR__ . '/gym-club-access.php';
 
 const SESSION_SECONDS = 604800;
 
@@ -42,6 +43,7 @@ function setSessionCookie(string $token, int $age): void
 function accountView(array $user, ?PDO $db=null): array
 {
     return ['login' => $user['display_login'] ?? $user['login'], 'admin' => (bool) $user['admin'],
+        'role' => $db===null?(!empty($user['admin'])?'super_admin':'athlete'):gymAccountRole($db,$user),
         'active' => (bool) $user['active'], 'temporary' => (bool) $user['temporary'],
         'firstName' => $db===null?'':accountFirstName($db,$user['login'])];
 }
@@ -549,10 +551,35 @@ function handleRequest(array $config): void
         if($path==='/api/record'&&$post){writeRecord($db,$target,$body,$user['login']);return;}
         fail('Действие недоступно.',403);return;
     }
+    $accountRole=gymAccountRole($db,$user);
     if ($path === '/api/state' && !$post) {
+        if($accountRole!=='athlete'){
+            $catalog=array_values(array_filter(selectExercises($db,$user['login']),fn($row)=>($row['owner']??'')===''));
+            $exercises=array_map('exerciseView',array_values(array_filter($catalog,fn($row)=>(int)$row['archived']!==2)));
+            $sharedTemplates=[];
+            foreach(query($db,'SELECT data,revision FROM shared_templates ORDER BY id')->fetchAll() as $row){
+                $item=json_decode($row['data'],true,flags:JSON_THROW_ON_ERROR);
+                $item['revision']=(int)$row['revision'];$sharedTemplates[]=$item;
+            }
+            respond([
+                'account'=>accountView($user,$db),
+                'diary'=>['workouts'=>[],'plans'=>[],'templates'=>[]],
+                'exercises'=>$exercises,
+                'sharedTemplates'=>$accountRole==='super_admin'?$sharedTemplates:[],
+                'achievementSettings'=>$accountRole==='super_admin'?achievementSettings($db):null,
+                'achievementPlanHistory'=>[]
+            ]);
+        }
         if(!$user['temporary'])onboardingObserve($db,$user);
-        $user['temporary'] ? respond(['account' => accountView($user)]) : diaryState($db, $user);
+        $user['temporary'] ? respond(['account' => accountView($user,$db)]) : diaryState($db, $user);
         return;
+    }
+    if($accountRole==='club_admin'){
+        $allowed=['/api/password','/api/logout','/api/gym/permissions','/api/gym/access/admin','/api/gym/qr/analytics/admin','/api/gym/qr/admin','/api/gym/instances/admin','/api/gym/admin','/api/gym/photo'];
+        if(!in_array($path,$allowed,true)){fail('Эта учётная запись предназначена только для управления клубом.',403);return;}
+    }elseif($accountRole==='super_admin'){
+        $allowed=['/api/password','/api/logout','/api/gym/permissions','/api/gym/access/admin','/api/gym/qr/analytics/admin','/api/gym/qr/admin','/api/gym/instances/admin','/api/gym/admin','/api/gym/photo','/api/gym/staff/admin','/api/accounts','/api/onboarding/report','/api/help/admin','/api/coach/admin','/api/body/photo-admin','/api/achievements/settings','/api/templates/shared','/api/exercise','/api/exercises/remove','/api/exercise/media'];
+        if(!in_array($path,$allowed,true)&&!str_starts_with($path,'/api/anatomy-extra/')){fail('Эта учётная запись предназначена только для администрирования MySportDiary.',403);return;}
     }
     if ($user['temporary']) {
         fail('Сначала смени временный пароль.', 403);
