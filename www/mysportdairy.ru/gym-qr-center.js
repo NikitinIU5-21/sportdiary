@@ -1,5 +1,5 @@
 import {request} from "./account.js?v=20261204-video7";
-import {labelSvg,downloadLabel,printLabels,sizes,customLabelSize} from "./gym-qr-labels.js?v=2-boomerang-stickers";
+import {labelSvg,downloadLabel,printLabels,sizes,customLabelSize} from "./gym-qr-labels.js?v=3-boomerang-stickers";
 import {qrUrl} from "./gym-qr.js?v=3";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 export async function mountQrCenter(host,gymId){
