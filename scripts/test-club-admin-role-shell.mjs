@@ -14,6 +14,7 @@ assert.doesNotMatch(app,/mountExternalLogin|data-yandex-login|data-vk-login|data
 assert.match(api,/function accountView\\(/);
 assert.match(api,/gymAccountRole\\(\\$db,\\$user\\)/);
 assert.match(api,/Эта учётная запись предназначена только для управления клубом/);
+assert.equal((api.match(/\x27\/api\/gym\/qr\/public\x27/g)||[]).length,2);
 assert.match(access,/function gymAccountRole\\(/);
 assert.match(access,/function gymClubStaffAdminEndpoint\\(/);
 assert.match(access,/\\$action==='create'/);
