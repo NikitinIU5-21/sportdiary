@@ -902,8 +902,8 @@ function render(focus=false) {
  if(account.accountType&&account.accountType!=="athlete"){
   root.classList.remove("winter-active");clearMotivator();mountRest(null,restSettings,null);
   const superAdmin=account.accountType==="super_admin";
-  const links=superAdmin?[["overview","Панель управления"],...Object.entries(adminNav).map(([id,value])=>[id,value[0]])]:[["club-admin","Кабинет клуба"]];
-  const active=superAdmin?(links.some(([id])=>id===current)?current:"overview"):"club-admin";
+  const links=superAdmin?[["overview","Панель управления"],...Object.entries(adminNav).map(([id,value])=>[id,value[0]])]:[["club-admin","Кабинет клуба"],["gym-admin","Оборудование и QR"]];
+  const active=links.some(([id])=>id===current)?current:(superAdmin?"overview":"club-admin");
   const pages={
    overview:'<section class="panel stack"><h2>Панель управления MySportDiary</h2><p>Административная учётная запись приложения. Спортсменский дневник, личные тренировки и замеры в ней недоступны.</p><p class="muted">Выбери нужный раздел в меню.</p></section>',
    "onboarding-report":'<div id="onboarding-report" class="stack">Загрузка аналитики обучения…</div>',
@@ -921,10 +921,10 @@ function render(focus=false) {
   };
   const labels={overview:"Панель управления",...Object.fromEntries(links.map(([id,label])=>[id,label]))};
   root.innerHTML='<div class="shell app-navigation"><aside class="sidebar"><div class="sidebar-top"><a class="brand" href="#overview"><span class="brand-mark">'+icon("dumbbell")+'</span><span>MySportDiary<br>Администрирование</span></a><div class="actions"><button class="button menu-toggle" type="button" data-action="role-menu-toggle" aria-expanded="false">Разделы</button><button class="button quiet" type="button" data-action="logout">Выйти</button></div></div><nav class="desktop-nav" aria-label="Администрирование">'+links.map(([id,label])=>'<a class="nav-link '+(active===id?'active':'')+'" href="#'+id+'">'+esc(label)+'</a>').join("")+'</nav></aside><main id="content" tabindex="-1"><header class="page-head"><h1>'+esc(labels[active]||"Администрирование")+'</h1></header>'+(draft?.shared?editorPage():(pages[active]||pages.overview))+'</main></div>';
-  if(!superAdmin){mountClubAdmin(root.querySelector("#role-club-admin"));return;}
-  if(active==="onboarding-report"){const host=root.querySelector("#onboarding-report");import("./onboarding-report.js?v=4").then(m=>{if(host?.isConnected)m.mountOnboardingReport(host,request);}).catch(()=>{if(host?.isConnected)host.textContent="Не удалось загрузить отчёт.";});}
-  if(active==="gym-admin")mountGym(root.querySelector("#role-gym-admin"),{owner:account.login,fitScope:null,admin:true,platformAdmin:true,showMemberships:false,catalog,onExercise:id=>{const e=getExercise(id);if(e)openDialog(esc(e.name),exerciseDescription(e));}});
   if(active==="club-admin")mountClubAdmin(root.querySelector("#role-club-admin"));
+  if(active==="gym-admin")mountGym(root.querySelector("#role-gym-admin"),{owner:account.login,fitScope:null,admin:true,platformAdmin:superAdmin,showMemberships:false,catalog:[],onExercise:()=>{}});
+  if(!superAdmin)return;
+  if(active==="onboarding-report"){const host=root.querySelector("#onboarding-report");import("./onboarding-report.js?v=4").then(m=>{if(host?.isConnected)m.mountOnboardingReport(host,request);}).catch(()=>{if(host?.isConnected)host.textContent="Не удалось загрузить отчёт.";});}
   if(active==="club-staff-admin")mountClubStaffAdmin(root.querySelector("#role-club-staff"));
   if(active==="photo-admin")mountPhotoAdmin(root.querySelector("#photo-admin"));
   if(active==="help-admin")mountHelpAdmin(root.querySelector("#help-admin"));
