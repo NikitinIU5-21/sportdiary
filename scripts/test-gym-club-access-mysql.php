@@ -38,6 +38,12 @@ if($initialState!=='ready'){
 clubAccessCheck(gymClubAccessState($db)==='ready','Club access schema not ready');
 $readyPreview=clubAccessCli('--preview');
 clubAccessCheck(str_contains($readyPreview,'GYM_CLUB_ACCESS_SCHEMA_STATE=READY')&&str_contains($readyPreview,'GYM_CLUB_ACCESS_PREVIEW_OK'),'Read-only preview did not verify ready schema');
+// Simulate an existing pre-encryption installation and verify the additive upgrade path.
+$db->exec('ALTER TABLE gym_access_codes DROP COLUMN code_ciphertext');
+clubAccessCheck(gymClubAccessState($db)==='upgrade_pending','Legacy club access schema was not detected');
+$legacyPreview=clubAccessCli('--preview');
+clubAccessCheck(str_contains($legacyPreview,'GYM_CLUB_ACCESS_SCHEMA_STATE=UPGRADE_PENDING'),'Read-only legacy upgrade preview did not report UPGRADE_PENDING');
+clubAccessCheck(str_contains(clubAccessCli('--apply'),'GYM_CLUB_ACCESS_SCHEMA_READY'),'Legacy schema upgrade did not complete');
 gymClubAccessInstall($db);
 $gym='club-access-fixture';$otherGym='club-access-other-fixture';
 query($db,"INSERT INTO gym_locations(id,name,location) VALUES(?,?,?) ON DUPLICATE KEY UPDATE name=VALUES(name)",$gym,'Club access fixture','');
