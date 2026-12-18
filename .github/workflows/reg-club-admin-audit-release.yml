@@ -98,11 +98,7 @@ jobs:
           grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/club-admin-audit-release.log"
           if [ "$APPLY" = true ]; then
             grep -Eq '^VERIFIED_BACKUP_ID=' "$RUNNER_TEMP/club-admin-audit-release.log"
-            grep -Eq '^BACKUP_RESTORE_TEST_OK=[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}            grep -Fxq "DEPLOYED_COMMIT=$GITHUB_SHA" "$RUNNER_TEMP/club-admin-audit-release.log"
-          else
-            grep -Fxq 'PREVIEW_ONLY' "$RUNNER_TEMP/club-admin-audit-release.log"
-          fi
- "$RUNNER_TEMP/club-admin-audit-release.log"
+            grep -Eq '^BACKUP_RESTORE_TEST_OK=[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}$' "$RUNNER_TEMP/club-admin-audit-release.log"
             grep -Fxq 'DATABASE_RESTORE_VERIFIED' "$RUNNER_TEMP/club-admin-audit-release.log"
             grep -Fxq 'ISOLATED_MYSQL_TEMP_REMOVED' "$RUNNER_TEMP/club-admin-audit-release.log"
             grep -Fxq 'CLUB_ADMIN_AUDIT_RELEASE_SCHEMA_READY' "$RUNNER_TEMP/club-admin-audit-release.log"
