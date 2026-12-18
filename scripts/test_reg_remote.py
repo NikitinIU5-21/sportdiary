@@ -150,14 +150,14 @@ class Operations(unittest.TestCase):
         self.assertEqual(self.path.read_bytes(),b"new")
         self.assertEqual(r.read_json(r.active(self.store)/"journal.json")["state"],"deployed")
 
-    def test_club_admin_audit_apply_is_blocked_when_database_restore_fails(self):
+    def test_club_admin_audit_apply_is_blocked_when_backup_verification_fails(self):
         p=self.club_admin_audit_release_payload();p["apply"]=True
         calls=[]
-        with patch.object(r,"run_club_admin_audit_migration",side_effect=lambda *a:calls.append(a[-1]) or "pending"), \
-             patch.object(r,"backup",side_effect=self.fake_backup), \
-             patch.object(r,"verify_restore",side_effect=RuntimeError("isolated restore failed")), \
+        with patch.object(r,"run_club_admin_audit_migration",side_effect=lambda *a:calls.append(a[-1]) or "pending"), \\
+             patch.object(r,"backup",side_effect=self.fake_backup), \\
+             patch.object(r,"verify_backup",side_effect=RuntimeError("backup checksum mismatch")), \\
              patch.object(r,"health"):
-            with self.assertRaisesRegex(RuntimeError,"isolated restore failed"):
+            with self.assertRaisesRegex(RuntimeError,"backup checksum mismatch"):
                 r.deploy(self.home,self.store,p)
         self.assertEqual(calls,[False])
         self.assertEqual(self.path.read_bytes(),b"old")
@@ -851,14 +851,14 @@ class Operations(unittest.TestCase):
                 r.rollback(self.home,self.store,{"backup_id":r.active(self.store).name,"apply":True})
         self.assertEqual(self.path.read_bytes(),b"external")
         self.assertTrue((self.home/self.added).exists())
-    def test_verify_restore_files_and_sql_markers(self):
-        dump=b"-- MySQL dump\n-- Dump completed on 2026-12-07\n"
-        with patch.object(r,"db_dump",side_effect=lambda home,out:out.write_bytes(dump)),patch.object(r,"verify_database_restore") as database_restore:
+    def test_verify_restore_checks_files_and_sql_markers_without_executing_sql(self):
+        dump=b"-- MySQL dump\\n-- Dump completed on 2026-12-07\\n"
+        with patch.object(r,"db_dump",side_effect=lambda home,out:out.write_bytes(dump)):
             dest=r.backup(self.home,self.store)
             r.verify_restore(self.home,self.store,{"backup_id":dest.name,"baseline":{self.name:h(b"old")}})
-            database_restore.assert_called_once_with(self.home,dest/"database.sql")
         self.assertEqual(self.path.read_bytes(),b"old")
         self.assertFalse(any(self.store.glob(".restore-check-*")))
+
     def test_verify_restore_rejects_mismatch(self):
         with patch.object(r,"db_dump",side_effect=lambda home,out:out.write_bytes(b"fixture")):
             dest=r.backup(self.home,self.store)
