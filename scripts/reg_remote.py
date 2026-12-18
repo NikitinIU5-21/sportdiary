@@ -429,7 +429,7 @@ def deploy(home,store,payload):
     club=payload.get("operation")=="gym_club_access_release"
     roles=payload.get("operation")=="account_role_release"
     audit=payload.get("operation")=="club_admin_audit_release"
-    regular = payload.get("operation") in {"deploy","gym_release"}
+    regular = payload.get("operation") == "deploy"
     if regular:run_onboarding_migration(home,store,payload,False)
     if audit:audit_state=run_club_admin_audit_migration(home,store,blobs,False)
     if roles:role_state=run_account_role_additive(home,store,payload,False)
