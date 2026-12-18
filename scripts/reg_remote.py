@@ -543,6 +543,67 @@ def rollback(home,store,payload):
     print("FILES_ROLLED_BACK; DATABASE_NOT_CHANGED_BY_ROLLBACK",flush=True)
 
 
+def verify_database_restore(home, dump_path):
+    """Import a private SQL dump into a disposable local MySQL instance with networking disabled."""
+    mysqld=shutil.which("mysqld")
+    mysql=shutil.which("mysql")
+    require(mysqld is not None and mysql is not None, "Isolated MySQL server/client unavailable; restore test blocked")
+    require(os.getuid()!=0, "Refusing to initialize isolated MySQL as root")
+    import pwd
+    username=pwd.getpwuid(os.getuid()).pw_name
+    config=home / ROOTS[1] / "config.php"
+    code='$c=require $argv[1]; echo json_encode($c["db_name"], JSON_THROW_ON_ERROR);'
+    try:
+        cfg=subprocess.run(["php","-d","display_errors=0","-r",code,str(config)],
+                           stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True,timeout=30)
+        database=json.loads(cfg.stdout)
+    except Exception:
+        raise RuntimeError("Unable to identify database for isolated restore test") from None
+    require(isinstance(database,str) and re.fullmatch(r"[a-zA-Z0-9_$-]+",database) and not database.startswith("-"),
+            "Unsupported database identifier for restore test")
+    with tempfile.TemporaryDirectory(prefix=".db-restore-",dir=dump_path.parent) as tmp:
+        root=Path(tmp); data=root/"data"; data.mkdir(mode=0o700)
+        socket=root/"mysql.sock"
+        require(len(str(socket).encode())<100,"Temporary MySQL socket path is too long")
+        common=["--no-defaults","--datadir="+str(data),"--user="+username]
+        subprocess.run([mysqld,"--no-defaults","--initialize-insecure","--datadir="+str(data),"--user="+username],
+                       stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,check=True,timeout=180)
+        server=subprocess.Popen([mysqld,*common,"--socket="+str(socket),"--pid-file="+str(root/"mysql.pid"),
+                                 "--log-error="+str(root/"mysql.log"),"--skip-networking"],
+                                stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        try:
+            ready=False
+            for _ in range(120):
+                if server.poll() is not None:
+                    raise RuntimeError("Isolated MySQL server exited before readiness")
+                if socket.exists():
+                    ping=subprocess.run([mysql,"--no-defaults","--protocol=socket","--socket="+str(socket),
+                                          "-uroot","--batch","--skip-column-names","--execute=SELECT 1"],
+                                         stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=5)
+                    if ping.returncode==0 and ping.stdout.strip()==b"1":
+                        ready=True; break
+                time.sleep(0.5)
+            require(ready,"Isolated MySQL server did not become ready")
+            with dump_path.open("rb") as source:
+                subprocess.run([mysql,"--no-defaults","--protocol=socket","--socket="+str(socket),"-uroot"],
+                               stdin=source,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
+                               check=True,timeout=900)
+            query="SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='"+database+"' AND TABLE_TYPE='BASE TABLE'"
+            result=subprocess.run([mysql,"--no-defaults","--protocol=socket","--socket="+str(socket),
+                                   "-uroot","--batch","--skip-column-names","--execute="+query],
+                                  stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True,timeout=30)
+            count=result.stdout.strip()
+            require(count.isdigit() and int(count)>0,"Restored database contains no base tables")
+            print("DATABASE_RESTORE_VERIFIED",flush=True)
+            print("RESTORED_DATABASE_TABLES="+count.decode("ascii"),flush=True)
+        finally:
+            server.terminate()
+            try: server.wait(timeout=20)
+            except subprocess.TimeoutExpired:
+                server.kill(); server.wait(timeout=10)
+    print("ISOLATED_MYSQL_TEMP_REMOVED",flush=True)
+
+
 def verify_restore(home, store, payload):
     """Restore files in a private temporary directory; never execute backup code or SQL."""
     stamp = payload.get("backup_id", "")
@@ -584,15 +645,13 @@ def verify_restore(home, store, payload):
         require(all(current(safe_path(target,name))==h for name,h in expected.items()), "Restored files differ from baseline")
         print("RESTORED_TRACKED_FILES="+str(len(expected)),flush=True)
         print("FILES_RESTORE_VERIFIED",flush=True)
-        # Read only; this checks format markers, NOT database restore.
         with (dest/"database.sql").open("rb") as f:
             head=f.read(4096)
             f.seek(max(0,(dest/"database.sql").stat().st_size-8192))
             tail=f.read()
         require(b"MySQL dump" in head and b"Dump completed on" in tail, "SQL dump format/completion markers missing")
         print("SQL_DUMP_CHECKSUM_AND_MARKERS_OK",flush=True)
-        print("DATABASE_RESTORE_NOT_TESTED",flush=True)
-        print("ISOLATED_MYSQL_BINARY="+("AVAILABLE" if shutil.which("mysqld") else "NOT_FOUND"),flush=True)
+        verify_database_restore(home,dest/"database.sql")
     print("TEMP_RESTORE_REMOVED",flush=True)
 
 
