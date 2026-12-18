@@ -123,4 +123,11 @@
 - The super-admin account list now returns account_type and displays distinct labels for athlete, club administrator, and super administrator.
 - A newly created club-admin account can be assigned to a club before its first login. The temporary-password guard still prevents access to the club cabinet until the employee changes the password.
 
+## Implementation progress — phase 4
+
+- The super-administrator state now contains only platform-level data required for administration: the common exercise catalog, shared training templates, and global achievement thresholds. It never loads an athlete's records, measurements, or personal settings.
+- Restored the complete application-administration navigation: onboarding analytics, clubs/equipment, club cabinet, club staff, anatomy-extra access, photo administration, help editor, coach administration, achievement settings, user accounts, common exercise catalog, and shared training templates.
+- Club administrators may read equipment photos only from their assigned clubs. Public athlete equipment-photo reads remain unchanged; super administrators retain platform-wide access.
+- Added MySQL ACL coverage for assigned-vs-unassigned equipment photo reads.
+
 **Still not complete:** CI for the latest backend and UI commits must pass; more complete super-admin tools and direct-route tests remain; production migration/preflight and replacement of existing staff assignments have not been performed. The migration must be previewed and reviewed before any production apply. Do not deploy this branch as a completed role-separation feature.
