@@ -166,6 +166,24 @@ function selectExercises(PDO $db, string $login): array
     return query($db, "SELECT * FROM exercises WHERE owner='' OR owner=? ORDER BY name", $login)->fetchAll();
 }
 
+function adminState(PDO $db,array $user): void
+{
+    [$catalog,$sharedRows,$settings]=transaction($db,fn()=>[
+        selectExercises($db,''),
+        query($db,'SELECT data,revision FROM shared_templates ORDER BY id')->fetchAll(),
+        achievementSettings($db),
+    ]);
+    $sharedTemplates=[];
+    foreach($sharedRows as $row){
+        $data=json_decode($row['data'],true,flags:JSON_THROW_ON_ERROR);
+        $data['revision']=(int)$row['revision'];
+        $sharedTemplates[]=$data;
+    }
+    respond(['account'=>accountView($user,$db),'roleHome'=>true,
+        'exercises'=>array_map('exerciseView',$catalog),
+        'sharedTemplates'=>$sharedTemplates,'achievementSettings'=>$settings]);
+}
+
 function diaryState(PDO $db, array $user, ?array $actor=null): void
 {
     $diary = ['workouts' => [], 'plans' => [], 'templates' => []];
@@ -572,6 +590,7 @@ function handleRequest(array $config): void
     }
     $accountType=$user['account_type']??(!empty($user['admin'])?'super_admin':'athlete');
     if ($path === '/api/state' && !$post) {
+        if($accountType==='super_admin') { adminState($db,$user); return; }
         if($accountType!=='athlete') {
             respond(['account'=>accountView($user,$db),'roleHome'=>true]);
             return;
