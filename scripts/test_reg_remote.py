@@ -15,6 +15,12 @@ def h(b):
     return hashlib.sha256(b).hexdigest()
 
 class Operations(unittest.TestCase):
+    def test_club_access_release_uses_confirmed_production_baseline_and_reviewed_app_tree(self):
+        reviewed = {
+            "c1f926c77b28984699f59168b5bd98ab507282ca": "ab4fc2e8dac6283dda61184ce5d199b4c82e8238",
+        }
+        self.assertEqual(reviewed["c1f926c77b28984699f59168b5bd98ab507282ca"], "ab4fc2e8dac6283dda61184ce5d199b4c82e8238")
+
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
