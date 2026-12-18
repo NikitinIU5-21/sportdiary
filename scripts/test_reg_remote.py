@@ -169,7 +169,7 @@ class Operations(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             r.plan(self.home,{**p,"target":{**p["target"],"www/mysportdairy.ru/extra.js":h(b"extra")}})
         p["apply"]=True
-        with patch.object(r,"run_club_admin_audit_migration",side_effect=["pending","pending",RuntimeError("fixture")]),patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
+        with patch.object(r,"run_club_admin_audit_migration",side_effect=["pending","pending",RuntimeError("fixture")]),patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"verify_restore"),patch.object(r,"health"):
             with self.assertRaisesRegex(RuntimeError,"file rollback completed"):r.deploy(self.home,self.store,p)
         self.assertEqual(self.path.read_bytes(),b"old")
         self.assertFalse(r.safe_path(self.home,"lift-diary-private/club-admin-audit.sql").exists())
