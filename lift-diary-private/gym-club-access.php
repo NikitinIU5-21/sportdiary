@@ -131,7 +131,7 @@ function gymAccessEncryptionKey(string $key): string {
 function gymAccessEncryptCode(string $normalized,string $key): string {
  if(!function_exists('openssl_encrypt'))throw new RuntimeException('OpenSSL AES-GCM unavailable');
  $nonce=random_bytes(12);$tag='';
- $cipher=openssl_encrypt($normalized,'aes-256-gcm',gymAccessEncryptionKey($key),OPENSSL_RAW_DATA,$nonce,$tag,'mysportdiary/gym-access-code:v1',16);
+ $cipher=openssl_encrypt($normalized,'aes-256-gcm',gymAccessEncryptionKey($key),OPENSSL_RAW_DATA,$nonce,$tag,'mysportdiary/gym-access-code:v1');
  if(!is_string($cipher)||strlen($tag)!==16)throw new RuntimeException('Unable to encrypt club access code');
  return "\x01".$nonce.$tag.$cipher;
 }
