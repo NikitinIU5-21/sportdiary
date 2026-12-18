@@ -591,9 +591,13 @@ function handleRequest(array $config): void
     $accountType=$user['account_type']??(!empty($user['admin'])?'super_admin':'athlete');
     if ($path === '/api/state' && !$post) {
         if($accountType==='super_admin') { adminState($db,$user); return; }
-        if($accountType!=='athlete') {
-            respond(['account'=>accountView($user,$db),'roleHome'=>true]);
+        if($accountType==='club_admin') {
+            respond(['account'=>accountView($user,$db),'roleHome'=>true,
+                'exercises'=>array_map('exerciseView',selectExercises($db,''))]);
             return;
+        }
+        if($accountType!=='athlete') {
+            fail('Тип учётной записи не поддерживается.',403);return;
         }
         if(!$user['temporary'])onboardingObserve($db,$user);
         $user['temporary'] ? respond(['account' => accountView($user)]) : diaryState($db, $user);
