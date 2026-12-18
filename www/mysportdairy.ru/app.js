@@ -1586,7 +1586,7 @@ async function synchronize(redraw) {
  const previousOwner=overviewOwner();if(previousOwner)await Promise.all(Object.values(layoutClients).map(client=>client.settled(previousOwner)));
  if(version!==syncVersion)return;
  let state,fromNetwork=false;
- try{state=await request("state");fromNetwork=true;if(!getAthlete()&&!state.account.temporary&&!state.account.admin)saveSnapshot({...state,coachInfo:{role:false,athletes:[],coaches:[]}});}
+ try{state=await request("state");fromNetwork=true;if(!getAthlete()&&!state.account.temporary&&!state.account.admin&&(!state.account.accountType||state.account.accountType==="athlete"))saveSnapshot({...state,coachInfo:{role:false,athletes:[],coaches:[]}});}
  catch(error){if(error.status||navigator.onLine||getAthlete())throw error;state=readSnapshot();if(!state)throw error;}
  if(version!==syncVersion)return;
  offlineOwner=state.offlineOwner??null;account=state.account;actorAccount=state.actor??state.account;coachInfo=state.coachInfo??{role:false,athletes:[],coaches:[]};
