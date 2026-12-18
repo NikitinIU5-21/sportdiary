@@ -44,7 +44,7 @@ export function labelLayout(item,size="50x70",style="brand"){
  const text=[
   {value:"MySportDiary",y:4.7,size:3.2,bold:true,color:style==="brand"?"#a51f3b":"#111111"},
   {value:String(item.gymName||"").trim(),y:8.5,size:2.7,bold:true,color:"#111111"},
-  ...wrapName(item.name,maxChars).map((value,i)=>({value,y:11.5+2.8*i,size:2.6,bold:true,color:"#111111"})),
+  ...wrapName(item.name,maxChars).map((value,i)=>({value,y:11.2+2.3*i,size:2.6,bold:true,color:"#111111"})),
   {value:"Сканируй — тренируйся",y:cfg.y+cfg.qr+4.2,size:2.6,bold:true,color:"#111111"},
   {value:"mysportdiary.ru",y:cfg.y+cfg.qr+7.7,size:2.2,bold:false,color:"#111111"}
  ].filter(t=>t.value);
