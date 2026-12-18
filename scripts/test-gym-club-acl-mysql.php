@@ -77,6 +77,9 @@ foreach([[$alpha,'ACL Club Alpha'],[$beta,'ACL Club Beta']] as [$gym,$name])
 foreach([[$equipA,$alpha],[$equipB,$beta]] as [$equipment,$gym])
  query($db,'INSERT INTO gym_equipment(id,gym_id,data,photos) SELECT ?,?,data,photos FROM gym_equipment WHERE id=?',$equipment,$gym,'boomerang-001');
 $platformUser=['login'=>$platform,'admin'=>1,'account_type'=>'super_admin','active'=>1,'temporary'=>0];
+$managerUser=['login'=>$manager,'admin'=>0,'account_type'=>'club_admin','active'=>1,'temporary'=>0];
+$secondUser=['login'=>$second,'admin'=>0,'account_type'=>'club_admin','active'=>1,'temporary'=>0];
+$outsiderUser=['login'=>$outsider,'admin'=>0,'account_type'=>'athlete','temporary'=>0];
 $clubBootstrap=aclCall(fn()=>clubAdminState($db,$managerUser));
 aclCheck(($clubBootstrap['roleHome']??false)===true&&isset($clubBootstrap['exercises']),'Club-admin bootstrap is missing shared exercise catalog');
 foreach(['diary','offlineOwner','sharedTemplates','restSettings','overviewLayout','coachInfo'] as $forbidden)
@@ -87,9 +90,6 @@ aclCheck(($adminBootstrap['roleHome']??false)===true&&isset($adminBootstrap['exe
 foreach(['diary','offlineOwner','restSettings','overviewLayout','bottomNavigation','characterSettings','coachInfo'] as $forbidden)
  aclCheck(!array_key_exists($forbidden,$adminBootstrap),'Super-admin bootstrap leaked athlete state: '.$forbidden);
 
-$managerUser=['login'=>$manager,'admin'=>0,'account_type'=>'club_admin','active'=>1,'temporary'=>0];
-$secondUser=['login'=>$second,'admin'=>0,'account_type'=>'club_admin','active'=>1,'temporary'=>0];
-$outsiderUser=['login'=>$outsider,'admin'=>0,'account_type'=>'athlete','temporary'=>0];
 aclCheck(gymCanManage($db,$platformUser,$alpha)&&gymCanManage($db,$platformUser,$beta),'Platform admin lost global access');
 aclCheck(!gymCanManage($db,$managerUser,$alpha)&&!gymCanManageAny($db,$managerUser),'Unassigned account received club access');
 $permissions=aclCall(fn()=>gymClubPermissionsEndpoint($db,$managerUser));aclCheck($permissions['canManage']===false,'Unassigned account permission probe was positive');
