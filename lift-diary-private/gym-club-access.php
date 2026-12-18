@@ -352,6 +352,23 @@ function gymClubAccessActivateEndpoint(PDO $db,array $user,bool $post): void {
  }catch(DomainException $e){fail($e->getMessage(),$e->getCode());}
  catch(RuntimeException $e){fail('Подключение клуба пока недоступно.',503);}
 }
+function gymIsClubAdminAccount(PDO $db,string $login): bool {
+ if($login===''||strlen($login)>48)return false;
+ $table=query($db,"SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_club_staff'")->fetchColumn();
+ if(!$table)return false;
+ return (bool)query($db,"SELECT 1 FROM gym_club_staff WHERE account_login=? AND role='club_admin' LIMIT 1",$login)->fetchColumn();
+}
+function gymClubStaffResolveAccount(PDO $db,string $value,bool $lock=false): ?array {
+ $suffix=$lock?' FOR UPDATE':'';
+ $row=query($db,'SELECT login,active,temporary,admin FROM accounts WHERE login=?'.$suffix,$value)->fetch();
+ if($row)return $row;
+ $display=displayLogin($value);
+ if(!validLogin($display))return null;
+ $key=loginName($display);
+ $row=query($db,'SELECT login,active,temporary,admin FROM accounts WHERE login_key=?'.$suffix,$key)->fetch();
+ if(!$row&&preg_match('/^[a-z0-9._-]+$/D',$key))$row=query($db,'SELECT login,active,temporary,admin FROM accounts WHERE login_key IS NULL AND LOWER(login)=?'.$suffix,$key)->fetch();
+ return $row?:null;
+}
 function gymCanManage(PDO $db,array $user,string $gymId,bool $lock=false): bool {
  if(!gymId($gymId)||empty($user['login'])||!is_string($user['login'])||!empty($user['temporary'])||isset($_GET['athlete']))return false;
  if(!empty($user['admin']))return true;
@@ -394,29 +411,60 @@ function gymClubStaffAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body
     LEFT JOIN accounts ga ON ga.login=s.granted_by LEFT JOIN accounts ra ON ra.login=s.revoked_by
     WHERE s.gym_id=? ORDER BY s.granted_at DESC,s.id',$gymId)->fetchAll();
    respond(['gym'=>$gym,'staff'=>array_map(fn($r)=>[
-    'id'=>$r['id'],'login'=>$r['account_login'],'displayLogin'=>$r['display_login'],'role'=>$r['role'],
+    'id'=>$r['id'],'displayLogin'=>$r['display_login'],'role'=>$r['role'],
     'grantedAt'=>$r['granted_at'],'grantedBy'=>$r['granted_by'],'revokedAt'=>$r['revoked_at'],'revokedBy'=>$r['revoked_by']
    ],$staff)]);return;
   }
-  $fields=get_object_vars($body);$action=$body->action??null;$gymId=$body->gymId??null;$login=$body->accountLogin??null;
-  if(count($fields)!==3||!is_string($gymId)||!gymId($gymId)||!is_string($login)||$login===''||strlen($login)>48||preg_match('/[\\x00-\\x1f\\x7f]/',$login)){fail('Некорректный запрос.');return;}
-  if(!in_array($action,['grant','revoke'],true)){fail('Некорректный запрос.');return;}
-  $result=transaction($db,function()use($db,$gymId,$login,$action,$user){
-   $gym=query($db,'SELECT id,archived FROM gym_locations WHERE id=? FOR UPDATE',$gymId)->fetch();
-   if(!$gym)gymAccessError('Зал не найден.',404);
-   if($action==='grant'&&$gym['archived'])gymAccessError('Архивному залу нельзя назначать администраторов.',409);
-   $target=query($db,'SELECT login,active,temporary FROM accounts WHERE login=? FOR UPDATE',$login)->fetch();
-   if(!$target)gymAccessError('Аккаунт не найден.',404);
-   if($action==='grant'&&(!(int)$target['active']||(int)$target['temporary']))gymAccessError('Активный аккаунт не найден.',404);
-   $current=query($db,'SELECT id FROM gym_club_staff WHERE gym_id=? AND account_login=? AND revoked_at IS NULL FOR UPDATE',$gymId,$login)->fetchColumn();
-   if($action==='grant'){
+  $fields=get_object_vars($body);$action=$body->action??null;$gymId=$body->gymId??null;
+  if(!is_string($gymId)||!gymId($gymId)){fail('Некорректный зал.');return;}
+  if(!in_array($action,['create','grant','revoke'],true)){fail('Некорректный запрос.');return;}
+  if($action==='create'){
+   $display=displayLogin($body->accountLogin??null);$key=loginName($display);$password=$body->password??null;
+   if(count($fields)!==4||!validLogin($display)||$key==='admin'||!validPassword($password)){fail('Проверь логин и временный пароль администратора клуба.');return;}
+   try{
+    $result=transaction($db,function()use($db,$gymId,$display,$key,$password,$user){
+     $gym=query($db,'SELECT id,archived FROM gym_locations WHERE id=? FOR UPDATE',$gymId)->fetch();
+     if(!$gym)gymAccessError('Зал не найден.',404);
+     if($gym['archived'])gymAccessError('Архивному залу нельзя назначать администраторов.',409);
+     $legacy=preg_match('/^[a-z0-9._-]+$/D',$key)?query($db,'SELECT 1 FROM accounts WHERE login_key IS NULL AND LOWER(login)=? LIMIT 1',$key)->fetchColumn():false;
+     if(query($db,'SELECT 1 FROM accounts WHERE login_key=? LIMIT 1',$key)->fetchColumn()||$legacy)gymAccessError('Этот логин уже занят. Выбери другой.',409);
+     $login='~'.bin2hex(random_bytes(20));
+     query($db,'INSERT INTO accounts(login,display_login,login_key,hash,admin,active,temporary,generation,onboarding_data)
+      VALUES(?,?,?,?,0,1,1,0,?)',$login,$display,$key,makePasswordHash($password),encodeJson(onboardingDefaults(true)));
+     query($db,"INSERT INTO gym_club_staff(id,gym_id,account_login,role,granted_by,granted_at)
+      VALUES(?,?,?,'club_admin',?,UTC_TIMESTAMP(6))",bin2hex(random_bytes(16)),$gymId,$login,$user['login']);
+     return ['ok'=>true,'created'=>true,'granted'=>true,'displayLogin'=>$display,'temporaryPassword'=>true];
+    });
+   }catch(PDOException $e){if((int)($e->errorInfo[1]??0)===1062){fail('Этот логин уже занят. Выбери другой.',409);return;}throw $e;}
+   respond($result);return;
+  }
+  if($action==='grant'){
+   $value=$body->accountLogin??null;
+   if(count($fields)!==3||!is_string($value)||$value===''||strlen($value)>48||preg_match('/[\\x00-\\x1f\\x7f]/',$value)){fail('Укажи логин существующего администратора клуба.');return;}
+   $result=transaction($db,function()use($db,$gymId,$value,$user){
+    $gym=query($db,'SELECT id,archived FROM gym_locations WHERE id=? FOR UPDATE',$gymId)->fetch();
+    if(!$gym)gymAccessError('Зал не найден.',404);
+    if($gym['archived'])gymAccessError('Архивному залу нельзя назначать администраторов.',409);
+    $target=gymClubStaffResolveAccount($db,$value,true);
+    if(!$target)gymAccessError('Учётная запись не найдена.',404);
+    if((int)$target['admin']||!gymIsClubAdminAccount($db,$target['login']))gymAccessError('Это не отдельная учётная запись администратора клуба. Создай её через эту панель.',409);
+    if(!(int)$target['active']||(int)$target['temporary'])gymAccessError('Активный аккаунт с постоянным паролем не найден.',409);
+    $current=query($db,'SELECT id FROM gym_club_staff WHERE gym_id=? AND account_login=? AND revoked_at IS NULL FOR UPDATE',$gymId,$target['login'])->fetchColumn();
     if($current)return ['ok'=>true,'granted'=>true,'alreadyGranted'=>true];
     query($db,"INSERT INTO gym_club_staff(id,gym_id,account_login,role,granted_by,granted_at)
-     VALUES(?,?,?,'club_admin',?,UTC_TIMESTAMP(6))",bin2hex(random_bytes(16)),$gymId,$login,$user['login']);
+     VALUES(?,?,?,'club_admin',?,UTC_TIMESTAMP(6))",bin2hex(random_bytes(16)),$gymId,$target['login'],$user['login']);
     return ['ok'=>true,'granted'=>true,'alreadyGranted'=>false];
-   }
+   });
+   respond($result);return;
+  }
+  $staffId=$body->staffId??null;
+  if(count($fields)!==3||!gymAccessId($staffId)){fail('Некорректный запрос.');return;}
+  $result=transaction($db,function()use($db,$gymId,$staffId,$user){
+   $gym=query($db,'SELECT id FROM gym_locations WHERE id=? FOR UPDATE',$gymId)->fetchColumn();
+   if(!$gym)gymAccessError('Зал не найден.',404);
+   $current=query($db,'SELECT id FROM gym_club_staff WHERE id=? AND gym_id=? AND revoked_at IS NULL FOR UPDATE',$staffId,$gymId)->fetchColumn();
    if(!$current)return ['ok'=>true,'revoked'=>false];
-   query($db,'UPDATE gym_club_staff SET revoked_by=?,revoked_at=UTC_TIMESTAMP(6) WHERE id=? AND revoked_at IS NULL',$user['login'],$current);
+   query($db,'UPDATE gym_club_staff SET revoked_by=?,revoked_at=UTC_TIMESTAMP(6) WHERE id=? AND gym_id=? AND revoked_at IS NULL',$user['login'],$staffId,$gymId);
    return ['ok'=>true,'revoked'=>true];
   });
   respond($result);
