@@ -15,7 +15,7 @@ function accountPurgeInventory(PDO $db): array {
     ];
     $optional=['generator_preferences'=>'owner','gym_memberships'=>'account_login','gym_qr_activation_pending'=>'owner'];
     $special=['accounts','coach_links','coach_audit','body_photo_audit','exercise_media_blobs','login_attempts'];
-    $optionalSpecial=['gym_club_staff','gym_access_codes','gym_access_challenges'];
+    $optionalSpecial=['gym_club_staff','gym_access_codes','gym_access_challenges','club_admin_audit'];
     $global=['catalog_guard','achievement_settings','help_catalog','shared_templates','body_photo_settings',
         'gym_locations','gym_equipment','gym_equipment_instances','gym_qr_gym_policy','gym_qr_model_policy',
         'gym_qr_passports','gym_qr_daily','lift_schema_migrations'];
@@ -24,9 +24,15 @@ function accountPurgeInventory(PDO $db): array {
     if(array_diff(array_keys($tables),$known)||array_diff(array_merge(array_keys($required),$special),array_keys($tables)))
         throw new DomainException('Unreviewed or missing table; purge blocked');
     foreach($tables as $engine)if($engine!=='InnoDB')throw new DomainException('Nontransactional table; purge blocked');
+    // The append-only administrative audit has no account foreign keys and is not purged automatically.
+    if(isset($tables['club_admin_audit'])){
+        require_once __DIR__.'/../lift-diary-private/club-admin-audit.php';
+        try{if(clubAdminAuditState($db)!=='ready')throw new RuntimeException('Audit not ready');}
+        catch(RuntimeException $e){throw new DomainException('Unreviewed club admin audit schema; purge blocked');}
+    }
     // No implicit destructive cascades into tables outside the reviewed inventory.
     foreach(query($db,"SELECT TABLE_NAME,REFERENCED_TABLE_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL")->fetchAll() as $fk)
-        if(!isset($tables[$fk['REFERENCED_TABLE_NAME']]))throw new DomainException('Unreviewed foreign key');
+        if(!isset($tables[$fk['REFERENCED_TABLE_NAME']])||$fk['TABLE_NAME']==='club_admin_audit'||$fk['REFERENCED_TABLE_NAME']==='club_admin_audit')throw new DomainException('Unreviewed foreign key');
     return $required+array_intersect_key($optional,$tables);
 }
 
@@ -52,7 +58,10 @@ function accountPurgePlan(PDO $db,string $owner): array {
         $counts['gym_access_codes']=(int)query($db,'SELECT COUNT(*) FROM gym_access_codes WHERE issued_by=? OR redeemed_by=? OR revoked_by=?',$owner,$owner,$owner)->fetchColumn();
     if(accountPurgeHasTable($db,'gym_access_challenges'))
         $counts['gym_access_challenges']=(int)query($db,'SELECT COUNT(*) FROM gym_access_challenges WHERE consumed_by=?',$owner)->fetchColumn();
+    if(accountPurgeHasTable($db,'club_admin_audit'))
+        $counts['club_admin_audit']=(int)query($db,'SELECT COUNT(*) FROM club_admin_audit WHERE actor_login=? OR target_login=?',$owner,$owner)->fetchColumn();
     $blockers=[];
+    if(($counts['club_admin_audit']??0)>0)$blockers[]='Club administrator audit requires a separate retention decision';
     if(query($db,'SELECT 1 FROM coach_audit WHERE actor=? AND athlete<>? LIMIT 1',$owner,$owner)->fetchColumn()
        ||query($db,'SELECT 1 FROM body_photo_audit WHERE actor=? AND owner<>? LIMIT 1',$owner,$owner)->fetchColumn())
         $blockers[]='Cross-account audit requires a separate retention decision';
@@ -101,6 +110,8 @@ function accountPurgeFixture(PDO $db,string $owner,string $digest): array {
             throw new DomainException('Residual access code reference; rollback');
         if(accountPurgeHasTable($db,'gym_access_challenges')&&query($db,'SELECT 1 FROM gym_access_challenges WHERE consumed_by=? LIMIT 1',$owner)->fetchColumn())
             throw new DomainException('Residual access challenge reference; rollback');
+        if(accountPurgeHasTable($db,'club_admin_audit')&&query($db,'SELECT 1 FROM club_admin_audit WHERE actor_login=? OR target_login=? LIMIT 1',$owner,$owner)->fetchColumn())
+            throw new DomainException('Residual club administrator audit reference; rollback');
         return ['purged'=>true,'counts'=>$plan['counts']];
     });
 }
