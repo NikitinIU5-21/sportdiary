@@ -4,7 +4,7 @@
 
 ## Текущая комплексная редакция
 
-Работа по клубному доступу и «Бумерангу» ведётся в ветке `feature/boomerang-comprehensive-release`; статус проверки — в [Issue #128](https://github.com/NikitinIU5-21/sportdiary/issues/128) и [журнале редакции](docs/BOOMERANG-RELEASE-TRACKER.md). До отдельного согласования не объединять изменения, не применять production-миграции и не публиковать на REG.RU.
+Работа по клубному доступу и «Бумерангу» ведётся в ветке `feature/boomerang-comprehensive-release`; статус проверки — в [Issue #128](https://github.com/NikitinIU5-21/sportdiary/issues/128), [draft PR #129](https://github.com/NikitinIU5-21/sportdiary/pull/129) и [журнале редакции](docs/BOOMERANG-RELEASE-TRACKER.md). До отдельного согласования не объединять изменения, не применять production-миграции и не публиковать на REG.RU.
 
 ## Документация проекта
 
