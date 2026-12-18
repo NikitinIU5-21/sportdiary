@@ -62,7 +62,7 @@ function accountRouteAllowed(string $accountType,string $path): bool
         '/api/achievements/settings','/api/templates/shared','/api/exercise','/api/exercises/remove'];
     if($accountType==='athlete')return !in_array($path,$adminOnlyRoutes,true);
     if($accountType==='club_admin')return in_array($path,$clubAdminRoutes,true);
-    if($accountType==='super_admin')return in_array($path,$superAdminRoutes,true);
+    if($accountType==='super_admin')return in_array($path,$superAdminRoutes,true)||$path==='/api/anatomy-extra/admin';
     return false;
 }
 
