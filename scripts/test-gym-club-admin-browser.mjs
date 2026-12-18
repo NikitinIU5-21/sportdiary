@@ -104,7 +104,7 @@ try{
  assert.doesNotMatch(await page.locator("#club").innerText(),/private-login|account_login/);
  await page.locator('[data-club-issue] input[name="count"]').fill("2");
  await page.locator('[data-club-issue] button[type="submit"]').click();
- await page.getByText("К7М2Р0").waitFor();
+ await page.getByText("К7М2Р0").first().waitFor();
  assert.match(await page.locator("#club").innerText(),/К7М2Р0/);
  assert.equal(requests.findLast(x=>x.path==="/api/gym/access/admin"&&x.method==="POST").body.count,2);
  await page.locator('[data-club-member-status="membership-1"]').click();
