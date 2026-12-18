@@ -232,7 +232,7 @@ $permissions=aclCall(fn()=>gymClubPermissionsEndpoint($db,$managerUser));aclChec
 aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'access','accountId'=>$manager,'active'=>true]));
 aclCheck(gymCanManage($db,$managerUser,$alpha),'Reactivation did not restore permissions');
 aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'reset','accountId'=>$createdLogin,'password'=>'fixture-password-reset']));
-aclCheck(password_verify('fixture-password-reset',query($db,'SELECT hash FROM accounts WHERE login=?',$createdLogin)->fetchColumn()),'Password reset did not change credential');
+aclCheck(password_verify(passwordInput('fixture-password-reset'),query($db,'SELECT hash FROM accounts WHERE login=?',$createdLogin)->fetchColumn()),'Password reset did not change credential');
 aclCheck(!gymCanManage($db,$createdUser,$alpha),'Reset identity retained permissions before password change');
 aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'access','accountId'=>$outsider,'active'=>false]),404);
 $_GET=['view'=>'history','q'=>$createdAdmin];
