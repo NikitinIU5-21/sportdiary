@@ -42,8 +42,35 @@ function setSessionCookie(string $token, int $age): void
 function accountView(array $user, ?PDO $db=null): array
 {
     return ['login' => $user['display_login'] ?? $user['login'], 'admin' => (bool) $user['admin'],
+        'accountType' => $user['account_type'] ?? (!empty($user['admin']) ? 'super_admin' : 'athlete'),
         'active' => (bool) $user['active'], 'temporary' => (bool) $user['temporary'],
         'firstName' => $db===null?'':accountFirstName($db,$user['login'])];
+}
+
+function accountIdentityValid(array $user): bool
+{
+    $type=$user['account_type']??(!empty($user['admin'])?'super_admin':'athlete');
+    return in_array($type,['athlete','club_admin','super_admin'],true)
+        && (($type==='super_admin')===!empty($user['admin']));
+}
+
+function accountRouteAllowed(string $accountType,string $path): bool
+{
+    $adminOnlyRoutes=['/api/accounts','/api/accounts/club-admin','/api/gym/staff/admin','/api/gym/access/admin',
+        '/api/gym/qr/admin','/api/gym/qr/analytics/admin','/api/gym/instances/admin','/api/gym/admin',
+        '/api/help/admin','/api/onboarding/report','/api/coach/admin','/api/body/photo-admin',
+        '/api/achievements/settings','/api/templates/shared'];
+    $clubAdminRoutes=['/api/state','/api/logout','/api/password','/api/gym/permissions','/api/gym/access/admin',
+        '/api/gym/qr/admin','/api/gym/qr/analytics/admin','/api/gym/instances/admin','/api/gym/photo','/api/gym/admin'];
+    $superAdminRoutes=['/api/state','/api/logout','/api/password','/api/accounts','/api/accounts/club-admin',
+        '/api/gym/staff/admin','/api/gym/permissions','/api/gym/access/admin','/api/gym/qr/admin',
+        '/api/gym/qr/analytics/admin','/api/gym/instances/admin','/api/gym','/api/gym/photo','/api/gym/admin',
+        '/api/help','/api/help/admin','/api/onboarding/report','/api/coach/admin','/api/body/photo-admin',
+        '/api/achievements/settings','/api/templates/shared','/api/exercise','/api/exercises/remove'];
+    if($accountType==='athlete')return !in_array($path,$adminOnlyRoutes,true);
+    if($accountType==='club_admin')return in_array($path,$clubAdminRoutes,true);
+    if($accountType==='super_admin')return in_array($path,$superAdminRoutes,true)||$path==='/api/anatomy-extra/admin';
+    return false;
 }
 
 function issueSession(PDO $db, array $user): void
@@ -144,6 +171,30 @@ function exerciseView(array $row): array
 function selectExercises(PDO $db, string $login): array
 {
     return query($db, "SELECT * FROM exercises WHERE owner='' OR owner=? ORDER BY name", $login)->fetchAll();
+}
+
+function clubAdminState(PDO $db,array $user): void
+{
+    respond(['account'=>accountView($user,$db),'roleHome'=>true,
+        'exercises'=>array_map('exerciseView',selectExercises($db,''))]);
+}
+
+function adminState(PDO $db,array $user): void
+{
+    [$catalog,$sharedRows,$settings]=transaction($db,fn()=>[
+        selectExercises($db,''),
+        query($db,'SELECT data,revision FROM shared_templates ORDER BY id')->fetchAll(),
+        achievementSettings($db),
+    ]);
+    $sharedTemplates=[];
+    foreach($sharedRows as $row){
+        $data=json_decode($row['data'],true,flags:JSON_THROW_ON_ERROR);
+        $data['revision']=(int)$row['revision'];
+        $sharedTemplates[]=$data;
+    }
+    respond(['account'=>accountView($user,$db),'roleHome'=>true,
+        'exercises'=>array_map('exerciseView',$catalog),
+        'sharedTemplates'=>$sharedTemplates,'achievementSettings'=>$settings]);
 }
 
 function diaryState(PDO $db, array $user, ?array $actor=null): void
@@ -526,6 +577,10 @@ function handleRequest(array $config): void
         fail('Войди в дневник.', 401);
         return;
     }
+    if(!accountIdentityValid($user)) {
+        fail('Тип учётной записи настроен некорректно.',403);return;
+    }
+    $accountType=$user['account_type']??(!empty($user['admin'])?'super_admin':'athlete');
     if ($path === '/api/logout' && $post) {
         query($db, 'DELETE FROM sessions WHERE token=?', $token);
         setSessionCookie('', -3600);
@@ -538,6 +593,7 @@ function handleRequest(array $config): void
     }
     $targetId=$_GET['athlete']??null;
     if($targetId!==null){
+        if(($user['account_type']??(!empty($user['admin'])?'super_admin':'athlete'))!=='athlete'){fail('Административная учётная запись не может открывать дневник спортсмена.',403);return;}
         if($user['temporary']){fail('Сначала смени временный пароль.',403);return;}
         if(!in_array($path,['/api/state','/api/body','/api/body/photo','/api/record','/api/exercise/media'],true)){fail('Действие недоступно для подопечного.',403);return;}
         $target=coachTarget($db,$user,$targetId,in_array($path,['/api/body','/api/body/photo'],true));
@@ -550,12 +606,25 @@ function handleRequest(array $config): void
         fail('Действие недоступно.',403);return;
     }
     if ($path === '/api/state' && !$post) {
+        if($accountType==='super_admin') { adminState($db,$user); return; }
+        if($accountType==='club_admin') { clubAdminState($db,$user); return; }
+        if($accountType!=='athlete') {
+            fail('Тип учётной записи не поддерживается.',403);return;
+        }
         if(!$user['temporary'])onboardingObserve($db,$user);
         $user['temporary'] ? respond(['account' => accountView($user)]) : diaryState($db, $user);
         return;
     }
     if ($user['temporary']) {
         fail('Сначала смени временный пароль.', 403);
+        return;
+    }
+    if(!accountRouteAllowed($accountType,$path)) {
+        fail('Эта функция недоступна для данного типа учётной записи.',403);return;
+    }
+    if ($path === '/api/accounts/club-admin' && $post) {
+        if (empty($user['admin'])) { fail('Недостаточно прав.',403); return; }
+        createClubAdminAccount($db,$body);
         return;
     }
     if ($path === '/api/gym/access/activate') {
@@ -644,7 +713,7 @@ function handleRequest(array $config): void
         $path === '/api/exercises/remove' && $post => removeExercises($db, $user, $body),
         $path === '/api/achievements/settings' && $post && $user['admin'] => saveAchievementSettings($db, $body),
         $path === '/api/accounts' && $user['admin'] => $post ? accountAdmin($db, $body)
-            : respond(['accounts' => array_map('accountView', query($db, 'SELECT login, display_login, admin, active, temporary FROM accounts ORDER BY display_login')->fetchAll())]),
+            : respond(['accounts' => array_map('accountView', query($db, 'SELECT login, display_login, admin, account_type, active, temporary FROM accounts ORDER BY display_login')->fetchAll())]),
         default => fail('Раздел недоступен.', 404),
     };
 }

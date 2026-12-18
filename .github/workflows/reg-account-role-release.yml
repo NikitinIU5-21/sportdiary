@@ -1,0 +1,104 @@
+name: REG.RU account role release
+run-name: Account role release ${{ inputs.apply && 'APPLY' || 'PREVIEW' }} ${{ inputs.target }}
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Exact reviewed main commit SHA'
+        required: true
+        type: string
+      apply:
+        description: 'Apply additive role migration and publish reviewed files'
+        required: true
+        default: false
+        type: boolean
+      preview_run_id:
+        description: 'Successful preview run ID for this exact target (apply only)'
+        required: false
+        type: string
+      confirmation:
+        description: 'Apply only: PUBLISH ACCOUNT ROLES'
+        required: true
+        default: 'NO'
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  operation:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: fixture-root-password
+          MYSQL_DATABASE: role_fixture
+          MYSQL_USER: role_fixture
+          MYSQL_PASSWORD: fixture-only-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require exact reviewed app and successful main checks
+        env:
+          TARGET: ${{ inputs.target }}
+          APPLY: ${{ inputs.apply }}
+          PREVIEW_ID: ${{ inputs.preview_run_id }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$TARGET" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code 21fa711dda32a628aa78b1fd037cf8814f9f3cbc HEAD -- www/mysportdairy.ru lift-diary-private
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$TARGET&branch=main&status=success" | jq -e --arg sha "$TARGET" '.workflow_runs | any(.head_sha==$sha and .conclusion=="success" and .head_branch=="main")' >/dev/null
+          if [ "$APPLY" = true ]; then
+            test "$CONFIRMATION" = 'PUBLISH ACCOUNT ROLES'
+            [[ "$PREVIEW_ID" =~ ^[0-9]+$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIEW_ID" | jq -e --arg sha "$TARGET" '.head_sha==$sha and .head_branch=="main" and .event=="workflow_dispatch" and .status=="completed" and .conclusion=="success" and .path==".github/workflows/reg-account-role-release.yml" and .display_title==("Account role release PREVIEW "+$sha)' >/dev/null
+          fi
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql
+          coverage: none
+      - run: php -l scripts/account_role_additive.php
+      - run: php scripts/test_club_admin_role_preview.php
+      - run: python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
+      - name: Reconfirm main before touching production
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+      - name: Preview or apply guarded additive release
+        env:
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: account_role_release
+          BASELINE: 528fca217fb4a24a8b9e6b381a0b6b5aa8160027
+          APPLY: ${{ inputs.apply }}
+        run: |
+          set -euo pipefail
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/account-role-release.log"
+          grep -Fxq 'STAGE_FINISH_OK' "$RUNNER_TEMP/account-role-release.log"
+          grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/account-role-release.log"
+          if [ "$APPLY" = true ]; then
+            grep -Eq '^VERIFIED_BACKUP_ID=' "$RUNNER_TEMP/account-role-release.log"
+            grep -Fxq 'ACCOUNT_ROLE_RELEASE_SCHEMA_READY' "$RUNNER_TEMP/account-role-release.log"
+            grep -Fxq "DEPLOYED_COMMIT=$GITHUB_SHA" "$RUNNER_TEMP/account-role-release.log"
+          else
+            grep -Fxq 'PREVIEW_ONLY' "$RUNNER_TEMP/account-role-release.log"
+          fi

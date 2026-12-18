@@ -5,6 +5,7 @@ require __DIR__.'/../lift-diary-private/gym-club-access.php';
 require __DIR__.'/../lift-diary-private/gym-instances.php';
 require __DIR__.'/../lift-diary-private/gym-qr.php';
 require __DIR__.'/../lift-diary-private/gym-qr-analytics.php';
+require __DIR__.'/club_admin_cleanup.php';
 function aclCheck(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
 function aclCall(callable $work,int $status=200):array{
  http_response_code(200);ob_start();
@@ -12,7 +13,33 @@ function aclCall(callable $work,int $status=200):array{
  aclCheck(http_response_code()===$status,'Unexpected API status '.http_response_code().' (expected '.$status.')');
  return json_decode($raw,true,flags:JSON_THROW_ON_ERROR);
 }
+function aclPhoto(PDO $db,array $user,string $equipment,int $status):void{
+ $_GET=['id'=>$equipment,'position'=>'0'];http_response_code(200);ob_start();
+ gymEndpoint($db,$user,'/api/gym/photo',false,new stdClass);$raw=ob_get_clean();
+ aclCheck(http_response_code()===$status,'Unexpected equipment photo status '.http_response_code().' (expected '.$status.')');
+ if($status===200)aclCheck(strlen($raw)>100,'Expected equipment photo bytes were not returned');
+ $_GET=[];
+}
 $db=new PDO('mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4','lift_fixture','fixture-only-password',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
+
+aclCheck(accountIdentityValid(['account_type'=>'athlete','admin'=>0]),'Valid athlete account identity rejected');
+aclCheck(accountIdentityValid(['account_type'=>'club_admin','admin'=>0]),'Valid club admin identity rejected');
+aclCheck(accountIdentityValid(['account_type'=>'super_admin','admin'=>1]),'Valid super admin identity rejected');
+aclCheck(!accountIdentityValid(['account_type'=>'club_admin','admin'=>1]),'Mismatched club admin with platform flag accepted');
+aclCheck(!accountIdentityValid(['account_type'=>'super_admin','admin'=>0]),'Mismatched super admin without platform flag accepted');
+aclCheck(!accountIdentityValid(['account_type'=>'unknown','admin'=>0]),'Unknown account identity accepted');
+aclCheck(accountRouteAllowed('athlete','/api/record'),'Athlete lost access to personal diary API');
+aclCheck(!accountRouteAllowed('athlete','/api/accounts'),'Athlete can reach account administration API');
+aclCheck(!accountRouteAllowed('athlete','/api/gym/access/admin'),'Athlete can reach club access administration API');
+aclCheck(accountRouteAllowed('club_admin','/api/gym/admin'),'Club admin cannot reach club equipment workspace');
+aclCheck(accountRouteAllowed('club_admin','/api/gym/qr/admin'),'Club admin cannot reach QR administration');
+aclCheck(!accountRouteAllowed('club_admin','/api/accounts'),'Club admin can reach platform account administration');
+aclCheck(!accountRouteAllowed('club_admin','/api/record'),'Club admin can reach athlete diary API');
+aclCheck(accountRouteAllowed('super_admin','/api/accounts'),'Super admin cannot reach platform account administration');
+aclCheck(accountRouteAllowed('super_admin','/api/gym/staff/admin'),'Super admin cannot manage club administrators');
+aclCheck(!accountRouteAllowed('super_admin','/api/record'),'Super admin can reach athlete diary API');
+aclCheck(!accountRouteAllowed('unknown','/api/state'),'Unknown account type was not denied by default');
+
 gymInstall($db);
 if(gymClubAccessState($db)==='pending')gymClubAccessInstall($db);
 if(gymRegistryState($db)==='pending')gymRegistryInstall($db);
@@ -42,32 +69,55 @@ foreach($equipmentIds as $id){
 foreach($gymIds as $gym)query($db,'DELETE FROM gym_qr_gym_policy WHERE gym_id=?',$gym);
 foreach($gymIds as $gym)query($db,'DELETE FROM gym_locations WHERE id=?',$gym);
 foreach($logins as $login)query($db,'DELETE FROM accounts WHERE login=?',$login);
-foreach([[$platform,1,1],[$manager,0,1],[$second,0,1],[$outsider,0,1],[$inactive,0,0]] as [$login,$admin,$active]){
- query($db,'INSERT INTO accounts(login,display_login,login_key,hash,admin,active,temporary,generation) VALUES(?,?,?,?,?,?,0,0)',
-  $login,$login,$login,password_hash('fixture-password',PASSWORD_DEFAULT),$admin,$active);
+foreach([[$platform,1,1,'super_admin'],[$manager,0,1,'club_admin'],[$second,0,1,'club_admin'],[$outsider,0,1,'athlete'],[$inactive,0,0,'club_admin']] as [$login,$admin,$active,$type]){
+ query($db,'INSERT INTO accounts(login,display_login,login_key,hash,admin,account_type,active,temporary,generation) VALUES(?,?,?,?,?,?,?,0,0)',
+  $login,$login,$login,password_hash('fixture-password',PASSWORD_DEFAULT),$admin,$type,$active);
 }
 foreach([[$alpha,'ACL Club Alpha'],[$beta,'ACL Club Beta']] as [$gym,$name])
  query($db,'INSERT INTO gym_locations(id,name,location) VALUES(?,?,?)',$gym,$name,'Fixture address');
 foreach([[$equipA,$alpha],[$equipB,$beta]] as [$equipment,$gym])
  query($db,'INSERT INTO gym_equipment(id,gym_id,data,photos) SELECT ?,?,data,photos FROM gym_equipment WHERE id=?',$equipment,$gym,'boomerang-001');
-$platformUser=['login'=>$platform,'admin'=>1,'temporary'=>0];
-$managerUser=['login'=>$manager,'admin'=>0,'temporary'=>0];
-$secondUser=['login'=>$second,'admin'=>0,'temporary'=>0];
-$outsiderUser=['login'=>$outsider,'admin'=>0,'temporary'=>0];
+$platformUser=['login'=>$platform,'admin'=>1,'account_type'=>'super_admin','active'=>1,'temporary'=>0];
+$managerUser=['login'=>$manager,'admin'=>0,'account_type'=>'club_admin','active'=>1,'temporary'=>0];
+$secondUser=['login'=>$second,'admin'=>0,'account_type'=>'club_admin','active'=>1,'temporary'=>0];
+$outsiderUser=['login'=>$outsider,'admin'=>0,'account_type'=>'athlete','temporary'=>0];
+$clubBootstrap=aclCall(fn()=>clubAdminState($db,$managerUser));
+aclCheck(($clubBootstrap['roleHome']??false)===true&&isset($clubBootstrap['exercises']),'Club-admin bootstrap is missing shared exercise catalog');
+foreach(['diary','offlineOwner','sharedTemplates','restSettings','overviewLayout','coachInfo'] as $forbidden)
+ aclCheck(!array_key_exists($forbidden,$clubBootstrap),'Club-admin bootstrap leaked athlete state: '.$forbidden);
+
+$adminBootstrap=aclCall(fn()=>adminState($db,$platformUser));
+aclCheck(($adminBootstrap['roleHome']??false)===true&&isset($adminBootstrap['exercises'],$adminBootstrap['sharedTemplates'],$adminBootstrap['achievementSettings']),'Super-admin bootstrap is missing required platform data');
+foreach(['diary','offlineOwner','restSettings','overviewLayout','bottomNavigation','characterSettings','coachInfo'] as $forbidden)
+ aclCheck(!array_key_exists($forbidden,$adminBootstrap),'Super-admin bootstrap leaked athlete state: '.$forbidden);
+
 aclCheck(gymCanManage($db,$platformUser,$alpha)&&gymCanManage($db,$platformUser,$beta),'Platform admin lost global access');
 aclCheck(!gymCanManage($db,$managerUser,$alpha)&&!gymCanManageAny($db,$managerUser),'Unassigned account received club access');
 $permissions=aclCall(fn()=>gymClubPermissionsEndpoint($db,$managerUser));aclCheck($permissions['canManage']===false,'Unassigned account permission probe was positive');
 $_GET=[];
 aclCall(fn()=>gymClubStaffAdminEndpoint($db,$managerUser,true,(object)['action'=>'grant','gymId'=>$alpha,'accountLogin'=>$manager]),403);
 aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'grant','gymId'=>$alpha,'accountLogin'=>$manager]));
+aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'grant','gymId'=>$alpha,'accountLogin'=>$outsider]),409);
+$createdAdmin='acl-new-club-admin';
+aclCall(fn()=>createClubAdminAccount($db,(object)['login'=>$createdAdmin,'password'=>'fixture-password-2']));
+$createdType=query($db,'SELECT account_type FROM accounts WHERE login_key=?','acl-new-club-admin')->fetchColumn();
+aclCheck($createdType==='club_admin','Dedicated club administrator account was not created with club_admin type');
+$createdLogin=query($db,'SELECT login FROM accounts WHERE login_key=?','acl-new-club-admin')->fetchColumn();
+aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'grant','gymId'=>$alpha,'accountLogin'=>$createdAdmin]));
+aclCheck(!gymCanManage($db,['login'=>$createdLogin,'admin'=>0,'account_type'=>'club_admin','temporary'=>1],$alpha),'Temporary club admin received permissions before changing password');
+query($db,'UPDATE accounts SET temporary=0 WHERE login=?',$createdLogin);
+aclCheck(gymCanManage($db,['login'=>$createdLogin,'admin'=>0,'account_type'=>'club_admin','temporary'=>0],$alpha),'Assigned club administrator could not access club after first login');
+
 aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'grant','gymId'=>$alpha,'accountLogin'=>$manager]));
 aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'grant','gymId'=>$beta,'accountLogin'=>$second]));
 aclCheck(gymCanManage($db,$managerUser,$alpha)&&!gymCanManage($db,$managerUser,$beta),'Club ACL does not isolate assigned gym');
 $permissions=aclCall(fn()=>gymClubPermissionsEndpoint($db,$managerUser));aclCheck($permissions['canManage']===true,'Assigned club administrator permission probe was negative');
 aclCheck(gymCanManage($db,$secondUser,$beta)&&!gymCanManage($db,$secondUser,$alpha),'Second club ACL does not isolate assigned gym');
+aclPhoto($db,$managerUser,$equipA,200);aclPhoto($db,$managerUser,$equipB,404);
+aclPhoto($db,$platformUser,$equipA,200);aclPhoto($db,$platformUser,$equipB,200);
 $_GET=['gym'=>$alpha];
 $staff=aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,false,new stdClass));
-aclCheck(count($staff['staff'])===1&&$staff['staff'][0]['login']===$manager,'Platform staff listing mismatch');
+aclCheck(count($staff['staff'])===2&&count(array_filter($staff['staff'],fn($r)=>in_array($r['login'],[$manager,$createdLogin],true)))===2,'Platform staff listing mismatch');
 $_GET=['gym'=>$alpha];
 $access=aclCall(fn()=>gymClubAccessAdminEndpoint($db,$managerUser,false,new stdClass,$key));
 aclCheck($access['gym']['id']===$alpha,'Club admin cannot read own access registry');
@@ -135,6 +185,7 @@ $_GET=['gym'=>$beta,'days'=>'30'];
 aclCall(fn()=>gymQrAnalyticsEndpoint($db,'/api/gym/qr/analytics/admin',false,new stdClass,$managerUser,true),404);
 $_GET=[];
 aclCheck(!gymCanManageAny($db,$outsiderUser),'Unassigned account can manage a club');
+aclCheck(!gymCanManage($db,['login'=>$manager,'admin'=>0,'account_type'=>'athlete','temporary'=>0],$alpha),'Athlete identity with stale staff assignment retained club access');
 $temporary=['login'=>$manager,'admin'=>0,'temporary'=>1];
 aclCheck(!gymCanManage($db,$temporary,$alpha),'Temporary account retained club permissions');
 $_GET=['athlete'=>$manager];
@@ -148,12 +199,12 @@ $_GET=[];
 aclCall(fn()=>gymEndpoint($db,$managerUser,'/api/gym/admin',false,new stdClass),403);
 $_GET=['gym'=>$alpha];
 $history=aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,false,new stdClass));
-aclCheck(count($history['staff'])===1&&$history['staff'][0]['revokedAt']!==null,'Club staff revocation history was not retained');
+aclCheck(count($history['staff'])===2&&count(array_filter($history['staff'],fn($r)=>$r['revokedAt']!==null))===1,'Club staff revocation history was not retained');
 aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'grant','gymId'=>$alpha,'accountLogin'=>$manager]));
 aclCheck(gymCanManage($db,$managerUser,$alpha),'Regranted club administrator did not regain access');
 $_GET=['gym'=>$alpha];
 $history=aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,false,new stdClass));
-aclCheck(count($history['staff'])===2&&count(array_filter($history['staff'],fn($r)=>$r['revokedAt']!==null))===1,'Reassignment history was not retained');
+aclCheck(count($history['staff'])===3&&count(array_filter($history['staff'],fn($r)=>$r['revokedAt']!==null))===1,'Reassignment history was not retained');
 $all=aclCall(fn()=>gymEndpoint($db,$platformUser,'/api/gym/admin',false,new stdClass));
 aclCheck(count($all['gyms'])>=3,'Platform admin lost global catalog access');
 $_GET=[];
@@ -170,5 +221,61 @@ foreach([$alpha,$beta] as $gym){
 }
 foreach([$equipA,$equipB,$created] as $id)query($db,'DELETE FROM gym_equipment WHERE id=?',$id);
 foreach([$alpha,$beta] as $gym)query($db,'DELETE FROM gym_locations WHERE id=?',$gym);
+query($db,'DELETE FROM gym_club_staff WHERE account_login=?',$createdLogin);
+query($db,'DELETE FROM accounts WHERE login=?',$createdLogin);
 foreach($logins as $login)query($db,'DELETE FROM accounts WHERE login=?',$login);
+
+$legacyAdmin='acl-cleanup-admin-athlete';$dedicatedAdmin='acl-cleanup-dedicated-admin';$ordinaryAthlete='acl-cleanup-ordinary-athlete';$cleanupGym='acl-cleanup-gym';
+$cleanupSuper='acl-cleanup-super-admin';
+query($db,'INSERT INTO accounts(login,display_login,login_key,hash,admin,account_type,active,temporary,generation) VALUES(?,?,?,?,1,?,1,0,0)',
+ $cleanupSuper,$cleanupSuper,$cleanupSuper,password_hash('fixture-password',PASSWORD_DEFAULT),'super_admin');
+query($db,'INSERT INTO accounts(login,display_login,login_key,hash,admin,account_type,active,temporary,generation) VALUES(?,?,?,?,0,?,1,0,0)',
+ $legacyAdmin,$legacyAdmin,$legacyAdmin,password_hash('fixture-password',PASSWORD_DEFAULT),'club_admin');
+query($db,'INSERT INTO accounts(login,display_login,login_key,hash,admin,account_type,active,temporary,generation) VALUES(?,?,?,?,0,?,1,0,0)',
+ $dedicatedAdmin,$dedicatedAdmin,$dedicatedAdmin,password_hash('fixture-password',PASSWORD_DEFAULT),'club_admin');
+query($db,'INSERT INTO accounts(login,display_login,login_key,hash,admin,account_type,active,temporary,generation) VALUES(?,?,?,?,0,?,1,0,0)',
+ $ordinaryAthlete,$ordinaryAthlete,$ordinaryAthlete,password_hash('fixture-password',PASSWORD_DEFAULT),'athlete');
+query($db,'INSERT INTO records(owner,kind,id,data) VALUES(?,?,?,?)',$legacyAdmin,'workout','acl-cleanup-workout','{}');
+query($db,'INSERT INTO records(owner,kind,id,data) VALUES(?,?,?,?)',$ordinaryAthlete,'workout','acl-cleanup-athlete-workout','{}');
+query($db,'INSERT INTO gym_locations(id,name,location) VALUES(?,?,?)',$cleanupGym,'Cleanup fixture','Fixture');
+// Earlier integration scenarios share this fixture database. Count their assignments too.
+$existingAssignments=(int)query($db,'SELECT COUNT(*) FROM gym_club_staff')->fetchColumn();
+foreach([$legacyAdmin,$dedicatedAdmin,$ordinaryAthlete] as $login)
+ query($db,'INSERT INTO gym_club_staff(id,gym_id,account_login,role,granted_by,granted_at) VALUES(?,?,?,?,?,NOW(6))',
+  bin2hex(random_bytes(16)),$cleanupGym,$login,'club_admin',$cleanupSuper);
+// Exercise revoked history explicitly in addition to the three active assignments.
+query($db,'INSERT INTO gym_club_staff(id,gym_id,account_login,role,granted_by,granted_at,revoked_by,revoked_at) VALUES(?,?,?,?,?,NOW(6),?,NOW(6))',
+ bin2hex(random_bytes(16)),$cleanupGym,$legacyAdmin,'club_admin',$cleanupSuper,$cleanupSuper);
+$expectedAssignments=$existingAssignments+4;
+aclCheck((int)query($db,'SELECT COUNT(*) FROM gym_club_staff WHERE gym_id=?',$cleanupGym)->fetchColumn()===4,
+ 'Cleanup fixture did not create its three active and one revoked assignment');
+$before=cleanupPreview($db);
+aclCheck($before['club_admin_accounts']===2&&$before['convert_to_athlete']===1&&$before['delete_dedicated_admins']===1,
+ 'Cleanup preview did not correctly classify former athlete and dedicated admin accounts');
+aclCheck($before['club_staff_assignments']===$expectedAssignments,'Cleanup preview missed assignment history');
+aclCheck((int)query($db,'SELECT COUNT(*) FROM gym_club_staff')->fetchColumn()===$expectedAssignments,
+ 'Cleanup preview modified assignment history');
+$applied=cleanupApply($db);
+aclCheck($applied['club_staff_assignments']===$expectedAssignments,'Cleanup apply preview counts changed');
+aclCheck(query($db,'SELECT account_type FROM accounts WHERE login=?',$legacyAdmin)->fetchColumn()==='athlete',
+ 'Former athlete admin was not converted to athlete');
+aclCheck((int)query($db,'SELECT COUNT(*) FROM records WHERE owner=?',$legacyAdmin)->fetchColumn()===1,
+ 'Former athlete workout history was deleted');
+aclCheck(query($db,'SELECT account_type FROM accounts WHERE login=?',$ordinaryAthlete)->fetchColumn()==='athlete'
+ && (int)query($db,'SELECT COUNT(*) FROM records WHERE owner=?',$ordinaryAthlete)->fetchColumn()===1,
+ 'Ordinary athlete account or history was changed');
+aclCheck((int)query($db,'SELECT COUNT(*) FROM accounts WHERE login=?',$dedicatedAdmin)->fetchColumn()===0,
+ 'Dedicated admin account was not deleted');
+aclCheck((int)query($db,'SELECT COUNT(*) FROM gym_club_staff')->fetchColumn()===0,
+ 'Club assignment history was not fully removed');
+aclCheck(query($db,'SELECT account_type FROM accounts WHERE login=?',$cleanupSuper)->fetchColumn()==='super_admin'
+  && (int)query($db,'SELECT admin FROM accounts WHERE login=?',$cleanupSuper)->fetchColumn()===1,
+ 'Super administrator account was modified');
+$repeat=cleanupPreview($db);
+aclCheck($repeat['club_admin_accounts']===0&&$repeat['club_staff_assignments']===0,
+ 'Cleanup was not idempotent on a second preview');
+query($db,'DELETE FROM records WHERE owner IN (?,?)',$legacyAdmin,$ordinaryAthlete);
+query($db,'DELETE FROM accounts WHERE login IN (?,?,?)',$legacyAdmin,$ordinaryAthlete,$cleanupSuper);
+query($db,'DELETE FROM gym_locations WHERE id=?',$cleanupGym);
+
 echo "CLUB_ACL_PLATFORM_ASSIGNMENT_SCOPED_CATALOG_INSTANCES_QR_ANALYTICS_AND_REVOCATION_OK\n";

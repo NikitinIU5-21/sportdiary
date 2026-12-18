@@ -31,6 +31,9 @@ QR_SCHEMA_FILES = {ROOTS[1]+"/"+n for n in ("gym-instances.sql","gym-qr.sql","gy
 CLUB_SCHEMA_FILES = {ROOTS[1]+"/"+n for n in ("gym-club-access.sql","migrate-gym-club-access.php")}
 CLUB_UPDATE_FILES = {ROOTS[1]+"/"+n for n in ("api.php","gym-club-access.php")} | {ROOTS[0]+"/"+n for n in ("app.js","club-admin.js","club-join.js","index.html","rest-timer.js","rest-ui.js","style.css","sw.js")}
 CLUB_UPDATE_BASE = "215fecf4254d00bcc4f08a8f8b5944d58dd4d8a6"
+ACCOUNT_ROLE_RELEASE_BASE = "528fca217fb4a24a8b9e6b381a0b6b5aa8160027"
+ACCOUNT_ROLE_RELEASE_FILES = {"lift-diary-private/account-admin.php","lift-diary-private/api.php","lift-diary-private/gym-club-access.php","lift-diary-private/gym.php","lift-diary-private/migrate-account-types.php","lift-diary-private/schema.sql","lift-diary-private/storage.php","www/mysportdairy.ru/app.js","www/mysportdairy.ru/club-admin.js","www/mysportdairy.ru/index.html","www/mysportdairy.ru/sw.js"}
+ACCOUNT_ROLE_MIGRATION_FILES = {"lift-diary-private/migrate-account-types.php","lift-diary-private/schema.sql"}
 QR_RELEASE_BUNDLE = {"gym.php","gym-instances.php","gym-qr.php","gym-qr-analytics.php","gym-instances.sql","gym-qr.sql","gym-qr-analytics.sql","migrate-gym-qr-release.php"}
 
 def require(ok, message):
@@ -198,13 +201,20 @@ def plan(home, payload):
             require(set(old) == set(new) and set(changed) == CLUB_UPDATE_FILES, "Club update requires exact reviewed files and no schema changes")
         else:
             require(CLUB_SCHEMA_FILES <= set(changed) and not (CLUB_SCHEMA_FILES & set(old)), "Club release requires exact new schema files")
+    roles=payload.get("operation")=="account_role_release"
+    if roles:
+        require(payload.get("baseline_commit")==ACCOUNT_ROLE_RELEASE_BASE and set(changed)==ACCOUNT_ROLE_RELEASE_FILES,
+                "Role release requires exact reviewed additive file set")
+        require(set(new)-set(old)=={"lift-diary-private/migrate-account-types.php"},
+                "Role release cannot install other new files")
+        require(type(payload.get("apply")) is bool,"Explicit role preview/apply required")
     for name in changed:
         p = allowed(name)
         wardrobe_fit=name.startswith(ROOTS[0]+"/avatar/wardrobe/fit/") and p.suffix.lower()==".bin"
         reviewed_root_config=name==ROOTS[0]+"/.htaccess"
         gym_exception=(gym and name in GYM_MIGRATION_FILES or qr and name in QR_SCHEMA_FILES or club and name in CLUB_SCHEMA_FILES) and name not in old
-        require(gym_exception or (body_v6 and name in BODY_V6_SQL) or reviewed_root_config or wardrobe_fit or p.suffix.lower() in {".php",".js",".css",".html",".json",".webmanifest",".webp",".png",".jpg",".jpeg",".svg",".glb",".txt",".woff2"}, "Manual review required for " + name)
-        require(gym_exception or not (p.name.startswith("migrate-") or p.name in {"install.php","composer.json","composer.lock"} or p.name.startswith("uninstall")), "Migration/dependency changes require manual release")
+        require((roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or gym_exception or (body_v6 and name in BODY_V6_SQL) or reviewed_root_config or wardrobe_fit or p.suffix.lower() in {".php",".js",".css",".html",".json",".webmanifest",".webp",".png",".jpg",".jpeg",".svg",".glb",".txt",".woff2"}, "Manual review required for " + name)
+        require((roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or gym_exception or not (p.name.startswith("migrate-") or p.name in {"install.php","composer.json","composer.lock"} or p.name.startswith("uninstall")), "Migration/dependency changes require manual release")
     drift = [name for name,h in old.items() if current(safe_path(home,name)) != h]
     require(not drift, "Baseline differs: " + ", ".join(drift[:12]) + " (total " + str(len(drift)) + ")")
     require(all(current(safe_path(home,n)) is None for n in new.keys() - old.keys()), "New file conflicts with existing untracked file")
@@ -384,6 +394,8 @@ def deploy(home,store,payload):
     body_v6=payload.get("operation")=="body_v6_release"
     qr=payload.get("operation")=="gym_qr_release"
     club=payload.get("operation")=="gym_club_access_release"
+    roles=payload.get("operation")=="account_role_release"
+    if roles:role_state=run_account_role_additive(home,store,payload,False)
     if club:
         run_onboarding_migration(home,store,payload,False)
         require(run_gym_club_access_schema(home,store,payload,False)=="READY","Club schema must already be READY")
@@ -408,6 +420,10 @@ def deploy(home,store,payload):
         print("VERIFIED_BACKUP_ID="+dest.name,flush=True)
         run_onboarding_migration(home,store,payload,False)
         require(run_gym_club_access_schema(home,store,payload,False)=="READY","Club schema changed since preflight")
+    if roles:
+        verify_backup(dest)
+        print("VERIFIED_BACKUP_ID="+dest.name,flush=True)
+        require(run_account_role_additive(home,store,payload,False)==role_state,"Role preflight changed after backup")
     journal = {"state":"applying","baseline_commit":payload["baseline_commit"],"target_commit":payload["target_commit"],"files":{}}
     for name in blobs:
         p = safe_path(home,name)
@@ -418,6 +434,8 @@ def deploy(home,store,payload):
     write_json(dest / "journal.json",journal)
     write_json(store / "active.json",{"id":dest.name})
     try:
+        if roles:
+            require(run_account_role_additive(home,store,payload,True)=="READY","Role migration postcondition failed")
         if body_v6:
             verify_backup(dest)
             run_body_v6_migration(home,store,payload,False)
@@ -450,6 +468,9 @@ def deploy(home,store,payload):
         health()
         if ROOTS[0]+"/.htaccess" in blobs:
             verify_avatar_headers()
+        if roles:
+            require(run_account_role_additive(home,store,payload,False)=="READY","Role schema post-release check failed")
+            print("ACCOUNT_ROLE_RELEASE_SCHEMA_READY",flush=True)
         if library:run_library_seed(home,store,payload,blobs,True)
         if club:
             require(run_gym_club_access_schema(home,store,payload,False)=="READY","Club schema post-release check failed")
@@ -459,7 +480,7 @@ def deploy(home,store,payload):
         print("DEPLOYED_COMMIT=" + payload["target_commit"], flush=True)
     except Exception:
         restore(home,dest,journal)
-        print("FILES_ROLLED_BACK; ADDITIVE_LIBRARY_ROWS_MAY_REMAIN" if library else "FILES_ROLLED_BACK; ADDITIVE_SCHEMA_MAY_REMAIN" if (onboarding or body_v6 or qr) else "FILES_ROLLED_BACK; ADDITIVE_GYM_TABLES_MAY_REMAIN" if gym else "FILES_ROLLED_BACK; DATABASE_NOT_CHANGED_BY_ROLLBACK",flush=True)
+        print("FILES_ROLLED_BACK; ADDITIVE_LIBRARY_ROWS_MAY_REMAIN" if library else "FILES_ROLLED_BACK; ADDITIVE_SCHEMA_MAY_REMAIN" if (onboarding or body_v6 or qr or roles) else "FILES_ROLLED_BACK; ADDITIVE_GYM_TABLES_MAY_REMAIN" if gym else "FILES_ROLLED_BACK; DATABASE_NOT_CHANGED_BY_ROLLBACK",flush=True)
         raise RuntimeError("Deployment failed; file rollback completed") from None
 
 def rollback(home,store,payload):
@@ -810,7 +831,7 @@ def stage_part(store,payload,source):
 def stage_finish(home,store,payload,source):
     spec,rid,total=staging_spec(payload)
     require(source.read(1)=="","Unexpected final payload")
-    require(payload["finish_operation"] in {"deploy","migration_preview","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release"},"Invalid finish operation")
+    require(payload["finish_operation"] in {"deploy","migration_preview","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release","account_role_release"},"Invalid finish operation")
     require(all(payload[k]==spec[k] for k in ("baseline_commit","baseline","target")),"Final manifest differs")
     require(isinstance(payload.get("target_commit"),str) and COMMIT.fullmatch(payload["target_commit"]),"Invalid target commit")
     stage=stage_path(store,rid)
@@ -853,7 +874,7 @@ def stage_finish(home,store,payload,source):
         dispatch(home,store,final)
     # Keep successful preview parts for the apply run. Remove only this exact
     # verified stage after successful application; backup/journal remain.
-    if payload.get("apply") and payload["finish_operation"] in {"deploy","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release"}:
+    if payload.get("apply") and payload["finish_operation"] in {"deploy","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release","account_role_release"}:
         shutil.rmtree(stage)
     print("STAGE_FINISH_OK",flush=True)
 
@@ -882,7 +903,7 @@ def main():
         elif payload["operation"]=="stage_finish":
             stage_finish(home,store,payload,sys.stdin)
         elif "stream_names" in payload:
-            require(payload["operation"] in {"deploy","migration_preview","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release"},"Unexpected release stream")
+            require(payload["operation"] in {"deploy","migration_preview","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release","account_role_release"},"Unexpected release stream")
             with tempfile.TemporaryDirectory(prefix=".release-stream-",dir=store) as tmp:
                 receive_release_stream(sys.stdin,payload,Path(tmp))
                 dispatch(home,store,payload)
@@ -1108,6 +1129,37 @@ def gym_club_access_schema(home,store,payload):
 ACCOUNT_ROLE_PREVIEW_FIELDS = {"club_admin_accounts","convert_to_athlete","delete_dedicated_admins",
     "club_staff_assignments","athlete_accounts","super_admin_accounts","active_staff_assignments",
     "revoked_staff_assignments","athlete_accounts_with_staff_history"}
+
+def run_account_role_additive(home,store,payload,apply):
+    files=payload.get("role_release_files")
+    names={"club_admin_role_preview.php","account_role_additive.php"}
+    require(isinstance(files,dict) and set(files)==names and
+            all(isinstance(v,str) and 0<len(v)<30000 for v in files.values()),
+            "Invalid account role migration bundle")
+    config=home/ROOTS[1]/"config.php"
+    require(config.is_file() and not config.is_symlink(),"Missing server config")
+    with tempfile.TemporaryDirectory(prefix=".account-role-release-",dir=store) as tmp:
+        folder=Path(tmp)
+        for name,value in files.items():atomic_write(folder/name,value.encode("utf-8"))
+        try:
+            p=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0",
+                str(folder/"account_role_additive.php"),"--apply" if apply else "--preview",str(config)],
+                stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=180,check=True)
+            result=json.loads(p.stdout)
+        except Exception:
+            raise RuntimeError("Account role migration refused; inspect schema and backups; details suppressed") from None
+    require(isinstance(result,dict) and set(result)==ACCOUNT_ROLE_PREVIEW_FIELDS|{"schema_state"},
+            "Invalid role migration counts")
+    require(result["schema_state"] in ("PENDING","READY") and
+        all(type(result[k]) is int and result[k]>=0 for k in ACCOUNT_ROLE_PREVIEW_FIELDS),
+        "Invalid role migration output")
+    require(result["super_admin_accounts"]==1 and all(result[k]==0 for k in ACCOUNT_ROLE_PREVIEW_FIELDS
+        if k not in {"athlete_accounts","super_admin_accounts"}),"Role migration refused: cleanup would be required")
+    if apply:require(result["schema_state"]=="READY","Role migration did not complete")
+    print("ROLE_MIGRATION_STATE="+result["schema_state"],flush=True)
+    print("ROLE_MIGRATION_ATHLETE_ACCOUNTS="+str(result["athlete_accounts"]),flush=True)
+    print("ROLE_MIGRATION_SUPER_ADMIN_ACCOUNTS=1",flush=True)
+    return result["schema_state"]
 
 def account_role_preview(home,store,payload):
     require(set(payload)=={"operation","apply","baseline_commit","baseline","role_preview_code"}
@@ -1559,7 +1611,7 @@ def dispatch(home,store,payload):
     mode = payload["operation"]
     if mode == "backup":
         backup(home,store)
-    elif mode in {"deploy","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release"}:
+    elif mode in {"deploy","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release","account_role_release"}:
         deploy(home,store,payload)
     elif mode == "rollback":
         rollback(home,store,payload)

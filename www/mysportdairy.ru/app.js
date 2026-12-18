@@ -9,7 +9,7 @@ import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
 import {mountWorkoutLibrary} from './workout-library-ui.js?v=3-map';
 import {mountWorkoutGymFit} from './gym-workout-fit-ui.js?v=1';
 import {mountGym,mountGymExercise} from './gym.js?v=14-club-memberships';
-import {mountClubAdmin,mountClubStaffAdmin} from './club-admin.js?v=7';
+import {mountClubAdmin,mountClubStaffAdmin} from './club-admin.js?v=8-roles1';
 import {mountClubJoin,activatePendingClub,readPendingClub} from './club-join.js?v=3';
 import {createMotionPass} from './motion-gym-pass.js?v=6-resume';
 import {parseQrHash,mountQrCard,fetchQrCard,clubJoinReturnQrKey} from './gym-qr.js?v=7';
@@ -888,7 +888,7 @@ function notify(text) {
 }
 let motionPassController=null;
 function motionPassContext(){
- if(!account||account.temporary||getAthlete())return null;
+ if(!account||account.temporary||getAthlete()||(account.accountType&&account.accountType!=="athlete"))return null;
  return {owner:offlineOwner||account.login,page:page(),allowed:!draft&&!overviewDraft&&!root.inert&&!isOnboardingActive()&&!isContextActive()};
 }
 function render(focus=false) {
@@ -896,9 +896,43 @@ function render(focus=false) {
  motionPassController?.sync();
  clearSmartHints();
  pauseContextTour();
- reconcileOnboarding(!account||account.temporary||getAthlete()||draft||!onboardingSettings().intro?null:(offlineOwner??account.login));
- if(!account||account.temporary||getAthlete())setOnboardingAccount(null);
+ reconcileOnboarding(!account||account.temporary||getAthlete()||(account.accountType&&account.accountType!=="athlete")||draft||!onboardingSettings().intro?null:(offlineOwner??account.login));
+ if(!account||account.temporary||getAthlete()||(account.accountType&&account.accountType!=="athlete"))setOnboardingAccount(null);
  if(!account||account.temporary){root.classList.remove("winter-active");clearMotivator();mountRest(null,restSettings,null);if(!account&&current==="club-join"){analyticsContext(null);root.innerHTML='<main id="content" class="auth-content stack"><header class="page-head"><h2>MySportDiary</h2></header><div id="club-join" class="stack"></div></main>';mountClubJoin(root.querySelector("#club-join"),{account:null,onLogin:()=>{authMode="login";renderAuth();}});return;}if(!account&&qrRoute()&&!qrAuth){analyticsContext(null);root.innerHTML='<main id="content" class="auth-content stack"><header class="page-head"><h2>MySportDiary</h2></header><div id="public-qr-card"></div></main>';void mountQrCard(root.querySelector("#public-qr-card"),{token:qrRoute(),onLogin:async mode=>{const token=qrRoute();rememberQr();qrAuth=true;authMode="login";if(mode==="register"){try{const result=await request("registration");const docs=result.documents;registrationDocuments=result.enabled===true&&typeof docs?.version==="string"&&/^[a-f0-9]{64}$/.test(docs?.revision??"")?docs:null;registrationAvailable=!!registrationDocuments;if(registrationAvailable)authMode="register";}catch{}}if(qrRoute()===token&&!account)renderAuth();}});return;}renderAuth();return;}
+ if(account.accountType&&account.accountType!=="athlete"){
+  root.classList.remove("winter-active");clearMotivator();mountRest(null,restSettings,null);
+  const superAdmin=account.accountType==="super_admin";
+  const links=superAdmin?[["overview","Панель управления"],...Object.entries(adminNav).map(([id,value])=>[id,value[0]])]:[["club-admin","Кабинет клуба"],["gym-admin","Оборудование и QR"]];
+  const active=links.some(([id])=>id===current)?current:(superAdmin?"overview":"club-admin");
+  const pages={
+   overview:'<section class="panel stack"><h2>Панель управления MySportDiary</h2><p>Административная учётная запись приложения. Спортсменский дневник, личные тренировки и замеры в ней недоступны.</p><p class="muted">Выбери нужный раздел в меню.</p></section>',
+   "onboarding-report":'<div id="onboarding-report" class="stack">Загрузка аналитики обучения…</div>',
+   "gym-admin":'<div id="role-gym-admin" class="stack"></div>',
+   "club-admin":'<div id="role-club-admin" class="stack"></div>',
+   "club-staff-admin":'<div id="role-club-staff" class="stack"></div>',
+   "anatomy-extra-admin":'<div id="anatomy-extra-admin" class="stack"></div>',
+   "photo-admin":'<div id="photo-admin" class="stack"></div>',
+   "help-admin":'<div id="help-admin" class="stack"></div>',
+   "coach-admin":'<div id="coach-admin" class="stack"></div>',
+   "achievement-settings":achievementSettingsPage(),
+   users:'<div id="role-users" class="stack">Загружаем пользователей…</div>',
+   common:catalogPage(true),
+   "shared-templates":sharedTemplatesAdmin()
+  };
+  const labels={overview:"Панель управления",...Object.fromEntries(links.map(([id,label])=>[id,label]))};
+  root.innerHTML='<div class="shell app-navigation"><aside class="sidebar"><div class="sidebar-top"><a class="brand" href="#overview"><span class="brand-mark">'+icon("dumbbell")+'</span><span>MySportDiary<br>Администрирование</span></a><div class="actions"><button class="button menu-toggle" type="button" data-action="role-menu-toggle" aria-expanded="false">Разделы</button><button class="button quiet" type="button" data-action="logout">Выйти</button></div></div><nav class="desktop-nav" aria-label="Администрирование">'+links.map(([id,label])=>'<a class="nav-link '+(active===id?'active':'')+'" href="#'+id+'">'+esc(label)+'</a>').join("")+'</nav></aside><main id="content" tabindex="-1"><header class="page-head"><h1>'+esc(labels[active]||"Администрирование")+'</h1></header>'+(draft?.shared?editorPage():(pages[active]||pages.overview))+'</main></div>';
+  if(active==="club-admin")mountClubAdmin(root.querySelector("#role-club-admin"));
+  if(active==="gym-admin")mountGym(root.querySelector("#role-gym-admin"),{owner:account.login,fitScope:null,admin:true,platformAdmin:superAdmin,showMemberships:false,catalog,onExercise:id=>{const e=getExercise(id);if(e)openDialog(esc(e.name),exerciseDescription(e));}});
+  if(!superAdmin)return;
+  if(active==="onboarding-report"){const host=root.querySelector("#onboarding-report");import("./onboarding-report.js?v=4").then(m=>{if(host?.isConnected)m.mountOnboardingReport(host,request);}).catch(()=>{if(host?.isConnected)host.textContent="Не удалось загрузить отчёт.";});}
+  if(active==="club-staff-admin")mountClubStaffAdmin(root.querySelector("#role-club-staff"));
+  if(active==="photo-admin")mountPhotoAdmin(root.querySelector("#photo-admin"));
+  if(active==="help-admin")mountHelpAdmin(root.querySelector("#help-admin"));
+  if(active==="coach-admin")mountCoachAdmin(root.querySelector("#coach-admin"));
+  if(active==="anatomy-extra-admin"){const host=root.querySelector("#anatomy-extra-admin");import("./anatomy-extra/extra.js?v=20261205-extra2").then(m=>{if(host?.isConnected)m.mountExtra({management:host});}).catch(()=>{if(host?.isConnected)host.textContent="Не удалось загрузить управление.";});}
+  if(active==="users"){request("accounts").then(result=>{adminAccounts=result.accounts||[];const host=root.querySelector("#role-users");if(host?.isConnected)host.innerHTML=accountsPage();}).catch(error=>{const host=root.querySelector("#role-users");if(host)host.textContent=error.message;});}
+  return;
+ }
  applyWinter();
  if(current!=="overview"||draft||overviewDraft?.owner!==overviewOwner())overviewDraft=null;
  analyticsContext(!getAthlete()&&!account.admin&&!clubAdmin?currentScope():null);
@@ -1178,6 +1212,7 @@ async function onClick(event) {
  }
  const {action,value,day}=control.dataset;
  try {
+  if(action==="role-menu-toggle"){const sidebar=control.closest(".sidebar");const open=sidebar?.classList.toggle("open")??false;control.setAttribute("aria-expanded",String(open));return;}
   if(action==="qr-back"&&!account&&qrRoute()){qrAuth=false;try{sessionStorage.removeItem(qrReturnKey);}catch{}render();return;}
    if(action==="club-back"){if(location.hash!=="#club-join")location.hash="#club-join";else render();return;}
   if(action==="register-mode"&&!account&&registrationAvailable){
@@ -1493,7 +1528,7 @@ function renderAuth() {
  }
 }
 async function completePendingClubActivation(){
- if(!account||account.temporary||getAthlete())return null;
+ if(!account||account.temporary||getAthlete()||(account.accountType&&account.accountType!=="athlete"))return null;
  const pending=readPendingClub();
  if(!pending){try{sessionStorage.removeItem(clubJoinReturnQrKey);}catch{}return null;}
  try{
@@ -1531,13 +1566,13 @@ async function submitAccess(form) {
  }else {await request("login",values);}
  clearQrAnalytics();qrAuth=false;try{sessionStorage.removeItem(qrReturnKey);}catch{}
  await synchronize(true);
- await completePendingClubActivation();
+ if(account?.accountType==="athlete"||!account?.accountType)await completePendingClubActivation();
  if(!wasTemporary&&account&&!account.temporary&&!account.admin&&!getAthlete())analytics.goal("login_complete");
  maybeImport();syncQueue();
 }
 let syncVersion=0, syncingQueue=false, offlineOwner=null;
 const currentScope=()=>account&&actorAccount?scopeKey(offlineOwner??actorAccount.login,getAthlete()):null;
-async function syncQueue(){if(syncingQueue||!navigator.onLine||!account||getAthlete())return;const scope=currentScope();if(!scope||!pending(scope).length)return;syncingQueue=true;try{const state=await request("state");if(state.offlineOwner!==offlineOwner||state.account.temporary)throw new Error("Войди в исходный аккаунт");await flush(scope,body=>request("record",body));await synchronize(!draft);notify("Офлайн-тренировки синхронизированы");}catch(e){notify("Не удалось синхронизировать: "+e.message);}finally{syncingQueue=false;mountStatus(root.querySelector("#connection-status"),currentScope());}}
+async function syncQueue(){if(syncingQueue||!navigator.onLine||!account||getAthlete()||(account.accountType&&account.accountType!=="athlete"))return;const scope=currentScope();if(!scope||!pending(scope).length)return;syncingQueue=true;try{const state=await request("state");if(state.offlineOwner!==offlineOwner||state.account.temporary)throw new Error("Войди в исходный аккаунт");await flush(scope,body=>request("record",body));await synchronize(!draft);notify("Офлайн-тренировки синхронизированы");}catch(e){notify("Не удалось синхронизировать: "+e.message);}finally{syncingQueue=false;mountStatus(root.querySelector("#connection-status"),currentScope());}}
 
 async function switchAthlete(id,next="overview"){
  if(syncingQueue){notify("Дождись синхронизации.");return;}if(!confirmLeave()){render();return;}
@@ -1551,11 +1586,23 @@ async function synchronize(redraw) {
  const previousOwner=overviewOwner();if(previousOwner)await Promise.all(Object.values(layoutClients).map(client=>client.settled(previousOwner)));
  if(version!==syncVersion)return;
  let state,fromNetwork=false;
- try{state=await request("state");fromNetwork=true;if(!getAthlete()&&!state.account.temporary&&!state.account.admin)saveSnapshot({...state,coachInfo:{role:false,athletes:[],coaches:[]}});}
+ try{state=await request("state");fromNetwork=true;if(!getAthlete()&&!state.account.temporary&&!state.account.admin&&(!state.account.accountType||state.account.accountType==="athlete"))saveSnapshot({...state,coachInfo:{role:false,athletes:[],coaches:[]}});}
  catch(error){if(error.status||navigator.onLine||getAthlete())throw error;state=readSnapshot();if(!state)throw error;}
  if(version!==syncVersion)return;
  offlineOwner=state.offlineOwner??null;account=state.account;actorAccount=state.actor??state.account;coachInfo=state.coachInfo??{role:false,athletes:[],coaches:[]};
  if(getAthlete())account={...account,admin:false};
+ if(account.accountType&&account.accountType!=="athlete"){
+  clubAdmin=account.accountType==="club_admin";
+  diary=undefined;offlineOwner=null;coachInfo={role:false,athletes:[],coaches:[]};restSettings={...restDefaults};
+  bottomLayout=[...defaultBottomLayout];bottomBase=[...defaultBottomLayout];overviewLayout=[...defaultLayout];overviewBase=[...defaultLayout];
+  catalog=state.exercises??[];exercises.clear();for(const item of catalog)exercises.set(item.id,item);
+  if(account.accountType==="super_admin"){
+   sharedTemplates=state.sharedTemplates??[];
+   achievementConfig=state.achievementSettings??{thresholds:defaultThresholds,revision:0};
+  }else sharedTemplates=[];
+  if(redraw)render();
+  return;
+ }
   clubAdmin=false;
   if(fromNetwork&&!getAthlete()&&!account.temporary&&!account.admin){
    try{const permissions=await request("gym/permissions");clubAdmin=permissions.canManage===true;}
@@ -1587,7 +1634,7 @@ async function synchronize(redraw) {
  if(redraw)render();
 }
 function maybeImport() {
- if(!account||account.temporary||importOffered||getAthlete())return;
+ if(!account||account.temporary||importOffered||getAthlete()||(account.accountType&&account.accountType!=="athlete"))return;
  pendingImport=legacyRecords();
  importOffered=true;
  if(pendingImport.length){render();showImport();}
@@ -1646,7 +1693,7 @@ async function submitAchievementSettings(form){
 }
 function accountsPage() {
  return heading("Пользователи",button("account-form","Создать аккаунт",{value:"create",variant:"primary",symbol:"plus"}))+
-  panel(`<div class="list account-list">${adminAccounts.map(user=>`<div><div><strong>${esc(user.login)}</strong><small>${user.admin?"Администратор":"Участник"}</small></div>
+  panel(`<div class="list account-list">${adminAccounts.map(user=>`<div><div><strong>${esc(user.login)}</strong><small>${user.accountType==="super_admin"?"Супер-администратор":user.accountType==="club_admin"?"Администратор клуба":user.admin?"Администратор":"Спортсмен"}</small></div>
   <div class="actions">${badge(!user.active?"Доступ отключён":user.temporary?"Временный пароль":"Активен")}
    ${user.admin?"":button("account-form","Сбросить пароль",{value:"reset",day:user.login})+
     button("access-account",user.active?"Отключить доступ":"Восстановить доступ",{value:user.login,day:user.active?"disable":"enable",variant:user.active?"danger":""})}</div></div>`).join("")}</div>`);

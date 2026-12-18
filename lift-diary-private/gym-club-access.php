@@ -315,6 +315,7 @@ function gymClubAccessActivateEndpoint(PDO $db,array $user,bool $post): void {
 }
 function gymCanManage(PDO $db,array $user,string $gymId,bool $lock=false): bool {
  if(!gymId($gymId)||empty($user['login'])||!is_string($user['login'])||!empty($user['temporary'])||isset($_GET['athlete']))return false;
+ if(empty($user['admin'])&&($user['account_type']??'athlete')!=='club_admin')return false;
  if(!empty($user['admin']))return true;
  try{if(gymClubAccessState($db)!=='ready')return false;}catch(RuntimeException $e){return false;}
   $sql="SELECT 1 FROM gym_club_staff WHERE gym_id=? AND account_login=? AND role='club_admin' AND revoked_at IS NULL LIMIT 1".($lock?' FOR UPDATE':'');
@@ -322,12 +323,14 @@ function gymCanManage(PDO $db,array $user,string $gymId,bool $lock=false): bool 
 }
 function gymCanManageAny(PDO $db,array $user): bool {
  if(empty($user['login'])||!is_string($user['login'])||!empty($user['temporary'])||isset($_GET['athlete']))return false;
+ if(empty($user['admin'])&&($user['account_type']??'athlete')!=='club_admin')return false;
  if(!empty($user['admin']))return true;
  try{if(gymClubAccessState($db)!=='ready')return false;}catch(RuntimeException $e){return false;}
   return (bool)query($db,"SELECT 1 FROM gym_club_staff WHERE account_login=? AND role='club_admin' AND revoked_at IS NULL LIMIT 1",$user['login'])->fetchColumn();
 }
 function gymManagedGymIds(PDO $db,array $user): array {
  if(empty($user['login'])||!is_string($user['login'])||!empty($user['temporary'])||isset($_GET['athlete']))return [];
+ if(empty($user['admin'])&&($user['account_type']??'athlete')!=='club_admin')return [];
  if(!empty($user['admin']))return query($db,'SELECT id FROM gym_locations ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
  try{if(gymClubAccessState($db)!=='ready')return [];}catch(RuntimeException $e){return [];}
   return query($db,"SELECT s.gym_id FROM gym_club_staff s JOIN gym_locations g ON g.id=s.gym_id
@@ -362,18 +365,20 @@ function gymClubStaffAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body
   $fields=get_object_vars($body);$action=$body->action??null;$gymId=$body->gymId??null;$login=$body->accountLogin??null;
   if(count($fields)!==3||!is_string($gymId)||!gymId($gymId)||!is_string($login)||$login===''||strlen($login)>48||preg_match('/[\\x00-\\x1f\\x7f]/',$login)){fail('Некорректный запрос.');return;}
   if(!in_array($action,['grant','revoke'],true)){fail('Некорректный запрос.');return;}
-  $result=transaction($db,function()use($db,$gymId,$login,$action,$user){
+  $lookupKey=loginName($login);
+  $result=transaction($db,function()use($db,$gymId,$login,$lookupKey,$action,$user){
    $gym=query($db,'SELECT id,archived FROM gym_locations WHERE id=? FOR UPDATE',$gymId)->fetch();
    if(!$gym)gymAccessError('Зал не найден.',404);
    if($action==='grant'&&$gym['archived'])gymAccessError('Архивному залу нельзя назначать администраторов.',409);
-   $target=query($db,'SELECT login,active,temporary FROM accounts WHERE login=? FOR UPDATE',$login)->fetch();
+   $target=query($db,'SELECT login,active,temporary,admin,account_type FROM accounts WHERE login=? OR login_key=? OR (login_key IS NULL AND LOWER(login)=?) LIMIT 1 FOR UPDATE',$login,$lookupKey,$lookupKey)->fetch();
    if(!$target)gymAccessError('Аккаунт не найден.',404);
-   if($action==='grant'&&(!(int)$target['active']||(int)$target['temporary']))gymAccessError('Активный аккаунт не найден.',404);
-   $current=query($db,'SELECT id FROM gym_club_staff WHERE gym_id=? AND account_login=? AND revoked_at IS NULL FOR UPDATE',$gymId,$login)->fetchColumn();
+   $accountLogin=$target['login'];
+   if($action==='grant'&&(!(int)$target['active']||(int)$target['admin']!==0||($target['account_type']??'athlete')!=='club_admin'))gymAccessError('Нужна отдельная активная учётная запись администратора клуба.',409);
+   $current=query($db,'SELECT id FROM gym_club_staff WHERE gym_id=? AND account_login=? AND revoked_at IS NULL FOR UPDATE',$gymId,$accountLogin)->fetchColumn();
    if($action==='grant'){
     if($current)return ['ok'=>true,'granted'=>true,'alreadyGranted'=>true];
     query($db,"INSERT INTO gym_club_staff(id,gym_id,account_login,role,granted_by,granted_at)
-     VALUES(?,?,?,'club_admin',?,UTC_TIMESTAMP(6))",bin2hex(random_bytes(16)),$gymId,$login,$user['login']);
+     VALUES(?,?,?,'club_admin',?,UTC_TIMESTAMP(6))",bin2hex(random_bytes(16)),$gymId,$accountLogin,$user['login']);
     return ['ok'=>true,'granted'=>true,'alreadyGranted'=>false];
    }
    if(!$current)return ['ok'=>true,'revoked'=>false];

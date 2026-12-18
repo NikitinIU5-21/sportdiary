@@ -4,6 +4,7 @@ on:
     paths:
       - '.github/workflows/reg-account-role-preview.yml'
       - 'scripts/club_admin_role_preview.php'
+      - 'scripts/account_role_additive.php'
       - 'scripts/test_club_admin_role_preview.php'
       - 'scripts/reg_driver.py'
       - 'scripts/reg_remote.py'

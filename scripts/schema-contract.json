@@ -5,6 +5,7 @@
     "login_key",
     "hash",
     "admin",
+    "account_type",
     "active",
     "temporary",
     "generation"
