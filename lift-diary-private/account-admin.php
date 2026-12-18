@@ -10,6 +10,7 @@ require_once __DIR__.'/account-deletion.php';
 function createClubAdminAccount(PDO $db, array $actor, stdClass $body): void
 {
     require_once __DIR__.'/gym-club-access.php';
+    require_once __DIR__.'/club-admin-audit.php';
     header('Cache-Control: no-store, private');
     if (empty($actor['admin']) || ($actor['account_type']??'')!=='super_admin' ||
         empty($actor['login']) || !empty($actor['temporary']) || isset($_GET['athlete'])) {

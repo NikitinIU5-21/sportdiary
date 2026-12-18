@@ -1,8 +1,6 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/gym.php';
-require_once __DIR__.'/club-admin-audit.php';
-require_once __DIR__.'/account-deletion.php';
 
 const GYM_CLUB_ACCESS_TABLES="'gym_club_staff','gym_access_codes','gym_memberships','gym_access_challenges'";
 
@@ -365,6 +363,8 @@ function gymClubStaffLogFailure(string $operation,RuntimeException $error): void
  error_log('club_staff_'.$operation.'_failure code='.$code);
 }
 function gymClubStaffAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body): void {
+ require_once __DIR__.'/club-admin-audit.php';
+ require_once __DIR__.'/account-deletion.php';
  header('Cache-Control: no-store, private');
  if(empty($user['admin'])||($user['account_type']??'')!=='super_admin'||empty($user['login'])||!empty($user['temporary'])||isset($_GET['athlete'])){fail('Недостаточно прав.',403);return;}
  try{

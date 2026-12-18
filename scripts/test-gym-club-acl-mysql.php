@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__.'/../lift-diary-private/api.php';
 require __DIR__.'/../lift-diary-private/gym-club-access.php';
+require_once __DIR__.'/../lift-diary-private/club-admin-audit.php';
 require __DIR__.'/../lift-diary-private/gym-instances.php';
 require __DIR__.'/../lift-diary-private/gym-qr.php';
 require __DIR__.'/../lift-diary-private/gym-qr-analytics.php';
