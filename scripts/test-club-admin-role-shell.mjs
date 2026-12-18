@@ -9,7 +9,7 @@ assert.match(app,/const accountRole=\\(\\)=>account\\?\\.role/);
 assert.match(app,/class="admin-portal"/);
 assert.match(app,/if\\(accountRole\\(\\)!=="athlete"\\)/);
 assert.match(app,/navLink\\("club-admin","Кабинет клуба"/);
-assert.match(app,/navLink\\("gym-admin","Оборудование и QR"/);
+assert.match(app,/navLink\\("gym-admin","Тренажёры, QR и статистика"/);
 assert.doesNotMatch(app,/mountExternalLogin|data-yandex-login|data-vk-login|data-yandex-link|data-vk-link/);
 assert.match(api,/function accountView\\(/);
 assert.match(api,/gymAccountRole\\(\\$db,\\$user\\)/);
