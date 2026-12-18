@@ -5,6 +5,7 @@ require __DIR__.'/../lift-diary-private/gym-club-access.php';
 require __DIR__.'/../lift-diary-private/gym-instances.php';
 require __DIR__.'/../lift-diary-private/gym-qr.php';
 require __DIR__.'/../lift-diary-private/gym-qr-analytics.php';
+require __DIR__.'/club_admin_cleanup.php';
 function aclCheck(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
 function aclCall(callable $work,int $status=200):array{
  http_response_code(200);ob_start();
@@ -223,4 +224,41 @@ foreach([$alpha,$beta] as $gym)query($db,'DELETE FROM gym_locations WHERE id=?',
 query($db,'DELETE FROM gym_club_staff WHERE account_login=?',$createdLogin);
 query($db,'DELETE FROM accounts WHERE login=?',$createdLogin);
 foreach($logins as $login)query($db,'DELETE FROM accounts WHERE login=?',$login);
+
+$legacyAdmin='acl-cleanup-admin-athlete';$dedicatedAdmin='acl-cleanup-dedicated-admin';$ordinaryAthlete='acl-cleanup-ordinary-athlete';$cleanupGym='acl-cleanup-gym';
+query($db,'INSERT INTO accounts(login,display_login,login_key,hash,admin,account_type,active,temporary,generation) VALUES(?,?,?,?,0,?,1,0,0)',
+ $legacyAdmin,$legacyAdmin,$legacyAdmin,password_hash('fixture-password',PASSWORD_DEFAULT),'club_admin');
+query($db,'INSERT INTO accounts(login,display_login,login_key,hash,admin,account_type,active,temporary,generation) VALUES(?,?,?,?,0,?,1,0,0)',
+ $dedicatedAdmin,$dedicatedAdmin,$dedicatedAdmin,password_hash('fixture-password',PASSWORD_DEFAULT),'club_admin');
+query($db,'INSERT INTO accounts(login,display_login,login_key,hash,admin,account_type,active,temporary,generation) VALUES(?,?,?,?,0,?,1,0,0)',
+ $ordinaryAthlete,$ordinaryAthlete,$ordinaryAthlete,password_hash('fixture-password',PASSWORD_DEFAULT),'athlete');
+query($db,'INSERT INTO records(owner,kind,id,data) VALUES(?,?,?,?)',$legacyAdmin,'workout','acl-cleanup-workout','{}');
+query($db,'INSERT INTO records(owner,kind,id,data) VALUES(?,?,?,?)',$ordinaryAthlete,'workout','acl-cleanup-athlete-workout','{}');
+query($db,'INSERT INTO gym_locations(id,name,location) VALUES(?,?,?)',$cleanupGym,'Cleanup fixture','Fixture');
+foreach([$legacyAdmin,$dedicatedAdmin,$ordinaryAthlete] as $login)
+ query($db,'INSERT INTO gym_club_staff(id,gym_id,account_login,role,granted_by,granted_at) VALUES(?,?,?,?,?,NOW(6))',
+  bin2hex(random_bytes(16)),$cleanupGym,$login,'club_admin',$platform);
+$before=cleanupPreview($db);
+aclCheck($before['club_admin_accounts']===2&&$before['convert_to_athlete']===1&&$before['delete_dedicated_admins']===1,
+ 'Cleanup preview did not correctly classify former athlete and dedicated admin accounts');
+aclCheck($before['club_staff_assignments']===3,'Cleanup preview missed assignment history');
+$applied=cleanupApply($db);
+aclCheck($applied['club_staff_assignments']===3,'Cleanup apply preview counts changed');
+aclCheck(query($db,'SELECT account_type FROM accounts WHERE login=?',$legacyAdmin)->fetchColumn()==='athlete',
+ 'Former athlete admin was not converted to athlete');
+aclCheck((int)query($db,'SELECT COUNT(*) FROM records WHERE owner=?',$legacyAdmin)->fetchColumn()===1,
+ 'Former athlete workout history was deleted');
+aclCheck(query($db,'SELECT account_type FROM accounts WHERE login=?',$ordinaryAthlete)->fetchColumn()==='athlete'
+ && (int)query($db,'SELECT COUNT(*) FROM records WHERE owner=?',$ordinaryAthlete)->fetchColumn()===1,
+ 'Ordinary athlete account or history was changed');
+aclCheck(query($db,'SELECT COUNT(*) FROM accounts WHERE login=?',$dedicatedAdmin)->fetchColumn()===0,
+ 'Dedicated admin account was not deleted');
+aclCheck((int)query($db,'SELECT COUNT(*) FROM gym_club_staff')->fetchColumn()===0,
+ 'Club assignment history was not fully removed');
+aclCheck(query($db,'SELECT account_type FROM accounts WHERE login=?',$platform)->fetchColumn()==='super_admin',
+ 'Super administrator account was modified');
+query($db,'DELETE FROM records WHERE owner IN (?,?,?)',$legacyAdmin,$ordinaryAthlete,$platform);
+query($db,'DELETE FROM accounts WHERE login IN (?,?)',$legacyAdmin,$ordinaryAthlete);
+query($db,'DELETE FROM gym_locations WHERE id=?',$cleanupGym);
+
 echo "CLUB_ACL_PLATFORM_ASSIGNMENT_SCOPED_CATALOG_INSTANCES_QR_ANALYTICS_AND_REVOCATION_OK\n";
