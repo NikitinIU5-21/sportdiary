@@ -1,14 +1,14 @@
 import {request} from "./account.js?v=20261204-video7";
 import {qrUrl} from "./gym-qr.js?v=1";
-import {labelSvg,downloadLabel,printLabels} from "./gym-qr-labels.js?v=1";
+import {labelSvg,downloadLabel,printLabels} from "./gym-qr-labels.js?v=2";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 export function registryCount(quantity,active){return {missing:Math.max(0,quantity-active),excess:Math.max(0,active-quantity)};}
-export function registryQrMarkup(instance,token,equipmentName="Тренажёр"){
- if(!instance||typeof token!=="string"||!instance.code)return "";
- const item={token,code:instance.code,name:equipmentName||"Тренажёр"};
- return '<div class="qr-label-preview registry-qr-preview">'+labelSvg(item,"50x70","brand")+'</div><div class="actions"><button type="button" class="button" data-registry-qr-action="download" data-id="'+esc(instance.id)+'">Скачать PNG</button><button type="button" class="button" data-registry-qr-action="print" data-id="'+esc(instance.id)+'">Печать наклейки</button></div>';
+export function registryQrMarkup(instance,token,equipmentName="Тренажёр",clubName="Бумеранг"){
+ if(!instance||typeof token!=="string")return "";
+ const item={token,name:equipmentName||"Тренажёр",gymName:clubName||"Бумеранг"};
+ return '<div class="qr-label-preview registry-qr-preview">'+labelSvg(item,"50x70","brand",clubName)+'</div><div class="actions"><button type="button" class="button" data-registry-qr-action="download" data-id="'+esc(instance.id)+'">Скачать PNG</button><button type="button" class="button" data-registry-qr-action="print" data-id="'+esc(instance.id)+'">Печать 50 × 70 мм</button></div>';
 }
-export async function mountGymInstances(host,equipmentId,equipmentName="Тренажёр"){
+export async function mountGymInstances(host,equipmentId,equipmentName="Тренажёр",clubName="Бумеранг"){
  if(!host)return;
  const endpoint="gym/instances/admin";let state,busy=false,pending=null,passports=[],qrReady=false;
  const error=message=>{const el=host.querySelector("[data-registry-error]");if(el)el.textContent=message;};
@@ -18,7 +18,7 @@ export async function mountGymInstances(host,equipmentId,equipmentName="Трен
   host.innerHTML='<section class="panel stack"><h3>Физические экземпляры</h3><p class="muted">У каждого экземпляра свой постоянный номер. QR-паспорт можно выпустить после подтверждения публичных материалов.</p><p><strong>'+state.activeCount+' / '+state.quantity+'</strong> учтено</p>'+
    (missing?'<p>Осталось учесть: '+missing+'</p>':excess?'<p class="error">Количество в карточке меньше числа учтённых экземпляров на '+excess+'. Проверь инвентаризацию.</p>':'<p class="muted">Количество совпадает.</p>')+
    (state.available&&missing?'<form class="stack" data-registry-form="create"><label>Количество подтверждённых экземпляров<input name="count" type="number" min="1" max="'+missing+'" value="1" required></label><label>Зона (необязательно)<input name="zone" maxlength="100"></label><button class="button primary" type="submit">Учесть экземпляры</button></form>':'')+
-   state.instances.map(i=>{const qr=passports.find(p=>p.instanceId===i.id),link=qrUrl(qr?.token);return '<form class="record stack" data-registry-form="instance" data-id="'+esc(i.id)+'"><strong>'+esc(i.code)+'</strong><small>'+(i.archived?'В архиве':'Активен')+'</small><label>Зона<input name="zone" maxlength="100" value="'+esc(i.zone)+'"></label><div class="actions"><button type="submit" class="button" value="edit">Сохранить зону</button><button type="submit" class="button" value="toggle">'+(i.archived?'Восстановить':'В архив')+'</button></div></form>'+(qrReady?'<form class="stack" data-registry-form="qr" data-id="'+esc(i.id)+'"><small>'+(link?'QR выпущен':'QR не выпущен')+'</small>'+(link?registryQrMarkup(i,qr.token,equipmentName)+'<a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">'+esc(link)+'</a><div class="actions"><button class="button" value="revoke">Отозвать</button><button class="button" value="replace" '+(!mp.textAllowed||i.archived||!state.available?'disabled':'')+'>Заменить QR</button></div>':(!i.archived&&state.available&&mp.textAllowed?'<button class="button primary" value="issue">Выпустить QR</button>':'<small>Требуется активный экземпляр и разрешение материалов.</small>'))+'</form>':'');}).join("")+
+   state.instances.map(i=>{const qr=passports.find(p=>p.instanceId===i.id),link=qrUrl(qr?.token);return '<form class="record stack" data-registry-form="instance" data-id="'+esc(i.id)+'"><strong>'+esc(i.code)+'</strong><small>'+(i.archived?'В архиве':'Активен')+'</small><label>Зона<input name="zone" maxlength="100" value="'+esc(i.zone)+'"></label><div class="actions"><button type="submit" class="button" value="edit">Сохранить зону</button><button type="submit" class="button" value="toggle">'+(i.archived?'Восстановить':'В архив')+'</button></div></form>'+(qrReady?'<form class="stack" data-registry-form="qr" data-id="'+esc(i.id)+'"><small>'+(link?'QR выпущен':'QR не выпущен')+'</small>'+(link?registryQrMarkup(i,qr.token,equipmentName,clubName)+'<a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">'+esc(link)+'</a><div class="actions"><button class="button" value="revoke">Отозвать</button><button class="button" value="replace" '+(!mp.textAllowed||i.archived||!state.available?'disabled':'')+'>Заменить QR</button></div>':(!i.archived&&state.available&&mp.textAllowed?'<button class="button primary" value="issue">Выпустить QR</button>':'<small>Требуется активный экземпляр и разрешение материалов.</small>'))+'</form>':'');}).join("")+
    '<h3>Разрешение на публичный QR-паспорт</h3><p class="muted">Публичная карточка открывается только по действующему QR. После изменения материалов разрешение проверяется повторно.</p><form class="stack" data-registry-form="gym-policy"><strong>Зал: '+esc(state.gymName)+'</strong><label><input type="checkbox" name="allowed" '+(gp.allowed?'checked':'')+'> Владелец зала разрешил публикацию QR-карточек</label><button type="submit" class="button">Применить разрешение зала</button></form>'+
    '<form class="stack" data-registry-form="model-policy"><strong>Материалы тренажёра</strong><label><input type="checkbox" name="text" '+(mp.textAllowed?'checked':'')+'> Разрешены название и инструкции</label><label><input type="checkbox" name="photos" '+(mp.photosAllowed?'checked':'')+'> Разрешены проверенные фотографии без посторонних людей</label><button class="button" type="submit">Применить разрешение материалов</button></form><p data-registry-error role="alert" class="error"></p></section>';
  }
@@ -36,9 +36,9 @@ export async function mountGymInstances(host,equipmentId,equipmentName="Трен
    await load();
    const freshRow=state.instances.find(i=>i.id===id),fresh=passports.find(p=>p.instanceId===id);
    if(!freshRow||freshRow.archived||!fresh?.token||fresh.token!==before.token)throw Error("QR-паспорт изменился. Обнови список перед экспортом.");
-   const item={token:fresh.token,code:freshRow.code,name:equipmentName||"Тренажёр"};
-   if(action==="download")downloadLabel(item,"50x70","brand","png");
-   else printLabels([item],"50x70","brand");
+   const item={token:fresh.token,name:equipmentName||"Тренажёр",gymName:clubName||state.gymName};
+   if(action==="download")downloadLabel(item,"50x70","brand","png",clubName||state.gymName);
+   else printLabels([item],"50x70","brand",clubName||state.gymName);
   }catch(err){error(err.message||"Не удалось подготовить QR-код.");}
   finally{busy=false;}
  });
