@@ -150,6 +150,19 @@ class Operations(unittest.TestCase):
         self.assertEqual(self.path.read_bytes(),b"new")
         self.assertEqual(r.read_json(r.active(self.store)/"journal.json")["state"],"deployed")
 
+    def test_club_admin_audit_apply_is_blocked_when_database_restore_fails(self):
+        p=self.club_admin_audit_release_payload();p["apply"]=True
+        calls=[]
+        with patch.object(r,"run_club_admin_audit_migration",side_effect=lambda *a:calls.append(a[-1]) or "pending"), \
+             patch.object(r,"backup",side_effect=self.fake_backup), \
+             patch.object(r,"verify_restore",side_effect=RuntimeError("isolated restore failed")), \
+             patch.object(r,"health"):
+            with self.assertRaisesRegex(RuntimeError,"isolated restore failed"):
+                r.deploy(self.home,self.store,p)
+        self.assertEqual(calls,[False])
+        self.assertEqual(self.path.read_bytes(),b"old")
+        self.assertIsNone(r.active(self.store))
+
     def test_club_admin_audit_release_rejects_drift_and_rolls_back_after_failure(self):
         p=self.club_admin_audit_release_payload()
         with self.assertRaises(RuntimeError):r.plan(self.home,{**p,"baseline_commit":"a"*40})
