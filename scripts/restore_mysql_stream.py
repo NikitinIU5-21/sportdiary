@@ -10,16 +10,16 @@ import subprocess
 import sys
 
 
-def run_mysql(container, args, *, input_bytes=None, stream=None):
+def run_mysql(container, args, *, stream=None):
     command = ["docker", "exec", "-i", container, "mysql", "--binary-mode=1",
                "--protocol=socket", "-uroot", *args]
     env = os.environ.copy()
     env["MYSQL_PWD"] = env.pop("RESTORE_MYSQL_ROOT_PASSWORD", "")
     if not env["MYSQL_PWD"]:
         raise RuntimeError("Restore service credentials unavailable")
-    return subprocess.run(command, input=input_bytes, stdin=stream,
-                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                          env=env, check=True, timeout=1800)
+    return subprocess.run(command, stdin=stream, stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL, env=env,
+                          check=True, timeout=1800)
 
 
 def main():
@@ -30,8 +30,8 @@ def main():
         raise RuntimeError("Invalid MySQL service container identifier")
     if not re.fullmatch(r"[A-Za-z0-9_$-]{1,64}", database) or database.startswith("-"):
         raise RuntimeError("Invalid restored database identifier")
-    # mysql reads the dump directly from this process' stdin; no temporary dump.
-    run_mysql(container, ["--force"], stream=sys.stdin.buffer)
+    # mysql reads the dump directly from stdin; no temporary dump file exists.
+    run_mysql(container, [], stream=sys.stdin.buffer)
     result = run_mysql(container, ["--batch", "--skip-column-names",
         "--execute=SELECT COUNT(*) FROM information_schema.TABLES "
         "WHERE TABLE_SCHEMA='" + database + "' AND TABLE_TYPE='BASE TABLE'"])
