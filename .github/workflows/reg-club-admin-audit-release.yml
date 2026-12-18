@@ -1,0 +1,105 @@
+name: REG.RU club administrator audit release
+run-name: Club admin audit release ${{ inputs.apply && 'APPLY' || 'PREVIEW' }} ${{ inputs.target }}
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Exact reviewed main commit SHA'
+        required: true
+        type: string
+      apply:
+        description: 'Create audit table and publish reviewed club administrator files'
+        required: true
+        default: false
+        type: boolean
+      preview_run_id:
+        description: 'Successful preview run ID for this exact target (apply only)'
+        required: false
+        type: string
+      confirmation:
+        description: 'Apply only: PUBLISH CLUB ADMIN AUDIT'
+        required: true
+        default: 'NO'
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  operation:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: fixture-root-password
+          MYSQL_DATABASE: role_fixture
+          MYSQL_USER: role_fixture
+          MYSQL_PASSWORD: fixture-only-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require exact reviewed app and successful main checks
+        env:
+          TARGET: ${{ inputs.target }}
+          APPLY: ${{ inputs.apply }}
+          PREVIEW_ID: ${{ inputs.preview_run_id }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$TARGET" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code b4b61b47357a46701075700c64393eeeb28f15bf HEAD -- www/mysportdairy.ru lift-diary-private
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$TARGET&branch=main&status=success" | jq -e --arg sha "$TARGET" '.workflow_runs | any(.head_sha==$sha and .conclusion=="success" and .head_branch=="main")' >/dev/null
+          if [ "$APPLY" = true ]; then
+            test "$CONFIRMATION" = 'PUBLISH CLUB ADMIN AUDIT'
+            [[ "$PREVIEW_ID" =~ ^[0-9]+$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIEW_ID" | jq -e --arg sha "$TARGET" '.head_sha==$sha and .head_branch=="main" and .event=="workflow_dispatch" and .status=="completed" and .conclusion=="success" and .path==".github/workflows/reg-club-admin-audit-release.yml" and .display_title==("Club admin audit release PREVIEW "+$sha)' >/dev/null
+          fi
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql
+          coverage: none
+      - run: php -l lift-diary-private/club-admin-audit.php
+      - run: php -l lift-diary-private/migrate-club-admin-audit.php
+      - run: php -l scripts/club-admin-audit-migration.php
+      - run: python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
+      - name: Reconfirm main before touching production
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+      - name: Preview or apply guarded additive release
+        env:
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: club_admin_audit_release
+          BASELINE: 65bb8876c9b10237b59cdd93c3c4d5e33a8d1dc9
+          APPLY: ${{ inputs.apply }}
+        run: |
+          set -euo pipefail
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/club-admin-audit-release.log"
+          grep -Fxq 'STAGE_FINISH_OK' "$RUNNER_TEMP/club-admin-audit-release.log"
+          grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/club-admin-audit-release.log"
+          if [ "$APPLY" = true ]; then
+            grep -Eq '^VERIFIED_BACKUP_ID=' "$RUNNER_TEMP/club-admin-audit-release.log"
+            grep -Fxq 'CLUB_ADMIN_AUDIT_RELEASE_SCHEMA_READY' "$RUNNER_TEMP/club-admin-audit-release.log"
+            grep -Fxq "DEPLOYED_COMMIT=$GITHUB_SHA" "$RUNNER_TEMP/club-admin-audit-release.log"
+          else
+            grep -Fxq 'PREVIEW_ONLY' "$RUNNER_TEMP/club-admin-audit-release.log"
+          fi
