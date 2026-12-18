@@ -30,6 +30,26 @@ query($db,'DELETE FROM gym_access_codes WHERE gym_id=?',$gym);
 $platformUser=['login'=>$platform,'admin'=>1,'temporary'=>0];
 $memberUser=['login'=>$member,'admin'=>0,'temporary'=>0];
 $otherUser=['login'=>$other,'admin'=>0,'temporary'=>0];
+clubApiCheck(!gymIsClubAdminAccount($db,$member),'An ordinary athlete account was classified as club administrator');
+$_GET=[];
+$createdAdmin=clubApiCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)[
+ 'action'=>'create','gymId'=>$gym,'accountLogin'=>'club-manager-new-fixture','password'=>'Temporary-password-1'
+]));
+clubApiCheck(($createdAdmin['created']??false)&&($createdAdmin['temporaryPassword']??false),'SUPER_ADMIN could not create a dedicated club-admin account');
+$clubAdminLogin=loginName('club-manager-new-fixture');
+$clubAdminRow=query($db,'SELECT login,display_login,login_key,hash,admin,active,temporary FROM accounts WHERE login_key=?',$clubAdminLogin)->fetch();
+clubApiCheck($clubAdminRow&&$clubAdminRow['display_login']==='club-manager-new-fixture'&&(int)$clubAdminRow['admin']===0&&(int)$clubAdminRow['active']===1&&(int)$clubAdminRow['temporary']===1,'Dedicated club-admin account flags are invalid');
+clubApiCheck(password_verify('Temporary-password-1',$clubAdminRow['hash'])&&gymIsClubAdminAccount($db,$clubAdminRow['login']),'Created account credentials or role marker are missing');
+clubApiCheck(accountView($clubAdminRow,$db)['role']==='club_admin','Account API did not expose CLUB_ADMIN role');
+clubApiCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)[
+ 'action'=>'grant','gymId'=>$gym,'accountLogin'=>$member
+]),409);
+$clubAdminStaffId=query($db,'SELECT id FROM gym_club_staff WHERE gym_id=? AND account_login=? AND revoked_at IS NULL',$gym,$clubAdminRow['login'])->fetchColumn();
+clubApiCheck(is_string($clubAdminStaffId)&&$clubAdminStaffId!=='','Created club admin was not assigned to the selected club');
+clubApiCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)[
+ 'action'=>'revoke','gymId'=>$gym,'staffId'=>$clubAdminStaffId
+]));
+clubApiCheck(gymIsClubAdminAccount($db,$clubAdminRow['login'])&&!gymCanManageAny($db,['login'=>$clubAdminRow['login'],'admin'=>0,'temporary'=>0]),'Revoking the last club assignment must not turn a club-admin identity into an athlete');
 $key=gymAccessCodeKey(['gym_access_code_key'=>'fixture-code-secret-not-production']);
 $issued=gymAccessIssueBatch($db,$gym,$platform,5,$key);
 clubApiCheck($issued['issued']===5&&count($issued['codes'])===5,'Batch issue count mismatch');
