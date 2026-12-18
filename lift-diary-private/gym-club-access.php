@@ -373,7 +373,7 @@ function gymClubStaffAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body
    $target=query($db,'SELECT login,active,temporary,admin,account_type FROM accounts WHERE login=? OR login_key=? OR (login_key IS NULL AND LOWER(login)=?) LIMIT 1 FOR UPDATE',$login,$lookupKey,$lookupKey)->fetch();
    if(!$target)gymAccessError('Аккаунт не найден.',404);
    $accountLogin=$target['login'];
-   if($action==='grant'&&(!(int)$target['active']||(int)$target['temporary']||(int)$target['admin']!==0||($target['account_type']??'athlete')!=='club_admin'))gymAccessError('Нужна отдельная активная учётная запись администратора клуба.',409);
+   if($action==='grant'&&(!(int)$target['active']||(int)$target['admin']!==0||($target['account_type']??'athlete')!=='club_admin'))gymAccessError('Нужна отдельная активная учётная запись администратора клуба.',409);
    $current=query($db,'SELECT id FROM gym_club_staff WHERE gym_id=? AND account_login=? AND revoked_at IS NULL FOR UPDATE',$gymId,$accountLogin)->fetchColumn();
    if($action==='grant'){
     if($current)return ['ok'=>true,'granted'=>true,'alreadyGranted'=>true];
