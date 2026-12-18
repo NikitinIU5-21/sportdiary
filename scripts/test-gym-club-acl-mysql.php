@@ -78,9 +78,10 @@ aclCall(fn()=>createClubAdminAccount($db,(object)['login'=>$createdAdmin,'passwo
 $createdType=query($db,'SELECT account_type FROM accounts WHERE login_key=?','acl-new-club-admin')->fetchColumn();
 aclCheck($createdType==='club_admin','Dedicated club administrator account was not created with club_admin type');
 $createdLogin=query($db,'SELECT login FROM accounts WHERE login_key=?','acl-new-club-admin')->fetchColumn();
-query($db,'UPDATE accounts SET temporary=0 WHERE login=?',$createdLogin);
 aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'grant','gymId'=>$alpha,'accountLogin'=>$createdAdmin]));
-aclCheck(gymCanManage($db,['login'=>$createdLogin,'admin'=>0,'account_type'=>'club_admin','temporary'=>0],$alpha),'New dedicated club administrator could not be assigned');
+aclCheck(!gymCanManage($db,['login'=>$createdLogin,'admin'=>0,'account_type'=>'club_admin','temporary'=>1],$alpha),'Temporary club admin received permissions before changing password');
+query($db,'UPDATE accounts SET temporary=0 WHERE login=?',$createdLogin);
+aclCheck(gymCanManage($db,['login'=>$createdLogin,'admin'=>0,'account_type'=>'club_admin','temporary'=>0],$alpha),'Assigned club administrator could not access club after first login');
 
 aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'grant','gymId'=>$alpha,'accountLogin'=>$manager]));
 aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'grant','gymId'=>$beta,'accountLogin'=>$second]));
