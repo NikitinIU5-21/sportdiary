@@ -138,7 +138,7 @@ function gymAccessEncryptCode(string $normalized,string $key): string {
 function gymAccessDecryptCode(?string $encrypted,string $key): ?string {
  if($encrypted===null)return null;
  if(strlen($encrypted)<30||$encrypted[0]!=="\x01"||!function_exists('openssl_decrypt'))throw new RuntimeException('Stored club access code is unreadable');
- $plain=openssl_decrypt(substr($encrypted,29),'aes-256-gcm',gymAccessEncryptionKey($key),OPENSSL_RAW_DATA,substr($encrypted,1,12),substr($encrypted,13,16),'mysportdiary/gym-access-code:v1',16);
+ $plain=openssl_decrypt(substr($encrypted,29),'aes-256-gcm',gymAccessEncryptionKey($key),OPENSSL_RAW_DATA,substr($encrypted,1,12),substr($encrypted,13,16),'mysportdiary/gym-access-code:v1');
  if(!is_string($plain)||gymAccessNormalizeCode($plain)!==$plain)throw new RuntimeException('Stored club access code authentication failed');
  return $plain;
 }
