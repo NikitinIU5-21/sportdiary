@@ -1,3 +1,4 @@
+import {resolveAdminGymSelection} from "./gym-admin-selection.js?v=1";
 import {readTrainingGym,saveTrainingGym} from './gym-workout-fit.js?v=1';
 import {request,getAthlete} from "./account.js?v=20261204-video7";
 import {mountGymInstances} from "./gym-instances.js?v=2";
@@ -38,7 +39,7 @@ export async function mountGym(host,{owner,fitScope,admin=false,platformAdmin=ad
  const endpoint=admin?"gym/admin":"gym",exercises=new Map(catalog.filter(x=>!x.personal&&!x.archived&&!x.removed).map(x=>[x.id,x]));
  let data,memberships=[],gymId=admin?"":readTrainingGym(fitScope),search="",group="",detail="",editor=null,busy=false,qrMode=false;
  host.innerHTML='<p class="muted" role="status">Загрузка оборудования…</p><p data-gym-error role="alert" class="error"></p>';
- const load=async()=>{data=await request(endpoint);if(!admin&&showMemberships){try{memberships=(await request("gym/access/mine")).gyms??[];}catch{memberships=[];}}if(!host.isConnected)return;if(gymId&&!data.gyms.some(g=>g.id===gymId))gymId="";if(admin&&!platformAdmin&&!gymId&&data.gyms.length===1)gymId=data.gyms[0].id;render();};
+ const load=async()=>{data=await request(endpoint);if(!admin&&showMemberships){try{memberships=(await request("gym/access/mine")).gyms??[];}catch{memberships=[];}}if(!host.isConnected)return;if(gymId&&!data.gyms.some(g=>g.id===gymId))gymId="";gymId=resolveAdminGymSelection({admin,platformAdmin,gymId,gyms:data.gyms});render();};
  function render(){
   if(!host.isConnected)return;
   host.innerHTML='<p class="error" data-gym-error role="alert"></p>';
