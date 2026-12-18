@@ -1123,8 +1123,8 @@ class Operations(unittest.TestCase):
         # This test covers the resumable transport and staged preview, not the
         # database migration adapter. Stub that adapter inside the child process
         # itself; a unittest.mock patch in this parent process cannot cross SSH.
-        entry='if __name__ == "__main__":\\n    try:\\n        main()'
-        replacement='if __name__ == "__main__":\\n    run_onboarding_migration = lambda *args: "READY"\\n    try:\\n        main()'
+        entry='if __name__ == "__main__":'
+        replacement='if __name__ == "__main__":\\n    run_onboarding_migration = lambda *args: "READY"'
         self.assertIn(entry,remote_source)
         remote_source=remote_source.replace(entry,replacement,1)
         code="import shutil; from collections import namedtuple; _DiskUsage=namedtuple('disk_usage_result','total used free'); shutil.disk_usage=lambda path:_DiskUsage(10**9,0,10**9)\\n"+remote_source
