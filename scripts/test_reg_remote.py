@@ -47,6 +47,32 @@ class Operations(unittest.TestCase):
             p["target"][name]=h(b"new schema")
             p["blobs"][name]=base64.b64encode(b"new schema").decode()
         return p
+    def test_account_role_preview_accepts_only_aggregate_read_only_results(self):
+        p={"operation":"account_role_preview","apply":False,"baseline_commit":"a"*40,
+           "baseline":dict(self.payload["baseline"]),"role_preview_code":"<?php /* preview */"}
+        config=self.home/r.ROOTS[1]/"config.php"
+        config.write_text("<?php /* fixture */")
+        result=dict.fromkeys(r.ACCOUNT_ROLE_PREVIEW_FIELDS,0)
+        result["schema_state"]="PENDING"
+        with patch.object(r.subprocess,"run",return_value=subprocess.CompletedProcess([],0,json.dumps(result).encode())) as run,patch.object(r,"backup") as backup:
+            r.account_role_preview(self.home,self.store,p)
+            backup.assert_not_called()
+            self.assertEqual(run.call_args.args[0][-1],str(config))
+            self.assertNotIn("--apply",run.call_args.args[0])
+        self.assertEqual(self.path.read_bytes(),b"old")
+        with patch.object(r.subprocess,"run") as run:
+            with self.assertRaises(RuntimeError):
+                r.account_role_preview(self.home,self.store,{**p,"apply":True})
+            with self.assertRaises(RuntimeError):
+                r.account_role_preview(self.home,self.store,{**p,"target":{}})
+            with self.assertRaises(RuntimeError):
+                r.account_role_preview(self.home,self.store,{**p,"baseline":{self.name:h(b"wrong")}})
+            run.assert_not_called()
+        result["private_login"]="not-allowed"
+        with patch.object(r.subprocess,"run",return_value=subprocess.CompletedProcess([],0,json.dumps(result).encode())):
+            with self.assertRaises(RuntimeError):
+                r.account_role_preview(self.home,self.store,p)
+
     def test_library_preview_never_applies(self):
         p={**self.payload,"operation":"library_release"}
         with patch.object(r,"run_library_seed") as seed,patch.object(r,"run_onboarding_migration") as schema,patch.object(r,"backup") as backup:

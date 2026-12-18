@@ -1,0 +1,77 @@
+name: REG.RU account role preview
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/reg-account-role-preview.yml'
+      - 'scripts/club_admin_role_preview.php'
+      - 'scripts/test_club_admin_role_preview.php'
+      - 'scripts/reg_driver.py'
+      - 'scripts/reg_remote.py'
+      - 'scripts/test_reg_remote.py'
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: 'Full SHA of installed application files on REG.RU'
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'reg-production-operations' || github.run_id }}
+  cancel-in-progress: false
+jobs:
+  fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: fixture-root-password
+          MYSQL_DATABASE: role_fixture
+          MYSQL_USER: role_fixture
+          MYSQL_PASSWORD: fixture-only-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql
+          coverage: none
+      - run: php -l scripts/club_admin_role_preview.php
+      - run: php scripts/test_club_admin_role_preview.php
+      - run: python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
+  preview:
+    needs: fixture
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Read-only account role and cleanup preview
+        env:
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: account_role_preview
+          APPLY: 'false'
+          BASELINE: ${{ inputs.baseline }}
+        run: |
+          set -euo pipefail
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/account-role-preview.log"
+          grep -Eq '^ACCOUNT_ROLE_SCHEMA_STATE=(PENDING|READY)$' "$RUNNER_TEMP/account-role-preview.log"
+          grep -Fxq 'ACCOUNT_ROLE_PREVIEW_ONLY' "$RUNNER_TEMP/account-role-preview.log"
+          grep -Fxq 'PRODUCTION_SCHEMA_NOT_MODIFIED' "$RUNNER_TEMP/account-role-preview.log"
+          grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/account-role-preview.log"

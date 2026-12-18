@@ -1105,6 +1105,54 @@ def gym_club_access_schema(home,store,payload):
             "Club access schema post-apply verification failed")
     print("GYM_CLUB_ACCESS_SCHEMA_APPLY_OK",flush=True)
 
+ACCOUNT_ROLE_PREVIEW_FIELDS = {"club_admin_accounts","convert_to_athlete","delete_dedicated_admins",
+    "club_staff_assignments","athlete_accounts","super_admin_accounts","active_staff_assignments",
+    "revoked_staff_assignments","athlete_accounts_with_staff_history"}
+
+def account_role_preview(home,store,payload):
+    require(set(payload)=={"operation","apply","baseline_commit","baseline","role_preview_code"}
+            and payload.get("operation")=="account_role_preview" and payload.get("apply") is False,
+            "Account role operation is strictly read-only")
+    require(COMMIT.fullmatch(payload.get("baseline_commit","")),"Invalid installed baseline commit")
+    old=manifest(payload["baseline"])
+    require(bool(old),"Empty application baseline")
+    prior=active(store)
+    if prior:
+        require(read_json(prior/"journal.json")["state"] in {"deployed","rolled_back"},
+                "Incomplete deployment: rollback required")
+    def check_baseline():
+        require(all(current(safe_path(home,n))==value for n,value in old.items()),
+                "Installed application baseline differs")
+    check_baseline()
+    code=payload["role_preview_code"]
+    require(isinstance(code,str) and 0<len(code)<30000,"Invalid role preview source")
+    config=home/ROOTS[1]/"config.php"
+    require(config.is_file() and not config.is_symlink(),"Missing server config")
+    with tempfile.TemporaryDirectory(prefix=".account-role-preview-",dir=store) as tmp:
+        script=Path(tmp)/"preview.php"
+        atomic_write(script,code.encode("utf-8"))
+        try:
+            p=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0",str(script),str(config)],
+                             stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=180,check=True)
+            result=json.loads(p.stdout)
+        except Exception:
+            raise RuntimeError("Read-only account role preview failed; database details suppressed") from None
+    require(isinstance(result,dict) and set(result)==ACCOUNT_ROLE_PREVIEW_FIELDS|{"schema_state"},
+            "Invalid account role preview output")
+    require(result["schema_state"] in ("PENDING","READY") and
+            all(type(result[k]) is int and result[k]>=0 for k in ACCOUNT_ROLE_PREVIEW_FIELDS),
+            "Invalid account role preview counts")
+    require(result["club_admin_accounts"]==result["convert_to_athlete"]+result["delete_dedicated_admins"]
+            and result["club_staff_assignments"]==result["active_staff_assignments"]+result["revoked_staff_assignments"]
+            and result["athlete_accounts_with_staff_history"]<=result["athlete_accounts"],
+            "Inconsistent account role preview totals")
+    check_baseline()
+    print("ACCOUNT_ROLE_SCHEMA_STATE="+result["schema_state"],flush=True)
+    for k in sorted(ACCOUNT_ROLE_PREVIEW_FIELDS):
+        print("ACCOUNT_ROLE_"+k.upper()+"="+str(result[k]),flush=True)
+    print("ACCOUNT_ROLE_PREVIEW_ONLY",flush=True)
+    print("PRODUCTION_SCHEMA_NOT_MODIFIED",flush=True)
+
 def schema_inventory(home,payload):
     # Read-only metadata inventory. Never selects application rows or writes schema/data.
     require(payload=={"operation":"schema_inventory","apply":False},"Schema inventory is read-only")
@@ -1535,6 +1583,8 @@ def dispatch(home,store,payload):
         migration_preview(home,store,payload)
     elif mode == "gym_club_access_schema":
         gym_club_access_schema(home,store,payload)
+    elif mode == "account_role_preview":
+        account_role_preview(home,store,payload)
     else:
         raise RuntimeError("Unknown operation")
 
