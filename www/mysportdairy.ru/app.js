@@ -888,7 +888,7 @@ function notify(text) {
 }
 let motionPassController=null;
 function motionPassContext(){
- if(!account||account.temporary||getAthlete())return null;
+ if(!account||account.temporary||getAthlete()||(account.accountType&&account.accountType!=="athlete"))return null;
  return {owner:offlineOwner||account.login,page:page(),allowed:!draft&&!overviewDraft&&!root.inert&&!isOnboardingActive()&&!isContextActive()};
 }
 function render(focus=false) {
@@ -1548,13 +1548,13 @@ async function submitAccess(form) {
  }else {await request("login",values);}
  clearQrAnalytics();qrAuth=false;try{sessionStorage.removeItem(qrReturnKey);}catch{}
  await synchronize(true);
- await completePendingClubActivation();
+ if(account?.accountType==="athlete"||!account?.accountType)await completePendingClubActivation();
  if(!wasTemporary&&account&&!account.temporary&&!account.admin&&!getAthlete())analytics.goal("login_complete");
  maybeImport();syncQueue();
 }
 let syncVersion=0, syncingQueue=false, offlineOwner=null;
 const currentScope=()=>account&&actorAccount?scopeKey(offlineOwner??actorAccount.login,getAthlete()):null;
-async function syncQueue(){if(syncingQueue||!navigator.onLine||!account||getAthlete())return;const scope=currentScope();if(!scope||!pending(scope).length)return;syncingQueue=true;try{const state=await request("state");if(state.offlineOwner!==offlineOwner||state.account.temporary)throw new Error("Войди в исходный аккаунт");await flush(scope,body=>request("record",body));await synchronize(!draft);notify("Офлайн-тренировки синхронизированы");}catch(e){notify("Не удалось синхронизировать: "+e.message);}finally{syncingQueue=false;mountStatus(root.querySelector("#connection-status"),currentScope());}}
+async function syncQueue(){if(syncingQueue||!navigator.onLine||!account||getAthlete()||(account.accountType&&account.accountType!=="athlete"))return;const scope=currentScope();if(!scope||!pending(scope).length)return;syncingQueue=true;try{const state=await request("state");if(state.offlineOwner!==offlineOwner||state.account.temporary)throw new Error("Войди в исходный аккаунт");await flush(scope,body=>request("record",body));await synchronize(!draft);notify("Офлайн-тренировки синхронизированы");}catch(e){notify("Не удалось синхронизировать: "+e.message);}finally{syncingQueue=false;mountStatus(root.querySelector("#connection-status"),currentScope());}}
 
 async function switchAthlete(id,next="overview"){
  if(syncingQueue){notify("Дождись синхронизации.");return;}if(!confirmLeave()){render();return;}
@@ -1611,7 +1611,7 @@ async function synchronize(redraw) {
  if(redraw)render();
 }
 function maybeImport() {
- if(!account||account.temporary||importOffered||getAthlete())return;
+ if(!account||account.temporary||importOffered||getAthlete()||(account.accountType&&account.accountType!=="athlete"))return;
  pendingImport=legacyRecords();
  importOffered=true;
  if(pendingImport.length){render();showImport();}
