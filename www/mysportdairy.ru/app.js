@@ -9,7 +9,7 @@ import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
 import {mountWorkoutLibrary} from './workout-library-ui.js?v=3-map';
 import {mountWorkoutGymFit} from './gym-workout-fit-ui.js?v=1';
 import {mountGym,mountGymExercise} from './gym.js?v=14-club-memberships';
-import {mountClubAdmin,mountClubStaffAdmin} from './club-admin.js?v=8-roles1';
+import {mountClubAdmin,mountClubStaffAdmin} from './club-admin.js?v=8-roles1-assign1';
 import {mountClubJoin,activatePendingClub,readPendingClub} from './club-join.js?v=3';
 import {createMotionPass} from './motion-gym-pass.js?v=6-resume';
 import {parseQrHash,mountQrCard,fetchQrCard,clubJoinReturnQrKey} from './gym-qr.js?v=7';
@@ -1693,7 +1693,7 @@ async function submitAchievementSettings(form){
 }
 function accountsPage() {
  return heading("Пользователи",button("account-form","Создать аккаунт",{value:"create",variant:"primary",symbol:"plus"}))+
-  panel(`<div class="list account-list">${adminAccounts.map(user=>`<div><div><strong>${esc(user.login)}</strong><small>${user.accountType==="super_admin"?"Супер-администратор":user.accountType==="club_admin"?"Администратор клуба":user.admin?"Администратор":"Спортсмен"}</small></div>
+  panel(`<div class="list account-list">${adminAccounts.filter(user=>user.accountType!=="club_admin").map(user=>`<div><div><strong>${esc(user.login)}</strong><small>${user.accountType==="super_admin"?"Супер-администратор":user.accountType==="club_admin"?"Администратор клуба":user.admin?"Администратор":"Спортсмен"}</small></div>
   <div class="actions">${badge(!user.active?"Доступ отключён":user.temporary?"Временный пароль":"Активен")}
    ${user.admin?"":button("account-form","Сбросить пароль",{value:"reset",day:user.login})+
     button("access-account",user.active?"Отключить доступ":"Восстановить доступ",{value:user.login,day:user.active?"disable":"enable",variant:user.active?"danger":""})}</div></div>`).join("")}</div>`);

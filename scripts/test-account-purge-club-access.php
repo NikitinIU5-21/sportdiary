@@ -2,10 +2,12 @@
 declare(strict_types=1);
 require __DIR__.'/account-purge.php';
 require __DIR__.'/../lift-diary-private/gym-club-access.php';
+require_once __DIR__.'/../lift-diary-private/club-admin-audit.php';
 function clubPurgeCheck(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
 $db=new PDO('mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4','lift_fixture','fixture-only-password',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
 gymInstall($db);
 if(gymClubAccessState($db)==='pending')gymClubAccessInstall($db);
+clubAdminAuditInstall($db);
 if(!accountDeletionTable($db))$db->exec(file_get_contents(__DIR__.'/account-deletion-requests.sql'));
 $owner='club-purge-fixture';$other='club-purge-other';$gym='club-access-purge-fixture';
 foreach([[$owner,0],[$other,0]] as [$login,$active]){
@@ -31,7 +33,18 @@ query($db,'INSERT INTO gym_club_staff(id,gym_id,account_login,role,granted_by,gr
 query($db,'INSERT INTO gym_access_challenges(challenge_hash,access_code_id,expires_at,created_at,consumed_by,consumed_at) VALUES(?,?,?,?,?,?)',
  hash('sha256',random_bytes(32),true),$codeId,'2030-01-01 00:00:00.000000',$now,$owner,$now);
 query($db,'INSERT INTO account_deletion_requests(owner) VALUES(?)',$owner);
+// An unrelated administrative history row must survive athlete purge.
+// A direct historical actor/target reference requires an explicit retention decision instead.
+query($db,'DELETE FROM club_admin_audit WHERE target_login IN (?,?)',$owner,$other);
+query($db,"INSERT INTO club_admin_audit(actor_login,actor_display_login,target_login,target_display_login,clubs,action,created_at) VALUES('admin','admin',?,?,?,'disable',?)",$other,$other,'[]',$now);
+query($db,"INSERT INTO club_admin_audit(actor_login,actor_display_login,target_login,target_display_login,clubs,action,created_at) VALUES('admin','admin',?,?,?,'disable',?)",$owner,$owner,'[]',$now);
+$blocked=accountPurgePlan($db,$owner);
+clubPurgeCheck(($blocked['counts']['club_admin_audit']??0)===1&&in_array('Club administrator audit requires a separate retention decision',$blocked['blockers'],true),'Historical club audit did not block automatic purge');
+try{accountPurgeFixture($db,$owner,$blocked['digest']);throw new RuntimeException('Blocked purge unexpectedly succeeded');}catch(DomainException $e){}
+clubPurgeCheck((bool)query($db,'SELECT 1 FROM accounts WHERE login=?',$owner)->fetchColumn(),'Blocked purge removed account');
+query($db,'DELETE FROM club_admin_audit WHERE target_login=?',$owner);
 $plan=accountPurgePlan($db,$owner);
+clubPurgeCheck(($plan['counts']['club_admin_audit']??-1)===0,'Unrelated audit was counted against athlete');
 clubPurgeCheck(!$plan['blockers'],'Unexpected account purge blocker');
 clubPurgeCheck(($plan['counts']['gym_memberships']??0)===1,'Membership missing from purge plan');
 clubPurgeCheck(($plan['counts']['gym_club_staff']??0)===2,'Club staff references missing from purge plan');
@@ -52,5 +65,7 @@ query($db,'DELETE FROM gym_access_challenges WHERE access_code_id=?',$codeId);
 query($db,'DELETE FROM gym_club_staff WHERE gym_id=?',$gym);
 query($db,'DELETE FROM gym_access_codes WHERE gym_id=?',$gym);
 query($db,'DELETE FROM gym_locations WHERE id=?',$gym);
+clubPurgeCheck((int)query($db,'SELECT COUNT(*) FROM club_admin_audit WHERE target_login=?',$other)->fetchColumn()===1,'Unrelated administrative history changed during athlete purge');
+query($db,'DELETE FROM club_admin_audit WHERE target_login=?',$other);
 query($db,'DELETE FROM accounts WHERE login=?',$other);
 echo "ACCOUNT_PURGE_CLUB_MEMBERSHIP_ROLE_CODE_AND_CHALLENGE_REFERENCE_RETENTION_OK\n";

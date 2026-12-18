@@ -118,6 +118,61 @@ class Operations(unittest.TestCase):
         self.assertEqual(r.safe_path(self.home,"www/mysportdairy.ru/app.js").read_bytes(),b"old")
         self.assertFalse(r.safe_path(self.home,"lift-diary-private/migrate-account-types.php").exists())
 
+    def club_admin_audit_release_payload(self):
+        names=r.CLUB_ADMIN_AUDIT_FILES
+        old={}
+        for name in names-r.CLUB_ADMIN_AUDIT_NEW:
+            path=r.safe_path(self.home,name)
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(b"old")
+            old[name]=h(b"old")
+        return {"operation":"club_admin_audit_release","apply":False,
+                "baseline_commit":r.CLUB_ADMIN_AUDIT_BASE,"target_commit":"b"*40,
+                "baseline":old,"target":dict.fromkeys(names,h(b"new")),
+                "blobs":dict.fromkeys(names,base64.b64encode(b"new").decode())}
+
+    def test_club_admin_audit_release_preview_backup_and_schema_before_files(self):
+        p=self.club_admin_audit_release_payload()
+        events=[]
+        def migration(home,store,blobs,apply):
+            if apply:self.assertEqual(self.path.read_bytes(),b"old")
+            events.append("apply" if apply else "preview")
+            return "ready" if "apply" in events else "pending"
+        def backup(*args):
+            events.append("backup")
+            return self.fake_backup()
+        with patch.object(r,"run_club_admin_audit_migration",side_effect=migration),patch.object(r,"backup",side_effect=backup),patch.object(r,"health"):
+            r.deploy(self.home,self.store,p)
+            self.assertEqual(events,["preview"])
+            p["apply"]=True
+            r.deploy(self.home,self.store,p)
+            self.assertEqual(events,["preview","preview","backup","preview","apply","preview"])
+        self.assertEqual(self.path.read_bytes(),b"new")
+        self.assertEqual(r.read_json(r.active(self.store)/"journal.json")["state"],"deployed")
+
+    def test_club_admin_audit_release_rejects_drift_and_rolls_back_after_failure(self):
+        p=self.club_admin_audit_release_payload()
+        with self.assertRaises(RuntimeError):r.plan(self.home,{**p,"baseline_commit":"a"*40})
+        with self.assertRaises(RuntimeError):
+            r.plan(self.home,{**p,"target":{**p["target"],"www/mysportdairy.ru/extra.js":h(b"extra")}})
+        p["apply"]=True
+        with patch.object(r,"run_club_admin_audit_migration",side_effect=["pending","pending",RuntimeError("fixture")]),patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
+            with self.assertRaisesRegex(RuntimeError,"file rollback completed"):r.deploy(self.home,self.store,p)
+        self.assertEqual(self.path.read_bytes(),b"old")
+        self.assertFalse(r.safe_path(self.home,"lift-diary-private/club-admin-audit.sql").exists())
+
+    def test_club_admin_audit_migration_requires_existing_club_schema(self):
+        for name in ("config.php","storage.php","validation.php","gym.php"):
+            (self.home/r.ROOTS[1]/name).write_text("<?php /* fixture */")
+        blobs=dict.fromkeys(r.CLUB_ADMIN_AUDIT_NEW|{r.ROOTS[1]+"/gym-club-access.php"},b"<?php /* fixture */")
+        with patch.object(r.subprocess,"run",return_value=subprocess.CompletedProcess([],0,b"NOT_READY")) as run:
+            with self.assertRaises(RuntimeError):r.run_club_admin_audit_migration(self.home,self.store,blobs,True)
+            self.assertEqual(run.call_count,1)
+        with patch.object(r.subprocess,"run",side_effect=[subprocess.CompletedProcess([],0,b"READY"),subprocess.CompletedProcess([],0,b'{"before":"pending","after":"pending"}')]) as run:
+            self.assertEqual(r.run_club_admin_audit_migration(self.home,self.store,blobs,False),"pending")
+            self.assertIn("--preview",run.call_args.args[0])
+            self.assertNotIn("--apply",run.call_args.args[0])
+
     def test_library_preview_never_applies(self):
         p={**self.payload,"operation":"library_release"}
         with patch.object(r,"run_library_seed") as seed,patch.object(r,"run_onboarding_migration") as schema,patch.object(r,"backup") as backup:

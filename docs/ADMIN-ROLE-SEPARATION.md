@@ -1,7 +1,9 @@
 # Разделение учётных записей и административных ролей
 
-Статус: спецификация реализации, 2026-12-18  
-Связанная задача: #130
+Статус: актуальная спецификация и история реализации, 2026-12-18  
+Связанные задачи: #130 (разделение ролей), #133 (атомарное создание, реестр, журнал).
+
+**Актуальная редакция #133:** правила в конце документа заменяют раннюю модель назначения после создания. Новая учётная запись администратора клуба создаётся только одновременно с назначением одного выбранного клуба. Старые операции назначения/отзыва роли запрещены, существующие учётные записи не удаляются, новых исторических событий задним числом нет. Отключение доступа не удаляет назначение. Журнал — отдельная неизменяемая серверная таблица. Разделы ниже до #133 сохранены как история разработки, а не требования новой редакции.
 
 ## Принятое продуктовое решение
 
@@ -156,6 +158,26 @@ The owner clarified that former club administrators who previously used their ac
 - Added the cleanup utility to full CI PHP syntax checks.
 - Added MySQL fixture coverage: a former athlete account with a workout is converted to athlete with its workout retained; a dedicated club-admin-only account is deleted; an existing athlete with a club assignment stays athlete with its workout; all staff assignment history is removed; the super-admin account remains unchanged.
 
-**Safety boundary:** production preview/apply have not been run. The new MySQL cleanup scenario and latest full CI are pending. The next step is a read-only production preview only after the latest CI passes. No account data will be deleted until aggregate counts and classifications have been reviewed.
+**Historical safety boundary (prior role-separation release):** production preview/apply had not been run at that point. The new MySQL cleanup scenario and latest full CI are pending. The next step is a read-only production preview only after the latest CI passes. No account data will be deleted until aggregate counts and classifications have been reviewed.
 
 **Still not complete:** validate the cleanup script and tests in CI, run the read-only production preview, review aggregate conversion/deletion counts, then perform a separately approved backup and apply. Do not deploy this branch as a completed role-separation feature.
+
+
+### Исправление назначения администратора клуба (#133)
+
+Создание администратора требует выбрать клуб. API `POST /api/accounts/club-admin` принимает `login`, `password`, `gymId` и атомарно создаёт `club_admin` и запись назначения. При сбое назначение и учётная запись откатываются. Отдельное назначение существующих аккаунтов удалено из UI; устаревшие запросы grant отклоняются. Спортсмен никогда не переводится в администратора. В разделе «Администраторы клубов» отображаются все клубные административные учётные записи с клубами, статусом (включая ранее созданные без назначения) и действиями отключения/восстановления. Отключение отзывает сессии; ранее созданные аккаунты не удаляются, автоматически не привязываются. В общем списке пользователей клубные администраторы исключены и в UI, и в API списка. Существующие таблицы не изменяются; аддитивная миграция создаёт только новую таблицу журнала `club_admin_audit`.
+
+
+## Dedicated club administrator registry and audit
+
+The super administrator creates a dedicated club account and its selected assignment in one transaction. Cyrillic logins use the existing public login key and internal ASCII account identifier. Standalone grant/revoke requests are rejected (409), including old cached clients. Existing unassigned dedicated identities remain visible; no automatic deletion or reassignment. The general user page excludes club administrators. Deactivation and reactivation preserve assignments, invalidate sessions and update the account generation. Reset uses a temporary password and invalidates sessions. The separate append-only history stores only successful committed changes, actor and target display snapshots, club snapshots, operation and UTC date; no passwords. No historical events are fabricated. The history is read-only and uses cursor pagination. Prior assignments remain untouched by the migration.
+
+### Release prerequisite
+
+The new table is additive and independent of existing gym and base schema contracts. Before publishing application files, back up the production database, run the migration preview and verify its output; apply only using the controlled deployment process. The CLI helper `php scripts/club-admin-audit-migration.php preview|apply` validates the table contract and creates it only when absent. On already deployed hosts, stage the new audit PHP/SQL and helper outside the public directory before running it. Run preview again and require `ready`. No application account changes are part of this migration. The old application can continue to operate with the additional table; rollback of application files must not delete audit rows. Do not merge/deploy until a guarded migration step and CI verification are in place.
+
+Dedicated production workflow: `reg-club-admin-audit-release.yml` (manual only, exact main SHA and application tree, successful main CI required). Preview verifies baseline and read-only audit schema; apply requires successful preview run ID and explicit confirmation `PUBLISH CLUB ADMIN AUDIT`, re-verifies backup and schema, creates the one additive table before installing application files, and checks the final state. The migration never writes account/assignment rows. On release failure only application files roll back; the audit table remains.
+
+The production preview also checks the existing gym/club schema and required account columns in read-only mode; if either is incompatible it refuses to publish, rather than silently creating inaccessible accounts.
+
+Совместимость с проверкой удаления аккаунтов: журнал включён в проверенный инвентарь только при ожидаемой схеме и отсутствии внешних ключей. Обычная спортсменская учётная запись без ссылки в журнале удаляется независимо от истории администраторов. Если в журнале есть прямая историческая ссылка на удаляемую учётную запись, автоматическое удаление блокируется до отдельного решения по хранению журнала; события не удаляются и не переписываются автоматически. Производственная утилита удаления не включается этой доработкой.
