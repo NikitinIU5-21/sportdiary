@@ -27,9 +27,9 @@ if(gymQrAnalyticsState($db)==='pending')gymQrAnalyticsInstall($db);
 aclCheck(gymClubAccessState($db)==='ready'&&gymRegistryState($db)==='ready'&&gymQrState($db)==='ready'&&gymQrAnalyticsState($db)==='ready','Required club, registry or QR schema is not ready');
 $key=gymAccessCodeKey(['gym_access_code_key'=>'fixture-code-secret-not-production']);
 $alpha='acl-club-alpha';$beta='acl-club-beta';
-$platform='acl-platform-admin';$manager='acl-club-manager';$second='acl-second-manager';$outsider='acl-outsider';$inactive='acl-inactive';
+$platform='acl-platform-admin';$manager='acl-club-manager';$second='acl-second-manager';$athlete='acl-athlete-user';$outsider='acl-outsider';$inactive='acl-inactive';
 $equipA='acl-alpha-machine';$equipB='acl-beta-machine';$created='acl-alpha-created';
-$logins=[$platform,$manager,$second,$outsider,$inactive];
+$logins=[$platform,$athlete,$outsider,$inactive];
 $managerDisplay='acl-club-manager';$secondDisplay='acl-second-manager';
 foreach([$managerDisplay,$secondDisplay] as $display){
  $old=query($db,'SELECT login FROM accounts WHERE login_key=?',loginName($display))->fetchColumn();
@@ -71,14 +71,14 @@ foreach([$equipA,$equipB] as $equipment)query($db,'UPDATE gym_equipment SET phot
 $platformUser=['login'=>$platform,'admin'=>1,'temporary'=>0];
 $managerUser=['login'=>$managerLogin,'admin'=>0,'temporary'=>0];
 $secondUser=['login'=>$secondLogin,'admin'=>0,'temporary'=>0];
-aclCheck(gymIsClubAdminAccount($db,$managerLogin)&&gymIsClubAdminAccount($db,$secondLogin)&&!gymIsClubAdminAccount($db,$manager),'CLUB_ADMIN and ATHLETE identities were not separated');
+aclCheck(gymIsClubAdminAccount($db,$managerLogin)&&gymIsClubAdminAccount($db,$secondLogin)&&!gymIsClubAdminAccount($db,$athlete),'CLUB_ADMIN and ATHLETE identities were not separated');
 $outsiderUser=['login'=>$outsider,'admin'=>0,'temporary'=>0];
 aclCheck(gymCanManage($db,$platformUser,$alpha)&&gymCanManage($db,$platformUser,$beta),'Platform admin lost global access');
 aclCheck(!gymCanManage($db,$managerUser,$alpha)&&!gymCanManageAny($db,$managerUser),'Unassigned account received club access');
 $permissions=aclCall(fn()=>gymClubPermissionsEndpoint($db,$managerUser));aclCheck($permissions['canManage']===false,'Unassigned account permission probe was positive');
 $_GET=[];
 aclCall(fn()=>gymClubStaffAdminEndpoint($db,$managerUser,true,(object)['action'=>'grant','gymId'=>$alpha,'accountLogin'=>$manager]),403);
-aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'grant','gymId'=>$alpha,'accountLogin'=>$manager]),409);
+aclCall(fn()=>gymClubStaffAdminEndpoint($db,$platformUser,true,(object)['action'=>'grant','gymId'=>$alpha,'accountLogin'=>$athlete]),409);
 aclCheck(gymCanManage($db,$managerUser,$alpha)&&gymCanManage($db,$secondUser,$beta),'Newly created club administrators were not assigned');
 aclCheck(gymCanManage($db,$managerUser,$alpha)&&!gymCanManage($db,$managerUser,$beta),'Club ACL does not isolate assigned gym');
 $permissions=aclCall(fn()=>gymClubPermissionsEndpoint($db,$managerUser));aclCheck($permissions['canManage']===true,'Assigned club administrator permission probe was negative');
