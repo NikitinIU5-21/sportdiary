@@ -47,6 +47,13 @@ function accountView(array $user, ?PDO $db=null): array
         'firstName' => $db===null?'':accountFirstName($db,$user['login'])];
 }
 
+function accountIdentityValid(array $user): bool
+{
+    $type=$user['account_type']??(!empty($user['admin'])?'super_admin':'athlete');
+    return in_array($type,['athlete','club_admin','super_admin'],true)
+        && (($type==='super_admin')===!empty($user['admin']));
+}
+
 function accountRouteAllowed(string $accountType,string $path): bool
 {
     $adminOnlyRoutes=['/api/accounts','/api/accounts/club-admin','/api/gym/staff/admin','/api/gym/access/admin',
@@ -570,6 +577,10 @@ function handleRequest(array $config): void
         fail('Войди в дневник.', 401);
         return;
     }
+    if(!accountIdentityValid($user)) {
+        fail('Тип учётной записи настроен некорректно.',403);return;
+    }
+    $accountType=$user['account_type']??(!empty($user['admin'])?'super_admin':'athlete');
     if ($path === '/api/logout' && $post) {
         query($db, 'DELETE FROM sessions WHERE token=?', $token);
         setSessionCookie('', -3600);
@@ -594,7 +605,6 @@ function handleRequest(array $config): void
         if($path==='/api/record'&&$post){writeRecord($db,$target,$body,$user['login']);return;}
         fail('Действие недоступно.',403);return;
     }
-    $accountType=$user['account_type']??(!empty($user['admin'])?'super_admin':'athlete');
     if ($path === '/api/state' && !$post) {
         if($accountType==='super_admin') { adminState($db,$user); return; }
         if($accountType==='club_admin') { clubAdminState($db,$user); return; }
