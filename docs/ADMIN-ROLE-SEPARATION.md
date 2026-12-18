@@ -102,4 +102,6 @@
 - Added CLI migration `migrate-account-types.php` with `--preview` and `--apply`. Preview reports current account counts and active club-staff assignments. Apply adds the field if missing and maps legacy `admin=1` accounts to `super_admin`. It does not convert or remove club staff, change passwords, revoke sessions, or delete user data.
 - Added PHP syntax lint to the MySQL migration workflow.
 
-**Not yet implemented:** strict endpoint isolation, separate club-admin account creation, admin-only bootstrap UI, migration of existing club staff to separate accounts, and integration tests for the final role boundaries. The migration must be previewed and reviewed before any production apply. Do not deploy this phase by itself as a completed role-separation feature.
+**Next implementation slice:** a super-admin-only endpoint now creates dedicated `club_admin` identities with a temporary password. Club staff assignment now rejects athlete accounts and accepts only active, non-temporary `club_admin` identities. The ACL MySQL fixture has been updated to model distinct account types and cover the new creation/assignment path.
+
+**Still not implemented:** strict endpoint isolation, admin-only bootstrap/UI, production migration and replacement of current staff assignments, and full role-boundary integration tests. The migration must be previewed and reviewed before any production apply. Do not deploy this branch as a completed role-separation feature.
