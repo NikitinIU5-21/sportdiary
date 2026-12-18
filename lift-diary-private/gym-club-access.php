@@ -448,7 +448,7 @@ function gymClubStaffAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body
   }
   if($action==='account-status'&&count($fields)===4&&is_bool($body->active??null)){
    $result=transaction($db,function()use($db,$gymId,$login,$body){
-    $exists=query($db,"SELECT a.login,a.admin FROM accounts a JOIN gym_club_staff s ON s.account_login=a.login WHERE a.login=? AND s.gym_id=? LIMIT 1 FOR UPDATE",$login,$gymId)->fetch();
+    $exists=query($db,"SELECT a.login,a.admin,a.display_login FROM accounts a JOIN gym_club_staff s ON s.account_login=a.login WHERE a.login=? AND s.gym_id=? LIMIT 1 FOR UPDATE",$login,$gymId)->fetch();
     if(!$exists||(int)$exists['admin']===1)gymAccessError('Учётная запись администратора клуба не найдена.',404);
     query($db,'UPDATE accounts SET active=?,generation=generation+1 WHERE login=? AND admin=0',(int)$body->active,$login);
     query($db,'DELETE FROM sessions WHERE login=?',$login);
@@ -463,7 +463,7 @@ function gymClubStaffAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body
     $temporaryPassword=rtrim(strtr(base64_encode(random_bytes(12)),'+/','-_'),'=');
     query($db,'UPDATE accounts SET hash=?,temporary=1,generation=generation+1 WHERE login=? AND admin=0',makePasswordHash($temporaryPassword),$login);
     query($db,'DELETE FROM sessions WHERE login=?',$login);
-    return ['ok'=>true,'temporaryPassword'=>$temporaryPassword];
+    return ['ok'=>true,'displayLogin'=>$exists['display_login'],'temporaryPassword'=>$temporaryPassword];
    });
    respond($result);return;
   }
