@@ -53,7 +53,9 @@ class Operations(unittest.TestCase):
     def test_driver_allows_only_the_reviewed_migration_manifest_for_regular_deploy(self):
         expected=[{"id":"202612130001_onboarding_data","table":"accounts","column":"onboarding_data","type":"JSON"}]
         self.assertEqual(d.validate_release_migrations("deploy",expected),expected)
-        self.assertEqual(d.validate_release_migrations("gym_release",expected),expected)
+        self.assertEqual(d.validate_release_migrations("gym_release",[]),[])
+        with self.assertRaises(RuntimeError):
+            d.validate_release_migrations("gym_release",expected)
         for invalid in ([],[{"id":"other_migration"}],None):
             with self.assertRaises(RuntimeError):
                 d.validate_release_migrations("deploy",invalid)
@@ -557,6 +559,30 @@ class Operations(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,"Deployment failed"):r.deploy(self.home,self.store,p)
         self.assertEqual(self.path.read_bytes(),b"old")
         self.assertFalse((self.home/self.added).exists())
+    def test_regular_migration_adapter_checks_actual_pending_list(self):
+        manifest=[{"id":"202612130001_onboarding_data","table":"accounts","column":"onboarding_data","type":"JSON"}]
+        files={name:"fixture" for name in ("migration_engine.php","mysql_schema_metadata.php","migration_preview.php")}
+        files["migrations.json"]=json.dumps(manifest)
+        config=self.home/r.ROOTS[1]/"config.php"
+        config.write_text("<?php /* fixture */")
+        metadata={"columns":[],"indexes":[],"foreign_keys":[]}
+        payload=dict(operation="deploy",preview_files=files,contract={},expected_metadata=metadata)
+        with patch.object(r,"schema_audit") as audit,patch.object(r.subprocess,"run") as run:
+            def php(command,**kwargs):
+                self.assertEqual(Path(command[-2]).name,"migration_preview.php")
+                self.assertEqual({p.name for p in Path(command[-2]).parent.iterdir()},set(files))
+                return subprocess.CompletedProcess(command,0,json.dumps({"metadata":metadata,"pending":pending}).encode())
+            run.side_effect=php
+            pending=[]
+            r.run_onboarding_migration(self.home,self.store,payload,False)
+            pending=[manifest[0]["id"]]
+            with self.assertRaisesRegex(RuntimeError,"must already be installed"):
+                r.run_onboarding_migration(self.home,self.store,payload,False)
+            self.assertEqual(audit.call_count,2)
+            with self.assertRaisesRegex(RuntimeError,"apply code missing"):
+                r.run_onboarding_migration(self.home,self.store,payload,True)
+            self.assertEqual(run.call_count,2)
+
     def test_onboarding_migration_rejects_other_manifest(self):
         p={"preview_files":{name:"[]" for name in ["migration_engine.php","mysql_schema_metadata.php","migration_preview.php","migrations.json","onboarding_migration_apply.php"]}}
         with patch.object(r,"schema_audit") as audit,patch.object(r.subprocess,"run") as run:
@@ -1124,10 +1150,11 @@ class Operations(unittest.TestCase):
         # database migration adapter. Stub that adapter inside the child process
         # itself; a unittest.mock patch in this parent process cannot cross SSH.
         entry='if __name__ == "__main__":'
-        replacement='if __name__ == "__main__":\\n    run_onboarding_migration = lambda *args: "READY"'
         self.assertIn(entry,remote_source)
+        replacement=entry + chr(10) + '    run_onboarding_migration = lambda home, store, payload, apply: None if not apply else sys.exit(1)'
         remote_source=remote_source.replace(entry,replacement,1)
-        code="import shutil; from collections import namedtuple; _DiskUsage=namedtuple('disk_usage_result','total used free'); shutil.disk_usage=lambda path:_DiskUsage(10**9,0,10**9)\\n"+remote_source
+        code="import shutil; from collections import namedtuple; _DiskUsage=namedtuple('disk_usage_result','total used free'); shutil.disk_usage=lambda path:_DiskUsage(10**9,0,10**9)"+chr(10)+remote_source
+        compile(code,"<fixture-remote>","exec")
         args=[sys.executable,"-c",d.BOOTSTRAP]
         with tempfile.TemporaryDirectory() as tmp,patch.dict(d.os.environ,{"HOME":str(self.home)}),patch.object(d,"content",side_effect=lambda oid:values[oid]):
             folder=Path(tmp)
@@ -1143,3 +1170,4 @@ class Operations(unittest.TestCase):
             self.assertFalse((self.home/self.added).exists())
 if __name__=="__main__":
     unittest.main()
+

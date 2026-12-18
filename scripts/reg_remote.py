@@ -702,7 +702,7 @@ def run_onboarding_migration(home,store,payload,apply):
     if not apply:schema_audit(home,payload)
     with tempfile.TemporaryDirectory(prefix=".onboarding-migration-",dir=store) as tmp:
         target=Path(tmp)
-        for name in sorted(names):
+        for name in sorted(files):
             atomic_write(target/name,files[name].encode("utf-8"))
         try:
             p=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0",str(target/("onboarding_migration_apply.php" if apply else "migration_preview.php")),str(config)],
@@ -716,7 +716,7 @@ def run_onboarding_migration(home,store,payload,apply):
         else:
             compare_metadata(payload["expected_metadata"],result["metadata"],payload["contract"])
             require(result["pending"] in [[],[expected[0]["id"]]],"Unexpected pending migrations")
-            if payload.get("operation") in {"deploy","gym_release","gym_qr_release","library_release","gym_club_access_release"}:
+            if payload.get("operation") in {"deploy","gym_qr_release","library_release","gym_club_access_release"}:
                 require(not result["pending"],"Onboarding migration must already be installed before regular deploy")
             print("ONBOARDING_MIGRATION_PENDING="+str(len(result["pending"])),flush=True)
 
@@ -1694,3 +1694,4 @@ if __name__ == "__main__":
         # Never emit arbitrary subprocess stderr or database credentials.
         print("FAILED: " + (str(e) if isinstance(e,RuntimeError) else type(e).__name__),file=sys.stderr)
         sys.exit(1)
+
