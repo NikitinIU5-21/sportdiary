@@ -429,6 +429,8 @@ def deploy(home,store,payload):
     club=payload.get("operation")=="gym_club_access_release"
     roles=payload.get("operation")=="account_role_release"
     audit=payload.get("operation")=="club_admin_audit_release"
+    regular = payload.get("operation") == "deploy"
+    if regular:run_onboarding_migration(home,store,payload,False)
     if audit:audit_state=run_club_admin_audit_migration(home,store,blobs,False)
     if roles:role_state=run_account_role_additive(home,store,payload,False)
     if club:
@@ -450,6 +452,7 @@ def deploy(home,store,payload):
     dest = backup(home,store)
     # Recheck after backup, before changing anything.
     plan(home,payload)
+    if regular:run_onboarding_migration(home,store,payload,False)
     if club:
         verify_backup(dest)
         print("VERIFIED_BACKUP_ID="+dest.name,flush=True)
@@ -688,8 +691,10 @@ def compare_metadata(expected,observed,contract):
 def run_onboarding_migration(home,store,payload,apply):
     # Narrow explicit release mode; never accept arbitrary migration manifests.
     files=payload["preview_files"]
-    names={"migration_engine.php","mysql_schema_metadata.php","migration_preview.php","migrations.json","onboarding_migration_apply.php"}
-    require(set(files)==names,"Incomplete onboarding migration code")
+    preview_names={"migration_engine.php","mysql_schema_metadata.php","migration_preview.php","migrations.json"}
+    apply_name="onboarding_migration_apply.php"
+    require(set(files) in (preview_names,preview_names|{apply_name}),"Incomplete onboarding migration code")
+    require(not apply or apply_name in files,"Onboarding apply code missing")
     expected=[{"id":"202612130001_onboarding_data","table":"accounts","column":"onboarding_data","type":"JSON"}]
     require(json.loads(files["migrations.json"])==expected,"Only exact onboarding migration is allowed")
     config=home/ROOTS[1]/"config.php"
@@ -697,7 +702,7 @@ def run_onboarding_migration(home,store,payload,apply):
     if not apply:schema_audit(home,payload)
     with tempfile.TemporaryDirectory(prefix=".onboarding-migration-",dir=store) as tmp:
         target=Path(tmp)
-        for name in sorted(names):
+        for name in sorted(files):
             atomic_write(target/name,files[name].encode("utf-8"))
         try:
             p=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0",str(target/("onboarding_migration_apply.php" if apply else "migration_preview.php")),str(config)],
@@ -711,7 +716,8 @@ def run_onboarding_migration(home,store,payload,apply):
         else:
             compare_metadata(payload["expected_metadata"],result["metadata"],payload["contract"])
             require(result["pending"] in [[],[expected[0]["id"]]],"Unexpected pending migrations")
-            if payload.get("operation") in {"gym_qr_release","library_release","gym_club_access_release"}:require(not result["pending"],"Onboarding migration must already be installed")
+            if payload.get("operation") in {"deploy","gym_qr_release","library_release","gym_club_access_release"}:
+                require(not result["pending"],"Onboarding migration must already be installed before regular deploy")
             print("ONBOARDING_MIGRATION_PENDING="+str(len(result["pending"])),flush=True)
 
 def migration_preview(home,store,payload):
@@ -1688,3 +1694,4 @@ if __name__ == "__main__":
         # Never emit arbitrary subprocess stderr or database credentials.
         print("FAILED: " + (str(e) if isinstance(e,RuntimeError) else type(e).__name__),file=sys.stderr)
         sys.exit(1)
+

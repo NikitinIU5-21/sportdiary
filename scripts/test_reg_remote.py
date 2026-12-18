@@ -18,6 +18,48 @@ class Operations(unittest.TestCase):
     def test_club_access_release_uses_confirmed_production_baseline_and_reviewed_app_tree(self):
         self.assertEqual(d.CLUB_ACCESS_REVIEWED_TREES["c1f926c77b28984699f59168b5bd98ab507282ca"], "ab4fc2e8dac6283dda61184ce5d199b4c82e8238")
 
+    def test_regular_deploy_checks_applied_onboarding_migration_before_preview_and_apply(self):
+        p={**self.payload,"operation":"deploy"}
+        events=[]
+        def migration(home,store,payload,apply):
+            self.assertFalse(apply)
+            events.append("migration_preview")
+            return "READY"
+        with patch.object(r,"run_onboarding_migration",side_effect=migration),patch.object(r,"health"):
+            r.deploy(self.home,self.store,p)
+            self.assertEqual(events,["migration_preview"])
+            self.assertEqual(self.path.read_bytes(),b"old")
+            events.clear()
+            p["apply"]=True
+            with patch.object(r,"backup",side_effect=lambda *a:self.fake_backup()):
+                r.deploy(self.home,self.store,p)
+            self.assertEqual(events,["migration_preview","migration_preview"])
+        self.assertEqual(self.path.read_bytes(),b"new")
+        self.assertEqual(r.read_json(r.active(self.store)/"journal.json")["state"],"deployed")
+
+    def test_regular_deploy_refuses_pending_onboarding_migration_before_backup(self):
+        p={**self.payload,"operation":"deploy","apply":True}
+        calls=[]
+        def pending(*args):
+            calls.append("preview")
+            raise RuntimeError("pending migration")
+        with patch.object(r,"run_onboarding_migration",side_effect=pending),patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
+            with self.assertRaises(RuntimeError):
+                r.deploy(self.home,self.store,p)
+        self.assertEqual(calls,["preview"])
+        self.assertEqual(self.path.read_bytes(),b"old")
+        self.assertIsNone(r.active(self.store))
+
+    def test_driver_allows_only_the_reviewed_migration_manifest_for_regular_deploy(self):
+        expected=[{"id":"202612130001_onboarding_data","table":"accounts","column":"onboarding_data","type":"JSON"}]
+        self.assertEqual(d.validate_release_migrations("deploy",expected),expected)
+        self.assertEqual(d.validate_release_migrations("gym_release",[]),[])
+        with self.assertRaises(RuntimeError):
+            d.validate_release_migrations("gym_release",expected)
+        for invalid in ([],[{"id":"other_migration"}],None):
+            with self.assertRaises(RuntimeError):
+                d.validate_release_migrations("deploy",invalid)
+
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -517,6 +559,30 @@ class Operations(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,"Deployment failed"):r.deploy(self.home,self.store,p)
         self.assertEqual(self.path.read_bytes(),b"old")
         self.assertFalse((self.home/self.added).exists())
+    def test_regular_migration_adapter_checks_actual_pending_list(self):
+        manifest=[{"id":"202612130001_onboarding_data","table":"accounts","column":"onboarding_data","type":"JSON"}]
+        files={name:"fixture" for name in ("migration_engine.php","mysql_schema_metadata.php","migration_preview.php")}
+        files["migrations.json"]=json.dumps(manifest)
+        config=self.home/r.ROOTS[1]/"config.php"
+        config.write_text("<?php /* fixture */")
+        metadata={"columns":[],"indexes":[],"foreign_keys":[]}
+        payload=dict(operation="deploy",preview_files=files,contract={},expected_metadata=metadata)
+        with patch.object(r,"schema_audit") as audit,patch.object(r.subprocess,"run") as run:
+            def php(command,**kwargs):
+                self.assertEqual(Path(command[-2]).name,"migration_preview.php")
+                self.assertEqual({p.name for p in Path(command[-2]).parent.iterdir()},set(files))
+                return subprocess.CompletedProcess(command,0,json.dumps({"metadata":metadata,"pending":pending}).encode())
+            run.side_effect=php
+            pending=[]
+            r.run_onboarding_migration(self.home,self.store,payload,False)
+            pending=[manifest[0]["id"]]
+            with self.assertRaisesRegex(RuntimeError,"must already be installed"):
+                r.run_onboarding_migration(self.home,self.store,payload,False)
+            self.assertEqual(audit.call_count,2)
+            with self.assertRaisesRegex(RuntimeError,"apply code missing"):
+                r.run_onboarding_migration(self.home,self.store,payload,True)
+            self.assertEqual(run.call_count,2)
+
     def test_onboarding_migration_rejects_other_manifest(self):
         p={"preview_files":{name:"[]" for name in ["migration_engine.php","mysql_schema_metadata.php","migration_preview.php","migrations.json","onboarding_migration_apply.php"]}}
         with patch.object(r,"schema_audit") as audit,patch.object(r.subprocess,"run") as run:
@@ -995,11 +1061,11 @@ class Operations(unittest.TestCase):
             log.assert_called_with("STAGE_PRESENT=[0]",flush=True)
         payload={k:v for k,v in self.payload.items() if k!="blobs"}
         req={**payload,**common,"finish_operation":"deploy"}
-        r.stage_finish(self.home,self.store,req,io.StringIO(""))
-        self.assertEqual(self.path.read_bytes(),b"old")
-        self.assertTrue(stage.exists())
-        req["apply"]=True
-        with patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
+        with patch.object(r,"run_onboarding_migration"),patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
+            r.stage_finish(self.home,self.store,req,io.StringIO(""))
+            self.assertEqual(self.path.read_bytes(),b"old")
+            self.assertTrue(stage.exists())
+            req["apply"]=True
             r.stage_finish(self.home,self.store,req,io.StringIO(""))
             self.assertEqual(self.path.read_bytes(),b"new")
             self.assertFalse(stage.exists())
@@ -1046,7 +1112,8 @@ class Operations(unittest.TestCase):
             for i in range(2):
                 raw=(folder/("part-%04d"%i)).read_bytes()
                 r.stage_part(self.store,{**common,"part_index":i},io.StringIO(base64.b64encode(raw).decode()+"\n"))
-            r.stage_finish(self.home,self.store,{**payload,**common,"finish_operation":"deploy"},io.StringIO(""))
+            with patch.object(r,"run_onboarding_migration"):
+                r.stage_finish(self.home,self.store,{**payload,**common,"finish_operation":"deploy"},io.StringIO(""))
             self.assertEqual(self.path.read_bytes(),b"old")
         code="import sys,json; p=json.loads(sys.stdin.readline()); print('STAGE_PRESENT=[]',flush=True)"
         lines=d.send_request([sys.executable,"-c",d.BOOTSTRAP],code,{"operation":"stage_status"},timeout=10)
@@ -1076,7 +1143,18 @@ class Operations(unittest.TestCase):
         payload["target"][self.added]=h(big)
         entries={self.name:"one",self.added:"two"}
         values={"one":b"new","two":big}
-        code=Path(r.__file__).read_text(encoding="utf-8")
+        # This isolated subprocess uses synthetic files; provide deterministic free-space
+        # headroom so the production staging guard is tested independently of runner disk size.
+        remote_source=Path(r.__file__).read_text(encoding="utf-8")
+        # This test covers the resumable transport and staged preview, not the
+        # database migration adapter. Stub that adapter inside the child process
+        # itself; a unittest.mock patch in this parent process cannot cross SSH.
+        entry='if __name__ == "__main__":'
+        self.assertIn(entry,remote_source)
+        replacement=entry + chr(10) + '    run_onboarding_migration = lambda home, store, payload, apply: None if not apply else sys.exit(1)'
+        remote_source=remote_source.replace(entry,replacement,1)
+        code="import shutil; from collections import namedtuple; _DiskUsage=namedtuple('disk_usage_result','total used free'); shutil.disk_usage=lambda path:_DiskUsage(10**9,0,10**9)"+chr(10)+remote_source
+        compile(code,"<fixture-remote>","exec")
         args=[sys.executable,"-c",d.BOOTSTRAP]
         with tempfile.TemporaryDirectory() as tmp,patch.dict(d.os.environ,{"HOME":str(self.home)}),patch.object(d,"content",side_effect=lambda oid:values[oid]):
             folder=Path(tmp)
@@ -1092,3 +1170,4 @@ class Operations(unittest.TestCase):
             self.assertFalse((self.home/self.added).exists())
 if __name__=="__main__":
     unittest.main()
+

@@ -188,6 +188,16 @@ def resumable_release(args,code,payload,entries,folder):
     for line in lines:print(line,flush=True)
     if "STAGE_FINISH_OK" not in lines:raise RuntimeError("Missing final staging acknowledgement")
 
+def validate_release_migrations(operation, migrations):
+    if not isinstance(migrations, list):
+        raise RuntimeError("Invalid migration manifest")
+    expected = [{"id":"202612130001_onboarding_data","table":"accounts","column":"onboarding_data","type":"JSON"}]
+    if operation == "gym_release" and migrations:
+        raise RuntimeError("Gym first installation requires an empty migration manifest")
+    if operation in {"deploy","onboarding_release","gym_qr_release","library_release","gym_club_access_release"} and migrations != expected:
+        raise RuntimeError("Only exact onboarding migration is allowed")
+    return migrations
+
 def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
@@ -204,14 +214,7 @@ def main():
         if not re.fullmatch("[0-9a-f]{40}",baseline) or target != os.environ["GITHUB_SHA"]:
             raise RuntimeError("Full baseline SHA and current main checkout required")
         subprocess.run(["git","merge-base","--is-ancestor",baseline,target],check=True)
-        migrations = json.loads(Path("scripts/migrations.json").read_text(encoding="utf-8"))
-        if not isinstance(migrations,list):
-            raise RuntimeError("Invalid migration manifest")
-        if operation in {"deploy","gym_release"} and migrations:
-            raise RuntimeError("Production migration apply not enabled; regular deploy blocked with nonempty migration manifest")
-        if operation in {"onboarding_release","gym_qr_release","library_release","gym_club_access_release"}:
-            if migrations != [{"id":"202612130001_onboarding_data","table":"accounts","column":"onboarding_data","type":"JSON"}]:
-                raise RuntimeError("Only exact onboarding migration is allowed")
+        migrations = validate_release_migrations(operation, json.loads(Path("scripts/migrations.json").read_text(encoding="utf-8")))
         if operation == "gym_club_access_release":
             reviewed = CLUB_ACCESS_REVIEWED_TREES
             if baseline not in reviewed or tree(target) != tree(reviewed[baseline]):
@@ -236,7 +239,7 @@ def main():
             payload["library_seed_code"] = Path("scripts/workout_library_release.php").read_text(encoding="utf-8")
         if operation == "body_v6_release":
             payload["body_v6_migration_code"] = Path("scripts/body_v6_migration.php").read_text(encoding="utf-8")
-        if operation in {"migration_preview","onboarding_release","gym_qr_release","library_release","gym_club_access_release"}:
+        if operation in {"deploy","migration_preview","onboarding_release","gym_qr_release","library_release","gym_club_access_release"}:
             if operation == "migration_preview" and payload["apply"]:
                 raise RuntimeError("Production migration apply is disabled")
             payload["contract"] = json.loads(Path("scripts/schema-contract.json").read_text(encoding="utf-8"))
@@ -368,3 +371,4 @@ def main():
         print("SSH_REMOTE_OPERATION_OK", flush=True)
 if __name__=="__main__":
     main()
+
