@@ -49,7 +49,10 @@ function accountView(array $user, ?PDO $db=null): array
 
 function accountRouteAllowed(string $accountType,string $path): bool
 {
-    if($accountType==='athlete')return true;
+    $adminOnlyRoutes=['/api/accounts','/api/accounts/club-admin','/api/gym/staff/admin','/api/gym/access/admin',
+        '/api/gym/qr/admin','/api/gym/qr/analytics/admin','/api/gym/instances/admin','/api/gym/admin',
+        '/api/help/admin','/api/onboarding/report','/api/coach/admin','/api/body/photo-admin',
+        '/api/achievements/settings','/api/templates/shared'];
     $clubAdminRoutes=['/api/state','/api/logout','/api/password','/api/gym/permissions','/api/gym/access/admin',
         '/api/gym/qr/admin','/api/gym/qr/analytics/admin','/api/gym/instances/admin','/api/gym/photo','/api/gym/admin'];
     $superAdminRoutes=['/api/state','/api/logout','/api/password','/api/accounts','/api/accounts/club-admin',
@@ -57,6 +60,7 @@ function accountRouteAllowed(string $accountType,string $path): bool
         '/api/gym/qr/analytics/admin','/api/gym/instances/admin','/api/gym','/api/gym/photo','/api/gym/admin',
         '/api/help','/api/help/admin','/api/onboarding/report','/api/coach/admin','/api/body/photo-admin',
         '/api/achievements/settings','/api/templates/shared','/api/exercise','/api/exercises/remove'];
+    if($accountType==='athlete')return !in_array($path,$adminOnlyRoutes,true);
     if($accountType==='club_admin')return in_array($path,$clubAdminRoutes,true);
     if($accountType==='super_admin')return in_array($path,$superAdminRoutes,true);
     return false;
