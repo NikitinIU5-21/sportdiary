@@ -152,6 +152,10 @@ The owner clarified that former club administrators who previously used their ac
 - Never alter `super_admin` accounts. The platform administrator's separate athlete account and its diary remain untouched.
 - Added `scripts/club_admin_cleanup.php`. Default `--preview` is read-only and reports aggregate counts only. `--apply` uses a transaction, locks account rows, revokes sessions for affected accounts, and rolls back on unexpected retained references.
 
-**Safety boundary:** no production preview or apply has been run. The cleanup script is being validated in CI; the next step is a read-only production preview. No account data will be deleted until its counts and classifications have been reviewed.
+- Hardened preflight: non-InnoDB tables and inconsistent `club_admin/admin` flags stop cleanup rather than being silently skipped.
+- Added the cleanup utility to full CI PHP syntax checks.
+- Added MySQL fixture coverage: a former athlete account with a workout is converted to athlete with its workout retained; a dedicated club-admin-only account is deleted; an existing athlete with a club assignment stays athlete with its workout; all staff assignment history is removed; the super-admin account remains unchanged.
+
+**Safety boundary:** production preview/apply have not been run. The new MySQL cleanup scenario and latest full CI are pending. The next step is a read-only production preview only after the latest CI passes. No account data will be deleted until aggregate counts and classifications have been reviewed.
 
 **Still not complete:** validate the cleanup script and tests in CI, run the read-only production preview, review aggregate conversion/deletion counts, then perform a separately approved backup and apply. Do not deploy this branch as a completed role-separation feature.
