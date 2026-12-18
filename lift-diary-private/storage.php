@@ -75,7 +75,7 @@ function setupDatabase(PDO $db, string $adminPassword): void
         if (query($db, "SELECT 1 FROM accounts WHERE login='admin'")->fetchColumn()) {
             throw new RuntimeException('An admin account already exists.');
         }
-        query($db, "INSERT INTO accounts (login, hash, admin, display_login, login_key) VALUES ('admin', ?, 1, 'admin', 'admin')", makePasswordHash($adminPassword));
+        query($db, "INSERT INTO accounts (login, hash, admin, account_type, display_login, login_key) VALUES ('admin', ?, 1, 'super_admin', 'admin', 'admin')", makePasswordHash($adminPassword));
         $catalog = json_decode(file_get_contents(__DIR__ . '/catalog.json'), true, flags: JSON_THROW_ON_ERROR);
         foreach ($catalog as $item) {
             query($db, "INSERT INTO exercises (owner, id, name, canonical, muscle, description) VALUES ('',?,?,?,?,?)",
