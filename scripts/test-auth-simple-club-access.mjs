@@ -33,7 +33,7 @@ const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,"http://localhost"),path=url.pathname;
   if(path==="/"){
    res.setHeader("content-type","text/html; charset=utf-8");
-   return res.end(`<!doctype html><html lang="ru"><body><main><div id="none"></div><div id="member"></div></main><script type="module">import {mountGym} from "./gym.js?v=15-club-membership-gate";window.mountGym=mountGym;</script></body></html>`);
+   return res.end(`<!doctype html><html lang="ru"><body><main><div id="none"></div><div id="member"></div></main><script type="module">import {mountGym} from "./gym.js?v=16-club-admin-release";window.mountGym=mountGym;</script></body></html>`);
   }
   const module=Object.entries(modules).find(([name])=>path===name);
   if(module){res.setHeader("content-type","text/javascript");return res.end(module[1]);}
