@@ -539,6 +539,7 @@ function handleRequest(array $config): void
     }
     $targetId=$_GET['athlete']??null;
     if($targetId!==null){
+        if(($user['account_type']??(!empty($user['admin'])?'super_admin':'athlete'))!=='athlete'){fail('Административная учётная запись не может открывать дневник спортсмена.',403);return;}
         if($user['temporary']){fail('Сначала смени временный пароль.',403);return;}
         if(!in_array($path,['/api/state','/api/body','/api/body/photo','/api/record','/api/exercise/media'],true)){fail('Действие недоступно для подопечного.',403);return;}
         $target=coachTarget($db,$user,$targetId,in_array($path,['/api/body','/api/body/photo'],true));
@@ -565,7 +566,7 @@ function handleRequest(array $config): void
         return;
     }
     $clubAdminRoutes=['/api/state','/api/logout','/api/password','/api/gym/permissions','/api/gym/access/admin',
-        '/api/gym/qr/admin','/api/gym/qr/analytics/admin','/api/gym/instances/admin','/api/gym','/api/gym/photo','/api/gym/admin'];
+        '/api/gym/qr/admin','/api/gym/qr/analytics/admin','/api/gym/instances/admin','/api/gym/photo','/api/gym/admin'];
     $superAdminRoutes=['/api/state','/api/logout','/api/password','/api/accounts','/api/accounts/club-admin',
         '/api/gym/staff/admin','/api/gym/permissions','/api/gym/access/admin','/api/gym/qr/admin',
         '/api/gym/qr/analytics/admin','/api/gym/instances/admin','/api/gym','/api/gym/photo','/api/gym/admin',
