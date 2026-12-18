@@ -195,7 +195,7 @@ def plan(home, payload):
     if club:
         if payload.get("club_access_update") is True:
             require(payload["baseline_commit"] == CLUB_UPDATE_BASE, "Club update requires installed access baseline")
-            require(set(old) == set(new) and set(changed) == CLUB_UPDATE_FILES, "Club update requires the exact reviewed application and additive schema file set")
+            require(set(old) == set(new) and set(changed) == CLUB_UPDATE_FILES, "Club update requires exact reviewed files and the additive schema allowlist")
         else:
             require(CLUB_SCHEMA_FILES <= set(changed) and not (CLUB_SCHEMA_FILES & set(old)), "Club release requires exact new schema files")
     for name in changed:
