@@ -9,7 +9,10 @@ declare(strict_types=1);
 function cleanupRequire(bool $ok,string $message):void { if(!$ok)throw new RuntimeException($message); }
 function cleanupHasTable(PDO $db,string $name):bool {
  $s=$db->prepare("SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND TABLE_TYPE='BASE TABLE'");
- $s->execute([$name]);$engine=$s->fetchColumn();return $engine==='InnoDB';
+ $s->execute([$name]);$engine=$s->fetchColumn();
+ if($engine===false)return false;
+ cleanupRequire($engine==='InnoDB','Non-InnoDB table blocks safe cleanup: '.$name);
+ return true;
 }
 function cleanupHasColumn(PDO $db,string $table,string $column):bool {
  $s=$db->prepare("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?");
@@ -32,6 +35,8 @@ function cleanupHasRows(PDO $db,string $table,string $column,string $login):bool
 }
 function cleanupPreview(PDO $db):array {
  cleanupRequire(cleanupHasTable($db,'accounts'),'Accounts table is unavailable');
+ $inconsistent=(int)$db->query("SELECT COUNT(*) FROM accounts WHERE account_type='club_admin' AND admin<>0")->fetchColumn();
+ cleanupRequire($inconsistent===0,'Inconsistent club_admin/admin flag found; manual review required');
  $rows=$db->query("SELECT login,account_type,admin FROM accounts WHERE account_type='club_admin' ORDER BY login")->fetchAll(PDO::FETCH_ASSOC);
  $preserveRefs=[
   ['records','owner'],['exercises','owner'],['achievement_plan_history','owner'],['anatomy_extra_access','owner'],
