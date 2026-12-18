@@ -1119,9 +1119,17 @@ class Operations(unittest.TestCase):
         values={"one":b"new","two":big}
         # This isolated subprocess uses synthetic files; provide deterministic free-space
         # headroom so the production staging guard is tested independently of runner disk size.
-        code="import shutil; from collections import namedtuple; _DiskUsage=namedtuple('disk_usage_result','total used free'); shutil.disk_usage=lambda path:_DiskUsage(10**9,0,10**9)\n"+Path(r.__file__).read_text(encoding="utf-8")
+        remote_source=Path(r.__file__).read_text(encoding="utf-8")
+        # This test covers the resumable transport and staged preview, not the
+        # database migration adapter. Stub that adapter inside the child process
+        # itself; a unittest.mock patch in this parent process cannot cross SSH.
+        entry='if __name__ == "__main__":\\n    try:\\n        main()'
+        replacement='if __name__ == "__main__":\\n    run_onboarding_migration = lambda *args: "READY"\\n    try:\\n        main()'
+        self.assertIn(entry,remote_source)
+        remote_source=remote_source.replace(entry,replacement,1)
+        code="import shutil; from collections import namedtuple; _DiskUsage=namedtuple('disk_usage_result','total used free'); shutil.disk_usage=lambda path:_DiskUsage(10**9,0,10**9)\\n"+remote_source
         args=[sys.executable,"-c",d.BOOTSTRAP]
-        with tempfile.TemporaryDirectory() as tmp,patch.dict(d.os.environ,{"HOME":str(self.home)}),patch.object(d,"content",side_effect=lambda oid:values[oid]),patch.object(r,"run_onboarding_migration"):
+        with tempfile.TemporaryDirectory() as tmp,patch.dict(d.os.environ,{"HOME":str(self.home)}),patch.object(d,"content",side_effect=lambda oid:values[oid]):
             folder=Path(tmp)
             d.resumable_release(args,code,payload,entries,folder)
             rid,spec,total=d.prepare_parts(folder,entries,payload)
