@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS accounts (
     UNIQUE KEY accounts_login_key(login_key),
     hash VARCHAR(255) CHARACTER SET ascii NOT NULL,
     admin BOOLEAN NOT NULL DEFAULT FALSE,
+    account_type ENUM('athlete','club_admin','super_admin') NOT NULL DEFAULT 'athlete',
     active BOOLEAN NOT NULL DEFAULT TRUE,
     temporary BOOLEAN NOT NULL DEFAULT TRUE,
     generation INT UNSIGNED NOT NULL DEFAULT 0
