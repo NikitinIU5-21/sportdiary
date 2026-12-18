@@ -18,6 +18,43 @@ class Operations(unittest.TestCase):
     def test_club_access_release_uses_confirmed_production_baseline_and_reviewed_app_tree(self):
         self.assertEqual(d.CLUB_ACCESS_REVIEWED_TREES["c1f926c77b28984699f59168b5bd98ab507282ca"], "ab4fc2e8dac6283dda61184ce5d199b4c82e8238")
 
+    def test_regular_deploy_checks_applied_onboarding_migration_before_preview_and_apply(self):
+        p={**self.payload,"operation":"deploy"}
+        events=[]
+        def migration(home,store,payload,apply):
+            self.assertFalse(apply)
+            events.append("migration_preview")
+            return "READY"
+        with patch.object(r,"run_onboarding_migration",side_effect=migration),patch.object(r,"health"):
+            r.deploy(self.home,self.store,p)
+            self.assertEqual(events,["migration_preview"])
+            self.assertEqual(self.path.read_bytes(),b"old")
+            events.clear()
+            p["apply"]=True
+            with patch.object(r,"backup",side_effect=lambda *a:self.fake_backup()):
+                r.deploy(self.home,self.store,p)
+            self.assertEqual(events,["migration_preview","migration_preview"])
+        self.assertEqual(self.path.read_bytes(),b"new")
+        self.assertEqual(r.read_json(r.active(self.store)/"journal.json")["state"],"deployed")
+
+    def test_regular_deploy_refuses_pending_onboarding_migration_before_backup(self):
+        p={**self.payload,"operation":"deploy","apply":True}
+        calls=[]
+        with patch.object(r,"run_onboarding_migration",side_effect=lambda *a:(calls.append("preview"),"PENDING")[1]),patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"):
+            with self.assertRaises(RuntimeError):
+                r.deploy(self.home,self.store,p)
+        self.assertEqual(calls,["preview"])
+        self.assertEqual(self.path.read_bytes(),b"old")
+        self.assertIsNone(r.active(self.store))
+
+    def test_driver_allows_only_the_reviewed_migration_manifest_for_regular_deploy(self):
+        expected=[{"id":"202612130001_onboarding_data","table":"accounts","column":"onboarding_data","type":"JSON"}]
+        self.assertEqual(d.validate_release_migrations("deploy",expected),expected)
+        self.assertEqual(d.validate_release_migrations("gym_release",expected),expected)
+        for invalid in ([],[{"id":"other_migration"}],None):
+            with self.assertRaises(RuntimeError):
+                d.validate_release_migrations("deploy",invalid)
+
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
