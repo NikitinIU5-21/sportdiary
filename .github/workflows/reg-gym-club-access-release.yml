@@ -61,7 +61,7 @@ jobs:
           set -euo pipefail
           test "$TARGET" = "$GITHUB_SHA"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          git diff --exit-code 49e181d9054206249892548dc32715891fbf4864 HEAD -- www/mysportdairy.ru lift-diary-private
+          git diff --exit-code ab4fc2e8dac6283dda61184ce5d199b4c82e8238 HEAD -- www/mysportdairy.ru lift-diary-private
           if [ "$APPLY" = true ]; then
             test "$CONFIRMATION" = 'PUBLISH CLUB ACCESS'
             [[ "$PREVIEW_ID" =~ ^[0-9]+$ ]]
@@ -94,7 +94,7 @@ jobs:
           SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
           OPERATION: gym_club_access_release
-          BASELINE: faa18b5d876d408b5f5b36be774101e51eafb02e
+          BASELINE: c1f926c77b28984699f59168b5bd98ab507282ca
           APPLY: ${{ inputs.apply }}
           EXPECTED_SCHEMA_PATH: ${{ runner.temp }}/lift-expected-schema.json
         run: |
