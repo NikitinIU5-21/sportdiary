@@ -226,6 +226,9 @@ query($db,'DELETE FROM accounts WHERE login=?',$createdLogin);
 foreach($logins as $login)query($db,'DELETE FROM accounts WHERE login=?',$login);
 
 $legacyAdmin='acl-cleanup-admin-athlete';$dedicatedAdmin='acl-cleanup-dedicated-admin';$ordinaryAthlete='acl-cleanup-ordinary-athlete';$cleanupGym='acl-cleanup-gym';
+$cleanupSuper='acl-cleanup-super-admin';
+query($db,'INSERT INTO accounts(login,display_login,login_key,hash,admin,account_type,active,temporary,generation) VALUES(?,?,?,?,1,?,1,0,0)',
+ $cleanupSuper,$cleanupSuper,$cleanupSuper,password_hash('fixture-password',PASSWORD_DEFAULT),'super_admin');
 query($db,'INSERT INTO accounts(login,display_login,login_key,hash,admin,account_type,active,temporary,generation) VALUES(?,?,?,?,0,?,1,0,0)',
  $legacyAdmin,$legacyAdmin,$legacyAdmin,password_hash('fixture-password',PASSWORD_DEFAULT),'club_admin');
 query($db,'INSERT INTO accounts(login,display_login,login_key,hash,admin,account_type,active,temporary,generation) VALUES(?,?,?,?,0,?,1,0,0)',
@@ -237,7 +240,7 @@ query($db,'INSERT INTO records(owner,kind,id,data) VALUES(?,?,?,?)',$ordinaryAth
 query($db,'INSERT INTO gym_locations(id,name,location) VALUES(?,?,?)',$cleanupGym,'Cleanup fixture','Fixture');
 foreach([$legacyAdmin,$dedicatedAdmin,$ordinaryAthlete] as $login)
  query($db,'INSERT INTO gym_club_staff(id,gym_id,account_login,role,granted_by,granted_at) VALUES(?,?,?,?,?,NOW(6))',
-  bin2hex(random_bytes(16)),$cleanupGym,$login,'club_admin',$platform);
+  bin2hex(random_bytes(16)),$cleanupGym,$login,'club_admin',$cleanupSuper);
 $before=cleanupPreview($db);
 aclCheck($before['club_admin_accounts']===2&&$before['convert_to_athlete']===1&&$before['delete_dedicated_admins']===1,
  'Cleanup preview did not correctly classify former athlete and dedicated admin accounts');
@@ -255,10 +258,11 @@ aclCheck(query($db,'SELECT COUNT(*) FROM accounts WHERE login=?',$dedicatedAdmin
  'Dedicated admin account was not deleted');
 aclCheck((int)query($db,'SELECT COUNT(*) FROM gym_club_staff')->fetchColumn()===0,
  'Club assignment history was not fully removed');
-aclCheck(query($db,'SELECT account_type FROM accounts WHERE login=?',$platform)->fetchColumn()==='super_admin',
+aclCheck(query($db,'SELECT account_type FROM accounts WHERE login=?',$cleanupSuper)->fetchColumn()==='super_admin'
+  && (int)query($db,'SELECT admin FROM accounts WHERE login=?',$cleanupSuper)->fetchColumn()===1,
  'Super administrator account was modified');
 query($db,'DELETE FROM records WHERE owner IN (?,?,?)',$legacyAdmin,$ordinaryAthlete,$platform);
-query($db,'DELETE FROM accounts WHERE login IN (?,?)',$legacyAdmin,$ordinaryAthlete);
+query($db,'DELETE FROM accounts WHERE login IN (?,?,?)',$legacyAdmin,$ordinaryAthlete,$cleanupSuper);
 query($db,'DELETE FROM gym_locations WHERE id=?',$cleanupGym);
 
 echo "CLUB_ACL_PLATFORM_ASSIGNMENT_SCOPED_CATALOG_INSTANCES_QR_ANALYTICS_AND_REVOCATION_OK\n";
