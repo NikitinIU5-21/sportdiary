@@ -42,8 +42,9 @@ export async function mountQrCenter(host,gymId){
   busy=true;
   try{const before=selectedItems().filter(i=>i.token);if(!before.length)return;await load();const items=selectedItems().filter(i=>i.token&&before.some(old=>old.instanceId===i.instanceId&&old.token===i.token));
    if(items.length!==before.length){error("Паспорта изменились. Проверь выбор перед печатью.");return;}
-   if(action==="print")printLabels(items,size,style);
-   else if(items.length===1&&["svg","png"].includes(action))downloadLabel(items[0],size,style,action);
+   const exportItems=items.map(i=>({...i,gymName:data.gymName})),cfg=activeSize();
+   if(action==="print")printLabels(exportItems,cfg,style);
+   else if(exportItems.length===1&&["svg","png"].includes(action))downloadLabel(exportItems[0],cfg,style,action);
   }catch(e){error(e.message||"Не удалось подготовить наклейки.");}finally{busy=false;}
  });
  try{await load();}catch(e){host.querySelector('[role="status"]')?.remove();error(e.message||"QR-паспорта недоступны.");}
