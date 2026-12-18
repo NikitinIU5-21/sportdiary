@@ -18,6 +18,17 @@ function cleanupHasColumn(PDO $db,string $table,string $column):bool {
  $s=$db->prepare("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?");
  $s->execute([$table,$column]);return (bool)$s->fetchColumn();
 }
+function cleanupHasForeignReferences(PDO $db,string $login):bool {
+ $rows=$db->query("SELECT TABLE_NAME,COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
+  WHERE REFERENCED_TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_NAME='accounts' AND REFERENCED_COLUMN_NAME='login'")->fetchAll(PDO::FETCH_NUM);
+ $removable=['gym_club_staff'=>['account_login','granted_by','revoked_by'],'sessions'=>['login'],
+  'gym_access_codes'=>['issued_by','redeemed_by','revoked_by'],'gym_access_challenges'=>['consumed_by']];
+ foreach($rows as [$table,$column]){
+  if(in_array($column,$removable[$table]??[],true))continue;
+  if(cleanupHasRows($db,$table,$column,$login))return true;
+ }
+ return false;
+}
 function cleanupHasRows(PDO $db,string $table,string $column,string $login):bool {
  if(!cleanupHasTable($db,$table)||!cleanupHasColumn($db,$table,$column))return false;
  $s=$db->prepare("SELECT 1 FROM `$table` WHERE `$column`=? LIMIT 1");$s->execute([$login]);return (bool)$s->fetchColumn();
@@ -26,11 +37,11 @@ function cleanupPreview(PDO $db):array {
  cleanupRequire(cleanupHasTable($db,'accounts'),'Accounts table is unavailable');
  $rows=$db->query("SELECT login,account_type,admin FROM accounts WHERE account_type='club_admin' ORDER BY login")->fetchAll(PDO::FETCH_ASSOC);
  $preserveRefs=[
-  ['records','owner'],['exercises','owner'],['achievement_plan_history','owner'],
+  ['records','owner'],['exercises','owner'],['achievement_plan_history','owner'],['anatomy_extra_access','owner'],
   ['body_drafts','owner'],['body_photo_access','owner'],['body_photos','owner'],
   ['body_profiles','owner'],['body_measurements','owner'],['exercise_media_links','owner'],
   ['rest_settings','owner'],['push_settings','owner'],['push_subscriptions','owner'],
-  ['push_events','owner'],['coach_roles','coach'],['coach_links','coach'],
+  ['push_events','owner'],['gym_qr_activation_pending','owner'],['account_deletion_requests','owner'],['coach_roles','coach'],['coach_links','coach'],
   ['coach_links','athlete'],['coach_audit','actor'],['coach_audit','athlete'],
   ['body_photo_audit','actor'],['body_photo_audit','owner'],
   ['gym_memberships','account_login']
@@ -39,7 +50,7 @@ function cleanupPreview(PDO $db):array {
  foreach($rows as $row){
   $hasData=false;
   foreach($preserveRefs as [$table,$column])if(cleanupHasRows($db,$table,$column,$row['login'])){$hasData=true;break;}
-  if($hasData)$keep[]=$row['login'];else $remove[]=$row['login'];
+  if($hasData||cleanupHasForeignReferences($db,$row['login']))$keep[]=$row['login'];else $remove[]=$row['login'];
  }
  return ['club_admin_accounts'=>count($rows),'convert_to_athlete'=>count($keep),'delete_dedicated_admins'=>count($remove),
   'club_staff_assignments'=>cleanupHasTable($db,'gym_club_staff')?(int)$db->query('SELECT COUNT(*) FROM gym_club_staff')->fetchColumn():0,
@@ -68,10 +79,8 @@ function cleanupApply(PDO $db):array {
    $s->execute([$login]);cleanupRequire($s->rowCount()===1,'Could not safely convert legacy club admin');
   }
   foreach($preview['delete_logins'] as $login){
-   // Final FK guard: if any remaining account reference exists, preserve as athlete.
-   $refs=$db->prepare("SELECT COUNT(*) FROM information_schema.KEY_COLUMN_USAGE WHERE REFERENCED_TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_NAME='accounts' AND REFERENCED_COLUMN_NAME='login'");
-   $refs->execute();$foreignKeys=$refs->fetchColumn();
-   cleanupRequire((int)$foreignKeys>=0,'Foreign-key inspection failed');
+   // The preview has already classified any retained FK reference as athlete data.
+   cleanupRequire(!cleanupHasForeignReferences($db,$login),'Unexpected retained account reference; transaction rolled back');
    $s=$db->prepare("DELETE FROM accounts WHERE login=? AND account_type='club_admin'");$s->execute([$login]);
    cleanupRequire($s->rowCount()===1,'Could not delete dedicated club-admin account; transaction rolled back');
   }
