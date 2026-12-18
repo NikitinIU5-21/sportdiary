@@ -78,13 +78,15 @@ function downloadLabel(item,size,style,format){
 }
 export function printLabels(items,size,style){
  if(!items.length)return;
- const cfg=resolveSize(size);
- document.querySelector("#gym-qr-print")?.remove();
- const root=document.createElement("div");root.id="gym-qr-print";root.className="qr-print";
+ const cfg=resolveSize(size),single=items.length===1;
+ document.querySelector("#gym-qr-print")?.remove();document.querySelector("#gym-qr-print-size")?.remove();
+ const root=document.createElement("div");root.id="gym-qr-print";root.className="qr-print"+(single?" qr-print-single":"");
  root.style.setProperty("--qr-width",cfg.w+"mm");root.style.setProperty("--qr-height",cfg.h+"mm");root.style.setProperty("--qr-columns",String(cfg.columns));
- root.innerHTML=labelPages(items,size).map(page=>'<section class="qr-print-sheet">'+page.map(item=>labelSvg(item,size,style)).join("")+'</section>').join("");
+ root.innerHTML=single?'<section class="qr-print-sheet">'+labelSvg(items[0],size,style)+'</section>':labelPages(items,size).map(page=>'<section class="qr-print-sheet">'+page.map(item=>labelSvg(item,size,style)).join("")+'</section>').join("");
+ let pageStyle=null;
+ if(single){pageStyle=document.createElement("style");pageStyle.id="gym-qr-print-size";pageStyle.textContent="@media print{@page{size:"+cfg.w+"mm "+cfg.h+"mm;margin:0}}";document.head.append(pageStyle);}
  document.body.append(root);document.body.classList.add("qr-printing");
- const clean=()=>{root.remove();document.body.classList.remove("qr-printing");};
+ const clean=()=>{root.remove();pageStyle?.remove();document.body.classList.remove("qr-printing");};
  window.addEventListener("afterprint",clean,{once:true});try{window.print();}catch(e){clean();throw e;}
 }
 export {downloadLabel};
