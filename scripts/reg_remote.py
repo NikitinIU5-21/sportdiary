@@ -29,7 +29,7 @@ GYM_PASS_BACKUP_FILES = tuple(ROOTS[0]+"/"+n for n in ("gym.js","app.js","index.
 GYM_MIGRATION_FILES = {ROOTS[1]+"/"+n for n in ("gym.sql","migrate-gym.php")}
 QR_SCHEMA_FILES = {ROOTS[1]+"/"+n for n in ("gym-instances.sql","gym-qr.sql","gym-qr-analytics.sql","migrate-gym-instances.php","migrate-gym-qr.php","migrate-gym-qr-analytics.php","migrate-gym-qr-release.php")}
 CLUB_SCHEMA_FILES = {ROOTS[1]+"/"+n for n in ("gym-club-access.sql","migrate-gym-club-access.php")}
-CLUB_UPDATE_FILES = {ROOTS[1]+"/"+n for n in ("api.php","gym-club-access.php")} | {ROOTS[0]+"/"+n for n in ("app.js","club-admin.js","club-join.js","index.html","rest-timer.js","rest-ui.js","style.css","sw.js")}
+CLUB_UPDATE_FILES = {ROOTS[1]+"/"+n for n in ("api.php","gym.php","gym-club-access.php","gym-club-access.sql")} | {ROOTS[0]+"/"+n for n in ("app.js","club-admin.js","club-join.js","gym.js","gym-instances.js","gym-qr-center.js","gym-qr-labels.js","gym.css","index.html","rest-timer.js","rest-ui.js","style.css","sw.js")}
 CLUB_UPDATE_BASE = "215fecf4254d00bcc4f08a8f8b5944d58dd4d8a6"
 QR_RELEASE_BUNDLE = {"gym.php","gym-instances.php","gym-qr.php","gym-qr-analytics.php","gym-instances.sql","gym-qr.sql","gym-qr-analytics.sql","migrate-gym-qr-release.php"}
 
@@ -195,14 +195,14 @@ def plan(home, payload):
     if club:
         if payload.get("club_access_update") is True:
             require(payload["baseline_commit"] == CLUB_UPDATE_BASE, "Club update requires installed access baseline")
-            require(set(old) == set(new) and set(changed) == CLUB_UPDATE_FILES, "Club update requires exact reviewed files and no schema changes")
+            require(set(old) == set(new) and set(changed) == CLUB_UPDATE_FILES, "Club update requires exact reviewed files and the additive schema allowlist")
         else:
             require(CLUB_SCHEMA_FILES <= set(changed) and not (CLUB_SCHEMA_FILES & set(old)), "Club release requires exact new schema files")
     for name in changed:
         p = allowed(name)
         wardrobe_fit=name.startswith(ROOTS[0]+"/avatar/wardrobe/fit/") and p.suffix.lower()==".bin"
         reviewed_root_config=name==ROOTS[0]+"/.htaccess"
-        gym_exception=(gym and name in GYM_MIGRATION_FILES or qr and name in QR_SCHEMA_FILES or club and name in CLUB_SCHEMA_FILES) and name not in old
+        gym_exception=(gym and name in GYM_MIGRATION_FILES or qr and name in QR_SCHEMA_FILES or club and name in CLUB_SCHEMA_FILES)
         require(gym_exception or (body_v6 and name in BODY_V6_SQL) or reviewed_root_config or wardrobe_fit or p.suffix.lower() in {".php",".js",".css",".html",".json",".webmanifest",".webp",".png",".jpg",".jpeg",".svg",".glb",".txt",".woff2"}, "Manual review required for " + name)
         require(gym_exception or not (p.name.startswith("migrate-") or p.name in {"install.php","composer.json","composer.lock"} or p.name.startswith("uninstall")), "Migration/dependency changes require manual release")
     drift = [name for name,h in old.items() if current(safe_path(home,name)) != h]
@@ -418,6 +418,11 @@ def deploy(home,store,payload):
     write_json(dest / "journal.json",journal)
     write_json(store / "active.json",{"id":dest.name})
     try:
+        if club and payload.get("club_access_update") is True:
+            verify_backup(dest)
+            require(run_gym_club_access_schema(home,store,payload,False)=="READY","Club schema changed since preflight")
+            run_gym_club_access_schema(home,store,payload,True)
+            require(run_gym_club_access_schema(home,store,payload,False)=="READY","Club schema upgrade postcondition failed")
         if body_v6:
             verify_backup(dest)
             run_body_v6_migration(home,store,payload,False)
@@ -459,7 +464,7 @@ def deploy(home,store,payload):
         print("DEPLOYED_COMMIT=" + payload["target_commit"], flush=True)
     except Exception:
         restore(home,dest,journal)
-        print("FILES_ROLLED_BACK; ADDITIVE_LIBRARY_ROWS_MAY_REMAIN" if library else "FILES_ROLLED_BACK; ADDITIVE_SCHEMA_MAY_REMAIN" if (onboarding or body_v6 or qr) else "FILES_ROLLED_BACK; ADDITIVE_GYM_TABLES_MAY_REMAIN" if gym else "FILES_ROLLED_BACK; DATABASE_NOT_CHANGED_BY_ROLLBACK",flush=True)
+        print("FILES_ROLLED_BACK; ADDITIVE_LIBRARY_ROWS_MAY_REMAIN" if library else "FILES_ROLLED_BACK; ADDITIVE_CLUB_SCHEMA_MAY_REMAIN" if club else "FILES_ROLLED_BACK; ADDITIVE_SCHEMA_MAY_REMAIN" if (onboarding or body_v6 or qr) else "FILES_ROLLED_BACK; ADDITIVE_GYM_TABLES_MAY_REMAIN" if gym else "FILES_ROLLED_BACK; DATABASE_NOT_CHANGED_BY_ROLLBACK",flush=True)
         raise RuntimeError("Deployment failed; file rollback completed") from None
 
 def rollback(home,store,payload):
