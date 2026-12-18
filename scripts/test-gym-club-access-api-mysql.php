@@ -32,6 +32,8 @@ query($db,'DELETE FROM gym_memberships WHERE gym_id=?',$gym);
 query($db,'DELETE FROM gym_access_codes WHERE gym_id=?',$gym);
 $platformUser=['login'=>$platform,'admin'=>1,'temporary'=>0];
 $memberUser=['login'=>$member,'admin'=>0,'temporary'=>0];
+clubApiCheck(gymAccountRole($db,$platformUser)==='super_admin','Platform administrator role was not recognized');
+clubApiCheck(gymAccountRole($db,$memberUser)==='athlete','Ordinary account was not classified as ATHLETE');
 $otherUser=['login'=>$other,'admin'=>0,'temporary'=>0];
 $key=gymAccessCodeKey(['gym_access_code_key'=>'fixture-code-secret-not-production']);
 $issued=gymAccessIssueBatch($db,$gym,$platform,5,$key);
