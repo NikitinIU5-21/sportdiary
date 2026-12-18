@@ -104,4 +104,15 @@
 
 **Next implementation slice:** a super-admin-only endpoint now creates dedicated `club_admin` identities with a temporary password. Club staff assignment now rejects athlete accounts and accepts only active, non-temporary `club_admin` identities. The ACL MySQL fixture has been updated to model distinct account types and cover the new creation/assignment path.
 
-**Still not implemented:** strict endpoint isolation, admin-only bootstrap/UI, production migration and replacement of current staff assignments, and full role-boundary integration tests. The migration must be previewed and reviewed before any production apply. Do not deploy this branch as a completed role-separation feature.
+## Implementation progress — phase 2
+
+- /api/state now returns only account metadata for club_admin and super_admin; it does not call diaryState() for either role.
+- Added role allowlists in the authenticated API router: club administrators can reach only club-management routes, while super administrators can reach application-administration routes. Athlete-only routes are denied to administrative account types.
+- Requests with ?athlete=... are explicitly denied for administrative account types.
+- gymCanManage(), gymCanManageAny() and gymManagedGymIds() now fail closed unless a non-super-admin account is explicitly club_admin; a stale staff assignment cannot grant an athlete club privileges.
+- Added an isolated administrative shell in the client. A club administrator sees only the club cabinet; a super administrator sees an application-administration workspace with club, equipment, staff and account-management entry points.
+- The super-admin staff panel can create a dedicated club_admin identity with a temporary password. The staff assignment API resolves the public login entered in the UI to the internal account key, and still requires the account to be active and have completed its first password change.
+- Offline athlete queue, local import and pending QR club activation are skipped for administrative identities.
+- ACL MySQL tests cover account-type-aware permissions, rejection of stale athlete staff assignments, creation of a dedicated club admin, and assignment by the visible login.
+
+**Still not complete:** CI for the latest backend and UI commits must pass; more complete super-admin tools and direct-route tests remain; production migration/preflight and replacement of existing staff assignments have not been performed. The migration must be previewed and reviewed before any production apply. Do not deploy this branch as a completed role-separation feature.
