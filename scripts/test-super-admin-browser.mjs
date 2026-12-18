@@ -71,7 +71,9 @@ try{
  await page.locator('.sidebar a[href="#common"]').click();
  await page.getByRole("heading",{name:"Общий каталог"}).waitFor();
  assert.equal(await page.locator('a[href="#overview"]').count(),0);
+ const accountsResponse=page.waitForResponse(response=>new URL(response.url()).pathname==="/api/accounts");
  await page.locator('.sidebar a[href="#users"]').click();
+ await accountsResponse;
  await page.getByRole("heading",{name:"Пользователи"}).waitFor();
  await page.waitForFunction(()=>document.querySelector("#content")?.textContent?.includes("Пользователи"));
  assert(requests.some(row=>row.path==="/api/accounts"&&row.method==="GET"),"Global account management should remain available");
