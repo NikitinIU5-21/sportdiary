@@ -5,6 +5,31 @@ require_once __DIR__.'/onboarding.php';
 require_once __DIR__.'/account-deletion.php';
 
 // Called only by the authenticated administrator route in api.php.
+
+/** Create a dedicated club-admin identity; it is never an athlete account. */
+function createClubAdminAccount(PDO $db, stdClass $body): void
+{
+    $display = displayLogin($body->login ?? null);
+    $key = loginName($display);
+    $password = $body->password ?? null;
+    if (count(get_object_vars($body)) !== 2 || !validLogin($display) || $key === 'admin' || !validPassword($password)) {
+        fail('Проверь логин и пароль администратора клуба.'); return;
+    }
+    if (preg_match('/^[a-z0-9._-]+$/D', $key)
+        && query($db, 'SELECT 1 FROM accounts WHERE login_key IS NULL AND LOWER(login)=? LIMIT 1', $key)->fetchColumn()) {
+        fail('Этот логин уже занят.', 409); return;
+    }
+    try {
+        $id = '~' . bin2hex(random_bytes(20));
+        query($db, "INSERT INTO accounts (login,hash,display_login,login_key,admin,account_type,active,temporary,generation)
+            VALUES (?,?,?,?,0,'club_admin',1,1,0)", $id, makePasswordHash($password), $display, $key);
+    } catch (PDOException $error) {
+        if (($error->errorInfo[1] ?? 0) !== 1062) throw $error;
+        fail('Этот логин уже занят.', 409); return;
+    }
+    respond(['ok'=>true,'accountType'=>'club_admin']); 
+}
+
 function accountAdmin(PDO $db, stdClass $body): void
 {
     $display = displayLogin($body->login ?? null);
