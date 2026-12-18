@@ -923,7 +923,7 @@ function render(focus=false) {
   }
   const role=accountRole(),superAdmin=role==="super_admin";
   const navLink=(id,label,ico)=>'<a href="#'+id+'" '+(current===id?'aria-current="page"':'')+'>'+icon(ico||"circle")+'<span>'+esc(label)+'</span></a>';
-  const clubLinks=navLink("club-admin","Кабинет клуба","building-2")+navLink("gym-admin","Оборудование и QR","qr-code");
+  const clubLinks=navLink("club-admin","Кабинет клуба","building-2")+navLink("gym-admin","Тренажёры, QR и статистика","qr-code");
   const platformLinks=superAdmin?Object.entries(adminNav).filter(([id])=>!["gym-admin","club-staff-admin"].includes(id)).map(([id,item])=>navLink(id,item[0],item[1])).join("")+navLink("club-staff-admin","Администраторы клубов","users"):"";
   root.innerHTML='<div class="admin-portal"><header class="admin-portal-header"><div><div class="admin-portal-brand">MySportDiary</div><div class="admin-portal-caption">'+(superAdmin?"Администрирование приложения":"Кабинет администратора клуба")+'</div></div><div class="admin-portal-user"><span>'+esc(account.login)+'</span>'+button("logout","Выйти",{variant:"quiet"})+'</div></header><div class="admin-portal-layout"><nav class="admin-portal-menu" aria-label="Административная навигация"><div class="admin-portal-group">Клуб</div>'+clubLinks+(superAdmin?'<div class="admin-portal-group">Платформа</div>'+platformLinks:"")+'</nav><main id="content" class="admin-portal-content" tabindex="-1">'+pages[current]()+'</main></div><footer class="admin-portal-footer"><span>MySportDiary · административный доступ</span><span>'+(superAdmin?"SUPER_ADMIN":"CLUB_ADMIN")+'</span></footer></div>';
   const content=root.querySelector("#content");
@@ -935,7 +935,6 @@ function render(focus=false) {
   if(current==="help-admin"&&superAdmin)mountHelpAdmin(content.querySelector("#help-admin"));
   if(current==="coach-admin"&&superAdmin)mountCoachAdmin(content.querySelector("#coach-admin"));
   if(current==="anatomy-extra-admin"&&superAdmin){const host=content.querySelector("#anatomy-extra-admin");import("./anatomy-extra/extra.js?v=20261205-extra2").then(m=>{if(host?.isConnected)m.mountExtra({management:host});}).catch(()=>{if(host?.isConnected)host.textContent="Не удалось загрузить раздел.";});}
-  if(current==="users"&&superAdmin&&!adminAccounts.length)request("accounts").then(result=>{adminAccounts=result.accounts;if(page()==="users")render();}).catch(error=>notify(error.message));
   return;
  }
  const desktop=desktopNavigation({nav,adminNav,clubNav,current,coach:!!coachInfo.role,admin:!!account.admin,clubAdmin:!!account.admin||clubAdmin,own:!getAthlete(),icon});
