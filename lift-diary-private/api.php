@@ -576,7 +576,7 @@ function handleRequest(array $config): void
         return;
     }
     if($accountRole==='club_admin'){
-        $allowed=['/api/password','/api/logout','/api/gym/permissions','/api/gym/access/admin','/api/gym/qr/analytics/admin','/api/gym/qr/admin','/api/gym/instances/admin','/api/gym/admin','/api/gym/photo'];
+        $allowed=['/api/password','/api/logout','/api/gym/permissions','/api/gym/qr/public','/api/gym/access/admin','/api/gym/qr/analytics/admin','/api/gym/qr/admin','/api/gym/instances/admin','/api/gym/admin','/api/gym/photo'];
         if(!in_array($path,$allowed,true)){fail('Эта учётная запись предназначена только для управления клубом.',403);return;}
     }elseif($accountRole==='super_admin'){
         $allowed=['/api/password','/api/logout','/api/gym/permissions','/api/gym/access/admin','/api/gym/qr/analytics/admin','/api/gym/qr/admin','/api/gym/instances/admin','/api/gym/admin','/api/gym/photo','/api/gym/staff/admin','/api/accounts','/api/onboarding/report','/api/help/admin','/api/coach/admin','/api/body/photo-admin','/api/achievements/settings','/api/templates/shared','/api/exercise','/api/exercises/remove','/api/exercise/media'];
