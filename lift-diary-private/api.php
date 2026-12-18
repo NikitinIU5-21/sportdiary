@@ -538,6 +538,8 @@ function handleRequest(array $config): void
         changePassword($db, $user, $body);
         return;
     }
+    $accountRole=gymAccountRole($db,$user);
+    if($accountRole!=='athlete'&&isset($_GET['athlete'])){fail('Административная учётная запись не может открывать дневник спортсмена.',403);return;}
     $targetId=$_GET['athlete']??null;
     if($targetId!==null){
         if($user['temporary']){fail('Сначала смени временный пароль.',403);return;}
@@ -551,7 +553,6 @@ function handleRequest(array $config): void
         if($path==='/api/record'&&$post){writeRecord($db,$target,$body,$user['login']);return;}
         fail('Действие недоступно.',403);return;
     }
-    $accountRole=gymAccountRole($db,$user);
     if ($path === '/api/state' && !$post) {
         if($accountRole!=='athlete'){
             $catalog=array_values(array_filter(selectExercises($db,$user['login']),fn($row)=>($row['owner']??'')===''));
@@ -671,7 +672,7 @@ function handleRequest(array $config): void
         $path === '/api/exercises/remove' && $post => removeExercises($db, $user, $body),
         $path === '/api/achievements/settings' && $post && $user['admin'] => saveAchievementSettings($db, $body),
         $path === '/api/accounts' && $user['admin'] => $post ? accountAdmin($db, $body)
-            : respond(['accounts' => array_map('accountView', query($db, 'SELECT login, display_login, admin, active, temporary FROM accounts ORDER BY display_login')->fetchAll())]),
+            : respond(['accounts' => array_map(fn($row)=>accountView($row,$db), query($db, 'SELECT login, display_login, admin, active, temporary FROM accounts ORDER BY display_login')->fetchAll())]),
         default => fail('Раздел недоступен.', 404),
     };
 }
