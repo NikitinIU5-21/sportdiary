@@ -71,6 +71,8 @@ foreach([$equipA,$equipB] as $equipment)query($db,'UPDATE gym_equipment SET phot
 $platformUser=['login'=>$platform,'admin'=>1,'temporary'=>0];
 $managerUser=['login'=>$managerLogin,'admin'=>0,'temporary'=>0];
 $secondUser=['login'=>$secondLogin,'admin'=>0,'temporary'=>0];
+// Model the first-login password change before testing a later reassignment.
+query($db,'UPDATE accounts SET temporary=0 WHERE login IN (?,?)',$managerLogin,$secondLogin);
 aclCheck(gymIsClubAdminAccount($db,$managerLogin)&&gymIsClubAdminAccount($db,$secondLogin)&&!gymIsClubAdminAccount($db,$athlete),'CLUB_ADMIN and ATHLETE identities were not separated');
 $outsiderUser=['login'=>$outsider,'admin'=>0,'temporary'=>0];
 aclCheck(gymCanManage($db,$platformUser,$alpha)&&gymCanManage($db,$platformUser,$beta),'Platform admin lost global access');
