@@ -23,7 +23,7 @@
 }
 
 /* Separate administration workspace for platform and club administrators. */
-.admin-portal{min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
+.admin-portal{min-height:100vh;display:flex;flex-direction:column;background:var(--subtle)}
 .admin-portal-header{display:flex;align-items:center;gap:1rem;padding:1rem clamp(1rem,3vw,2.5rem);border-bottom:1px solid var(--line);background:var(--surface)}
 .admin-portal-brand{font-weight:800;font-size:1.15rem;letter-spacing:-.02em}
 .admin-portal-caption{color:var(--muted);font-size:.85rem}
@@ -33,7 +33,7 @@
 .admin-portal-group{padding:.45rem .6rem .25rem;color:var(--muted);font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 .admin-portal-menu a{display:flex;align-items:center;gap:.65rem;padding:.7rem .75rem;border-radius:10px;color:var(--text);text-decoration:none}
 .admin-portal-menu a:hover,.admin-portal-menu a[aria-current="page"]{background:var(--subtle)}
-.admin-portal-menu a[aria-current="page"]{box-shadow:inset 3px 0 var(--accent);font-weight:700}
+.admin-portal-menu a[aria-current="page"]{box-shadow:inset 3px 0 #8b5cf6;font-weight:700}
 .admin-portal-content{min-width:0}
 .admin-portal-footer{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1rem clamp(1rem,3vw,2.5rem);border-top:1px solid var(--line);color:var(--muted);font-size:.8rem;margin-top:auto}
 @media(max-width:820px){
