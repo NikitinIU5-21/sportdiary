@@ -28,7 +28,8 @@ try{
  });
  const panel=page.locator('#rest-panel'), toggle=panel.locator('[data-rest=compact]'), clock=panel.locator('[data-rest-clock]');
  const start=panel.locator('[data-rest=start]'), hint=panel.locator('.rest-settings-hint');
- assert.equal(await toggle.getAttribute('aria-expanded'),'false');assert.equal(await start.isVisible(),false);assert.equal(await hint.isVisible(),false);
+ assert.equal(await toggle.getAttribute('aria-expanded'),'false');assert.equal(await start.isVisible(),true);assert.equal(await panel.locator('[data-rest=reset]').isVisible(),true);assert.equal(await panel.locator('[data-rest=adjust]').first().isVisible(),false);assert.equal(await hint.isVisible(),false);
+ await start.click();await page.clock.runFor(2200);await start.click();const timerPaused=await clock.textContent();assert.notEqual(timerPaused,'00:10');await page.clock.runFor(1500);assert.equal(await clock.textContent(),timerPaused);await panel.locator('[data-rest=reset]').click();assert.equal(await clock.textContent(),'00:10');assert.equal(await toggle.getAttribute('aria-expanded'),'false');await page.evaluate(()=>events.length=0);
  await toggle.click();assert.equal(await start.isVisible(),true);assert.equal(await hint.isVisible(),true);assert.equal(await hint.locator('a').getAttribute('href'),'#settings-timer');
  assert.equal(await panel.locator('[data-rest=adjust]').count(),6);
  await panel.locator('[data-rest=adjust][data-seconds="5"]').click();assert.equal(await clock.textContent(),'00:15');
@@ -41,8 +42,8 @@ try{
  await page.evaluate(()=>mount());assert.equal(await toggle.getAttribute('aria-expanded'),'false');
  await toggle.click();await panel.locator('[data-rest=stopwatch]').click();await start.click();await toggle.click();
  await page.clock.runFor(2200);assert.match(await clock.textContent(),/^00:0[23]$/);
- await toggle.click();await start.click();const paused=await clock.textContent();await page.clock.runFor(2000);assert.equal(await clock.textContent(),paused);
- await panel.locator('[data-rest=reset]').click();assert.equal(await clock.textContent(),'00:00');
+ await start.click();assert.equal(await toggle.getAttribute('aria-expanded'),'false');const paused=await clock.textContent();await page.clock.runFor(2000);assert.equal(await clock.textContent(),paused);
+ await panel.locator('[data-rest=reset]').click();assert.equal(await clock.textContent(),'00:00');await toggle.click();
  await page.evaluate(()=>{rest.mountRest(null,settings,null);mount();});assert.equal(await toggle.getAttribute('aria-expanded'),'true');
  await page.evaluate(()=>mount('qa:new'));assert.equal(await toggle.getAttribute('aria-expanded'),'false');
  await page.evaluate(()=>rest.autoRest(2));await page.clock.runFor(2300);assert.equal(await clock.textContent(),'00:00');
