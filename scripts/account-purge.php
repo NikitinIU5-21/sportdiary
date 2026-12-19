@@ -18,12 +18,18 @@ function accountPurgeInventory(PDO $db): array {
     $optionalSpecial=['gym_club_staff','gym_access_codes','gym_access_challenges','club_admin_audit'];
     $global=['catalog_guard','achievement_settings','help_catalog','shared_templates','body_photo_settings',
         'gym_locations','gym_equipment','gym_equipment_instances','gym_qr_gym_policy','gym_qr_model_policy',
-        'gym_qr_passports','gym_qr_daily','lift_schema_migrations'];
+        'gym_qr_passports','gym_qr_daily','gym_equipment_presence_audit','lift_schema_migrations'];
     $tables=query($db,"SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'")->fetchAll(PDO::FETCH_KEY_PAIR);
     $known=array_merge(array_keys($required),array_keys($optional),$special,$optionalSpecial,$global);
     if(array_diff(array_keys($tables),$known)||array_diff(array_merge(array_keys($required),$special),array_keys($tables)))
         throw new DomainException('Unreviewed or missing table; purge blocked');
     foreach($tables as $engine)if($engine!=='InnoDB')throw new DomainException('Nontransactional table; purge blocked');
+    // Equipment presence history is club-owned. Do not remove it during account purge.
+    if(isset($tables['gym_equipment_presence_audit'])){
+        require_once __DIR__.'/../lift-diary-private/gym-instances.php';
+        try{if(gymPresenceAuditState($db)!=='ready')throw new RuntimeException('Presence audit not ready');}
+        catch(RuntimeException $e){throw new DomainException('Unreviewed presence audit schema; purge blocked');}
+    }
     // The append-only administrative audit has no account foreign keys and is not purged automatically.
     if(isset($tables['club_admin_audit'])){
         require_once __DIR__.'/../lift-diary-private/club-admin-audit.php';
@@ -62,6 +68,7 @@ function accountPurgePlan(PDO $db,string $owner): array {
         $counts['club_admin_audit']=(int)query($db,'SELECT COUNT(*) FROM club_admin_audit WHERE actor_login=? OR target_login=?',$owner,$owner)->fetchColumn();
     $blockers=[];
     if(($counts['club_admin_audit']??0)>0)$blockers[]='Club administrator audit requires a separate retention decision';
+    if(accountPurgeHasTable($db,'gym_equipment_presence_audit')&&query($db,'SELECT 1 FROM gym_equipment_presence_audit WHERE actor_login=? LIMIT 1',$owner)->fetchColumn())$blockers[]='Equipment presence audit requires a separate retention decision';
     if(query($db,'SELECT 1 FROM coach_audit WHERE actor=? AND athlete<>? LIMIT 1',$owner,$owner)->fetchColumn()
        ||query($db,'SELECT 1 FROM body_photo_audit WHERE actor=? AND owner<>? LIMIT 1',$owner,$owner)->fetchColumn())
         $blockers[]='Cross-account audit requires a separate retention decision';

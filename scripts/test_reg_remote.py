@@ -311,6 +311,34 @@ class Operations(unittest.TestCase):
             p["target"][name]=h(b"fixture")
             p["blobs"][name]=base64.b64encode(b"fixture").decode()
         return p
+    def test_qr_presence_upgrade_exact_bundle(self):
+        names = {r.ROOTS[1]+"/"+n for n in ("gym-instances.php","gym-instances.sql","gym-presence-audit.sql","gym-qr.php","migrate-gym-instances.php","migrate-gym-qr-release.php")} | {r.ROOTS[0]+"/"+n for n in ("app.js","gym-instances.js","gym-qr-center.js","gym-qr.js","gym.css","gym.js","index.html","sw.js")}
+        added = r.ROOTS[1]+"/gym-presence-audit.sql"
+        old = {}
+        for name in names-{added}:
+            path = self.home/name
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(b"old")
+            old[name] = h(b"old")
+        p = {**self.payload,"operation":"gym_qr_release","qr_presence_upgrade":True,"apply":False,
+             "baseline_commit":"cca984269b189240cd436b8fe4da867d02167eff",
+             "baseline":old,"target":{name:h(b"new") for name in names},
+             "blobs":{name:base64.b64encode(b"new").decode() for name in names}}
+        r.plan(self.home,p)
+        extra = r.ROOTS[1]+"/migrate-unrelated.php"
+        p["target"][extra] = h(b"new")
+        p["blobs"][extra] = base64.b64encode(b"new").decode()
+        with self.assertRaisesRegex(RuntimeError,"exact reviewed files"):
+            r.plan(self.home,p)
+
+    def test_qr_presence_workflow_shell_syntax(self):
+        workflow = (Path(__file__).resolve().parents[1]/".github/workflows/reg-gym-presence-release.yml").read_text(encoding="utf-8")
+        shell = workflow.split('python3 scripts/reg_driver.py | tee',1)[1]
+        shell = "python3 scripts/reg_driver.py | tee"+shell
+        subprocess.run(["bash","-n"],input=shell.encode(),check=True)
+        self.assertIn("GYM_QR_RELEASE_SCHEMA_STATE=(UPGRADE|READY)$'",shell)
+        self.assertNotIn("CLUB_ACCESS_RELEASE_SCHEMA_READY",shell)
+
     def test_qr_preview_only(self):
         p=self.qr_payload()
         with patch.object(r,"run_qr_migration",return_value="GYM_QR_RELEASE_SCHEMA_STATE=PENDING") as m,patch.object(r,"run_onboarding_migration") as o,patch.object(r,"backup") as b:

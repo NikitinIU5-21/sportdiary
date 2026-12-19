@@ -30,3 +30,9 @@
 .gym-pass-barcode{display:block;width:100%;height:min(45vh,220px);image-rendering:pixelated;background:#fff}.gym-motion-pass{width:min(96vw,640px);max-width:96vw;max-height:94dvh;padding:14px;box-sizing:border-box;border:0;border-radius:20px;margin:auto;background:var(--surface);color:var(--text);overflow:auto;text-align:center}.gym-motion-pass::backdrop{background:#000b}
 
 .motion-instruction{display:flex;align-items:center;justify-content:space-between;gap:.3rem;flex-wrap:wrap;padding:.65rem;border:1px solid var(--line);border-radius:12px;background:var(--subtle);font-size:.85rem}.motion-instruction span:nth-child(even){color:var(--mint);font-size:1.35rem}.settings-switch span small{display:block;color:var(--muted);font-size:.8rem;margin-top:.25rem}[data-motion-diagnostic]{padding:.75rem;border-radius:12px;border:1px solid var(--line)}
+
+.gym-instance-row{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:.75rem;align-items:center}
+.gym-instance-photo,.gym-qr-equipment-photo{width:76px;height:76px;object-fit:contain;background:var(--subtle);border-radius:10px}
+.gym-qr-row{display:flex;align-items:center;gap:.75rem;min-width:0}
+.gym-qr-row .gym-check{flex:1;min-width:0}
+@media(max-width:600px){.gym-instance-row{grid-template-columns:58px minmax(0,1fr)}.gym-instance-photo,.gym-qr-equipment-photo{width:58px;height:58px}.gym-instance-row>div:last-child{grid-column:2}.gym-instance-row>div:last-child .actions{flex-wrap:wrap}}
