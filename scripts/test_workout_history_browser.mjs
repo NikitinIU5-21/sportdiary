@@ -275,3 +275,6 @@ try{
  console.log('WORKOUT_CATALOG_SCHEDULE_OK');
  console.log('WORKOUT_HISTORY_MOBILE_OK: previous result, order, comment, effort, isolated history map');
 }finally{await browser?.close();server.close();}
+
+// #165 isolated live timer regression, run in fast and full CI.
+await import('./test-rest-collapse-browser.mjs');

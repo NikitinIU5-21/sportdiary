@@ -748,3 +748,15 @@ textarea { min-width: 0; width: 100%; font: inherit; color: var(--text); backgro
 .rest-panel .rest-modes button{flex:1;min-width:0}
 .rest-panel .rest-main-actions .rest-start{min-height:38px}
 @media(max-width:380px){.compact-sets[data-tracking="strength"] th:nth-child(2),.compact-sets[data-tracking="strength"] th:nth-child(3){width:3.7rem}.set-table-toolbar>label{font-size:.68rem}.set-table-toolbar select{max-width:100%;font-size:.75rem}.exercise-card .record-head .button{min-width:40px;width:40px}}
+
+/* #165: live rest panel only; tutorial retains its compact controls. */
+#rest-panel .rest-settings-hint{color:#bdbdc5}
+#rest-panel .rest-settings-link{text-decoration:underline;color:inherit}
+#rest-panel.rest-collapsed{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px}
+#rest-panel.rest-collapsed .rest-head{display:contents}
+#rest-panel.rest-collapsed .rest-head strong{grid-column:1;grid-row:1;min-width:0;font-size:.9rem;overflow-wrap:anywhere}
+#rest-panel.rest-collapsed .rest-head button{grid-column:3;grid-row:1;white-space:nowrap;min-height:36px}
+#rest-panel.rest-collapsed .rest-clock{grid-column:2;grid-row:1;font-size:1.55rem;text-align:right}
+#rest-panel.rest-collapsed .rest-modes,#rest-panel.rest-collapsed .rest-presets,#rest-panel.rest-collapsed .rest-actions,#rest-panel.rest-collapsed .rest-settings-hint{display:none}
+#rest-panel.rest-collapsed [data-rest-status]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#rest-panel.rest-finished .rest-clock{color:#80df9c}
