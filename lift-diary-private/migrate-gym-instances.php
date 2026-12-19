@@ -12,6 +12,7 @@ try{
  if(!is_file($config)||is_link($config))throw new RuntimeException('Missing config');
  $db=connectDatabase(require $config);
  echo "GYM_REGISTRY_SCHEMA_STATE=".strtoupper(gymRegistryState($db))."\n";
+ echo "GYM_PRESENCE_AUDIT_STATE=".strtoupper(gymPresenceAuditState($db))."\n";
  if($argv[1]==='--apply'){gymRegistryInstall($db);echo "GYM_REGISTRY_SCHEMA_READY\n";}
  else echo "GYM_REGISTRY_PREVIEW_OK\n";
 }catch(Throwable $e){fwrite(STDERR,"GYM_REGISTRY_MIGRATION_FAILED (inspect schema before retry)\n");exit(1);}
