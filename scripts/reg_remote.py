@@ -1128,7 +1128,7 @@ def run_gym_club_access_schema(home,store,payload,apply):
             require(lines==["GYM_CLUB_ACCESS_SCHEMA_READY"],"Invalid club access apply result")
             print("GYM_CLUB_ACCESS_SCHEMA_READY",flush=True)
             return "READY"
-        states=[line for line in lines if re.fullmatch(r"GYM_CLUB_ACCESS_SCHEMA_STATE=(PENDING|READY)",line)]
+        states=[line for line in lines if re.fullmatch(r"GYM_CLUB_ACCESS_SCHEMA_STATE=(PENDING|UPGRADE_PENDING|READY)",line)]
         require(len(states)==1 and "GYM_CLUB_ACCESS_PREVIEW_OK" in lines and len(lines)==2,
                 "Invalid club access preview result")
         state=states[0].split("=",1)[1]
@@ -1158,7 +1158,7 @@ def gym_club_access_schema(home,store,payload):
     if state=="READY":
         print("GYM_CLUB_ACCESS_ALREADY_READY",flush=True)
         return
-    require(state=="PENDING","Unexpected club access schema state")
+    require(state in {"PENDING","UPGRADE_PENDING"},"Unexpected club access schema state")
     health()
     dest=backup(home,store)
     verify_backup(dest)
