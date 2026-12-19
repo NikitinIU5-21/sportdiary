@@ -20,8 +20,10 @@
  body.qr-printing #gym-qr-print{display:block!important;page:qrSheet;background:#fff;color:#000}
  .qr-print-sheet{display:grid;justify-content:start;align-content:start;gap:3mm;break-after:page;page-break-after:always;break-inside:avoid}
  .qr-print-sheet:last-child{break-after:auto;page-break-after:auto}
- .qr-large .qr-print-sheet{grid-template-columns:repeat(3,50mm)}
- .qr-small .qr-print-sheet{grid-template-columns:repeat(4,40mm)}
+ .qr-print-a4 .qr-print-sheet{grid-template-columns:repeat(var(--qr-columns),var(--qr-width))}
+ .qr-print-single{page:qrSingle}
+ .qr-print-single .qr-print-sheet{display:block;width:var(--qr-width);height:var(--qr-height);gap:0;break-after:auto;page-break-after:auto}
+ .qr-print-single .qr-print-sheet svg{width:var(--qr-width);height:var(--qr-height)}
  .qr-print-sheet svg{display:block;max-width:none;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
 
