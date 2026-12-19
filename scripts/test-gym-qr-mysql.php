@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__.'/../lift-diary-private/api.php';require __DIR__.'/../lift-diary-private/gym-qr.php';
+require __DIR__.'/../lift-diary-private/api.php';require __DIR__.'/../lift-diary-private/gym-qr.php';require_once __DIR__.'/../lift-diary-private/gym-club-access.php';
 function qrCheck(bool $ok,string $m):void{if(!$ok)throw new RuntimeException($m);}
 function qrReject(callable $fn,int $code):void{try{$fn();}catch(DomainException $e){qrCheck($e->getCode()===$code,'Unexpected rejection');return;}throw new RuntimeException('Expected rejection');}
 $db=new PDO('mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4','lift_fixture','fixture-only-password',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
