@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__.'/../lift-diary-private/api.php';require __DIR__.'/../lift-diary-private/gym-qr.php';require_once __DIR__.'/../lift-diary-private/gym-club-access.php';
+require_once __DIR__.'/../lift-diary-private/migrate-gym-qr-release.php';
 function qrCheck(bool $ok,string $m):void{if(!$ok)throw new RuntimeException($m);}
 function qrReject(callable $fn,int $code):void{try{$fn();}catch(DomainException $e){qrCheck($e->getCode()===$code,'Unexpected rejection');return;}throw new RuntimeException('Expected rejection');}
 $db=new PDO('mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4','lift_fixture','fixture-only-password',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
@@ -15,6 +16,20 @@ $s=gymRegistrySnapshot($db,gymRegistryModel($db,$id));
 $defaultToken=$op('issue')['token'];qrCheck(gymQrPublicCard($db,$defaultToken)['photoCount']===0,'Default text permission missing');
 $gp=$s['permissions']['gym'];$s=$change(['action'=>'gym-policy','allowed'=>true,'confirmed'=>true,'revision'=>$gp['revision'],'catalogRevision'=>$gp['catalogRevision']]);$mp=$s['permissions']['model'];$s=$change(['action'=>'model-policy','textAllowed'=>true,'photosAllowed'=>false,'confirmed'=>true,'revision'=>$mp['revision'],'catalogRevision'=>$mp['catalogRevision'],'gymPolicyRevision'=>$s['permissions']['gym']['revision']]);
 $t=$op('issue')['token'];qrCheck(gymQrToken($t)&&$op('issue')['token']===$t,'Issue not idempotent');$card=gymQrPublicCard($db,$t);qrCheck($card!==null&&$card['photoCount']===0&&!isset($card['notes'],$card['token'],$card['equipmentId'])&&$card['code']===$instance['code'],'Public DTO invalid');
+// Simulate the installed legacy registry on the isolated fixture only.
+gymQrAnalyticsInstall($db);
+qrCheck(query($db,'SELECT DATABASE()')->fetchColumn()==='lift_fixture','Fixture database required');
+$legacyPassport=gymQrAdminList($db,$id)[0];
+$legacyRows=query($db,'SELECT id,inventory_no,revision,archived FROM gym_equipment_instances ORDER BY inventory_no')->fetchAll();
+qrCheck((int)query($db,'SELECT COUNT(*) FROM gym_equipment_presence_audit')->fetchColumn()===0,'Expected empty audit before legacy simulation');
+$db->exec('DROP TABLE gym_equipment_presence_audit');
+$db->exec('ALTER TABLE gym_equipment_instances DROP COLUMN presence_confirmed');
+qrCheck(gymQrReleaseState($db)==='upgrade','Legacy QR schema not recognized');
+gymQrReleaseInstall($db);
+gymQrReleaseInstall($db);
+qrCheck(gymQrReleaseState($db)==='ready','Upgrade did not finish');
+qrCheck(query($db,'SELECT id,inventory_no,revision,archived FROM gym_equipment_instances ORDER BY inventory_no')->fetchAll()===$legacyRows,'Upgrade changed legacy inventory');
+qrCheck(gymQrAdminList($db,$id)[0]===$legacyPassport&&gymQrPublicCard($db,$t)!==null,'Upgrade changed existing passport');
 $beforeWithdraw=gymQrAdminList($db,$id)[0];qrCheck($beforeWithdraw['token']===$t&&$beforeWithdraw['confirmed'],'Admin list should retain issued QR');
 $withdrawn=gymRegistryChange($db,(object)['equipmentId'=>$id,'action'=>'presence','id'=>$instance['id'],'revision'=>$instance['revision'],'confirmed'=>false],['login'=>'fixture-admin','admin'=>1,'temporary'=>0]);
 qrCheck($withdrawn['instances'][0]['confirmed']===false&&gymQrPublicCard($db,$t)===null&&gymQrTemporarilyUnavailable($db,$t),'Withdrawn confirmation must block public card without revoking QR');
