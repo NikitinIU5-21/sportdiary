@@ -95,7 +95,7 @@ function gymRegistryChange(PDO $db,stdClass $b,?array $user=null): array {
     $text=$b->textAllowed??null;$photos=$b->photosAllowed??null;$old=$snap['permissions']['model'];$gp=$snap['permissions']['gym'];
     if(!is_bool($text)||!is_bool($photos)||($photos&&!$text))gymRegistryError('Некорректные разрешения материалов.');
     if($rev!==$old['revision']||$catalogRev!==$old['catalogRevision']||($b->gymPolicyRevision??null)!==$gp['revision'])gymRegistryError('Разрешение или карточка изменены.',409);
-    if($text&&(!$available||!$gp['allowed']||($b->confirmed??null)!==true))gymRegistryError('Сначала подтверди разрешение зала и материалов.');
+    if($text&&(!$available||!$gp['allowed']||(($photos||!$old['textAllowed'])&&($b->confirmed??null)!==true)))gymRegistryError('Сначала подтверди разрешение зала и материалов.');
     if($rev===0)query($db,'INSERT INTO gym_qr_model_policy(equipment_id,text_allowed,photos_allowed,reviewed_revision,gym_policy_revision) VALUES(?,?,?,?,?)',$id,(int)$text,(int)$photos,$catalogRev,$gp['revision']);
     else query($db,'UPDATE gym_qr_model_policy SET text_allowed=?,photos_allowed=?,reviewed_revision=?,gym_policy_revision=?,revision=revision+1 WHERE equipment_id=?',(int)$text,(int)$photos,$catalogRev,$gp['revision'],$id);
    }
