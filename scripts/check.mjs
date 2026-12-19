@@ -166,6 +166,15 @@ await import('./test-gym-instances.mjs');
 
 for(const p of ['/gym.js?v=5','/gym-instances.js?v=2','/gym-qr.js?v=1',"/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-gymqr01-gymqr02"])assert(cached.includes(p));
 await import('./test-gym-qr.mjs');
+// Issue #151: permanent club entry must reuse the existing join route.
+const clubEntryPath=web+'/club/boomerang/index.html';
+assert(tracked.includes(clubEntryPath),'Club entry must be tracked for deployment');
+const clubEntry=fs.readFileSync(clubEntryPath,'utf8');
+assert.match(clubEntry, /<meta\s+http-equiv="refresh"\s+content="0;url=\/#club-join"\s*>/i);
+assert.match(clubEntry, /<a\s+href="\/#club-join">/i);
+assert(!/<form\b|<script\b/i.test(clubEntry),'Club entry must not duplicate activation logic');
+console.log('CLUB_PERMANENT_ENTRY_OK');
+
 
 for(const p of ['/gym.js?v=6','/gym.css?v=2','/gym-qr-center.js?v=1','/gym-qr-labels.js?v=1','/vendor/qrcode-generator.js?v=2.0.4-pinned1',"/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-gymqr01-gymqr02-gymqr03"])assert(cached.includes(p));
 await import('./test-gym-qr-labels.mjs');
