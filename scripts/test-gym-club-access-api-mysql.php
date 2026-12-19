@@ -39,8 +39,9 @@ clubApiCheck(is_string($normalized)&&preg_match('/^[АВГДЕЖИЙКЛМНПР
 clubApiCheck(gymAccessNormalizeCode('к7м2р9')==='К7М2Р9'&&gymAccessNormalizeCode('К7М2Р')===null&&gymAccessNormalizeCode('К7М2Р99')===null&&gymAccessNormalizeCode('123456')===null&&gymAccessNormalizeCode('КМРТВА')===null&&gymAccessNormalizeCode('K7M2P9')===null,'Mixed Cyrillic normalization failed');
 clubApiCheck(count(array_unique(array_column($codes,'code')))===5,'Duplicate codes in batch');
 clubApiCheck(gymAccessNormalizeCode('BM-OOOO-LLLL-IIII-UUUU')===null,'Ambiguous characters were accepted');
-$stored=query($db,'SELECT code_hash,code_hint,issued_at,expires_at FROM gym_access_codes WHERE id=?',$first['id'])->fetch();
-clubApiCheck(hash_equals($stored['code_hash'],gymAccessCodeHash($normalized,$key))&&!hash_equals($stored['code_hash'],hash('sha256',$normalized,true)),'Only the keyed code hash must be stored');
+$stored=query($db,'SELECT code_hash,code_ciphertext,code_hint,issued_at,expires_at FROM gym_access_codes WHERE id=?',$first['id'])->fetch();
+clubApiCheck(hash_equals($stored['code_hash'],gymAccessCodeHash($normalized,$key))&&!hash_equals($stored['code_hash'],hash('sha256',$normalized,true)),'Verification must retain the keyed code hash');
+clubApiCheck(is_string($stored['code_ciphertext'])&&$stored['code_ciphertext']!==$normalized&&gymAccessDecryptCode($stored['code_ciphertext'],$key)===$normalized,'Issued code ciphertext must authenticate and round trip');
 clubApiCheck($stored['code_hint']===$first['hint']&&preg_match('/^[0-9]$/D',$first['hint'])===1,'Code hint mismatch');
 $issuedAt=new DateTimeImmutable($stored['issued_at'],new DateTimeZone('UTC'));
 $expiresAt=new DateTimeImmutable($stored['expires_at'],new DateTimeZone('UTC'));
