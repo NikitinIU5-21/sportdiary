@@ -73,3 +73,8 @@ MySportDiary — персональный дневник силовых трен
 - [Проектирование QR-паспортов и печати](docs/GYM-QR-PASSPORTS-DESIGN.md)
 - [Разделение ролей](docs/ADMIN-ROLE-SEPARATION.md)
 - [Релизы REG.RU](docs/REG-DEPLOY.md)
+
+
+### #151 — постоянный вход клуба
+
+В main уже есть `/club/boomerang/` с переходом на `/#club-join`. Добавлена статическая регрессия в `scripts/check.mjs`: tracked deployment path, redirect, fallback link, отсутствие дублирующей формы/скрипта. CI и browser activation, iOS PWA и production smoke-test ещё не подтверждены.
