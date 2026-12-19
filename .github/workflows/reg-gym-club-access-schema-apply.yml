@@ -74,6 +74,11 @@ jobs:
           grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/club-access-apply.log"
           if grep -Fxq 'GYM_CLUB_ACCESS_SCHEMA_APPLY_OK' "$RUNNER_TEMP/club-access-apply.log"; then
             grep -Eq '^VERIFIED_BACKUP_ID=.+
+            grep -Fxq 'GYM_CLUB_ACCESS_SCHEMA_STATE=READY' "$RUNNER_TEMP/club-access-apply.log"
+          else
+            grep -Fxq 'GYM_CLUB_ACCESS_ALREADY_READY' "$RUNNER_TEMP/club-access-apply.log"
+            grep -Fxq 'GYM_CLUB_ACCESS_SCHEMA_STATE=READY' "$RUNNER_TEMP/club-access-apply.log"
+          fi
           echo "Schema apply completed only after the matching successful read-only preview and verified backup." >> "$GITHUB_STEP_SUMMARY"
  "$RUNNER_TEMP/club-access-apply.log"
             grep -Fxq 'GYM_CLUB_ACCESS_SCHEMA_STATE=READY' "$RUNNER_TEMP/club-access-apply.log"
