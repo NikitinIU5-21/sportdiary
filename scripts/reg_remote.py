@@ -1164,7 +1164,7 @@ def gym_club_access_schema(home,store,payload):
     verify_backup(dest)
     print("VERIFIED_BACKUP_ID="+dest.name,flush=True)
     check_baseline()
-    require(run_gym_club_access_schema(home,store,payload,False)=="PENDING",
+    require(run_gym_club_access_schema(home,store,payload,False)==state,
             "Club access schema changed since preflight")
     run_gym_club_access_schema(home,store,payload,True)
     check_baseline()
