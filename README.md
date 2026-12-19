@@ -73,3 +73,8 @@ MySportDiary — персональный дневник силовых трен
 - [Проектирование QR-паспортов и печати](docs/GYM-QR-PASSPORTS-DESIGN.md)
 - [Разделение ролей](docs/ADMIN-ROLE-SEPARATION.md)
 - [Релизы REG.RU](docs/REG-DEPLOY.md)
+
+
+### #148 — совместимость схемы для AEAD
+
+Старая версия `gymClubAccessState()` допускает ровно одно дополнительное поле: `gym_access_codes.code_ciphertext VARBINARY(128) NULL` без collation и generated attributes. Все остальные неизвестные поля и неверные определения по-прежнему отклоняются. Это промежуточный совместимый шаг перед отдельной миграцией и включением шифрования из PR #158. Регрессия проверяет корректную колонку, сохранность HMAC и отказ для `VARBINARY(64)` на синтетической MySQL. PR #159; CI ещё выполняется. Production не изменён.
