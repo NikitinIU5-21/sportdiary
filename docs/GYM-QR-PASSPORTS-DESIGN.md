@@ -93,7 +93,7 @@ QR-05b push CI, MySQL и REG operations зелёные (fb58a67e...). Ветка
 ## Реализация макетов QR-наклеек — 19.12.2026
 
 - Задача: [Issue #149](https://github.com/NikitinIU5-21/sportdiary/issues/149).
-- Реализация: [PR #155](https://github.com/NikitinIU5-21/sportdiary/pull/155); полный набор test jobs и CI Release Gate прошли успешно, Verify release outcome ожидает завершения перед merge.
+- Реализация: [PR #156](https://github.com/NikitinIU5-21/sportdiary/pull/156); полный набор test jobs и CI Release Gate прошли успешно, Verify release outcome ожидает завершения перед merge.
 - Генератор `gym-qr-labels.js` использует общий layout для предпросмотра, SVG, PNG и печати.
 - Поддерживаются 4 пресета (40×60, 50×70, 60×80, 70×100 мм) и произвольный размер в пределах 30–150 × 45–200 мм.
 - Одиночная наклейка печатается на странице точного размера; несколько наклеек раскладываются на A4.
