@@ -45,5 +45,5 @@ export async function mountQrCard(host,{token,signedIn=false,onLogin=()=>{},onEx
    adding=true;host.querySelectorAll("[data-qr-add]").forEach(b=>b.disabled=true);
    try{await onAdd(add.dataset.qrAdd,choice);}catch(error){if(host.isConnected)host.querySelector("[data-qr-error]").textContent=error.message||"Не удалось добавить упражнение.";}finally{adding=false;if(host.isConnected)host.querySelectorAll("[data-qr-add]").forEach(b=>b.disabled=!host.querySelector("[data-qr-target]")?.value);}
   });
- }catch(e){if(host.isConnected)host.innerHTML='<section class="panel stack"><h1>QR-паспорт недоступен</h1><p>Ссылка неактивна, материалы закрыты или нет соединения.</p><a class="button" href="#overview">В дневник</a></section>';}
+ }catch(e){if(host.isConnected){const unavailable=e?.message==="Этот тренажёр временно недоступен.";host.innerHTML='<section class="panel stack"><h1>'+(unavailable?'Тренажёр временно недоступен':'QR-паспорт недоступен')+'</h1><p>'+(unavailable?'Администратор клуба временно снял подтверждение наличия оборудования. QR-код сохранён; карточка снова откроется после подтверждения.':'Ссылка неактивна, материалы закрыты или нет соединения.')+'</p><a class="button" href="#overview">В дневник</a></section>';}}
 }
