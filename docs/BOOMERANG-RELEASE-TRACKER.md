@@ -159,3 +159,8 @@
 - CI #50440331540 на исходном кодовом head b98b8a6: все test jobs и CI Release Gate успешны; Verify release outcome успешен; Publish REG.RU skipped.
 - README, release tracker и QR design doc обновлены в финальной ветке. Документационные изменения должны пройти CI на итоговом head PR #156.
 - Production/REG.RU не менялись; Preview/Apply не запускались. Реальная проверка отпечатка на принтере остаётся отдельной приёмкой.
+
+
+### #148 — совместимость схемы для AEAD
+
+Старая версия `gymClubAccessState()` допускает ровно одно дополнительное поле: `gym_access_codes.code_ciphertext VARBINARY(128) NULL` без collation и generated attributes. Все остальные неизвестные поля и неверные определения по-прежнему отклоняются. Это промежуточный совместимый шаг перед отдельной миграцией и включением шифрования из PR #158. Регрессия проверяет корректную колонку, сохранность HMAC и отказ для `VARBINARY(64)` на синтетической MySQL. PR #159; CI ещё выполняется. Production не изменён.
