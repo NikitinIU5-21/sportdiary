@@ -73,4 +73,14 @@ $before=(int)query($db,'SELECT COUNT(*) FROM gym_memberships WHERE gym_id=?',$gy
 gymClubAccessInstall($db);
 clubAccessCheck((int)query($db,'SELECT COUNT(*) FROM gym_memberships WHERE gym_id=?',$gym)->fetchColumn()===$before,'Idempotent install changed existing membership data');
 clubAccessCheck(gymClubAccessState($db)==='ready','Final schema verification failed');
+// Synthetic fixture only: verify legacy runtime accepts exactly the additive column.
+query($db,'ALTER TABLE gym_access_codes ADD COLUMN code_ciphertext VARBINARY(128) NULL');
+try{
+ clubAccessCheck(gymClubAccessState($db)==='ready','Compatible additive column rejected');
+ clubAccessCheck(query($db,'SELECT code_hash FROM gym_access_codes WHERE id=?',$codeId)->fetchColumn()===$codeHash,'Legacy hash changed');
+ query($db,'ALTER TABLE gym_access_codes MODIFY COLUMN code_ciphertext VARBINARY(64) NULL');
+ clubAccessMustFail(fn()=>gymClubAccessState($db),'Invalid additive column accepted');
+}finally{
+ query($db,'ALTER TABLE gym_access_codes DROP COLUMN code_ciphertext');
+}
 echo "GYM_CLUB_ACCESS_SCHEMA_IDEMPOTENCE_FKS_ACTIVE_ROLE_MEMBERSHIP_HASH_CHALLENGE_OK\n";
