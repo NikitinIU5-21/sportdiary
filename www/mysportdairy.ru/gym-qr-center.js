@@ -35,16 +35,16 @@ export async function mountQrCenter(host,gymId,{onEquipment=()=>{}}={}){
   const menu=e.target.closest("[data-qr-menu]");host.querySelectorAll("[data-qr-menu][open]").forEach(m=>{if(m!==menu)m.open=false;});
   if(e.target.closest("[data-qr-preview]")){if(menu)menu.open=false;return;}
   const row=e.target.closest("[data-qr-row]");
-  if(row&&data&&!busy){if(menu)menu.open=false;const item=data.items.find(i=>i.instanceId===row.dataset.id&&i.eligible&&i.token);if(!item)return;
+  if(row&&data&&!busy){if(menu)menu.open=false;const item=data.items.find(i=>i.instanceId===row.dataset.id&&i.token);if(!item)return;
    if(row.dataset.qrRow==="equipment"){onEquipment(item.equipmentId);return;}
    if(row.dataset.qrRow==="copy"){try{await navigator.clipboard.writeText(qrUrl(item.token));}catch{error("Не удалось скопировать ссылку.");}return;}
-   busy=true;try{await load();const fresh=data.items.find(i=>i.instanceId===item.instanceId&&i.eligible&&i.token===item.token);if(!fresh){error("Паспорт изменился.");return;}downloadLabel({...fresh,gymName:data.gymName},activeSize(),style,"png");}catch(err){error(err.message);}finally{busy=false;}return;
+   busy=true;try{await load();const fresh=data.items.find(i=>i.instanceId===item.instanceId&&i.token===item.token);if(!fresh){error("Паспорт изменился.");return;}downloadLabel({...fresh,gymName:data.gymName},activeSize(),style,"png");}catch(err){error(err.message);}finally{busy=false;}return;
   }
   const action=e.target.closest("[data-qr-center]")?.dataset.qrCenter;if(!action||!data||busy)return;
-  if(action==="select-visible"){visible().filter(i=>i.eligible).forEach(i=>selected.add(i.instanceId));render();return;}
+  if(action==="select-visible"){visible().filter(i=>i.eligible||i.token).forEach(i=>selected.add(i.instanceId));render();return;}
   if(action==="clear"){selected.clear();render();return;}
   if(action==="issue"){
-   const ids=selectedItems().map(i=>i.instanceId);if(!ids.length||ids.length>100||!confirm("Выпустить недостающие QR для выбранных экземпляров? Уже выданные ссылки сохранятся."))return;
+   const ids=selectedItems().filter(i=>i.eligible&&!i.token).map(i=>i.instanceId);if(!ids.length||ids.length>100||!confirm("Выпустить недостающие QR для выбранных экземпляров? Уже выданные ссылки сохранятся."))return;
    busy=true;host.querySelectorAll("button,input,select").forEach(el=>el.disabled=true);
    try{await request(endpoint,{action:"issue-batch",gymId,instanceIds:ids});await load();}catch(e){try{await load();}catch{}error(e.message||"Не удалось выпустить QR.");}finally{busy=false;}return;
   }
