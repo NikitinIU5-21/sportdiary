@@ -4,7 +4,7 @@ MySportDiary — персональный дневник силовых трен
 
 ## Актуальный статус проекта
 
-**Текущий фокус:** завершить клубный релиз «Бумеранг»: QR-доступ, кабинет CLUB_ADMIN, фотографии оборудования и проверки безопасности.
+**Текущий фокус:** завершить клубный релиз «Бумеранг»: QR-доступ и членство, печать QR-наклеек, фотографии оборудования и серверные ACL. Актуальный трекер — Issue #128; аудит старых PR — #147.
 
 | Направление | Статус | Следующее действие |
 |---|---|---|
@@ -12,11 +12,19 @@ MySportDiary — персональный дневник силовых трен
 | Управление администраторами | PR #134 объединён: атомарное создание, список, деактивация/восстановление, сброс пароля, журнал. | Отдельно подтвердить CI, Preview, production release и smoke-test; не считать опубликованным без подтверждения. |
 | QR-центр CLUB_ADMIN | Исправление PR #142 и release guard PR #143 объединены в main. | Нужны production Preview/Apply и проверка живой сессии. |
 | Фото оборудования | Исправление PR #144 объединено в main. | Не считать опубликованным до отдельного Preview/Apply и smoke-test. |
+| QR-наклейки и печать | Реализация PR #155; тестовые jobs CI #50440331540 прошли, Release Gate успешен; Verify release outcome ещё ожидает. | Завершить обязательные checks и merge; затем отдельные Preview/Apply и проверка печати на реальном принтере. |
+| Остатки клубного доступа | #148 — AEAD-коды; #150 — membership gate и приостановка; #151 — постоянный URL клуба; #154 — QR-превью в реестре экземпляров. | Выполнять отдельными малыми PR после QR-наклеек. |
 | Инвентаризация QR | QR-центр показывает физические экземпляры, каталог — модели оборудования. | Сверить реальные экземпляры и разрешения; backfill только после инвентаризации. |
 | Конструктор планировки | Отложен — Issue #140. | Вернуться после клубного релиза. |
 | Интерактивное обучение | Бэклог — Issue #16. | Планировать отдельно. |
 
 **Единый трекер клубного релиза:** [Issue #128](https://github.com/NikitinIU5-21/sportdiary/issues/128).  
+**Аудит старых PR:** [Issue #147](https://github.com/NikitinIU5-21/sportdiary/issues/147).  
+**QR-наклейки:** [Issue #149](https://github.com/NikitinIU5-21/sportdiary/issues/149) / [PR #155](https://github.com/NikitinIU5-21/sportdiary/pull/155).  
+**AEAD-коды:** [Issue #148](https://github.com/NikitinIU5-21/sportdiary/issues/148).  
+**Membership gate:** [Issue #150](https://github.com/NikitinIU5-21/sportdiary/issues/150).  
+**Постоянный URL клуба:** [Issue #151](https://github.com/NikitinIU5-21/sportdiary/issues/151).  
+**QR-превью экземпляров:** [Issue #154](https://github.com/NikitinIU5-21/sportdiary/issues/154).  
 **QR-регрессия:** [Issue #141](https://github.com/NikitinIU5-21/sportdiary/issues/141).  
 **Разделение ролей:** [Issue #130](https://github.com/NikitinIU5-21/sportdiary/issues/130).  
 **Управление администраторами:** [Issue #133](https://github.com/NikitinIU5-21/sportdiary/issues/133).
@@ -58,5 +66,6 @@ MySportDiary — персональный дневник силовых трен
 - [Правила ведения задач и разработки](docs/PROJECT-WORKFLOW.md)
 - [Трекер клубного релиза «Бумеранг»](docs/BOOMERANG-RELEASE-TRACKER.md)
 - [Спецификация клубного доступа](docs/BOOMERANG-CLUB-ACCESS-SPEC.md)
+- [Проектирование QR-паспортов и печати](docs/GYM-QR-PASSPORTS-DESIGN.md)
 - [Разделение ролей](docs/ADMIN-ROLE-SEPARATION.md)
 - [Релизы REG.RU](docs/REG-DEPLOY.md)
