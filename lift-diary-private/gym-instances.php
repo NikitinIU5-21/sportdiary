@@ -161,7 +161,7 @@ function gymRegistryChange(PDO $db,stdClass $b,?array $user=null): array {
 function gymRegistryEndpoint(PDO $db,array $user,bool $post,stdClass $body): void {
  require_once __DIR__.'/gym-club-access.php';
  if(!empty($user['temporary'])||isset($_GET['athlete'])||empty($user['login'])){fail('Недостаточно прав.',403);return;}
- try{if(gymRegistryState($db)!=='ready'){fail('Реестр экземпляров ещё не установлен.',503);return;}}
+ try{if(gymRegistryState($db)!=='ready'||gymPresenceAuditState($db)!=='ready'){fail('Реестр экземпляров ещё не установлен.',503);return;}}
  catch(RuntimeException $e){fail('Реестр экземпляров недоступен.',503);return;}
  try{
   if($post){respond(gymRegistryChange($db,$body,$user));return;}
