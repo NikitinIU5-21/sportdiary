@@ -167,3 +167,6 @@
 
 
 **#148, этап 2:** добавлена nullable колонка code_ciphertext, legacy schema распознаётся как upgrade_pending, CLI apply выполняет аддитивный ALTER. MySQL fixture проверяет read-only preview и сохранение старого хеша/членства. CI не подтверждён; release guards требуют отдельной сверки. Production не изменён.
+
+
+**#148, этап 3:** выпуск приглашений сохраняет AEAD ciphertext вместе с прежним HMAC; MySQL API regression проверяет расшифровку и сохранение HMAC. Реестр пока не раскрывает код повторно. CI и production не подтверждены.
