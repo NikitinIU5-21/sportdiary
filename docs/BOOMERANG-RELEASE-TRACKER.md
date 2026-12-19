@@ -170,3 +170,6 @@
 
 
 **#148, этап 3:** выпуск приглашений сохраняет AEAD ciphertext вместе с прежним HMAC; MySQL API regression проверяет расшифровку и сохранение HMAC. Реестр пока не раскрывает код повторно. CI и production не подтверждены.
+
+
+**#148, этап 4–5:** защищённый административный реестр возвращает code и activationCode после gymCanManage; legacy null отображается как «Код выдан до обновления». Athlete API не изменён. Обновлены версии PWA assets. CI, browser ACL и release guards требуют подтверждения до merge/Preview; production не изменён.
