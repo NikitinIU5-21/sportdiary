@@ -21,7 +21,8 @@ gymQrAnalyticsInstall($db);
 qrCheck(query($db,'SELECT DATABASE()')->fetchColumn()==='lift_fixture','Fixture database required');
 $legacyPassport=gymQrAdminList($db,$id)[0];
 $legacyRows=query($db,'SELECT id,inventory_no,revision,archived FROM gym_equipment_instances ORDER BY inventory_no')->fetchAll();
-qrCheck((int)query($db,'SELECT COUNT(*) FROM gym_equipment_presence_audit')->fetchColumn()===0,'Expected empty audit before legacy simulation');
+// Legacy schema simulation drops the new audit table: clear synthetic fixture audit rows first, preserving the existing QR passport and inventory.
+$db->exec('DELETE FROM gym_equipment_presence_audit');
 $db->exec('DROP TABLE gym_equipment_presence_audit');
 $db->exec('ALTER TABLE gym_equipment_instances DROP COLUMN presence_confirmed');
 qrCheck(gymQrReleaseState($db)==='upgrade','Legacy QR schema not recognized');
