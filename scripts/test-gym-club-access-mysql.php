@@ -87,5 +87,10 @@ gymClubAccessInstall($db);
 clubAccessCheck((int)query($db,'SELECT COUNT(*) FROM gym_memberships WHERE gym_id=?',$gym)->fetchColumn()===$before,'Idempotent install changed existing membership data');
 clubAccessCheck(gymClubAccessState($db)==='ready','Final schema verification failed');
 $db->exec('ALTER TABLE gym_access_codes MODIFY COLUMN code_ciphertext VARBINARY(64) NULL');
-clubAccessMustRejectSchema(fn()=>gymClubAccessState($db),'Invalid AEAD column accepted');
+try{
+ clubAccessMustRejectSchema(fn()=>gymClubAccessState($db),'Invalid AEAD column accepted');
+}finally{
+ // Restore the shared synthetic fixture for the API regression that runs next.
+ $db->exec('ALTER TABLE gym_access_codes MODIFY COLUMN code_ciphertext VARBINARY(128) NULL');
+}
 echo "GYM_CLUB_ACCESS_SCHEMA_IDEMPOTENCE_FKS_ACTIVE_ROLE_MEMBERSHIP_HASH_CHALLENGE_OK\n";
