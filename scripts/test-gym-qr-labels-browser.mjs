@@ -4,8 +4,8 @@ import fs from "node:fs/promises";
 import http from "node:http";
 const root="www/mysportdairy.ru/",tokens=["a".repeat(32),"b".repeat(32)];
 const gym={gymName:"Клуб Бумеранг",items:[
- {instanceId:"instance-1",name:"Жим ногами",code:"MSD-000001",zone:"Силовая",eligible:true,token:tokens[0]},
- {instanceId:"instance-2",name:"Тяга верхнего блока",code:"MSD-000002",zone:"Спина",eligible:true,token:tokens[1]}
+ {instanceId:"instance-1",equipmentId:"model-1",name:"Жим ногами",code:"MSD-000001",zone:"Силовая",eligible:true,token:tokens[0]},
+ {instanceId:"instance-2",equipmentId:"model-2",name:"Тяга верхнего блока",code:"MSD-000002",zone:"Спина",eligible:true,token:tokens[1]}
 ]};
 const server=http.createServer(async(req,res)=>{try{
  const url=new URL(req.url,"http://localhost"),path=url.pathname;
@@ -15,7 +15,7 @@ const server=http.createServer(async(req,res)=>{try{
   if(path==="/api/gym/qr/analytics/admin")return json({totals:{opens:0,clicks:0,registrations:0},items:[]});
   return json({error:"Not found"},404);
  }
- if(path==="/"){res.setHeader("content-type","text/html; charset=utf-8");return res.end('<!doctype html><html lang="ru"><head><link rel="stylesheet" href="./gym.css?v=7-qr-label-sizes"></head><body><main><div id="qr"></div></main><script>Object.defineProperty(window,"print",{configurable:true,value:()=>{window.__printed=true}})</script><script type="module">import {mountQrCenter} from "./gym-qr-center.js?v=8-label-sizes";mountQrCenter(document.querySelector("#qr"),"alpha");</script></body></html>');}
+ if(path==="/"){res.setHeader("content-type","text/html; charset=utf-8");return res.end('<!doctype html><html lang="ru"><head><link rel="stylesheet" href="./gym.css?v=7-qr-label-sizes"></head><body><main><div id="qr"></div></main><script>Object.defineProperty(window,"print",{configurable:true,value:()=>{window.__printed=true}})</script><script type="module">import {mountQrCenter} from "./gym-qr-center.js?v=9-actions";mountQrCenter(document.querySelector("#qr"),"alpha",{onEquipment:id=>{window.__equipment=id}});</script></body></html>');}
  const name=path.slice(1).split("?")[0];res.setHeader("content-type",name.endsWith(".js")?"text/javascript":name.endsWith(".css")?"text/css":"text/plain");res.end(await fs.readFile(root+name));
 }catch(e){res.statusCode=404;res.end(String(e));}});
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
@@ -26,6 +26,20 @@ try{
  page.on("pageerror",e=>errors.push(e.message));page.setDefaultTimeout(10000);
  await page.goto("http://127.0.0.1:"+server.address().port+"/");
  await page.getByRole("heading",{name:"QR-паспорта"}).waitFor();
+ const menus=page.locator("[data-qr-menu]");
+ assert.equal(await page.locator("[data-qr-menu][open]").count(),0);
+ await menus.nth(0).locator("summary").click();
+ assert.equal(await menus.nth(0).locator("[data-qr-row]").count(),3);
+ assert.match(await menus.nth(0).locator("[data-qr-preview]").getAttribute("href"),new RegExp(tokens[0]+"$"));
+ await menus.nth(1).locator("summary").click();
+ assert.equal(await page.locator("[data-qr-menu][open]").count(),1);
+ assert.equal(await menus.nth(0).getAttribute("open"),null);
+ await page.getByRole("heading",{name:"QR-паспорта"}).click();
+ assert.equal(await page.locator("[data-qr-menu][open]").count(),0);
+ await menus.nth(0).locator("summary").click();
+ await menus.nth(0).locator('[data-qr-row="equipment"]').click();
+ assert.equal(await page.evaluate(()=>window.__equipment),"model-1");
+ assert.equal(await page.locator("[data-qr-menu][open]").count(),0);
  const size=page.locator('[data-qr-filter="size"]');
  await size.selectOption("60x80");
  let dims=await page.locator(".qr-label-preview svg").evaluate(el=>({w:el.getAttribute("width"),h:el.getAttribute("height")}));
