@@ -209,8 +209,8 @@ function gymAccessIssueBatch(PDO $db,string $gymId,string $issuer,int $count,str
    for($attempt=0;$attempt<100;$attempt++){
     $code=gymAccessGenerateCode($key);$id=bin2hex(random_bytes(16));
     try{
-     query($db,'INSERT INTO gym_access_codes(id,gym_id,code_hash,code_hint,issued_by,issued_at,expires_at) VALUES(?,?,?,?,?,?,?)',
-      $id,$gymId,$code['hash'],$code['hint'],$issuer,$issued,$expires);
+     query($db,'INSERT INTO gym_access_codes(id,gym_id,code_hash,code_ciphertext,code_hint,issued_by,issued_at,expires_at) VALUES(?,?,?,?,?,?,?,?)',
+      $id,$gymId,$code['hash'],gymAccessEncryptCode($code['normalized'],$key),$code['hint'],$issuer,$issued,$expires);
      $inserted=true;break;
     }catch(PDOException $e){if((int)($e->errorInfo[1]??0)!==1062)throw $e;}
    }
