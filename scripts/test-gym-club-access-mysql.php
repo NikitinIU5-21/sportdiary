@@ -7,6 +7,10 @@ function clubAccessMustFail(callable $work,string $message):void{
  try{$work();}catch(PDOException $e){return;}
  throw new RuntimeException($message);
 }
+function clubAccessMustRejectSchema(callable $work,string $message):void{
+ try{$work();}catch(RuntimeException $e){if($e->getMessage()==='Invalid optional club code ciphertext column')return;throw $e;}
+ throw new RuntimeException($message);
+}
 function clubAccessCli(string $mode):string{
  $config=tempnam(sys_get_temp_dir(),'club-access-config-');
  if($config===false)throw new RuntimeException('Unable to create fixture config');
@@ -79,7 +83,7 @@ try{
  clubAccessCheck(gymClubAccessState($db)==='ready','Compatible additive column rejected');
  clubAccessCheck(query($db,'SELECT code_hash FROM gym_access_codes WHERE id=?',$codeId)->fetchColumn()===$codeHash,'Legacy hash changed');
  query($db,'ALTER TABLE gym_access_codes MODIFY COLUMN code_ciphertext VARBINARY(64) NULL');
- clubAccessMustFail(fn()=>gymClubAccessState($db),'Invalid additive column accepted');
+ clubAccessMustRejectSchema(fn()=>gymClubAccessState($db),'Invalid additive column accepted');
 }finally{
  query($db,'ALTER TABLE gym_access_codes DROP COLUMN code_ciphertext');
 }
