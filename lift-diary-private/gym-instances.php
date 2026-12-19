@@ -18,13 +18,22 @@ function gymRegistryState(PDO $db): string {
   if($r['IS_NULLABLE']!=='NO'||(in_array($c,['id','equipment_id','gym_id','batch_key'],true)&&$r['COLLATION_NAME']!=='ascii_bin')||($c==='inventory_no'&&$r['EXTRA']!=='auto_increment'))throw new RuntimeException('Registry column contract mismatch');
   $actual[$t][$c]=$r['COLUMN_TYPE'];
  }
- foreach($expected as $t=>$cols){$got=$actual[$t]??[];ksort($got);ksort($cols);if($got!==$cols)throw new RuntimeException('Registry column contract mismatch');}
+ $needsUpgrade=false;
+ foreach($expected as $t=>$cols){
+  $got=$actual[$t]??[];
+  if($t==='gym_equipment_instances'&&!array_key_exists('presence_confirmed',$got)){
+   $legacy=$cols;unset($legacy['presence_confirmed']);ksort($got);ksort($legacy);
+   if($got!==$legacy)throw new RuntimeException('Registry column contract mismatch');
+   $needsUpgrade=true;continue;
+  }
+  ksort($got);ksort($cols);if($got!==$cols)throw new RuntimeException('Registry column contract mismatch');
+ }
  $indexes=[];foreach(query($db,'SELECT TABLE_NAME,INDEX_NAME,NON_UNIQUE,COLUMN_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('.GYM_INSTANCE_TABLES.') ORDER BY TABLE_NAME,INDEX_NAME,SEQ_IN_INDEX')->fetchAll() as $r){if((int)$r['NON_UNIQUE']===0)$indexes[$r['TABLE_NAME']][$r['INDEX_NAME']][]=$r['COLUMN_NAME'];}
  foreach(['gym_equipment_instances'=>['PRIMARY'=>['id'],'gym_instance_inventory'=>['inventory_no'],'gym_instance_batch'=>['equipment_id','batch_key','batch_pos']],'gym_qr_gym_policy'=>['PRIMARY'=>['gym_id']],'gym_qr_model_policy'=>['PRIMARY'=>['equipment_id']]] as $t=>$ix)foreach($ix as $name=>$cols)if(($indexes[$t][$name]??null)!==$cols)throw new RuntimeException('Registry unique index mismatch');
  $fk=query($db,'SELECT TABLE_NAME,COLUMN_NAME,REFERENCED_TABLE_NAME,REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('.GYM_INSTANCE_TABLES.') AND REFERENCED_TABLE_NAME IS NOT NULL')->fetchAll(PDO::FETCH_NUM);
  $links=array_map(fn($r)=>implode(':',$r),$fk);sort($links);$want=['gym_equipment_instances:equipment_id:gym_equipment:id','gym_qr_gym_policy:gym_id:gym_locations:id','gym_qr_model_policy:equipment_id:gym_equipment:id'];sort($want);
  if($links!==$want)throw new RuntimeException('Registry FK mismatch');
- return 'ready';
+ return $needsUpgrade?'upgrade':'ready';
 }
 function gymRegistryInstall(PDO $db): void {
  $state=gymRegistryState($db);
