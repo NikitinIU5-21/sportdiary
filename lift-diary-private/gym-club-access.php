@@ -13,13 +13,13 @@ function gymClubAccessState(PDO $db): string {
  if(count($tables)!==4||array_filter($tables,fn($engine)=>$engine!=='InnoDB'))throw new RuntimeException('Partial or incompatible club access schema');
  $expected=[
   'gym_club_staff'=>['id'=>'char(32)','gym_id'=>'varchar(64)','account_login'=>'varchar(48)','role'=>"enum('club_admin')",'granted_by'=>'varchar(48)','granted_at'=>'datetime(6)','revoked_by'=>'varchar(48)','revoked_at'=>'datetime(6)','active_slot'=>'tinyint'],
-  'gym_access_codes'=>['id'=>'char(32)','gym_id'=>'varchar(64)','code_hash'=>'binary(32)','code_hint'=>'char(4)','issued_by'=>'varchar(48)','issued_at'=>'datetime(6)','expires_at'=>'datetime(6)','redeemed_by'=>'varchar(48)','redeemed_at'=>'datetime(6)','revoked_by'=>'varchar(48)','revoked_at'=>'datetime(6)'],
+  'gym_access_codes'=>['id'=>'char(32)','gym_id'=>'varchar(64)','code_hash'=>'binary(32)','code_ciphertext'=>'varbinary(128)','code_hint'=>'char(4)','issued_by'=>'varchar(48)','issued_at'=>'datetime(6)','expires_at'=>'datetime(6)','redeemed_by'=>'varchar(48)','redeemed_at'=>'datetime(6)','revoked_by'=>'varchar(48)','revoked_at'=>'datetime(6)'],
   'gym_memberships'=>['id'=>'char(32)','gym_id'=>'varchar(64)','account_login'=>'varchar(48)','status'=>"enum('active','suspended')",'activated_at'=>'datetime(6)','source_code_id'=>'char(32)','created_at'=>'datetime(6)','updated_at'=>'datetime(6)'],
   'gym_access_challenges'=>['challenge_hash'=>'binary(32)','access_code_id'=>'char(32)','expires_at'=>'datetime(6)','created_at'=>'datetime(6)','consumed_by'=>'varchar(48)','consumed_at'=>'datetime(6)']
  ];
  $nullable=[
   'gym_club_staff'=>['granted_by','revoked_by','revoked_at','active_slot'],
-  'gym_access_codes'=>['issued_by','redeemed_by','redeemed_at','revoked_by','revoked_at'],
+  'gym_access_codes'=>['code_ciphertext','issued_by','redeemed_by','redeemed_at','revoked_by','revoked_at'],
   'gym_memberships'=>[],
   'gym_access_challenges'=>['consumed_by','consumed_at']
  ];
@@ -37,7 +37,7 @@ function gymClubAccessState(PDO $db): string {
   $wantNullable=in_array($column,$nullable[$table],true)?'YES':'NO';
   if($r['IS_NULLABLE']!==$wantNullable)throw new RuntimeException('Club access nullability mismatch');
   if(in_array($column,$ascii[$table],true)&&$r['COLLATION_NAME']!=='ascii_bin')throw new RuntimeException('Club access collation mismatch');
-  if(in_array($column,['code_hash','challenge_hash'],true)&&$r['COLLATION_NAME']!==null)throw new RuntimeException('Club access binary hash mismatch');
+  if(in_array($column,['code_hash','challenge_hash','code_ciphertext'],true)&&$r['COLLATION_NAME']!==null)throw new RuntimeException('Club access binary hash mismatch');
   if(str_contains($r['EXTRA'],'GENERATED')){
    if($table!=='gym_club_staff'||$column!=='active_slot'||!str_contains($r['EXTRA'],'STORED GENERATED'))throw new RuntimeException('Unexpected generated club access column');
    $expression=strtolower(preg_replace('/[`()\s]/','',$r['GENERATION_EXPRESSION']));
@@ -45,6 +45,8 @@ function gymClubAccessState(PDO $db): string {
    $generated[$table][$column]=true;
   }
  }
+ $upgradePending=!isset($actual['gym_access_codes']['code_ciphertext']);
+ if($upgradePending)unset($expected['gym_access_codes']['code_ciphertext']);
  foreach($expected as $table=>$columns){
   $got=$actual[$table]??[];ksort($got);ksort($columns);
   if($got!==$columns)throw new RuntimeException('Club access column contract mismatch');
@@ -81,7 +83,7 @@ function gymClubAccessState(PDO $db): string {
  ];
  sort($wantedLinks);
  if($links!==$wantedLinks)throw new RuntimeException('Club access foreign key mismatch');
- return 'ready';
+ return $upgradePending?'upgrade_pending':'ready';
 }
 
 function gymClubAccessInstall(PDO $db): void {
@@ -90,6 +92,7 @@ function gymClubAccessInstall(PDO $db): void {
   if(!is_string($sql)||trim($sql)==='')throw new RuntimeException('Club access migration missing');
   foreach(explode(';',$sql) as $statement)if(trim($statement)!=='')$db->exec($statement);
  }
+ if(gymClubAccessState($db)==='upgrade_pending')$db->exec('ALTER TABLE gym_access_codes ADD COLUMN code_ciphertext VARBINARY(128) NULL');
  if(gymClubAccessState($db)!=='ready')throw new RuntimeException('Club access schema not ready');
 }
 
