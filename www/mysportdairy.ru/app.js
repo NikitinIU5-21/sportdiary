@@ -6,9 +6,9 @@ import {analytics,analyticsContext,analyticsConsentPanel,analyticsOffline} from 
 import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings,loadMotivatorSettings} from './motivator.js?v=5.1.48-breath-tour1';
 import {weeklyPlanComplete,completionEvent} from './motivator-engine.js?v=2.20';
 import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
-import {mountWorkoutLibrary} from './workout-library-ui.js?v=3-map';
-import {mountWorkoutGymFit} from './gym-workout-fit-ui.js?v=1';
-import {mountGym,mountGymExercise} from './gym.js?v=15-qr-label-sizes';
+import {mountWorkoutLibrary} from './workout-library-ui.js?v=4-membership';
+import {mountWorkoutGymFit} from './gym-workout-fit-ui.js?v=2-membership';
+import {mountGym,mountGymExercise} from './gym.js?v=16-membership';
 import {mountClubAdmin,mountClubStaffAdmin} from './club-admin.js?v=9-aead1';
 import {mountClubJoin,activatePendingClub,readPendingClub} from './club-join.js?v=3';
 import {createMotionPass} from './motion-gym-pass.js?v=6-resume';
@@ -1090,7 +1090,7 @@ function schedulePageHints(){
 async function mountWorkoutGenerator(){
  const host=root.querySelector("#workout-generator");
  if(!host)return;
- try{generatorModule??=await import("./workout-generator.js?v=20261212-wizard2-catalog4");}
+ try{generatorModule??=await import("./workout-generator.js?v=20261212-wizard2-catalog5-membership");}
  catch{host.textContent="Не удалось загрузить генератор тренировок.";return;}
  if(!host.isConnected)return;
  const athlete=getAthlete(), actor=offlineOwner??actorAccount?.login??account.login;

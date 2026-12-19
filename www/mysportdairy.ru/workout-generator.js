@@ -106,9 +106,9 @@ export function mountGenerator(host,{catalog,workouts,scope,coach,today,onEdit,o
     el("[data-gw-gym]").hidden=state.place!=="gym";
     const sel=form.elements.selectedGym;
     sel.innerHTML=options([["","Выбери зал"],...gyms.map(x=>[x.id,x.name+" · "+x.links.size+" упр."])],state.gymId);
-    sel.disabled=gymStatus!=="ready";
+    sel.disabled=gymStatus!=="ready"||!gyms.length;
     const gym=selectedGym();
-    el("[data-gw-gym-note]").textContent=gymStatus==="loading"?"Загружаем оборудование…":gymStatus==="error"?"Оборудование недоступно. Повтори загрузку или выбери другой режим.":gym?gym.machines+" подтверждённых тренажёров · "+gym.links.size+" упражнений. Учитывается только известное оборудование.":gymStatus==="ready"?"Выбери зал.": "Сначала загрузим список залов.";
+    el("[data-gw-gym-note]").textContent=gymStatus==="loading"?"Загружаем оборудование…":gymStatus==="error"?"Оборудование недоступно. Повтори загрузку или выбери другой режим.":gym?gym.machines+" подтверждённых тренажёров · "+gym.links.size+" упражнений. Учитывается только известное оборудование.":gymStatus==="ready"?(gyms.length?"Выбери зал.":"Нет доступных клубов. Введи код администратора в разделе «Мой зал» или выбери другой режим."): "Сначала загрузим список залов.";
     if(gymStatus==="error")el("[data-gw-gym-note]").append(" ",Object.assign(document.createElement("button"),{type:"button",className:"button",textContent:"Повторить"}));
     const retry=el("[data-gw-gym-note] button");if(retry)retry.dataset.gen="reloadGyms";
   }

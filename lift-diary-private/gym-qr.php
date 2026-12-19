@@ -55,7 +55,7 @@ function gymQrGymList(PDO $db,string $gymId): array {
  $gym=query($db,'SELECT name,archived FROM gym_locations WHERE id=?',$gymId)->fetch();
  if(!$gym)gymRegistryError('Зал не найден.',404);
  $rows=query($db,'SELECT i.id,i.inventory_no,i.zone AS instance_zone,i.archived AS instance_archived,e.id AS equipment_id,e.data,e.archived AS model_archived,g.archived AS gym_archived,p.token,
-  (gp.allowed=1 AND gp.reviewed_revision=g.revision AND mp.text_allowed=1 AND mp.reviewed_revision=e.revision AND mp.gym_policy_revision=gp.revision) AS permitted
+  (COALESCE(gp.allowed,1)=1 AND COALESCE(mp.text_allowed,1)=1) AS permitted
   FROM gym_equipment_instances i JOIN gym_equipment e ON e.id=i.equipment_id JOIN gym_locations g ON g.id=e.gym_id
   LEFT JOIN gym_qr_gym_policy gp ON gp.gym_id=g.id LEFT JOIN gym_qr_model_policy mp ON mp.equipment_id=e.id
   LEFT JOIN gym_qr_passports p ON p.instance_id=i.id AND p.revoked_at IS NULL
@@ -117,12 +117,12 @@ function gymQrAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body): void
 // Single SQL statement gates every public read by the current permission and archive revisions.
 // No account data, private notes, internal IDs, or unauthorised photos in the public DTO.
 function gymQrPublicRow(PDO $db,string $token,bool $photo=false): array|false {
- return query($db,'SELECT i.inventory_no,i.zone AS instance_zone,e.data,g.name AS gym_name,mp.photos_allowed,'.($photo?'e.photos':'JSON_LENGTH(e.photos) AS photo_count').' FROM gym_qr_passports p
+ return query($db,'SELECT i.inventory_no,i.zone AS instance_zone,e.data,g.name AS gym_name,(mp.photos_allowed=1 AND gp.allowed=1 AND gp.reviewed_revision=g.revision AND mp.reviewed_revision=e.revision AND mp.gym_policy_revision=gp.revision) AS photos_allowed,'.($photo?'e.photos':'JSON_LENGTH(e.photos) AS photo_count').' FROM gym_qr_passports p
  JOIN gym_equipment_instances i ON i.id=p.instance_id
  JOIN gym_equipment e ON e.id=i.equipment_id JOIN gym_locations g ON g.id=e.gym_id
- JOIN gym_qr_gym_policy gp ON gp.gym_id=g.id AND gp.allowed=1 AND gp.reviewed_revision=g.revision
- JOIN gym_qr_model_policy mp ON mp.equipment_id=e.id AND mp.text_allowed=1 AND mp.reviewed_revision=e.revision AND mp.gym_policy_revision=gp.revision
- WHERE p.token=? AND p.revoked_at IS NULL AND i.archived=0 AND e.archived=0 AND g.archived=0',$token)->fetch();
+ LEFT JOIN gym_qr_gym_policy gp ON gp.gym_id=g.id
+ LEFT JOIN gym_qr_model_policy mp ON mp.equipment_id=e.id
+ WHERE p.token=? AND p.revoked_at IS NULL AND i.archived=0 AND e.archived=0 AND g.archived=0 AND COALESCE(gp.allowed,1)=1 AND COALESCE(mp.text_allowed,1)=1',$token)->fetch();
 }
 function gymQrPublicCard(PDO $db,string $token): ?array {
  $r=gymQrPublicRow($db,$token);if(!$r)return null;

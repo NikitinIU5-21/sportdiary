@@ -12,7 +12,7 @@ $admin=['login'=>'fixture-admin','admin'=>1,'temporary'=>0];$call=fn($b)=>regCal
 regCall(fn()=>gymRegistryEndpoint($db,['admin'=>0],false,new stdClass),403);
 regCall(fn()=>gymRegistryEndpoint($db,['admin'=>1,'temporary'=>1],false,new stdClass),403);
 $_GET['athlete']='another';regCall(fn()=>gymRegistryEndpoint($db,$admin,false,new stdClass),403);unset($_GET['athlete']);
-$initial=regCall(fn()=>gymRegistryEndpoint($db,$admin,false,new stdClass));regCheck($initial['activeCount']===0&&!$initial['permissions']['gym']['allowed']&&!$initial['permissions']['model']['textAllowed'],'Unexpected initial consent or inventory');
+$initial=regCall(fn()=>gymRegistryEndpoint($db,$admin,false,new stdClass));regCheck($initial['activeCount']===0&&$initial['permissions']['gym']['allowed']&&$initial['permissions']['model']['textAllowed']&&!$initial['permissions']['model']['photosAllowed'],'Unexpected initial consent or inventory');
 $b=['action'=>'create','count'=>2,'zone'=>'Zone A','requestId'=>'11111111-1111-4111-8111-111111111111'];
 $s=$call($b);regCheck($s['activeCount']===2&&count($s['instances'])===2,'Batch not created');regCheck($s===$call($b),'Batch repeat modified inventory');
 $one=$s['instances'][0];$two=$s['instances'][1];regCheck($one['id']!==$two['id']&&$one['code']!==$two['code'],'Duplicate identity');
@@ -26,7 +26,7 @@ regCall(fn()=>gymRegistryEndpoint($db,$admin,true,(object)(['equipmentId'=>$id]+
 $s=$call($allow+['confirmed'=>true]);regCheck($s['permissions']['gym']['allowed'],'Gym consent missing');
 $mp=$s['permissions']['model'];$s=$call(['action'=>'model-policy','textAllowed'=>true,'photosAllowed'=>true,'confirmed'=>true,'revision'=>$mp['revision'],'catalogRevision'=>$mp['catalogRevision'],'gymPolicyRevision'=>$s['permissions']['gym']['revision']]);regCheck($s['permissions']['model']['photosAllowed'],'Photo consent missing');
 query($db,'UPDATE gym_equipment SET revision=revision+1 WHERE id=?',$id);
-$s=regCall(fn()=>gymRegistryEndpoint($db,$admin,false,new stdClass));regCheck(!$s['permissions']['model']['textAllowed']&&!$s['permissions']['model']['photosAllowed'],'Edited content retained consent');
+$s=regCall(fn()=>gymRegistryEndpoint($db,$admin,false,new stdClass));regCheck($s['permissions']['model']['textAllowed']&&!$s['permissions']['model']['photosAllowed'],'Edited content must retain text only');
 $gp=$s['permissions']['gym'];$s=$call(['action'=>'gym-policy','allowed'=>false,'revision'=>$gp['revision'],'catalogRevision'=>$gp['catalogRevision']]);regCheck(!$s['permissions']['gym']['allowed']&&!$s['permissions']['model']['textAllowed'],'Revocation failed');
 // A confirmed model cannot be silently moved to another gym.
 query($db,"INSERT INTO gym_locations(id,name,location) VALUES('fixture-registry-gym','Fixture registry gym','')");

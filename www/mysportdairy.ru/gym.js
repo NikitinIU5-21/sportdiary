@@ -1,8 +1,8 @@
 import {resolveAdminGymSelection} from "./gym-admin-selection.js?v=1";
 import {readTrainingGym,saveTrainingGym} from './gym-workout-fit.js?v=1';
 import {request,getAthlete} from "./account.js?v=20261204-video7";
-import {mountGymInstances} from "./gym-instances.js?v=2";
-import {mountQrCenter} from "./gym-qr-center.js?v=8-label-sizes";
+import {mountGymInstances} from "./gym-instances.js?v=3-default-policy";
+import {mountQrCenter} from "./gym-qr-center.js?v=9-actions";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const groups=["Грудь","Спина","Ноги","Плечи","Руки","Корпус","Кардио","Другое"];
 const resistance=["Свободные диски","Весовой стек","Собственный вес","Свободные веса","Кардио","Другое"];
@@ -44,12 +44,16 @@ export async function mountGym(host,{owner,fitScope,admin=false,platformAdmin=ad
   if(!host.isConnected)return;
   host.innerHTML='<p class="error" data-gym-error role="alert"></p>';
   if(editor){renderEditor();return;}
-  if(qrMode&&admin&&gymId){host.insertAdjacentHTML("beforeend",btn("qr-back","← К оборудованию"));const section=document.createElement("div");host.append(section);void mountQrCenter(section,gymId);return;}
+  if(qrMode&&admin&&gymId){host.insertAdjacentHTML("beforeend",btn("qr-back","← К оборудованию"));const section=document.createElement("div");host.append(section);void mountQrCenter(section,gymId,{onEquipment:id=>{if(!section.isConnected||!data.machines.some(m=>m.id===id&&m.gymId===gymId))return;qrMode=false;detail=id;render();}});return;}
   const machine=data.machines.find(m=>m.id===detail);
   if(machine){renderDetail(machine);return;}
   if(!admin&&showMemberships){
    const cards=memberships.map(m=>'<div class="coach-entry"><span><strong>'+esc(m.name)+'</strong><br><small>'+esc(m.status==="active"?"Членство активно":"Членство приостановлено")+' · подключён '+esc(m.activatedAt||"")+'</small></span>'+(m.status==="active"&&data.gyms.some(g=>g.id===m.id)?btn("member-gym","Оборудование клуба",m.id,"primary"):"")+'</div>').join("");
    host.insertAdjacentHTML("beforeend",'<section class="panel stack"><div class="section-head"><h2>Мои клубы</h2>'+btn("join-club","Подключить клуб","","primary")+'</div>'+(cards||'<p class="muted">Подключённых клубов пока нет. Получи код приглашения у администратора своего зала.</p>')+'</section>');
+  }
+  if(!admin&&!data.gyms.length){
+   host.insertAdjacentHTML("beforeend",'<section class="panel stack"><h2>Оборудование клуба недоступно</h2><p class="muted">Для просмотра тренажёров и подбора упражнений и программ по оборудованию необходимо активное членство в клубе. Получи код у администратора зала.</p>'+(!showMemberships?btn("join-club","Подключить клуб","","primary"):"")+'</section>');
+   return;
   }
   host.insertAdjacentHTML("beforeend",'<section class="panel stack"><div class="section-head"><h2>Оборудование залов</h2>'+(platformAdmin?btn("new-gym","Добавить зал","","primary"):"")+'</div><label>Зал<select data-gym-filter="gymId">'+opt("","Все залы",gymId)+data.gyms.map(g=>opt(g.id,g.name+(g.archived?" (архив)":""),gymId)).join("")+'</select></label><div class="filters"><label>Поиск<input type="search" data-gym-filter="search" value="'+esc(search)+'" placeholder="Название, модель, зона"></label><label>Группа мышц<select data-gym-filter="group">'+opt("","Все группы",group)+groups.map(g=>opt(g,g,group)).join("")+'</select></label></div>'+(admin?'<div class="actions">'+btn("new-machine","Добавить тренажёр","","primary")+(gymId?(platformAdmin?btn("edit-gym","Редактировать зал",gymId):"")+btn("qr-center","QR-паспорта",gymId,"primary"):"")+'</div>':'')+'<p class="muted" data-gym-count></p><div class="cards" data-gym-list></div></section>');
   if(!admin&&fitScope){

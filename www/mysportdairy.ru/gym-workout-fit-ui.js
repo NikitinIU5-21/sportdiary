@@ -11,6 +11,11 @@ export async function mountWorkoutGymFit(host,{scope,catalog,sources,existing=[]
   if(!host.isConnected||!valid())return;
   const gym=selected(),active=!!gym;
   if(ordinary)ordinary.hidden=active;
+  if(status==='ready'&&!gyms.length){
+   rows=[];
+   host.innerHTML='<section class="panel stack"><h3>Подбор по оборудованию клуба</h3><p class="muted">Для этой функции необходимо активное членство. Введи код администратора в разделе «Мой зал». Обычный каталог тренировок доступен.</p></section>';
+   return;
+  }
   rows=active?sources().map(s=>({...s,fit:workoutFit(s.record,catalog,gym,{existing})})):[];
   const count=rows.filter(r=>r.fit.status==='fit').length;
   host.innerHTML='<section class="panel stack"><h3>Тренировка под оборудование зала</h3><label>Где тренируемся?<select data-fit-gym '+(status!=='ready'?'disabled':'')+'><option value="">Без привязки к залу</option>'+gyms.map(g=>'<option value="'+esc(g.id)+'" '+(g.id===gymId?'selected':'')+'>'+esc(g.name)+'</option>').join('')+'</select></label>'+
