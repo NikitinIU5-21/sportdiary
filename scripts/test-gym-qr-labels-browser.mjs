@@ -37,12 +37,15 @@ try{
  assert.deepEqual(dims,{w:"57mm",h:"83mm"});
  await page.locator('[data-qr-select="instance-1"]').check();
  await page.locator('[data-qr-center="print"]').click();
+ await page.waitForFunction(()=>window.__printed===true);
  let print=await page.evaluate(()=>({printed:window.__printed===true,classes:document.querySelector("#gym-qr-print")?.className,width:document.querySelector("#gym-qr-print")?.style.getPropertyValue("--qr-width"),height:document.querySelector("#gym-qr-print")?.style.getPropertyValue("--qr-height"),page:document.querySelector("#gym-qr-print-page-style")?.textContent}));
  assert.equal(print.printed,true);assert.match(print.classes,/qr-print-single/);assert.equal(print.width,"57mm");assert.equal(print.height,"83mm");assert.match(print.page,/size: 57mm 83mm/);
  await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
  await page.locator('[data-qr-select="instance-1"]').check();
  await page.locator('[data-qr-select="instance-2"]').check();
+ await page.evaluate(()=>{window.__printed=false});
  await page.locator('[data-qr-center="print"]').click();
+ await page.waitForFunction(()=>window.__printed===true);
  print=await page.evaluate(()=>({classes:document.querySelector("#gym-qr-print")?.className,width:document.querySelector("#gym-qr-print")?.style.getPropertyValue("--qr-width"),columns:document.querySelector("#gym-qr-print")?.style.getPropertyValue("--qr-columns"),count:document.querySelectorAll("#gym-qr-print svg").length}));
  assert.match(print.classes,/qr-print-a4/);assert.equal(print.width,"57mm");assert.equal(print.count,2);assert.ok(Number(print.columns)>=1);
  assert.deepEqual(errors,[]);
