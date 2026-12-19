@@ -161,23 +161,14 @@
 - Production/REG.RU не менялись; Preview/Apply не запускались. Реальная проверка отпечатка на принтере остаётся отдельной приёмкой.
 
 
-### #148 — AEAD core (этап 1)
-
-Добавлены изолированные PHP-функции AES-256-GCM с версией формата, отдельным производным ключом, случайным nonce и проверкой тега. Регрессия подключена к scripts/check.mjs. Хранение, миграция, API и UI пока не изменены; CI ожидается.
+## 11. #148 — AEAD-хранение кодов: актуальная реализация
 
 
-**#148, этап 2:** добавлена nullable колонка code_ciphertext, legacy schema распознаётся как upgrade_pending, CLI apply выполняет аддитивный ALTER. MySQL fixture проверяет read-only preview и сохранение старого хеша/членства. CI не подтверждён; release guards требуют отдельной сверки. Production не изменён.
 
-
-**#148, этап 3:** выпуск приглашений сохраняет AEAD ciphertext вместе с прежним HMAC; MySQL API regression проверяет расшифровку и сохранение HMAC. Реестр пока не раскрывает код повторно. CI и production не подтверждены.
-
-
-**#148, этап 4–5:** защищённый административный реестр возвращает code и activationCode после gymCanManage; legacy null отображается как «Код выдан до обновления». Athlete API не изменён. Обновлены версии PWA assets. CI, browser ACL и release guards требуют подтверждения до merge/Preview; production не изменён.
-
-
-**#148 — release guard:** отдельный gym_club_access_schema принимает UPGRADE_PENDING, повторяет исходный preflight после проверенного backup, требует READY после apply. Добавлены Python regression tests. Regular Deploy не применяет DDL; совместимость публикации ещё проверяется. Fixture run 50443782290 failed, preview skipped; исправлено сравнение повторного preflight, новый CI ожидается. Production не изменён.
-
-
-### #148 — актуальный статус после PR #159
-
-PR #159 объединён в main коммитом `19dc75f8ce6bd749f38cbfd6a7caa8c41c12dd03`. CI #1318 прошёл полностью: PHP/JS, MySQL fixture, Python 3.8/3.12, browser Android/iOS/Desktop, WebKit и CI Release Gate; Verify release outcome успешен, Publish REG.RU пропущен. Основная ветка #158 синхронизируется с обновлённым main; новый CI обязателен. Production/REG.RU не менялись.
+- Коды новых приглашений хранятся как AES-256-GCM ciphertext (version byte, random nonce, authentication tag); HMAC-проверка остаётся отдельной и совместима с существующими записями. Ключ выводится из серверного секрета с отдельной purpose label.
+- Nullable `code_ciphertext VARBINARY(128)` добавляется аддитивно. Legacy-коды не восстанавливаются: в реестре отображается «Код выдан до обновления».
+- Полный код и `activationCode` возвращаются только через защищённый кабинет администратора своего клуба или супер-администратора. Athlete-facing endpoint не раскрывает plaintext; ответы административного endpoint помечены `Cache-Control: no-store`.
+- Регрессии: AEAD round-trip/tamper/wrong-key/null; MySQL schema preview/apply, сохранность старых данных, HMAC, 30-дневный срок, отзыв/активация, собственный/чужой клуб, запрет спортсмену; browser regression проверяет новый код и legacy label.
+- Production release разделён на два явных этапа: (1) read-only schema preview, затем отдельный schema APPLY workflow, требующий тот же main SHA, успешный preview run, baseline и точную фразу подтверждения; миграция сама создаёт и проверяет backup до DDL. (2) отдельный preview/apply workflow для приложения, также с точным SHA, успешным preview и подтверждением. Обычный Deploy не выполняет эту миграцию.
+- PR #158: CI #1324 и schema-preview fixture прошли на предыдущем head; после дополнительного hardening workflow и ACL/browser тестов требуется новый CI на итоговом head. Production/REG.RU не запускались и не менялись.
+- Перед production необходимы отдельный read-only Preview, проверка backup в Apply workflow и явное подтверждение пользователя.
