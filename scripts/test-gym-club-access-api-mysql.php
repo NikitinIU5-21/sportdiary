@@ -108,4 +108,8 @@ $_GET=['athlete'=>$member];clubApiCall(fn()=>gymClubAccessMineEndpoint($db,$memb
 $rateIp='203.0.113.'.random_int(1,254);$limited=false;
 for($i=0;$i<6;$i++)$limited=gymAccessRateLimited($db,$rateIp)||$limited;
 clubApiCheck($limited,'Per-IP rate limit did not engage');
+ // Remove the additional role fixtures before the next MySQL regression shares this database.
+ query($db,'DELETE FROM gym_club_staff WHERE account_login IN (?,?)',$clubAdmin,$foreignAdmin);
+ query($db,'DELETE FROM accounts WHERE login IN (?,?)',$clubAdmin,$foreignAdmin);
+ query($db,'DELETE FROM gym_locations WHERE id=?',$foreignGym);
 echo "GYM_CLUB_ACCESS_CODE_FORMAT_HASH_30D_RATE_LIMIT_CHALLENGE_ACTIVATION_IDEMPOTENCE_REVOKE_EXPIRE_ADMIN_OK\n";
