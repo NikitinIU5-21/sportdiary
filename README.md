@@ -87,3 +87,6 @@ MySportDiary — персональный дневник силовых трен
 
 
 **#148, этап 4–5:** защищённый административный реестр возвращает code и activationCode после gymCanManage; legacy null отображается как «Код выдан до обновления». Athlete API не изменён. Обновлены версии PWA assets. CI, browser ACL и release guards требуют подтверждения до merge/Preview; production не изменён.
+
+
+**#148 — release guard:** отдельный gym_club_access_schema принимает UPGRADE_PENDING, повторяет исходный preflight после проверенного backup, требует READY после apply. Добавлены Python regression tests. Regular Deploy не применяет DDL; совместимость публикации ещё проверяется. Fixture run 50443782290 failed, preview skipped; исправлено сравнение повторного preflight, новый CI ожидается. Production не изменён.
