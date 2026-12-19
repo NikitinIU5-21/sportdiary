@@ -35,12 +35,29 @@ function gymRegistryState(PDO $db): string {
  if($links!==$want)throw new RuntimeException('Registry FK mismatch');
  return $needsUpgrade?'upgrade':'ready';
 }
+function gymPresenceAuditState(PDO $db): string {
+ $engine=query($db,"SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_equipment_presence_audit'")->fetchColumn();
+ if(!$engine)return 'pending';
+ if($engine!=='InnoDB')throw new RuntimeException('Invalid presence audit engine');
+ $expected=['id'=>'bigint unsigned','gym_id'=>'varchar(64)','equipment_id'=>'varchar(64)','instance_id'=>'char(32)','actor_login'=>'varchar(48)','was_confirmed'=>'tinyint(1)','is_confirmed'=>'tinyint(1)','created_at'=>'datetime(6)'];
+ $actual=[];foreach(query($db,"SELECT COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,COLLATION_NAME,EXTRA FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_equipment_presence_audit'")->fetchAll() as $r){
+  $c=$r['COLUMN_NAME'];$actual[$c]=$r['COLUMN_TYPE'];
+  if($r['IS_NULLABLE']!=='NO'||(in_array($c,['gym_id','equipment_id','instance_id','actor_login'],true)&&$r['COLLATION_NAME']!=='ascii_bin')||($c==='id'&&$r['EXTRA']!=='auto_increment'))throw new RuntimeException('Presence audit column mismatch');
+ }
+ ksort($actual);ksort($expected);if($actual!==$expected)throw new RuntimeException('Presence audit schema mismatch');
+ $ix=[];foreach(query($db,"SELECT INDEX_NAME,COLUMN_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_equipment_presence_audit' ORDER BY INDEX_NAME,SEQ_IN_INDEX")->fetchAll() as $r)$ix[$r['INDEX_NAME']][]=$r['COLUMN_NAME'];
+ foreach(['PRIMARY'=>['id'],'gym_presence_audit_instance'=>['instance_id','id'],'gym_presence_audit_club'=>['gym_id','id']] as $name=>$cols)if(($ix[$name]??null)!==$cols)throw new RuntimeException('Presence audit index mismatch');
+ $fk=query($db,"SELECT COLUMN_NAME,REFERENCED_TABLE_NAME,REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_equipment_presence_audit' AND REFERENCED_TABLE_NAME IS NOT NULL")->fetchAll(PDO::FETCH_NUM);
+ $links=array_map(fn($r)=>implode(':',$r),$fk);sort($links);$want=['equipment_id:gym_equipment:id','gym_id:gym_locations:id','instance_id:gym_equipment_instances:id'];sort($want);
+ if($links!==$want)throw new RuntimeException('Presence audit FK mismatch');
+ return 'ready';
+}
 function gymRegistryInstall(PDO $db): void {
  $state=gymRegistryState($db);
  if($state==='pending')foreach(explode(';',file_get_contents(__DIR__.'/gym-instances.sql')) as $sql)if(trim($sql)!=='')$db->exec($sql);
  elseif($state==='upgrade')$db->exec('ALTER TABLE gym_equipment_instances ADD COLUMN presence_confirmed BOOLEAN NOT NULL DEFAULT TRUE AFTER archived');
  if(gymRegistryState($db)!=='ready')throw new RuntimeException('Registry not ready');
- $audit=__DIR__.'/gym-presence-audit.sql';if(!is_file($audit))throw new RuntimeException('Presence audit schema missing');$db->exec(file_get_contents($audit));
+ if(gymPresenceAuditState($db)==='pending'){$audit=__DIR__.'/gym-presence-audit.sql';if(!is_file($audit))throw new RuntimeException('Presence audit schema missing');$db->exec(file_get_contents($audit));}if(gymPresenceAuditState($db)!=='ready')throw new RuntimeException('Presence audit schema not ready');
 }
 function gymInventoryCode(int|string $number): string {return 'MSD-'.str_pad((string)$number,6,'0',STR_PAD_LEFT);}
 function gymInstanceView(array $r): array {return ['id'=>$r['id'],'code'=>gymInventoryCode($r['inventory_no']),'zone'=>$r['zone'],'archived'=>(bool)$r['archived'],'confirmed'=>(bool)$r['presence_confirmed'],'revision'=>(int)$r['revision']];}
