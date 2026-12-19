@@ -555,8 +555,16 @@ class Operations(unittest.TestCase):
         expected={r.ROOTS[1]+"/gym-club-access.php",r.ROOTS[1]+"/gym-club-access.sql"} | {r.ROOTS[0]+"/"+n for n in (
             "app.js","club-admin.js","gym-qr-center.js","gym-qr-labels.js","gym.css","gym.js","index.html","sw.js")}
         self.assertEqual(set(p["target"]),expected)
-        p["target"].pop(r.ROOTS[0]+"/gym-qr-labels.js")
-        p["blobs"].pop(r.ROOTS[0]+"/gym-qr-labels.js")
+        # Deleting a tracked path is rejected before the AEAD allowlist check.
+        path=r.ROOTS[0]+"/gym-qr-labels.js"
+        p["target"].pop(path)
+        p["blobs"].pop(path)
+        with self.assertRaisesRegex(RuntimeError,"Deletion requires manual release"):
+            r.plan(self.home,p)
+        # A missing change without deletion still violates the reviewed set.
+        p=self.aead_release_payload()
+        p["target"][path]=p["baseline"][path]
+        p["blobs"].pop(path)
         with self.assertRaisesRegex(RuntimeError,"exact reviewed ten-file set"):
             r.plan(self.home,p)
 
