@@ -65,7 +65,7 @@ try{
  assert.doesNotMatch(await page.locator("#club").innerText(),/private-login|account_login/);
  await page.locator('[data-club-issue] input[name="count"]').fill("2");
  await page.locator('[data-club-issue] button[type="submit"]').click();
- await page.getByText("К7М2Р0").waitFor();
+ await page.locator("#club code").filter({hasText:"К7М2Р0"}).first().waitFor();
  assert.equal(requests.findLast(x=>x.path==="/api/gym/access/admin"&&x.method==="POST").body.count,2);
  await page.locator('[data-club-revoke="code-1"]').click();
  await page.getByText("Код отозван.").waitFor();
