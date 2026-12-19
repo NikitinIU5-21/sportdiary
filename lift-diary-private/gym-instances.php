@@ -40,6 +40,7 @@ function gymRegistryInstall(PDO $db): void {
  if($state==='pending')foreach(explode(';',file_get_contents(__DIR__.'/gym-instances.sql')) as $sql)if(trim($sql)!=='')$db->exec($sql);
  elseif($state==='upgrade')$db->exec('ALTER TABLE gym_equipment_instances ADD COLUMN presence_confirmed BOOLEAN NOT NULL DEFAULT TRUE AFTER archived');
  if(gymRegistryState($db)!=='ready')throw new RuntimeException('Registry not ready');
+ $audit=__DIR__.'/gym-presence-audit.sql';if(!is_file($audit))throw new RuntimeException('Presence audit schema missing');$db->exec(file_get_contents($audit));
 }
 function gymInventoryCode(int|string $number): string {return 'MSD-'.str_pad((string)$number,6,'0',STR_PAD_LEFT);}
 function gymInstanceView(array $r): array {return ['id'=>$r['id'],'code'=>gymInventoryCode($r['inventory_no']),'zone'=>$r['zone'],'archived'=>(bool)$r['archived'],'confirmed'=>(bool)$r['presence_confirmed'],'revision'=>(int)$r['revision']];}
@@ -66,7 +67,7 @@ function gymRegistrySnapshot(PDO $db,array $context,bool $lock=false): array {
  $m=$context['model'];$g=$context['gym'];$data=json_decode($m['data'],true,flags:JSON_THROW_ON_ERROR);
  $rows=query($db,'SELECT * FROM gym_equipment_instances WHERE equipment_id=? ORDER BY inventory_no'.($lock?' FOR UPDATE':''),$m['id'])->fetchAll();
  $active=count(array_filter($rows,fn($r)=>!$r['archived']));$confirmed=count(array_filter($rows,fn($r)=>!$r['archived']&&!empty($r['presence_confirmed'])));
- return ['equipmentId'=>$m['id'],'gymName'=>$g['name'],'quantity'=>(int)$data['quantity'],'activeCount'=>$active,'confirmedCount'=>$confirmed,'pendingCount'=>$active-$confirmed,'available'=>!$m['archived']&&!$g['archived'],'instances'=>array_map('gymInstanceView',$rows),'permissions'=>gymRegistryPermissions($db,$context,$lock)];
+ return ['equipmentId'=>$m['id'],'gymName'=>$g['name'],'quantity'=>(int)$data['quantity'],'activeCount'=>$active,'confirmedCount'=>$confirmed,'pendingCount'=>$active-$confirmed,'available'=>!$m['archived']&&!$g['archived'],'instances'=>array_map('gymInstanceView',$rows),'history'=>query($db,'SELECT id,instance_id,actor_login,was_confirmed,is_confirmed,created_at FROM gym_equipment_presence_audit WHERE equipment_id=? ORDER BY id DESC LIMIT 20',$m['id'])->fetchAll(),'permissions'=>gymRegistryPermissions($db,$context,$lock)];
 }
 function gymRegistryError(string $message,int $status=400): never {throw new DomainException($message,$status);}
 function gymRegistryChange(PDO $db,stdClass $b,?array $user=null): array {
@@ -99,7 +100,7 @@ function gymRegistryChange(PDO $db,stdClass $b,?array $user=null): array {
    if(!$row)gymRegistryError('Экземпляр не найден.',404);
    if((int)$row['revision']!==$rev)gymRegistryError('Запись уже изменена.',409);
    if($row['archived'])gymRegistryError('Архивный экземпляр нельзя подтверждать.',409);
-   if((bool)$row['presence_confirmed']!==$confirmed)query($db,'UPDATE gym_equipment_instances SET presence_confirmed=?,revision=revision+1 WHERE id=?',(int)$confirmed,$instance);
+   if((bool)$row['presence_confirmed']!==$confirmed){query($db,'UPDATE gym_equipment_instances SET presence_confirmed=?,revision=revision+1 WHERE id=?',(int)$confirmed,$instance);if($user!==null)query($db,'INSERT INTO gym_equipment_presence_audit(gym_id,equipment_id,instance_id,actor_login,was_confirmed,is_confirmed,created_at) VALUES(?,?,?,?,?,?,UTC_TIMESTAMP(6))',$g['id'],$id,$instance,$user['login'],(int)$row['presence_confirmed'],(int)$confirmed);}
   }elseif($action==='presence-batch'){
    $changes=$b->changes??null;
    if(!is_array($changes)||count($changes)<1||count($changes)>100)gymRegistryError('Выбери от 1 до 100 экземпляров.');
@@ -117,7 +118,7 @@ function gymRegistryChange(PDO $db,stdClass $b,?array $user=null): array {
     if($row['archived']&&$change->confirmed)gymRegistryError('Архивный экземпляр нельзя подтверждать.',409);
     $rows[]=[$instance,$row,(bool)$change->confirmed];
    }
-   foreach($rows as [$instance,$row,$confirmed])if((bool)$row['presence_confirmed']!==$confirmed)query($db,'UPDATE gym_equipment_instances SET presence_confirmed=?,revision=revision+1 WHERE id=?',(int)$confirmed,$instance);
+   foreach($rows as [$instance,$row,$confirmed])if((bool)$row['presence_confirmed']!==$confirmed){query($db,'UPDATE gym_equipment_instances SET presence_confirmed=?,revision=revision+1 WHERE id=?',(int)$confirmed,$instance);if($user!==null)query($db,'INSERT INTO gym_equipment_presence_audit(gym_id,equipment_id,instance_id,actor_login,was_confirmed,is_confirmed,created_at) VALUES(?,?,?,?,?,?,UTC_TIMESTAMP(6))',$g['id'],$id,$instance,$user['login'],(int)$row['presence_confirmed'],(int)$confirmed);}
   }else{
    $rev=$b->revision??null;$catalogRev=$b->catalogRevision??null;
    if(!is_int($rev)||$rev<0||!is_int($catalogRev))gymRegistryError('Некорректная версия.');
