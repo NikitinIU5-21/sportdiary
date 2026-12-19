@@ -15,6 +15,13 @@ $s=gymRegistrySnapshot($db,gymRegistryModel($db,$id));
 $defaultToken=$op('issue')['token'];qrCheck(gymQrPublicCard($db,$defaultToken)['photoCount']===0,'Default text permission missing');
 $gp=$s['permissions']['gym'];$s=$change(['action'=>'gym-policy','allowed'=>true,'confirmed'=>true,'revision'=>$gp['revision'],'catalogRevision'=>$gp['catalogRevision']]);$mp=$s['permissions']['model'];$s=$change(['action'=>'model-policy','textAllowed'=>true,'photosAllowed'=>false,'confirmed'=>true,'revision'=>$mp['revision'],'catalogRevision'=>$mp['catalogRevision'],'gymPolicyRevision'=>$s['permissions']['gym']['revision']]);
 $t=$op('issue')['token'];qrCheck(gymQrToken($t)&&$op('issue')['token']===$t,'Issue not idempotent');$card=gymQrPublicCard($db,$t);qrCheck($card!==null&&$card['photoCount']===0&&!isset($card['notes'],$card['token'],$card['equipmentId'])&&$card['code']===$instance['code'],'Public DTO invalid');
+$beforeWithdraw=gymQrAdminList($db,$id)[0];qrCheck($beforeWithdraw['token']===$t&&$beforeWithdraw['confirmed'],'Admin list should retain issued QR');
+$withdrawn=gymRegistryChange($db,(object)['equipmentId'=>$id,'action'=>'presence','id'=>$instance['id'],'revision'=>$instance['revision'],'confirmed'=>false]);
+qrCheck($withdrawn['instances'][0]['confirmed']===false&&gymQrPublicCard($db,$t)===null&&gymQrTemporarilyUnavailable($db,$t),'Withdrawn confirmation must block public card without revoking QR');
+$stillIssued=gymQrAdminList($db,$id)[0];qrCheck($stillIssued['token']===$t&&$stillIssued['issuedAt']===$beforeWithdraw['issuedAt'],'Withdrawing confirmation changed QR identity or issue date');
+$restored=gymRegistryChange($db,(object)['equipmentId'=>$id,'action'=>'presence','id'=>$instance['id'],'revision'=>$withdrawn['instances'][0]['revision'],'confirmed'=>true]);
+qrCheck($restored['instances'][0]['confirmed']===true&&gymQrPublicCard($db,$t)!==null&&gymQrAdminList($db,$id)[0]['token']===$t,'Reconfirmation must restore same QR');
+
 $next=$op('replace',$t)['token'];qrCheck($next!==$t&&gymQrPublicCard($db,$t)===null&&gymQrPublicCard($db,$next)!==null,'Replacement failed');qrReject(fn()=>$op('replace',$t),409);
 $mp=$s['permissions']['model'];$s=$change(['action'=>'model-policy','textAllowed'=>true,'photosAllowed'=>true,'confirmed'=>true,'revision'=>$mp['revision'],'catalogRevision'=>$mp['catalogRevision'],'gymPolicyRevision'=>$s['permissions']['gym']['revision']]);qrCheck(gymQrPublicCard($db,$next)['photoCount']===2,'Photo approval missing');
 query($db,'UPDATE gym_equipment SET revision=revision+1 WHERE id=?',$id);qrCheck(gymQrPublicCard($db,$next)!==null&&gymQrPublicCard($db,$next)['photoCount']===0,'Edited text must remain visible without photos');
@@ -32,4 +39,9 @@ qrReject(fn()=>gymQrIssueBatch($db,$bad),409);qrCheck(gymQrAdminList($db,$batchI
 $batch=(object)['gymId'=>'boomerang','instanceIds'=>$ids];qrCheck(gymQrIssueBatch($db,$batch)===['issued'=>2,'existing'=>0],'Batch failed');
 $issued=gymQrAdminList($db,$batchId);qrCheck(gymQrIssueBatch($db,$batch)===['issued'=>0,'existing'=>2]&&gymQrAdminList($db,$batchId)===$issued,'Batch changed existing links');
 $center=gymQrGymList($db,'boomerang');$byId=array_column($center['items'],null,'instanceId');qrCheck($byId[$ids[0]]['eligible']&&$byId[$ids[0]]['token']===$issued[0]['token'],'Center missing passport');
+$batchWithdraw=gymRegistryChange($db,(object)['equipmentId'=>$batchId,'action'=>'presence-batch','changes'=>array_map(fn($i)=>['id'=>$i['id'],'revision'=>$i['revision'],'confirmed'=>false],$bs['instances'])]);
+$center=gymQrGymList($db,'boomerang');$byId=array_column($center['items'],null,'instanceId');qrCheck(!$byId[$ids[0]]['eligible']&&$byId[$ids[0]]['token']===$issued[0]['token'],'Bulk withdrawal must keep QR issued but unavailable');
+$batchRestore=gymRegistryChange($db,(object)['equipmentId'=>$batchId,'action'=>'presence-batch','changes'=>array_map(fn($i)=>['id'=>$i['id'],'revision'=>$i['revision'],'confirmed'=>true],$batchWithdraw['instances'])]);
+$center=gymQrGymList($db,'boomerang');$byId=array_column($center['items'],null,'instanceId');qrCheck($byId[$ids[0]]['eligible']&&$byId[$ids[0]]['token']===$issued[0]['token'],'Bulk reconfirmation must restore original QR');
+
 echo "GYM_QR_ISSUE_REPLACE_REVOKE_PUBLIC_PERMISSION_BATCH_OK\n";
