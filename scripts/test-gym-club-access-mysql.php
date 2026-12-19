@@ -3,6 +3,10 @@ declare(strict_types=1);
 require __DIR__.'/../lift-diary-private/api.php';
 require __DIR__.'/../lift-diary-private/gym-club-access.php';
 function clubAccessCheck(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
+function clubAccessMustRejectSchema(callable $work,string $message):void{
+ try{$work();}catch(RuntimeException $e){if($e->getMessage()==='Club access column contract mismatch')return;throw $e;}
+ throw new RuntimeException($message);
+}
 function clubAccessMustFail(callable $work,string $message):void{
  try{$work();}catch(PDOException $e){return;}
  throw new RuntimeException($message);
@@ -82,4 +86,6 @@ clubAccessCheck($legacy['code_hash']===$codeHash&&$legacy['code_ciphertext']===n
 gymClubAccessInstall($db);
 clubAccessCheck((int)query($db,'SELECT COUNT(*) FROM gym_memberships WHERE gym_id=?',$gym)->fetchColumn()===$before,'Idempotent install changed existing membership data');
 clubAccessCheck(gymClubAccessState($db)==='ready','Final schema verification failed');
+$db->exec('ALTER TABLE gym_access_codes MODIFY COLUMN code_ciphertext VARBINARY(64) NULL');
+clubAccessMustRejectSchema(fn()=>gymClubAccessState($db),'Invalid AEAD column accepted');
 echo "GYM_CLUB_ACCESS_SCHEMA_IDEMPOTENCE_FKS_ACTIVE_ROLE_MEMBERSHIP_HASH_CHALLENGE_OK\n";
