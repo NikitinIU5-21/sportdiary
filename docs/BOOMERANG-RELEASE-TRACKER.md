@@ -93,7 +93,7 @@
 - [#140 — Конструктор планировки](https://github.com/NikitinIU5-21/sportdiary/issues/140): отложен и не блокирует текущий релиз.
 - [#147 — Аудит старых PR](https://github.com/NikitinIU5-21/sportdiary/issues/147): gaps разложены на независимые задачи; закрытие старых PR отложено до завершения классификации уникальных изменений.
 - [#148 — AEAD-коды](https://github.com/NikitinIU5-21/sportdiary/issues/148): защищённое повторное отображение кодов.
-- [#149 — QR-наклейки](https://github.com/NikitinIU5-21/sportdiary/issues/149): реализация в [PR #155](https://github.com/NikitinIU5-21/sportdiary/pull/155), CI test jobs успешны, merge/production ещё не выполнены.
+- [#149 — QR-наклейки](https://github.com/NikitinIU5-21/sportdiary/issues/149): реализация в [PR #156](https://github.com/NikitinIU5-21/sportdiary/pull/156), CI test jobs успешны, merge/production ещё не выполнены.
 - [#150 — Membership gate](https://github.com/NikitinIU5-21/sportdiary/issues/150): серверное ограничение каталога и фото активным членством, приостановка/восстановление.
 - [#151 — Постоянный URL клуба](https://github.com/NikitinIU5-21/sportdiary/issues/151): повторное использование существующего маршрута #club-join.
 - [#154 — QR-превью экземпляров](https://github.com/NikitinIU5-21/sportdiary/issues/154): зависит от общего генератора #149.
@@ -112,10 +112,10 @@
 
 ### 2026-12-19 — продолжение аудита и QR-наклеек
 - Аудит #147 выявил независимые gaps: #148 AEAD-коды, #149 QR-наклейки, #150 membership gate/status, #151 постоянный URL клуба, #154 QR-превью реестра.
-- PR #153 закрыт без merge как superseded; реализация QR-наклеек перенесена в PR #155.
-- PR #155 добавляет пресеты 40×60/50×70/60×80/70×100 мм, custom 30–150 × 45–200 мм, единый SVG/PNG/print layout, точную одиночную печать и A4 batch.
-- CI #50440331540: full, MySQL, Python 3.8/3.12, WebKit и browser jobs iOS/Android/Desktop успешны; QR-label browser regression успешен. CI Release Gate успешен; Verify release outcome ожидает; Publish REG.RU skipped.
-- Production и REG.RU не менялись. PR #155 не считается опубликованным.
+- PR #153 закрыт без merge как superseded; реализация QR-наклеек перенесена в PR #156.
+- PR #156 добавляет пресеты 40×60/50×70/60×80/70×100 мм, custom 30–150 × 45–200 мм, единый SVG/PNG/print layout, точную одиночную печать и A4 batch.
+- CI #50440331540 на исходном кодовом head b98b8a6: full, MySQL, Python 3.8/3.12, WebKit и browser jobs iOS/Android/Desktop успешны; QR-label browser regression успешен. CI Release Gate и Verify release outcome успешны; Publish REG.RU skipped. Документационные изменения после этого запуска проходят повторную проверку в PR #156.
+- Production и REG.RU не менялись. PR #156 не считается опубликованным.
 
 ### 2026-12-19 — ревизия GitHub
 - Main: 5d115c1d1bfe4ff3f2aae37fd1c0869a1c6e888d.
