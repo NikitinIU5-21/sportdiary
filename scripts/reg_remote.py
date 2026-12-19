@@ -204,6 +204,11 @@ def plan(home, payload):
             require(set(old) == set(new) and set(changed) == CLUB_UPDATE_FILES, "Club update requires exact reviewed files and no schema changes")
         else:
             require(CLUB_SCHEMA_FILES <= set(changed) and not (CLUB_SCHEMA_FILES & set(old)), "Club release requires exact new schema files")
+    aead=payload.get("operation")=="gym_code_aead_release"
+    if aead:
+        reviewed={ROOTS[1]+"/gym-club-access.php",ROOTS[1]+"/gym-club-access.sql"} | {ROOTS[0]+"/"+n for n in ("app.js","club-admin.js","index.html","sw.js")}
+        require(set(old)==set(new) and set(changed)==reviewed,"AEAD release requires exact reviewed file set")
+        require(type(payload.get("apply")) is bool,"Explicit AEAD preview/apply required")
     roles=payload.get("operation")=="account_role_release"
     if roles:
         require(payload.get("baseline_commit")==ACCOUNT_ROLE_RELEASE_BASE and set(changed)==ACCOUNT_ROLE_RELEASE_FILES,
@@ -222,7 +227,7 @@ def plan(home, payload):
         wardrobe_fit=name.startswith(ROOTS[0]+"/avatar/wardrobe/fit/") and p.suffix.lower()==".bin"
         reviewed_root_config=name==ROOTS[0]+"/.htaccess"
         gym_exception=(gym and name in GYM_MIGRATION_FILES or qr and name in QR_SCHEMA_FILES or club and name in CLUB_SCHEMA_FILES) and name not in old
-        require((roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or gym_exception or (body_v6 and name in BODY_V6_SQL) or reviewed_root_config or wardrobe_fit or p.suffix.lower() in {".php",".js",".css",".html",".json",".webmanifest",".webp",".png",".jpg",".jpeg",".svg",".glb",".txt",".woff2"}, "Manual review required for " + name)
+        require((aead and name==ROOTS[1]+"/gym-club-access.sql") or (roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or gym_exception or (body_v6 and name in BODY_V6_SQL) or reviewed_root_config or wardrobe_fit or p.suffix.lower() in {".php",".js",".css",".html",".json",".webmanifest",".webp",".png",".jpg",".jpeg",".svg",".glb",".txt",".woff2"}, "Manual review required for " + name)
         require((roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or gym_exception or not (p.name.startswith("migrate-") or p.name in {"install.php","composer.json","composer.lock"} or p.name.startswith("uninstall")), "Migration/dependency changes require manual release")
     drift = [name for name,h in old.items() if current(safe_path(home,name)) != h]
     require(not drift, "Baseline differs: " + ", ".join(drift[:12]) + " (total " + str(len(drift)) + ")")
@@ -426,7 +431,7 @@ def deploy(home,store,payload):
     library=payload.get("operation")=="library_release"
     body_v6=payload.get("operation")=="body_v6_release"
     qr=payload.get("operation")=="gym_qr_release"
-    club=payload.get("operation")=="gym_club_access_release"
+    club=payload.get("operation") in {"gym_club_access_release","gym_code_aead_release"}
     roles=payload.get("operation")=="account_role_release"
     audit=payload.get("operation")=="club_admin_audit_release"
     regular = payload.get("operation") == "deploy"
@@ -716,7 +721,7 @@ def run_onboarding_migration(home,store,payload,apply):
         else:
             compare_metadata(payload["expected_metadata"],result["metadata"],payload["contract"])
             require(result["pending"] in [[],[expected[0]["id"]]],"Unexpected pending migrations")
-            if payload.get("operation") in {"deploy","gym_qr_release","library_release","gym_club_access_release"}:
+            if payload.get("operation") in {"deploy","gym_qr_release","library_release","gym_club_access_release","gym_code_aead_release"}:
                 require(not result["pending"],"Onboarding migration must already be installed before regular deploy")
             print("ONBOARDING_MIGRATION_PENDING="+str(len(result["pending"])),flush=True)
 
@@ -878,7 +883,7 @@ def stage_part(store,payload,source):
 def stage_finish(home,store,payload,source):
     spec,rid,total=staging_spec(payload)
     require(source.read(1)=="","Unexpected final payload")
-    require(payload["finish_operation"] in {"deploy","migration_preview","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release","account_role_release","club_admin_audit_release"},"Invalid finish operation")
+    require(payload["finish_operation"] in {"deploy","migration_preview","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release","gym_code_aead_release","account_role_release","club_admin_audit_release"},"Invalid finish operation")
     require(all(payload[k]==spec[k] for k in ("baseline_commit","baseline","target")),"Final manifest differs")
     require(isinstance(payload.get("target_commit"),str) and COMMIT.fullmatch(payload["target_commit"]),"Invalid target commit")
     stage=stage_path(store,rid)
@@ -921,7 +926,7 @@ def stage_finish(home,store,payload,source):
         dispatch(home,store,final)
     # Keep successful preview parts for the apply run. Remove only this exact
     # verified stage after successful application; backup/journal remain.
-    if payload.get("apply") and payload["finish_operation"] in {"deploy","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release","account_role_release","club_admin_audit_release"}:
+    if payload.get("apply") and payload["finish_operation"] in {"deploy","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release","gym_code_aead_release","account_role_release","club_admin_audit_release"}:
         shutil.rmtree(stage)
     print("STAGE_FINISH_OK",flush=True)
 
@@ -950,7 +955,7 @@ def main():
         elif payload["operation"]=="stage_finish":
             stage_finish(home,store,payload,sys.stdin)
         elif "stream_names" in payload:
-            require(payload["operation"] in {"deploy","migration_preview","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release","account_role_release","club_admin_audit_release"},"Unexpected release stream")
+            require(payload["operation"] in {"deploy","migration_preview","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release","gym_code_aead_release","account_role_release","club_admin_audit_release"},"Unexpected release stream")
             with tempfile.TemporaryDirectory(prefix=".release-stream-",dir=store) as tmp:
                 receive_release_stream(sys.stdin,payload,Path(tmp))
                 dispatch(home,store,payload)
@@ -1658,7 +1663,7 @@ def dispatch(home,store,payload):
     mode = payload["operation"]
     if mode == "backup":
         backup(home,store)
-    elif mode in {"deploy","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release","account_role_release","club_admin_audit_release"}:
+    elif mode in {"deploy","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release","gym_code_aead_release","account_role_release","club_admin_audit_release"}:
         deploy(home,store,payload)
     elif mode == "rollback":
         rollback(home,store,payload)
