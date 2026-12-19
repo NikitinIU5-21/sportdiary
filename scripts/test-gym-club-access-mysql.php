@@ -93,4 +93,5 @@ try{
  // Restore the shared synthetic fixture for the API regression that runs next.
  $db->exec('ALTER TABLE gym_access_codes MODIFY COLUMN code_ciphertext VARBINARY(128) NULL');
 }
+clubAccessCheck(gymClubAccessState($db)==='ready','Synthetic schema was not restored after malformed-column regression');
 echo "GYM_CLUB_ACCESS_SCHEMA_IDEMPOTENCE_FKS_ACTIVE_ROLE_MEMBERSHIP_HASH_CHALLENGE_OK\n";
