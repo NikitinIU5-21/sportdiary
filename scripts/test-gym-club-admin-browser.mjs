@@ -4,8 +4,8 @@ import fs from "node:fs/promises";
 import http from "node:http";
 const root="www/mysportdairy.ru/";
 const gym={id:"alpha",name:"Клуб Бумеранг",location:"Павловский Посад",archived:false};
-let codes=[{id:"code-1",code_hint:"ABCD",issued_at:"2026-12-17 10:00:00.000000",expires_at:"2027-01-16 10:00:00.000000",status:"available"}];
-let memberships=[{display_login:"Спортсмен",status:"active",activatedAt:"2026-12-16 10:00:00.000000"}];
+let codes=[{id:"code-1",code:"К7М2Р9",code_hint:"9",issued_at:"2026-12-17 10:00:00.000000",expires_at:"2027-01-16 10:00:00.000000",status:"available"},{id:"legacy-code",code:null,code_hint:"ABCD",issued_at:"2026-12-16 10:00:00.000000",expires_at:"2027-01-15 10:00:00.000000",status:"used"}];
+let memberships=[{display_login:"Спортсмен",status:"active",activationCode:"К7М2Р9",activatedAt:"2026-12-16 10:00:00.000000"},{display_login:"Старый участник",status:"active",activationCode:null,activatedAt:"2026-12-15 10:00:00.000000"}];
 const gyms=[gym,{id:"beta",name:"Второй клуб",archived:false}];
 let admins=[{login:"manager",displayLogin:"Менеджер",active:true,temporary:false,clubs:[gym]},{login:"orphan",displayLogin:"Без клуба",active:false,temporary:true,clubs:[]}];
 let events=[];
@@ -22,7 +22,7 @@ const server=http.createServer(async(req,res)=>{try{
   if(path==="/api/gym/access/admin"&&req.method==="POST"){
    if(body.action==="issue-batch"){
     const created=Array.from({length:body.count},(_,i)=>({id:"new-"+(i+1),code:'К7М2Р'+String(i),code_hint:String(i),issuedAt:"2026-12-17 12:00:00",expiresAt:"2027-01-16 12:00:00"}));
-    codes=[...created.map(c=>({id:c.id,code_hint:c.code_hint,issued_at:c.issuedAt,expires_at:c.expiresAt,status:"available"})),...codes];
+    codes=[...created.map(c=>({id:c.id,code:c.code,code_hint:c.code_hint,issued_at:c.issuedAt,expires_at:c.expiresAt,status:"available"})),...codes];
     return json({ok:true,gym,issued:created.length,codes:created});
    }
    if(body.action==="revoke-code"){codes=codes.map(c=>c.id===body.codeId?{...c,status:"revoked"}:c);return json({ok:true,revoked:true});}
@@ -57,6 +57,9 @@ try{
  await page.getByRole("heading",{name:"Администраторы клубов"}).waitFor();
  assert.match(await page.locator("#club").innerText(),/Клуб Бумеранг/);
  assert.match(await page.locator("#club").innerText(),/Спортсмен/);
+ assert.match(await page.locator("#club").innerText(),/К7М2Р9/);
+ assert.match(await page.locator("#club").innerText(),/Старый участник/);
+ assert.match(await page.locator("#club").innerText(),/Код выдан до обновления/);
  assert.doesNotMatch(await page.locator("#club").innerText(),/private-login|account_login/);
  await page.locator('[data-club-issue] input[name="count"]').fill("2");
  await page.locator('[data-club-issue] button[type="submit"]').click();
