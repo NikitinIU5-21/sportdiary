@@ -58,6 +58,8 @@ try{
  assert.match(await page.locator("#club").innerText(),/Клуб Бумеранг/);
  assert.match(await page.locator("#club").innerText(),/Спортсмен/);
  assert.match(await page.locator("#club").innerText(),/К7М2Р9/);
+ assert.match(await page.locator("#club").innerText(),/повторно посмотреть в этом защищённом кабинете/);
+ assert.doesNotMatch(await page.locator("#club").innerText(),/только сразу после выпуска/);
  assert.match(await page.locator("#club").innerText(),/Старый участник/);
  assert.match(await page.locator("#club").innerText(),/Код выдан до обновления/);
  assert.doesNotMatch(await page.locator("#club").innerText(),/private-login|account_login/);
