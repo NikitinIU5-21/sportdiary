@@ -90,3 +90,8 @@ MySportDiary — персональный дневник силовых трен
 
 
 **#148 — release guard:** отдельный gym_club_access_schema принимает UPGRADE_PENDING, повторяет исходный preflight после проверенного backup, требует READY после apply. Добавлены Python regression tests. Regular Deploy не применяет DDL; совместимость публикации ещё проверяется. Fixture run 50443782290 failed, preview skipped; исправлено сравнение повторного preflight, новый CI ожидается. Production не изменён.
+
+
+### #148 — актуальный статус после PR #159
+
+PR #159 объединён в main коммитом `19dc75f8ce6bd749f38cbfd6a7caa8c41c12dd03`. CI #1318 прошёл полностью: PHP/JS, MySQL fixture, Python 3.8/3.12, browser Android/iOS/Desktop, WebKit и CI Release Gate; Verify release outcome успешен, Publish REG.RU пропущен. Основная ветка #158 синхронизируется с обновлённым main; новый CI обязателен. Production/REG.RU не менялись.
