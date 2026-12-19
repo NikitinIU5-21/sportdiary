@@ -122,6 +122,25 @@ function gymAccessCodeHash(string $normalized,string $key): string {
  if($key==='')throw new RuntimeException('Club code key unavailable');
  return hash_hmac('sha256','six-mixed-cyrillic:'.$normalized,$key,true);
 }
+// Version 1: version byte, 12-byte nonce, 16-byte tag, ciphertext.
+function gymAccessCipherKey(string $key): string {
+ if(strlen($key)!==32)throw new RuntimeException('Club code key unavailable');
+ return hash_hmac('sha256','mysportdiary/gym-code/aead/v1',$key,true);
+}
+function gymAccessEncryptCode(string $code,string $key): string {
+ if(gymAccessNormalizeCode($code)!==$code)throw new InvalidArgumentException('Invalid normalized club code');
+ $nonce=random_bytes(12);$tag='';
+ $cipher=openssl_encrypt($code,'aes-256-gcm',gymAccessCipherKey($key),OPENSSL_RAW_DATA,$nonce,$tag,'mysportdiary/gym-code/v1',16);
+ if($cipher===false||strlen($tag)!==16)throw new RuntimeException('Club code encryption failed');
+ return chr(1).$nonce.$tag.$cipher;
+}
+function gymAccessDecryptCode(?string $payload,string $key): ?string {
+ if($payload===null)return null;
+ if(strlen($payload)<30||strlen($payload)>128||ord($payload[0])!==1)throw new RuntimeException('Invalid club code ciphertext');
+ $code=openssl_decrypt(substr($payload,29),'aes-256-gcm',gymAccessCipherKey($key),OPENSSL_RAW_DATA,substr($payload,1,12),substr($payload,13,16),'mysportdiary/gym-code/v1');
+ if($code===false||gymAccessNormalizeCode($code)!==$code)throw new RuntimeException('Club code authentication failed');
+ return $code;
+}
 function gymAccessGenerateCode(string $key): array {
  $alphabet=preg_split('//u','АВГДЕЖИЙКЛМНПРСТУФХЦШЩЭЮЯ0123456789',-1,PREG_SPLIT_NO_EMPTY);
  do{
