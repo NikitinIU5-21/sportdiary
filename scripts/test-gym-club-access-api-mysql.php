@@ -73,9 +73,11 @@ $expiredChallenge=gymAccessPrepare($db,$fifth['code'],'198.51.100.'.random_int(1
 $expiredHash=hash('sha256',hex2bin($expiredChallenge['challengeToken']),true);
 query($db,'UPDATE gym_access_challenges SET expires_at=? WHERE challenge_hash=?','2000-01-01 00:00:00.000000',$expiredHash);
 clubApiExpectError(fn()=>gymAccessActivate($db,$otherUser,$expiredChallenge['challengeToken']),409,'An expired challenge was activated');
-$state=gymAccessAdminState($db,$gym);
+$state=gymAccessAdminState($db,$gym,$key,$platformUser);
 clubApiCheck(count($state['codes'])===5&&count($state['memberships'])===1,'Admin state summary mismatch');
-clubApiCheck(!array_filter($state['codes'],fn($c)=>array_key_exists('code',$c)),'Full codes leaked into the admin listing');
+clubApiCheck(count(array_filter($state['codes'],fn($c)=>$c['id']===$first['id']&&$c['code']===$first['code']&&!isset($c['code_ciphertext'])))===1,'Authorized registry code mismatch');
+clubApiCheck($state['memberships'][0]['activationCode']===$first['code'],'Member activation code mismatch');
+clubApiExpectError(fn()=>gymAccessAdminState($db,$gym,$key,$memberUser),404,'Athlete accessed registry');
 clubApiCheck(!array_key_exists('account_login',$state['memberships'][0]),'Internal account key leaked into club membership listing');
 $_GET=['gym'=>$gym];
 clubApiCall(fn()=>gymClubAccessAdminEndpoint($db,['login'=>$platform,'admin'=>0,'temporary'=>0],false,new stdClass,$key),404);
