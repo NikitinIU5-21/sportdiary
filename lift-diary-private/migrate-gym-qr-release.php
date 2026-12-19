@@ -8,7 +8,9 @@ function gymQrReleaseState(PDO $db): string {
  $names="'gym_equipment_instances','gym_qr_gym_policy','gym_qr_model_policy','gym_qr_passports','gym_qr_daily','gym_qr_activation_pending'";
  $count=(int)query($db,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ($names)")->fetchColumn();
  if($count===0)return 'pending';
- if($count!==6||gymQrAnalyticsState($db)!=='ready')throw new RuntimeException('Partial or incompatible QR schema; manual review required');
+ if($count!==6)throw new RuntimeException('Partial QR schema');
+ if(gymRegistryState($db)==='upgrade'||gymPresenceAuditState($db)==='pending')return 'upgrade';
+ if(gymQrAnalyticsState($db)!=='ready')throw new RuntimeException('Partial or incompatible QR schema; manual review required');
  return 'ready';
 }
 function gymQrReleaseInstall(PDO $db): void {
@@ -17,6 +19,7 @@ function gymQrReleaseInstall(PDO $db): void {
   gymQrInstall($db);
   gymQrAnalyticsInstall($db);
  }
+ if(gymQrReleaseState($db)==='upgrade')gymRegistryInstall($db);
  if(gymQrReleaseState($db)!=='ready')throw new RuntimeException('QR schema not ready');
 }
 if(realpath($_SERVER['SCRIPT_FILENAME']??'')===__FILE__){
