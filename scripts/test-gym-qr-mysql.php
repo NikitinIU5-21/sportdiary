@@ -7,6 +7,11 @@ $db=new PDO('mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4'
 gymRegistryInstall($db);qrCheck(gymQrState($db)==='pending','Expected pending');gymQrInstall($db);gymQrInstall($db);
 $id='boomerang-002';$change=fn($b)=>gymRegistryChange($db,(object)(['equipmentId'=>$id]+$b));
 $s=$change(['action'=>'create','count'=>1,'zone'=>'QR test','requestId'=>'33333333-3333-4333-8333-333333333333']);$instance=$s['instances'][0];$op=fn($action,$token=null)=>gymQrChange($db,(object)['equipmentId'=>$id,'instanceId'=>$instance['id'],'action'=>$action,'expectedToken'=>$token]);
+// Previous registry fixture explicitly revoked the club policy; verify denial before isolating defaults.
+if(!$s['permissions']['model']['textAllowed'])qrReject(fn()=>$op('issue'),409);
+query($db,'DELETE FROM gym_qr_model_policy WHERE equipment_id=?',$id);
+query($db,'DELETE FROM gym_qr_gym_policy WHERE gym_id=?','boomerang');
+$s=gymRegistrySnapshot($db,gymRegistryModel($db,$id));
 $defaultToken=$op('issue')['token'];qrCheck(gymQrPublicCard($db,$defaultToken)['photoCount']===0,'Default text permission missing');
 $gp=$s['permissions']['gym'];$s=$change(['action'=>'gym-policy','allowed'=>true,'confirmed'=>true,'revision'=>$gp['revision'],'catalogRevision'=>$gp['catalogRevision']]);$mp=$s['permissions']['model'];$s=$change(['action'=>'model-policy','textAllowed'=>true,'photosAllowed'=>false,'confirmed'=>true,'revision'=>$mp['revision'],'catalogRevision'=>$mp['catalogRevision'],'gymPolicyRevision'=>$s['permissions']['gym']['revision']]);
 $t=$op('issue')['token'];qrCheck(gymQrToken($t)&&$op('issue')['token']===$t,'Issue not idempotent');$card=gymQrPublicCard($db,$t);qrCheck($card!==null&&$card['photoCount']===0&&!isset($card['notes'],$card['token'],$card['equipmentId'])&&$card['code']===$instance['code'],'Public DTO invalid');
