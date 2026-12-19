@@ -12,7 +12,7 @@ MySportDiary — персональный дневник силовых трен
 | Управление администраторами | PR #134 объединён: атомарное создание, список, деактивация/восстановление, сброс пароля, журнал. | Отдельно подтвердить CI, Preview, production release и smoke-test; не считать опубликованным без подтверждения. |
 | QR-центр CLUB_ADMIN | Исправление PR #142 и release guard PR #143 объединены в main. | Нужны production Preview/Apply и проверка живой сессии. |
 | Фото оборудования | Исправление PR #144 объединено в main. | Не считать опубликованным до отдельного Preview/Apply и smoke-test. |
-| QR-наклейки и печать | Реализация PR #155; тестовые jobs CI #50440331540 прошли, Release Gate успешен; Verify release outcome ещё ожидает. | Завершить обязательные checks и merge; затем отдельные Preview/Apply и проверка печати на реальном принтере. |
+| QR-наклейки и печать | Реализация PR #156; тестовые jobs CI #50440331540 прошли, Release Gate успешен; Verify release outcome ещё ожидает. | Завершить обязательные checks и merge; затем отдельные Preview/Apply и проверка печати на реальном принтере. |
 | Остатки клубного доступа | #148 — AEAD-коды; #150 — membership gate и приостановка; #151 — постоянный URL клуба; #154 — QR-превью в реестре экземпляров. | Выполнять отдельными малыми PR после QR-наклеек. |
 | Инвентаризация QR | QR-центр показывает физические экземпляры, каталог — модели оборудования. | Сверить реальные экземпляры и разрешения; backfill только после инвентаризации. |
 | Конструктор планировки | Отложен — Issue #140. | Вернуться после клубного релиза. |
@@ -20,7 +20,7 @@ MySportDiary — персональный дневник силовых трен
 
 **Единый трекер клубного релиза:** [Issue #128](https://github.com/NikitinIU5-21/sportdiary/issues/128).  
 **Аудит старых PR:** [Issue #147](https://github.com/NikitinIU5-21/sportdiary/issues/147).  
-**QR-наклейки:** [Issue #149](https://github.com/NikitinIU5-21/sportdiary/issues/149) / [PR #155](https://github.com/NikitinIU5-21/sportdiary/pull/155).  
+**QR-наклейки:** [Issue #149](https://github.com/NikitinIU5-21/sportdiary/issues/149) / [PR #156](https://github.com/NikitinIU5-21/sportdiary/pull/156).  
 **AEAD-коды:** [Issue #148](https://github.com/NikitinIU5-21/sportdiary/issues/148).  
 **Membership gate:** [Issue #150](https://github.com/NikitinIU5-21/sportdiary/issues/150).  
 **Постоянный URL клуба:** [Issue #151](https://github.com/NikitinIU5-21/sportdiary/issues/151).  
