@@ -391,6 +391,30 @@ class Operations(unittest.TestCase):
             r.gym_club_access_schema(self.home,self.store,p)
         self.assertEqual(events,["preview","backup","verify","preview","apply","preview"])
         self.assertEqual(self.path.read_bytes(),b"old")
+    def test_club_access_upgrade_preview_and_apply(self):
+        p=self.club_access_schema_payload()
+        with patch.object(r,"run_gym_club_access_schema",return_value="UPGRADE_PENDING") as migration,patch.object(r,"backup") as backup:
+            r.gym_club_access_schema(self.home,self.store,p)
+            migration.assert_called_once_with(self.home,self.store,p,False)
+            backup.assert_not_called()
+        p=self.club_access_schema_payload(True)
+        events=[];states=["UPGRADE_PENDING","UPGRADE_PENDING","READY","READY"]
+        def migration(home,store,payload,apply):
+            events.append("apply" if apply else "preview")
+            return states.pop(0)
+        def backup(*args):
+            events.append("backup")
+            return self.fake_backup()
+        with patch.object(r,"run_gym_club_access_schema",side_effect=migration),patch.object(r,"backup",side_effect=backup),patch.object(r,"verify_backup",side_effect=lambda dest:events.append("verify")),patch.object(r,"health"):
+            r.gym_club_access_schema(self.home,self.store,p)
+        self.assertEqual(events,["preview","backup","verify","preview","apply","preview"])
+        self.assertEqual(self.path.read_bytes(),b"old")
+    def test_club_access_upgrade_cli_marker(self):
+        config=self.home/r.ROOTS[1]/"config.php";config.write_text("<?php return [];")
+        p=self.club_access_schema_payload()
+        output=b"GYM_CLUB_ACCESS_SCHEMA_STATE=UPGRADE_PENDING\nGYM_CLUB_ACCESS_PREVIEW_OK\n"
+        with patch.object(r.subprocess,"run",return_value=subprocess.CompletedProcess([],0,stdout=output)):
+            self.assertEqual(r.run_gym_club_access_schema(self.home,self.store,p,False),"UPGRADE_PENDING")
     def test_club_access_schema_apply_aborts_if_preflight_changes(self):
         p=self.club_access_schema_payload(True)
         events=[];states=["PENDING","READY"]
