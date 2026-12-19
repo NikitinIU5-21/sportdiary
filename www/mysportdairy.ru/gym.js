@@ -1,8 +1,8 @@
 import {resolveAdminGymSelection} from "./gym-admin-selection.js?v=1";
 import {readTrainingGym,saveTrainingGym} from './gym-workout-fit.js?v=1';
 import {request,getAthlete} from "./account.js?v=20261204-video7";
-import {mountGymInstances} from "./gym-instances.js?v=3-default-policy";
-import {mountQrCenter} from "./gym-qr-center.js?v=9-actions";
+import {mountGymInstances} from "./gym-instances.js?v=4-presence-confirmation";
+import {mountQrCenter} from "./gym-qr-center.js?v=10-presence";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const groups=["Грудь","Спина","Ноги","Плечи","Руки","Корпус","Кардио","Другое"];
 const resistance=["Свободные диски","Весовой стек","Собственный вес","Свободные веса","Кардио","Другое"];

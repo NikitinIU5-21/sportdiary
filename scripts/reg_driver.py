@@ -215,6 +215,10 @@ def main():
             raise RuntimeError("Full baseline SHA and current main checkout required")
         subprocess.run(["git","merge-base","--is-ancestor",baseline,target],check=True)
         migrations = validate_release_migrations(operation, json.loads(Path("scripts/migrations.json").read_text(encoding="utf-8")))
+        if operation == "gym_qr_release" and os.environ.get("QR_PRESENCE_UPGRADE") == "true":
+            if baseline != "cca984269b189240cd436b8fe4da867d02167eff" or os.environ.get("QR_REVIEWED_SHA") != target or os.environ.get("APPLY") not in {"true","false"}:
+                raise RuntimeError("Presence upgrade requires exact reviewed baseline, target and explicit mode")
+            payload["qr_presence_upgrade"] = True
         if operation == "gym_club_access_release":
             reviewed = CLUB_ACCESS_REVIEWED_TREES
             if baseline not in reviewed or tree(target) != tree(reviewed[baseline]):

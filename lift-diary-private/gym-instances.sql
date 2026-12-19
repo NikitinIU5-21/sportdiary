@@ -6,6 +6,7 @@ CREATE TABLE gym_equipment_instances (
  batch_pos SMALLINT UNSIGNED NOT NULL,
  zone VARCHAR(100) NOT NULL DEFAULT '',
  archived BOOLEAN NOT NULL DEFAULT FALSE,
+ presence_confirmed BOOLEAN NOT NULL DEFAULT TRUE,
  revision INT UNSIGNED NOT NULL DEFAULT 1,
  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
  UNIQUE KEY gym_instance_inventory (inventory_no),
