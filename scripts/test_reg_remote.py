@@ -516,6 +516,16 @@ class Operations(unittest.TestCase):
             backup.assert_not_called()
         self.assertEqual(self.path.read_bytes(),b"old")
 
+    def test_aead_release_apply_and_rollback(self):
+        p=self.aead_release_payload()
+        p["apply"]=True
+        with patch.object(r,"run_onboarding_migration"),patch.object(r,"run_gym_club_access_schema",side_effect=["READY","READY","UPGRADE_PENDING"]) as schema,patch.object(r,"health"),patch.object(r,"backup",side_effect=self.fake_backup):
+            with self.assertRaises(RuntimeError):
+                r.deploy(self.home,self.store,p)
+            self.assertTrue(all(not call.args[-1] for call in schema.call_args_list))
+        self.assertTrue(all(r.safe_path(self.home,n).read_bytes()==b"old" for n in p["baseline"]))
+        self.assertEqual(r.read_json(r.active(self.store)/"journal.json")["state"],"rolled_back")
+
     def test_aead_release_rejects_extra_files(self):
         p=self.aead_release_payload()
         p["target"][self.added]=h(b"extra")
