@@ -32,6 +32,11 @@ function gymClubAccessState(PDO $db): string {
  $actual=[];$generated=[];
  foreach(query($db,'SELECT TABLE_NAME,COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,COLLATION_NAME,EXTRA,GENERATION_EXPRESSION FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('.GYM_CLUB_ACCESS_TABLES.')')->fetchAll() as $r){
   $table=$r['TABLE_NAME'];$column=$r['COLUMN_NAME'];
+  // Forward-compatible additive AEAD column; legacy issuance remains unchanged.
+  if($table==='gym_access_codes'&&$column==='code_ciphertext'){
+   if(strtolower($r['COLUMN_TYPE'])!=='varbinary(128)'||$r['IS_NULLABLE']!=='YES'||$r['COLLATION_NAME']!==null||$r['EXTRA']!=='')throw new RuntimeException('Invalid optional club code ciphertext column');
+   continue;
+  }
   if(!isset($expected[$table][$column]))throw new RuntimeException('Unexpected club access column');
   $actual[$table][$column]=strtolower($r['COLUMN_TYPE']);
   $wantNullable=in_array($column,$nullable[$table],true)?'YES':'NO';
