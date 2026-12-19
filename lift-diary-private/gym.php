@@ -31,12 +31,20 @@ function gymCleanMachine(stdClass $b,array $activeIds): ?array {
 function gymActiveExercises(PDO $db): array {
  return array_fill_keys(query($db,"SELECT id FROM exercises WHERE owner='' AND archived=0")->fetchAll(PDO::FETCH_COLUMN),true);
 }
+// Internal catalogue access is independent of the public QR route.
+function gymMemberGymIds(PDO $db,array $user): array {
+ if(empty($user['login'])||!is_string($user['login'])||!empty($user['temporary'])||isset($_GET['athlete']))return [];
+ if(!empty($user['admin'])||($user['account_type']??'athlete')==='club_admin')return gymManagedGymIds($db,$user);
+ if(($user['account_type']??'athlete')!=='athlete')return [];
+ try{if(gymClubAccessState($db)!=='ready')return [];}catch(RuntimeException $e){return [];}
+ return query($db,"SELECT m.gym_id FROM gym_memberships m JOIN accounts a ON a.login=m.account_login JOIN gym_locations g ON g.id=m.gym_id WHERE m.account_login=? AND m.status='active' AND a.active=1 AND a.temporary=0 AND a.account_type='athlete' AND g.archived=0 ORDER BY m.gym_id",$user['login'])->fetchAll(PDO::FETCH_COLUMN);
+}
 function gymList(PDO $db,bool $admin,?array $gymIds=null): void {
- if($admin&&$gymIds!==null){
+ if($gymIds!==null){
   if(!$gymIds){respond(['gyms'=>[],'machines'=>[]]);return;}
   $marks=implode(',',array_fill(0,count($gymIds),'?'));
-  $gyms=query($db,"SELECT id,name,location,archived,revision FROM gym_locations WHERE id IN ($marks) ORDER BY name,id",...$gymIds)->fetchAll();
-  $rows=query($db,"SELECT id,gym_id,data,archived,revision,JSON_LENGTH(photos) AS photo_count FROM gym_equipment WHERE gym_id IN ($marks)",...$gymIds)->fetchAll();
+  $gyms=query($db,"SELECT id,name,location,archived,revision FROM gym_locations WHERE id IN ($marks)".($admin?"":" AND archived=0")." ORDER BY name,id",...$gymIds)->fetchAll();
+  $rows=query($db,"SELECT id,gym_id,data,archived,revision,JSON_LENGTH(photos) AS photo_count FROM gym_equipment WHERE gym_id IN ($marks)".($admin?"":" AND archived=0 AND gym_id IN (SELECT id FROM gym_locations WHERE archived=0)"),...$gymIds)->fetchAll();
   usort($rows,fn($a,$b)=>strcmp($a['id'],$b['id']));
  }else{
   $gyms=query($db,'SELECT id,name,location,archived,revision FROM gym_locations'.($admin?'':' WHERE archived=0').' ORDER BY name,id')->fetchAll();
@@ -95,14 +103,11 @@ function gymEndpoint(PDO $db,array $user,string $path,bool $post,stdClass $body)
  require_once __DIR__.'/gym-club-access.php';
  if($path==='/api/gym/admin'&&(!empty($user['temporary'])||!gymCanManageAny($db,$user))){fail('Недостаточно прав.',403);return;}
  if(!gymSchemaReady($db)){fail('Каталог оборудования ещё не установлен.',503);return;}
- if($path==='/api/gym'&&!$post){gymList($db,false);return;}
+ if($path==='/api/gym'&&!$post){gymList($db,false,gymMemberGymIds($db,$user));return;}
  if($path==='/api/gym/photo'&&!$post){
-  $accountType=$user['account_type']??(!empty($user['admin'])?'super_admin':'athlete');
-  if($accountType==='club_admin'){
-   $id=$_GET['id']??null;
-   $gym=$id!==null?query($db,'SELECT gym_id FROM gym_equipment WHERE id=?',$id)->fetchColumn():false;
-   if(!is_string($gym)||!gymCanManage($db,$user,$gym)){fail('Фото не найдено.',404);return;}
-  }
+  $id=$_GET['id']??null;
+  $gym=gymId($id)?query($db,'SELECT gym_id FROM gym_equipment WHERE id=?',$id)->fetchColumn():false;
+  if(!is_string($gym)||!in_array($gym,gymMemberGymIds($db,$user),true)){fail('Фото не найдено.',404);return;}
   gymReadPhoto($db);return;
  }
  if($path==='/api/gym/admin'){
