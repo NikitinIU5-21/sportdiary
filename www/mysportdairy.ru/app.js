@@ -38,7 +38,7 @@ import {bottomNavigation,moreMenu,progressNavigation,desktopNavigation,defaultBo
 import {mountBottomBuilder} from "./bottom-navigation-builder.js?v=3-catalog5";
 import {createLayoutAutosave} from "./layout-autosave.js?v=1";
 import { mountWorkoutNames } from "./workout-names.js?v=20261203-names";
-import { defaults as restDefaults, mountRest, autoRest } from "./rest-timer.js?v=20261217-compact2";
+import { defaults as restDefaults, mountRest, autoRest } from "./rest-timer.js?v=20261219-collapse1";
 import { calculateAchievements, categories, levels, metals, defaultThresholds } from './achievements.js?v=20261203-settings';
 import { request, legacyRecords, importLegacy, setAthlete, getAthlete } from "./account.js?v=20261204-video7";
 import { occurrenceDates, recurrenceMaxDays, recurrenceWeekday } from "./recurrence.js";
@@ -1206,7 +1206,7 @@ async function onClick(event) {
  }
  const control=event.target.closest("[data-action]");
  if(!control){
-  const link=event.target.closest('nav a,.button[href^="#"],.brand[href^="#"],.mobile-account[href^="#"],.overview-shortcut[href^="#"]');
+  const link=event.target.closest('nav a,.button[href^="#"],.brand[href^="#"],.mobile-account[href^="#"],.overview-shortcut[href^="#"],.rest-settings-link[href^="#"]');
   if(link&&draft&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();await navigateFromEditor(link.hash.slice(1));}
   return;
  }
@@ -1673,7 +1673,7 @@ function settingsPage(id){
  if(id==="settings-extra")return head+panel('<p class="muted">Дополнительные режимы доступны при наличии разрешения.</p>');
  if(id==="settings-sync"){const queue=currentScope()?pending(currentScope()):[];return head+panel('<div class="stack"><h2>'+(navigator.onLine?"Подключено":"Нет сети")+'</h2><p>Ожидают отправки: '+queue.length+'</p>'+queue.map(([_,x])=>'<p>'+esc(x.record.name)+' · '+esc(x.record.date)+'</p>').join("")+'<button type="button" class="button primary" id="settings-sync-now" '+(!navigator.onLine||!queue.length?"disabled":"")+'>Синхронизировать</button><small>Записи хранятся на устройстве до успешной отправки.</small></div>')+pwaDiagnosis(queue.length,readDrafts().length);}
  const check=(key,label)=>'<label class="settings-switch"><span>'+label+'</span><input type="checkbox" name="'+key+'" '+(restSettings[key]?"checked":"")+'></label>';
- return head+'<form id="rest-settings-form" class="stack settings-detail"><section class="panel stack">'+check("enabled","Использовать во время тренировки")+'</section><div data-timer-options class="stack"><section class="panel stack"><h2>Режим и продолжительность</h2><div class="settings-segments">'+[["timer","Таймер"],["stopwatch","Секундомер"]].map(([v,t])=>'<label><input type="radio" name="mode" value="'+v+'" '+(restSettings.mode===v?"checked":"")+'><span>'+t+'</span></label>').join("")+'</div><div data-timer-duration class="stack">'+input("Время отдыха, секунд","seconds",restSettings.seconds,"number",'min="1" max="3600" required step="1"')+'<div class="settings-presets">'+[30,60,90,120].map(v=>'<button type="button" class="button" data-timer-preset="'+v+'">'+v+' сек</button>').join("")+'</div></div></section><section class="panel stack"><h2>Поведение</h2>'+check("sound","Звуковой сигнал")+check("vibration","Вибрация")+check("auto","Кнопка «Начать отдых»")+check("compact","Компактная панель")+'<small>Звук и вибрация в фоне зависят от устройства и браузера.</small></section></div><p role="alert" class="error"></p><p role="status" data-timer-status class="muted">Изменения сохраняются автоматически.</p></form>';
+ return head+'<form id="rest-settings-form" class="stack settings-detail"><section class="panel stack">'+check("enabled","Показывать таймер и секундомер во время тренировки")+'</section><div data-timer-options class="stack"><section class="panel stack"><h2>Режим и продолжительность</h2><div class="settings-segments">'+[["timer","Таймер"],["stopwatch","Секундомер"]].map(([v,t])=>'<label><input type="radio" name="mode" value="'+v+'" '+(restSettings.mode===v?"checked":"")+'><span>'+t+'</span></label>').join("")+'</div><div data-timer-duration class="stack">'+input("Время отдыха, секунд","seconds",restSettings.seconds,"number",'min="1" max="3600" required step="1"')+'<div class="settings-presets">'+[30,60,90,120].map(v=>'<button type="button" class="button" data-timer-preset="'+v+'">'+v+' сек</button>').join("")+'</div></div></section><section class="panel stack"><h2>Поведение</h2>'+check("sound","Звуковой сигнал")+check("vibration","Вибрация")+check("auto","Кнопка «Начать отдых»")+check("compact","По умолчанию показывать свёрнутыми")+'<small>Звук и вибрация в фоне зависят от устройства и браузера.</small></section></div><p role="alert" class="error"></p><p role="status" data-timer-status class="muted">Изменения сохраняются автоматически.</p></form>';
 }
 async function submitRestSettings(form){
  const f=new FormData(form), settings={mode:f.get("mode"),seconds:Number(f.get("seconds"))};
