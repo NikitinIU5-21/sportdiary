@@ -161,6 +161,14 @@
 - Production/REG.RU не менялись; Preview/Apply не запускались. Реальная проверка отпечатка на принтере остаётся отдельной приёмкой.
 
 
-### #148 — совместимость схемы для AEAD
+## 11. #148 — AEAD-хранение кодов: актуальная реализация
 
-Старая версия `gymClubAccessState()` допускает ровно одно дополнительное поле: `gym_access_codes.code_ciphertext VARBINARY(128) NULL` без collation и generated attributes. Все остальные неизвестные поля и неверные определения по-прежнему отклоняются. Это промежуточный совместимый шаг перед отдельной миграцией и включением шифрования из PR #158. Регрессия проверяет корректную колонку, сохранность HMAC и отказ для `VARBINARY(64)` на синтетической MySQL. PR #159; CI ещё выполняется. Production не изменён.
+
+
+- Коды новых приглашений хранятся как AES-256-GCM ciphertext (version byte, random nonce, authentication tag); HMAC-проверка остаётся отдельной и совместима с существующими записями. Ключ выводится из серверного секрета с отдельной purpose label.
+- Nullable `code_ciphertext VARBINARY(128)` добавляется аддитивно. Legacy-коды не восстанавливаются: в реестре отображается «Код выдан до обновления».
+- Полный код и `activationCode` возвращаются только через защищённый кабинет администратора своего клуба или супер-администратора. Athlete-facing endpoint не раскрывает plaintext; ответы административного endpoint помечены `Cache-Control: no-store`.
+- Регрессии: AEAD round-trip/tamper/wrong-key/null; MySQL schema preview/apply, сохранность старых данных, HMAC, 30-дневный срок, отзыв/активация, собственный/чужой клуб, запрет спортсмену; browser regression проверяет новый код и legacy label.
+- Production release разделён на два явных этапа: (1) read-only schema preview, затем отдельный schema APPLY workflow, требующий тот же main SHA, успешный preview run, baseline и точную фразу подтверждения; миграция сама создаёт и проверяет backup до DDL. (2) отдельный preview/apply workflow для приложения, также с точным SHA, успешным preview и подтверждением. Обычный Deploy не выполняет эту миграцию.
+- PR #158: CI #1324 и schema-preview fixture прошли на предыдущем head; после дополнительного hardening workflow и ACL/browser тестов требуется новый CI на итоговом head. Production/REG.RU не запускались и не менялись.
+- Перед production необходимы отдельный read-only Preview, проверка backup в Apply workflow и явное подтверждение пользователя.

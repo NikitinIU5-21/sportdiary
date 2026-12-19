@@ -1,4 +1,5 @@
 name: Club access schema preview REG.RU
+run-name: Club access schema preview ${{ inputs.baseline }}
 on:
   workflow_dispatch:
     inputs:
@@ -39,7 +40,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/club-access-preview.log"
-          grep -Eq '^GYM_CLUB_ACCESS_SCHEMA_STATE=(PENDING|READY)$' "$RUNNER_TEMP/club-access-preview.log"
+          grep -Eq '^GYM_CLUB_ACCESS_SCHEMA_STATE=(PENDING|UPGRADE_PENDING|READY)$' "$RUNNER_TEMP/club-access-preview.log"
           grep -Fxq 'GYM_CLUB_ACCESS_PREVIEW_OK' "$RUNNER_TEMP/club-access-preview.log"
           grep -Fxq 'GYM_CLUB_ACCESS_PREVIEW_ONLY' "$RUNNER_TEMP/club-access-preview.log"
           grep -Fxq 'PRODUCTION_SCHEMA_NOT_MODIFIED' "$RUNNER_TEMP/club-access-preview.log"

@@ -1,0 +1,81 @@
+name: Club access schema apply REG.RU
+run-name: Club access schema APPLY ${{ inputs.reviewed_sha }}
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: 'Full SHA of the installed application files on REG.RU'
+        required: true
+        type: string
+      reviewed_sha:
+        description: 'Exact reviewed main commit SHA'
+        required: true
+        type: string
+      preview_run_id:
+        description: 'Successful read-only schema preview run ID'
+        required: true
+        type: string
+      confirmation:
+        description: 'For apply enter APPLY CLUB ACCESS SCHEMA'
+        required: true
+        type: string
+        default: 'NO'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require exact reviewed commit and successful read-only preview
+        env:
+          TARGET: ${{ inputs.reviewed_sha }}
+          BASELINE: ${{ inputs.baseline }}
+          PREVIEW_ID: ${{ inputs.preview_run_id }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$TARGET" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          [[ "$BASELINE" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$BASELINE" "$TARGET"
+          [[ "$PREVIEW_ID" =~ ^[0-9]+$ ]]
+          test "$CONFIRMATION" = 'APPLY CLUB ACCESS SCHEMA'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIEW_ID" | jq -e --arg sha "$TARGET" --arg baseline "$BASELINE" '.head_sha == $sha and .head_branch == "main" and .event == "workflow_dispatch" and .status == "completed" and .conclusion == "success" and .path == ".github/workflows/reg-gym-club-access-preview.yml" and .display_title == ("Club access schema preview " + $baseline)' >/dev/null
+      - name: Validate guarded migration locally
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/reg_driver.py scripts/reg_remote.py
+          python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
+      - name: Apply additive schema after verified backup
+        env:
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: gym_club_access_schema
+          APPLY: 'true'
+          BASELINE: ${{ inputs.baseline }}
+        run: |
+          set -euo pipefail
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/club-access-apply.log"
+          grep -Eq '^GYM_CLUB_ACCESS_SCHEMA_STATE=(PENDING|UPGRADE_PENDING|READY)$' "$RUNNER_TEMP/club-access-apply.log"
+          grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/club-access-apply.log"
+          if grep -Fxq 'GYM_CLUB_ACCESS_SCHEMA_STATE=READY' "$RUNNER_TEMP/club-access-apply.log"; then
+            grep -Fxq 'GYM_CLUB_ACCESS_ALREADY_READY' "$RUNNER_TEMP/club-access-apply.log"
+          else
+            grep -Eq '^VERIFIED_BACKUP_ID=.+$' "$RUNNER_TEMP/club-access-apply.log"
+            grep -Fxq 'GYM_CLUB_ACCESS_SCHEMA_APPLY_OK' "$RUNNER_TEMP/club-access-apply.log"
+          fi
+          echo "Schema apply completed only after the matching successful read-only preview and verified backup." >> "$GITHUB_STEP_SUMMARY"

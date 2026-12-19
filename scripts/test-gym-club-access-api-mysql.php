@@ -19,8 +19,8 @@ if(gymClubAccessState($db)==='pending')gymClubAccessInstall($db);
 clubApiCheck(gymClubAccessState($db)==='ready','Club access schema not ready');
 $gym='club-access-api-fixture';
 query($db,'INSERT INTO gym_locations(id,name,location) VALUES(?,?,?) ON DUPLICATE KEY UPDATE name=VALUES(name)',$gym,'Club access API fixture','');
-$platform='club-api-platform';$member='club-api-member';$other='club-api-other';
-foreach([[$platform,1],[$member,0],[$other,0]] as [$login,$isAdmin]){
+$platform='club-api-platform';$member='club-api-member';$other='club-api-other';$clubAdmin='club-api-manager';$foreignAdmin='club-api-foreign-manager';
+foreach([[$platform,1],[$member,0],[$other,0],[$clubAdmin,0],[$foreignAdmin,0]] as [$login,$isAdmin]){
  query($db,'INSERT INTO accounts(login,display_login,login_key,hash,admin,active,temporary,generation) VALUES(?,?,?,?,?,1,0,0) ON DUPLICATE KEY UPDATE login=login',
   $login,$login,$login,password_hash('fixture-password',PASSWORD_DEFAULT),$isAdmin);
 }
@@ -30,6 +30,13 @@ query($db,'DELETE FROM gym_access_codes WHERE gym_id=?',$gym);
 $platformUser=['login'=>$platform,'admin'=>1,'temporary'=>0];
 $memberUser=['login'=>$member,'admin'=>0,'temporary'=>0];
 $otherUser=['login'=>$other,'admin'=>0,'temporary'=>0];
+$foreignGym='club-access-api-foreign-fixture';
+query($db,'INSERT INTO gym_locations(id,name,location) VALUES(?,?,?) ON DUPLICATE KEY UPDATE name=VALUES(name)',$foreignGym,'Foreign club API fixture','');
+foreach([$clubAdmin,$foreignAdmin] as $staffLogin)query($db,"UPDATE accounts SET account_type='club_admin' WHERE login=?",$staffLogin);
+gymClubStaffInsert($db,$gym,$clubAdmin,$platform);
+gymClubStaffInsert($db,$foreignGym,$foreignAdmin,$platform);
+$clubAdminUser=['login'=>$clubAdmin,'admin'=>0,'account_type'=>'club_admin','temporary'=>0];
+$foreignAdminUser=['login'=>$foreignAdmin,'admin'=>0,'account_type'=>'club_admin','temporary'=>0];
 $key=gymAccessCodeKey(['gym_access_code_key'=>'fixture-code-secret-not-production']);
 $issued=gymAccessIssueBatch($db,$gym,$platform,5,$key);
 clubApiCheck($issued['issued']===5&&count($issued['codes'])===5,'Batch issue count mismatch');
@@ -39,8 +46,9 @@ clubApiCheck(is_string($normalized)&&preg_match('/^[АВГДЕЖИЙКЛМНПР
 clubApiCheck(gymAccessNormalizeCode('к7м2р9')==='К7М2Р9'&&gymAccessNormalizeCode('К7М2Р')===null&&gymAccessNormalizeCode('К7М2Р99')===null&&gymAccessNormalizeCode('123456')===null&&gymAccessNormalizeCode('КМРТВА')===null&&gymAccessNormalizeCode('K7M2P9')===null,'Mixed Cyrillic normalization failed');
 clubApiCheck(count(array_unique(array_column($codes,'code')))===5,'Duplicate codes in batch');
 clubApiCheck(gymAccessNormalizeCode('BM-OOOO-LLLL-IIII-UUUU')===null,'Ambiguous characters were accepted');
-$stored=query($db,'SELECT code_hash,code_hint,issued_at,expires_at FROM gym_access_codes WHERE id=?',$first['id'])->fetch();
-clubApiCheck(hash_equals($stored['code_hash'],gymAccessCodeHash($normalized,$key))&&!hash_equals($stored['code_hash'],hash('sha256',$normalized,true)),'Only the keyed code hash must be stored');
+$stored=query($db,'SELECT code_hash,code_ciphertext,code_hint,issued_at,expires_at FROM gym_access_codes WHERE id=?',$first['id'])->fetch();
+clubApiCheck(hash_equals($stored['code_hash'],gymAccessCodeHash($normalized,$key))&&!hash_equals($stored['code_hash'],hash('sha256',$normalized,true)),'Verification must retain the keyed code hash');
+clubApiCheck(is_string($stored['code_ciphertext'])&&$stored['code_ciphertext']!==$normalized&&gymAccessDecryptCode($stored['code_ciphertext'],$key)===$normalized,'Issued code ciphertext must authenticate and round trip');
 clubApiCheck($stored['code_hint']===$first['hint']&&preg_match('/^[0-9]$/D',$first['hint'])===1,'Code hint mismatch');
 $issuedAt=new DateTimeImmutable($stored['issued_at'],new DateTimeZone('UTC'));
 $expiresAt=new DateTimeImmutable($stored['expires_at'],new DateTimeZone('UTC'));
@@ -72,23 +80,36 @@ $expiredChallenge=gymAccessPrepare($db,$fifth['code'],'198.51.100.'.random_int(1
 $expiredHash=hash('sha256',hex2bin($expiredChallenge['challengeToken']),true);
 query($db,'UPDATE gym_access_challenges SET expires_at=? WHERE challenge_hash=?','2000-01-01 00:00:00.000000',$expiredHash);
 clubApiExpectError(fn()=>gymAccessActivate($db,$otherUser,$expiredChallenge['challengeToken']),409,'An expired challenge was activated');
-$state=gymAccessAdminState($db,$gym);
+$state=gymAccessAdminState($db,$gym,$key,$platformUser);
 clubApiCheck(count($state['codes'])===5&&count($state['memberships'])===1,'Admin state summary mismatch');
-clubApiCheck(!array_filter($state['codes'],fn($c)=>array_key_exists('code',$c)),'Full codes leaked into the admin listing');
+$staffState=gymAccessAdminState($db,$gym,$key,$clubAdminUser);
+clubApiCheck($staffState['codes'][0]['code']!==null,'Assigned club administrator could not read own club code');
+clubApiExpectError(fn()=>gymAccessAdminState($db,$gym,$key,$foreignAdminUser),404,'Foreign club administrator retrieved another club code');
+clubApiCheck(count(array_filter($state['codes'],fn($c)=>$c['id']===$first['id']&&$c['code']===$first['code']&&!isset($c['code_ciphertext'])))===1,'Authorized registry code mismatch');
+clubApiCheck($state['memberships'][0]['activationCode']===$first['code'],'Member activation code mismatch');
+clubApiExpectError(fn()=>gymAccessAdminState($db,$gym,$key,$memberUser),404,'Athlete accessed registry');
 clubApiCheck(!array_key_exists('account_login',$state['memberships'][0]),'Internal account key leaked into club membership listing');
 $_GET=['gym'=>$gym];
 clubApiCall(fn()=>gymClubAccessAdminEndpoint($db,['login'=>$platform,'admin'=>0,'temporary'=>0],false,new stdClass,$key),404);
 clubApiCall(fn()=>gymClubAccessAdminEndpoint($db,['login'=>$platform,'admin'=>1,'temporary'=>1],false,new stdClass,$key),403);
 $adminState=clubApiCall(fn()=>gymClubAccessAdminEndpoint($db,$platformUser,false,new stdClass,$key));
 clubApiCheck($adminState['gym']['id']===$gym,'Admin endpoint did not return selected club');
+$staffState=clubApiCall(fn()=>gymClubAccessAdminEndpoint($db,$clubAdminUser,false,new stdClass,$key));
+clubApiCheck($staffState['codes'][0]['code']!==null,'Assigned club admin endpoint did not return own club code');
+clubApiCall(fn()=>gymClubAccessAdminEndpoint($db,$foreignAdminUser,false,new stdClass,$key),404);
 $_GET=[];
 $issuedByEndpoint=clubApiCall(fn()=>gymClubAccessAdminEndpoint($db,$platformUser,true,(object)['action'=>'issue-batch','gymId'=>$gym,'count'=>1],$key));
 clubApiCheck($issuedByEndpoint['issued']===1&&count($issuedByEndpoint['codes'])===1&&isset($issuedByEndpoint['codes'][0]['code']),'Admin endpoint did not reveal the new code once');
 $mine=clubApiCall(fn()=>gymClubAccessMineEndpoint($db,$memberUser,false));
 clubApiCheck(count($mine['gyms'])===1&&$mine['gyms'][0]['id']===$gym,'Member club list mismatch');
+clubApiCheck(!str_contains(json_encode($mine,JSON_THROW_ON_ERROR),$first['code'])&&!str_contains(json_encode($mine,JSON_THROW_ON_ERROR),'activationCode'),'Athlete membership endpoint leaked plaintext activation code');
 clubApiCall(fn()=>gymClubAccessMineEndpoint($db,['login'=>$member,'admin'=>0,'temporary'=>1],false),403);
 $_GET=['athlete'=>$member];clubApiCall(fn()=>gymClubAccessMineEndpoint($db,$memberUser,false),403);$_GET=[];
 $rateIp='203.0.113.'.random_int(1,254);$limited=false;
 for($i=0;$i<6;$i++)$limited=gymAccessRateLimited($db,$rateIp)||$limited;
 clubApiCheck($limited,'Per-IP rate limit did not engage');
+ // Remove the additional role fixtures before the next MySQL regression shares this database.
+ query($db,'DELETE FROM gym_club_staff WHERE account_login IN (?,?)',$clubAdmin,$foreignAdmin);
+ query($db,'DELETE FROM accounts WHERE login IN (?,?)',$clubAdmin,$foreignAdmin);
+ query($db,'DELETE FROM gym_locations WHERE id=?',$foreignGym);
 echo "GYM_CLUB_ACCESS_CODE_FORMAT_HASH_30D_RATE_LIMIT_CHALLENGE_ACTIVATION_IDEMPOTENCE_REVOKE_EXPIRE_ADMIN_OK\n";

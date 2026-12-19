@@ -159,6 +159,12 @@ aclCall(fn()=>gymClubAccessAdminEndpoint($db,$managerUser,false,new stdClass,$ke
 $_GET=[];
 $issued=aclCall(fn()=>gymClubAccessAdminEndpoint($db,$managerUser,true,(object)['action'=>'issue-batch','gymId'=>$alpha,'count'=>1],$key));
 aclCheck($issued['issued']===1&&isset($issued['codes'][0]['code']),'Club admin could not issue own club access code');
+$_GET=['gym'=>$alpha];
+$registry=aclCall(fn()=>gymClubAccessAdminEndpoint($db,$managerUser,false,new stdClass,$key));
+aclCheck(count(array_filter($registry['codes'],fn($c)=>$c['id']===$issued['codes'][0]['id']&&$c['code']===$issued['codes'][0]['code']&&!array_key_exists('code_ciphertext',$c)))===1,'Own club registry did not reveal issued code safely');
+$_GET=['gym'=>$beta];
+aclCall(fn()=>gymClubAccessAdminEndpoint($db,$managerUser,false,new stdClass,$key),404);
+$_GET=[];
 aclCall(fn()=>gymClubAccessAdminEndpoint($db,$managerUser,true,(object)['action'=>'issue-batch','gymId'=>$beta,'count'=>1],$key),404);
 $_GET=[];
 $catalog=aclCall(fn()=>gymEndpoint($db,$managerUser,'/api/gym/admin',false,new stdClass));
