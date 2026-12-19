@@ -54,8 +54,11 @@ function gymPresenceAuditState(PDO $db): string {
 }
 function gymRegistryInstall(PDO $db): void {
  $state=gymRegistryState($db);
- if($state==='pending')foreach(explode(';',file_get_contents(__DIR__.'/gym-instances.sql')) as $sql)if(trim($sql)!=='')$db->exec($sql);
- elseif($state==='upgrade')$db->exec('ALTER TABLE gym_equipment_instances ADD COLUMN presence_confirmed BOOLEAN NOT NULL DEFAULT TRUE AFTER archived');
+ if($state==='pending'){
+  foreach(explode(';',file_get_contents(__DIR__.'/gym-instances.sql')) as $sql){if(trim($sql)!=='')$db->exec($sql);}
+ }elseif($state==='upgrade'){
+  $db->exec('ALTER TABLE gym_equipment_instances ADD COLUMN presence_confirmed BOOLEAN NOT NULL DEFAULT TRUE AFTER archived');
+ }
  // Upgrade is complete only after both the presence column and audit table exist.
  // Re-check the registry after the additive audit migration, not between DDL steps.
  if(gymPresenceAuditState($db)==='pending'){$audit=__DIR__.'/gym-presence-audit.sql';if(!is_file($audit))throw new RuntimeException('Presence audit schema missing');$db->exec(file_get_contents($audit));}
