@@ -191,7 +191,12 @@ def plan(home, payload):
     if gym:
         require(all(ROOTS[1]+"/"+n in changed and ROOTS[1]+"/"+n not in old for n in GYM_INSTALL_FILES), "Gym first installation requires exact new migration and seed files")
     qr = payload.get("operation") == "gym_qr_release"
-    if qr:
+    qr_upgrade = qr and payload.get("qr_presence_upgrade") is True
+    presence_files = {ROOTS[1]+"/"+n for n in ("gym-instances.php","gym-instances.sql","gym-presence-audit.sql","gym-qr.php","migrate-gym-instances.php","migrate-gym-qr-release.php")} | {ROOTS[0]+"/"+n for n in ("app.js","gym-instances.js","gym-qr-center.js","gym-qr.js","gym.css","gym.js","index.html","sw.js")}
+    if qr_upgrade:
+        require(payload["baseline_commit"]=="cca984269b189240cd436b8fe4da867d02167eff","Presence upgrade requires reviewed baseline")
+        require(set(changed)==presence_files and set(new)-set(old)=={ROOTS[1]+"/gym-presence-audit.sql"},"Presence upgrade requires exact reviewed files")
+    if qr and not qr_upgrade:
         require(QR_SCHEMA_FILES <= set(changed) and not (QR_SCHEMA_FILES & set(old)), "QR first release requires exact new migration files")
         require(all(ROOTS[1]+"/"+n in changed for n in QR_RELEASE_BUNDLE), "Incomplete QR migration bundle")
     body_v6 = payload.get("operation") == "body_v6_release"
@@ -231,7 +236,7 @@ def plan(home, payload):
         wardrobe_fit=name.startswith(ROOTS[0]+"/avatar/wardrobe/fit/") and p.suffix.lower()==".bin"
         reviewed_root_config=name==ROOTS[0]+"/.htaccess"
         gym_exception=(gym and name in GYM_MIGRATION_FILES or qr and name in QR_SCHEMA_FILES or club and name in CLUB_SCHEMA_FILES) and name not in old
-        require((aead and name==ROOTS[1]+"/gym-club-access.sql") or (roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or gym_exception or (body_v6 and name in BODY_V6_SQL) or reviewed_root_config or wardrobe_fit or p.suffix.lower() in {".php",".js",".css",".html",".json",".webmanifest",".webp",".png",".jpg",".jpeg",".svg",".glb",".txt",".woff2"}, "Manual review required for " + name)
+        require((aead and name==ROOTS[1]+"/gym-club-access.sql") or (roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or (qr_upgrade and name in presence_files) or gym_exception or (body_v6 and name in BODY_V6_SQL) or reviewed_root_config or wardrobe_fit or p.suffix.lower() in {".php",".js",".css",".html",".json",".webmanifest",".webp",".png",".jpg",".jpeg",".svg",".glb",".txt",".woff2"}, "Manual review required for " + name)
         require((roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or gym_exception or not (p.name.startswith("migrate-") or p.name in {"install.php","composer.json","composer.lock"} or p.name.startswith("uninstall")), "Migration/dependency changes require manual release")
     drift = [name for name,h in old.items() if current(safe_path(home,name)) != h]
     require(not drift, "Baseline differs: " + ", ".join(drift[:12]) + " (total " + str(len(drift)) + ")")
@@ -358,8 +363,11 @@ def run_qr_migration(home,store,blobs,apply=False):
     require(config.is_file() and not config.is_symlink(),"Missing server config")
     with tempfile.TemporaryDirectory(prefix=".gym-qr-install-",dir=store) as tmp:
         folder=Path(tmp)
-        for name in sorted(QR_RELEASE_BUNDLE):
-            atomic_copy(folder/name,blobs[ROOTS[1]+"/"+name],0o600)
+        for name in sorted(QR_RELEASE_BUNDLE | {"gym-presence-audit.sql"}):
+            key=ROOTS[1]+"/"+name
+            source=blobs.get(key,safe_path(home,key))
+            if name=="gym-presence-audit.sql" and key not in blobs and not source.is_file():continue
+            atomic_copy(folder/name,source,0o600)
         for name in ("storage.php","validation.php"):
             atomic_copy(folder/name,safe_path(home,ROOTS[1]+"/"+name),0o600)
         try:
@@ -368,7 +376,7 @@ def run_qr_migration(home,store,blobs,apply=False):
             raise RuntimeError("QR migration failed; inspect additive tables before retry") from None
         lines=result.stdout.decode("utf-8","replace").splitlines()
         marker="GYM_QR_RELEASE_SCHEMA_READY" if apply else "GYM_QR_RELEASE_PREVIEW_OK"
-        states=[v for v in lines if v in {"GYM_QR_RELEASE_SCHEMA_STATE=PENDING","GYM_QR_RELEASE_SCHEMA_STATE=READY"}]
+        states=[v for v in lines if v in {"GYM_QR_RELEASE_SCHEMA_STATE=PENDING","GYM_QR_RELEASE_SCHEMA_STATE=UPGRADE","GYM_QR_RELEASE_SCHEMA_STATE=READY"}]
         require(marker in lines and len(states)==1,"Invalid QR migration result")
         print(states[0],flush=True)
         print(marker,flush=True)
