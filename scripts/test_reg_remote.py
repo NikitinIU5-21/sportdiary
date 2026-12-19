@@ -29,6 +29,11 @@ class Operations(unittest.TestCase):
                        "OPERATION: gym_club_access_schema","APPLY: 'true'",
                        "VERIFIED_BACKUP_ID=","GYM_CLUB_ACCESS_SCHEMA_APPLY_OK"):
             self.assertIn(marker,apply)
+        # The post-apply preview is READY as well. Choose the success marker,
+        # not READY itself, to distinguish a real migration from a no-op.
+        self.assertIn("if grep -Fxq 'GYM_CLUB_ACCESS_SCHEMA_APPLY_OK'",apply)
+        self.assertNotIn("if grep -Fxq 'GYM_CLUB_ACCESS_SCHEMA_STATE=READY'",apply)
+        self.assertIn("GYM_CLUB_ACCESS_ALREADY_READY",apply)
 
     def test_regular_deploy_checks_applied_onboarding_migration_before_preview_and_apply(self):
         p={**self.payload,"operation":"deploy"}
