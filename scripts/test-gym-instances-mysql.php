@@ -19,6 +19,7 @@ $one=$s['instances'][0];$two=$s['instances'][1];regCheck($one['id']!==$two['id']
 $withdraw=$call(['action'=>'presence','id'=>$one['id'],'revision'=>$one['revision'],'confirmed'=>false]);regCheck(!$withdraw['instances'][0]['confirmed']&&$withdraw['pendingCount']===1,'Individual confirmation withdrawal failed');
 $restore=$call(['action'=>'presence-batch','changes'=>[['id'=>$one['id'],'revision'=>$withdraw['instances'][0]['revision'],'confirmed'=>true],['id'=>$two['id'],'revision'=>$two['revision'],'confirmed'=>false]]]);regCheck($restore['confirmedCount']===1&&$restore['pendingCount']===1&&count($restore['history'])===3,'Bulk confirmation or audit failed');
 regCall(fn()=>gymRegistryEndpoint($db,$admin,true,(object)['equipmentId'=>$id,'action'=>'presence-batch','changes'=>[['id'=>$one['id'],'revision'=>$one['revision'],'confirmed'=>false]]]),409);
+$one=array_values(array_filter($restore['instances'],fn($i)=>$i['id']===$one['id']))[0];$two=array_values(array_filter($restore['instances'],fn($i)=>$i['id']===$two['id']))[0];
 $over=$b;$over['requestId']='22222222-2222-4222-8222-222222222222';regCall(fn()=>gymRegistryEndpoint($db,$admin,true,(object)(['equipmentId'=>$id]+$over)),409);
 $arch=$call(['action'=>'instance','id'=>$one['id'],'revision'=>$one['revision'],'zone'=>'Zone B','archived'=>true]);regCheck($arch['activeCount']===1&&$arch['instances'][0]['code']===$one['code'],'Archive reused code');
 $s=$call($over);regCheck($s['activeCount']===3&&count($s['instances'])===4,'Archived entry not retained');
