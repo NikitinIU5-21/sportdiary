@@ -44,7 +44,7 @@ export async function mountGym(host,{owner,fitScope,admin=false,platformAdmin=ad
   if(!host.isConnected)return;
   host.innerHTML='<p class="error" data-gym-error role="alert"></p>';
   if(editor){renderEditor();return;}
-  if(qrMode&&admin&&gymId){host.insertAdjacentHTML("beforeend",btn("qr-back","← К оборудованию"));const section=document.createElement("div");host.append(section);void mountQrCenter(section,gymId);return;}
+  if(qrMode&&admin&&gymId){host.insertAdjacentHTML("beforeend",btn("qr-back","← К оборудованию"));const section=document.createElement("div");host.append(section);void mountQrCenter(section,gymId,{onEquipment:id=>{if(!section.isConnected||!data.machines.some(m=>m.id===id&&m.gymId===gymId))return;qrMode=false;detail=id;render();}});return;}
   const machine=data.machines.find(m=>m.id===detail);
   if(machine){renderDetail(machine);return;}
   if(!admin&&showMemberships){
