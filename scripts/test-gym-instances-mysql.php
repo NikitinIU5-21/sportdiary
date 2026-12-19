@@ -5,7 +5,7 @@ require __DIR__.'/../lift-diary-private/gym-instances.php';
 function regCheck(bool $ok,string $m):void{if(!$ok)throw new RuntimeException($m);}
 function regCall(callable $fn,int $status=200):array{http_response_code(200);ob_start();try{$fn();$raw=ob_get_clean();}catch(Throwable $e){ob_end_clean();throw $e;}regCheck(http_response_code()===$status,'Unexpected status '.http_response_code());return json_decode($raw,true,flags:JSON_THROW_ON_ERROR);}
 $db=new PDO('mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4','lift_fixture','fixture-only-password',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
-gymInstall($db);require_once __DIR__.'/../lift-diary-private/migrate-gym-qr-release.php';regCheck(gymQrReleaseState($db)==='pending','QR release must be pending before fixture migration');regCheck(gymRegistryState($db)==='pending','Expected pending schema');gymRegistryInstall($db);gymRegistryInstall($db);regCheck(gymRegistryState($db)==='ready','Schema not ready');
+gymInstall($db);require_once __DIR__.'/../lift-diary-private/migrate-gym-qr-release.php';regCheck(gymQrReleaseState($db)==='pending','QR release must be pending before fixture migration');regCheck(gymRegistryState($db)==='pending','Expected pending schema');gymRegistryInstall($db);gymRegistryInstall($db);regCheck(gymRegistryState($db)==='ready'&&gymPresenceAuditState($db)==='ready','Schema or presence audit not ready');
 $id='boomerang-001';query($db,"UPDATE gym_equipment SET data=JSON_SET(data,'$.quantity',3) WHERE id=?",$id);
 $_GET=['equipment'=>$id];
 $admin=['login'=>'fixture-admin','admin'=>1,'temporary'=>0];$call=fn($b)=>regCall(fn()=>gymRegistryEndpoint($db,$admin,true,(object)(['equipmentId'=>$id]+$b)));
@@ -15,7 +15,10 @@ $_GET['athlete']='another';regCall(fn()=>gymRegistryEndpoint($db,$admin,false,ne
 $initial=regCall(fn()=>gymRegistryEndpoint($db,$admin,false,new stdClass));regCheck($initial['activeCount']===0&&$initial['permissions']['gym']['allowed']&&$initial['permissions']['model']['textAllowed']&&!$initial['permissions']['model']['photosAllowed'],'Unexpected initial consent or inventory');
 $b=['action'=>'create','count'=>2,'zone'=>'Zone A','requestId'=>'11111111-1111-4111-8111-111111111111'];
 $s=$call($b);regCheck($s['activeCount']===2&&count($s['instances'])===2,'Batch not created');regCheck($s===$call($b),'Batch repeat modified inventory');
-$one=$s['instances'][0];$two=$s['instances'][1];regCheck($one['id']!==$two['id']&&$one['code']!==$two['code'],'Duplicate identity');
+$one=$s['instances'][0];$two=$s['instances'][1];regCheck($one['id']!==$two['id']&&$one['code']!==$two['code']&&$one['confirmed']&&$two['confirmed'],'New instances must be confirmed by default');
+$withdraw=$call(['action'=>'presence','id'=>$one['id'],'revision'=>$one['revision'],'confirmed'=>false]);regCheck(!$withdraw['instances'][0]['confirmed']&&$withdraw['pendingCount']===1,'Individual confirmation withdrawal failed');
+$restore=$call(['action'=>'presence-batch','changes'=>[['id'=>$one['id'],'revision'=>$withdraw['instances'][0]['revision'],'confirmed'=>true],['id'=>$two['id'],'revision'=>$two['revision'],'confirmed'=>false]]]);regCheck($restore['confirmedCount']===1&&$restore['pendingCount']===1&&count($restore['history'])===3,'Bulk confirmation or audit failed');
+regCall(fn()=>gymRegistryEndpoint($db,$admin,true,(object)['equipmentId'=>$id,'action'=>'presence-batch','changes'=>[['id'=>$one['id'],'revision'=>$one['revision'],'confirmed'=>false]]]),409);
 $over=$b;$over['requestId']='22222222-2222-4222-8222-222222222222';regCall(fn()=>gymRegistryEndpoint($db,$admin,true,(object)(['equipmentId'=>$id]+$over)),409);
 $arch=$call(['action'=>'instance','id'=>$one['id'],'revision'=>$one['revision'],'zone'=>'Zone B','archived'=>true]);regCheck($arch['activeCount']===1&&$arch['instances'][0]['code']===$one['code'],'Archive reused code');
 $s=$call($over);regCheck($s['activeCount']===3&&count($s['instances'])===4,'Archived entry not retained');
