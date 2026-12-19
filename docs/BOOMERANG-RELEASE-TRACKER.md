@@ -164,3 +164,6 @@
 ### #148 — AEAD core (этап 1)
 
 Добавлены изолированные PHP-функции AES-256-GCM с версией формата, отдельным производным ключом, случайным nonce и проверкой тега. Регрессия подключена к scripts/check.mjs. Хранение, миграция, API и UI пока не изменены; CI ожидается.
+
+
+**#148, этап 2:** добавлена nullable колонка code_ciphertext, legacy schema распознаётся как upgrade_pending, CLI apply выполняет аддитивный ALTER. MySQL fixture проверяет read-only preview и сохранение старого хеша/членства. CI не подтверждён; release guards требуют отдельной сверки. Production не изменён.
