@@ -1,4 +1,5 @@
 name: Club access schema preview REG.RU
+run-name: Club access schema preview ${{ inputs.baseline }}
 on:
   workflow_dispatch:
     inputs:
