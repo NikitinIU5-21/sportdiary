@@ -234,19 +234,21 @@ function gymAccessRevokeCode(PDO $db,string $gymId,string $codeId,string $actor,
   return ['ok'=>true,'revoked'=>true];
  });
 }
-function gymAccessAdminState(PDO $db,string $gymId): array {
+function gymAccessAdminState(PDO $db,string $gymId,string $key,array $actor): array {
+ if(!gymCanManage($db,$actor,$gymId)||!empty($actor['temporary']))gymAccessError('Зал не найден или нет прав.',404);
  if(!is_string($gymId)||!gymId($gymId))gymAccessError('Некорректный зал.');
  $gym=query($db,'SELECT id,name,location,archived FROM gym_locations WHERE id=?',$gymId)->fetch();
  if(!$gym)gymAccessError('Зал не найден.',404);
- $codes=query($db,"SELECT id,code_hint,issued_at,expires_at,redeemed_at,revoked_at,
+ $codes=query($db,"SELECT id,code_hint,code_ciphertext,issued_at,expires_at,redeemed_at,revoked_at,
   CASE WHEN revoked_at IS NOT NULL THEN 'revoked'
    WHEN redeemed_at IS NOT NULL THEN 'used'
    WHEN expires_at<=UTC_TIMESTAMP(6) THEN 'expired' ELSE 'available' END AS status
   FROM gym_access_codes WHERE gym_id=? ORDER BY issued_at DESC,id DESC LIMIT 100",$gymId)->fetchAll();
- $members=query($db,"SELECT m.account_login,COALESCE(NULLIF(a.display_login,''),'Участник') AS display_login,m.status,m.activated_at
-  FROM gym_memberships m JOIN accounts a ON a.login=m.account_login
+ foreach($codes as &$entry){$entry['code']=gymAccessDecryptCode($entry['code_ciphertext'],$key);unset($entry['code_ciphertext']);}unset($entry);
+ $members=query($db,"SELECT m.account_login,COALESCE(NULLIF(a.display_login,''),'Участник') AS display_login,m.status,m.activated_at,c.code_ciphertext
+  FROM gym_memberships m JOIN accounts a ON a.login=m.account_login JOIN gym_access_codes c ON c.id=m.source_code_id AND c.gym_id=m.gym_id
   WHERE m.gym_id=? ORDER BY m.activated_at DESC,m.account_login LIMIT 200",$gymId)->fetchAll();
- foreach($members as &$member){$member['activatedAt']=$member['activated_at'];unset($member['activated_at'],$member['account_login']);}unset($member);
+ foreach($members as &$member){$member['activatedAt']=$member['activated_at'];$member['activationCode']=gymAccessDecryptCode($member['code_ciphertext'],$key);unset($member['activated_at'],$member['account_login'],$member['code_ciphertext']);}unset($member);
  return ['gym'=>['id'=>$gym['id'],'name'=>$gym['name'],'location'=>$gym['location'],'archived'=>(bool)$gym['archived']],
   'codes'=>$codes,'memberships'=>$members];
 }
@@ -430,7 +432,7 @@ function gymClubAccessAdminEndpoint(PDO $db,array $user,bool $post,stdClass $bod
   if(!$post){
    $gymId=$_GET['gym']??null;if(!is_string($gymId)||!gymId($gymId)){fail('Некорректный зал.');return;}
    if(!gymCanManage($db,$user,$gymId)){fail('Зал не найден или нет прав.',404);return;}
-   respond(gymAccessAdminState($db,$gymId));return;
+   respond(gymAccessAdminState($db,$gymId,$key,$user));return;
   }
   $fields=get_object_vars($body);$action=$body->action??null;$gymId=$body->gymId??null;
   if(!is_string($gymId)||!gymId($gymId)){fail('Некорректный зал.');return;}
