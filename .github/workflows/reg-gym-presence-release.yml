@@ -108,22 +108,12 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/presence-release.log"
-          grep -Eq '^GYM_QR_RELEASE_SCHEMA_STATE=(UPGRADE|READY) "$RUNNER_TEMP/presence-release.log"
+          grep -Eq '^GYM_QR_RELEASE_SCHEMA_STATE=(UPGRADE|READY)$' "$RUNNER_TEMP/presence-release.log"
           grep -Fxq 'ONBOARDING_MIGRATION_PENDING=0' "$RUNNER_TEMP/presence-release.log"
           grep -Fxq 'STAGE_FINISH_OK' "$RUNNER_TEMP/presence-release.log"
           grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/presence-release.log"
           if [ "$APPLY" = true ]; then
             grep -Fxq 'GYM_QR_RELEASE_SCHEMA_READY' "$RUNNER_TEMP/presence-release.log"
-            grep -Fxq "DEPLOYED_COMMIT=$GITHUB_SHA" "$RUNNER_TEMP/presence-release.log"
-          else
-            grep -Fxq 'PREVIEW_ONLY' "$RUNNER_TEMP/presence-release.log"
-          fi
- "$RUNNER_TEMP/presence-release.log"
-          grep -Fxq 'ONBOARDING_MIGRATION_PENDING=0' "$RUNNER_TEMP/presence-release.log"
-          grep -Fxq 'STAGE_FINISH_OK' "$RUNNER_TEMP/presence-release.log"
-          grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/presence-release.log"
-          if [ "$APPLY" = true ]; then
-            grep -Fxq 'CLUB_ACCESS_RELEASE_SCHEMA_READY' "$RUNNER_TEMP/presence-release.log"
             grep -Fxq "DEPLOYED_COMMIT=$GITHUB_SHA" "$RUNNER_TEMP/presence-release.log"
           else
             grep -Fxq 'PREVIEW_ONLY' "$RUNNER_TEMP/presence-release.log"

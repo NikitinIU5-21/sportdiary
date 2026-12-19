@@ -17,7 +17,9 @@ $defaultToken=$op('issue')['token'];qrCheck(gymQrPublicCard($db,$defaultToken)['
 $gp=$s['permissions']['gym'];$s=$change(['action'=>'gym-policy','allowed'=>true,'confirmed'=>true,'revision'=>$gp['revision'],'catalogRevision'=>$gp['catalogRevision']]);$mp=$s['permissions']['model'];$s=$change(['action'=>'model-policy','textAllowed'=>true,'photosAllowed'=>false,'confirmed'=>true,'revision'=>$mp['revision'],'catalogRevision'=>$mp['catalogRevision'],'gymPolicyRevision'=>$s['permissions']['gym']['revision']]);
 $t=$op('issue')['token'];qrCheck(gymQrToken($t)&&$op('issue')['token']===$t,'Issue not idempotent');$card=gymQrPublicCard($db,$t);qrCheck($card!==null&&$card['photoCount']===0&&!isset($card['notes'],$card['token'],$card['equipmentId'])&&$card['code']===$instance['code'],'Public DTO invalid');
 // Simulate the installed legacy registry on the isolated fixture only.
+qrCheck(gymQrAnalyticsState($db)==='pending','Expected pending analytics before legacy simulation');
 gymQrAnalyticsInstall($db);
+qrCheck(gymQrAnalyticsState($db)==='ready','Analytics install failed');
 qrCheck(query($db,'SELECT DATABASE()')->fetchColumn()==='lift_fixture','Fixture database required');
 $legacyPassport=gymQrAdminList($db,$id)[0];
 $legacyRows=query($db,'SELECT id,inventory_no,revision,archived FROM gym_equipment_instances ORDER BY inventory_no')->fetchAll();
