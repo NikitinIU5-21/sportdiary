@@ -1,0 +1,74 @@
+name: REG.RU AEAD club code release
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: 'Full SHA of currently installed release'
+        required: true
+        type: string
+      reviewed_sha:
+        description: 'Full SHA of reviewed main release'
+        required: true
+        type: string
+      apply:
+        description: 'Publish changes (unchecked = preview only)'
+        type: boolean
+        default: false
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  operation:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: fixture-root-password
+          MYSQL_DATABASE: lift_fixture
+          MYSQL_USER: lift_fixture
+          MYSQL_PASSWORD: fixture-only-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql
+          coverage: none
+          tools: composer:v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/check.mjs
+      - run: composer validate --no-check-publish
+        working-directory: lift-diary-private
+      - run: python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
+      - name: Export expected schema from isolated MySQL fixture
+        run: php scripts/export_fixture_schema.php > "$RUNNER_TEMP/lift-expected-schema.json"
+      - name: Run restricted AEAD release on REG.RU
+        env:
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          EXPECTED_SCHEMA_PATH: ${{ runner.temp }}/lift-expected-schema.json
+          OPERATION: gym_code_aead_release
+          AEAD_REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+          BASELINE: ${{ inputs.baseline }}
+          APPLY: ${{ inputs.apply }}
+        run: python3 scripts/reg_driver.py
+

@@ -75,6 +75,23 @@ MySportDiary — персональный дневник силовых трен
 - [Релизы REG.RU](docs/REG-DEPLOY.md)
 
 
-### #148 — совместимость схемы для AEAD
+### #148 — AEAD core (этап 1)
 
-Старая версия `gymClubAccessState()` допускает ровно одно дополнительное поле: `gym_access_codes.code_ciphertext VARBINARY(128) NULL` без collation и generated attributes. Все остальные неизвестные поля и неверные определения по-прежнему отклоняются. Это промежуточный совместимый шаг перед отдельной миграцией и включением шифрования из PR #158. Регрессия проверяет корректную колонку, сохранность HMAC и отказ для `VARBINARY(64)` на синтетической MySQL. PR #159; CI ещё выполняется. Production не изменён.
+Добавлены изолированные PHP-функции AES-256-GCM с версией формата, отдельным производным ключом, случайным nonce и проверкой тега. Регрессия подключена к scripts/check.mjs. Хранение, миграция, API и UI пока не изменены; CI ожидается.
+
+
+**#148, этап 2:** добавлена nullable колонка code_ciphertext, legacy schema распознаётся как upgrade_pending, CLI apply выполняет аддитивный ALTER. MySQL fixture проверяет read-only preview и сохранение старого хеша/членства. CI не подтверждён; release guards требуют отдельной сверки. Production не изменён.
+
+
+**#148, этап 3:** выпуск приглашений сохраняет AEAD ciphertext вместе с прежним HMAC; MySQL API regression проверяет расшифровку и сохранение HMAC. Реестр пока не раскрывает код повторно. CI и production не подтверждены.
+
+
+**#148, этап 4–5:** защищённый административный реестр возвращает code и activationCode после gymCanManage; legacy null отображается как «Код выдан до обновления». Athlete API не изменён. Обновлены версии PWA assets. CI, browser ACL и release guards требуют подтверждения до merge/Preview; production не изменён.
+
+
+**#148 — release guard:** отдельный gym_club_access_schema принимает UPGRADE_PENDING, повторяет исходный preflight после проверенного backup, требует READY после apply. Добавлены Python regression tests. Regular Deploy не применяет DDL; совместимость публикации ещё проверяется. Fixture run 50443782290 failed, preview skipped; исправлено сравнение повторного preflight, новый CI ожидается. Production не изменён.
+
+
+### #148 — актуальный статус после PR #159
+
+PR #159 объединён в main коммитом `19dc75f8ce6bd749f38cbfd6a7caa8c41c12dd03`. CI #1318 прошёл полностью: PHP/JS, MySQL fixture, Python 3.8/3.12, browser Android/iOS/Desktop, WebKit и CI Release Gate; Verify release outcome успешен, Publish REG.RU пропущен. Основная ветка #158 синхронизируется с обновлённым main; новый CI обязателен. Production/REG.RU не менялись.
