@@ -194,7 +194,7 @@ def validate_release_migrations(operation, migrations):
     expected = [{"id":"202612130001_onboarding_data","table":"accounts","column":"onboarding_data","type":"JSON"}]
     if operation == "gym_release" and migrations:
         raise RuntimeError("Gym first installation requires an empty migration manifest")
-    if operation in {"deploy","onboarding_release","gym_qr_release","library_release","gym_club_access_release"} and migrations != expected:
+    if operation in {"deploy","onboarding_release","gym_qr_release","library_release","gym_club_access_release","gym_code_aead_release"} and migrations != expected:
         raise RuntimeError("Only exact onboarding migration is allowed")
     return migrations
 
@@ -202,13 +202,13 @@ def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
     operation = os.environ["OPERATION"]
-    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","gym_club_access_schema","gym_club_access_release","account_role_preview","account_role_release","club_admin_audit_release"}:
+    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","gym_club_access_schema","gym_club_access_release","gym_code_aead_release","account_role_preview","account_role_release","club_admin_audit_release"}:
         raise RuntimeError("Invalid operation")
     # Temporary removal of manual support-confirmation gate; pinned host verification remains mandatory.
     print("NOTICE: external SSH fingerprint not independently confirmed; strict pinned host verification remains enabled", flush=True)
     payload = {"operation":operation,"apply":os.environ.get("APPLY") == "true"}
     stream_entries = None
-    if operation in {"deploy","migration_preview","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release","account_role_release","club_admin_audit_release"}:
+    if operation in {"deploy","migration_preview","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release","gym_code_aead_release","account_role_release","club_admin_audit_release"}:
         baseline = os.environ["BASELINE"]
         target = git("rev-parse","HEAD").decode().strip()
         if not re.fullmatch("[0-9a-f]{40}",baseline) or target != os.environ["GITHUB_SHA"]:
@@ -223,6 +223,14 @@ def main():
                 payload["club_access_update"] = True
             payload["club_access_files"] = {name:Path("lift-diary-private",name).read_text(encoding="utf-8")
                                             for name in ("migrate-gym-club-access.php","storage.php","validation.php","gym.php","gym-club-access.php","gym-club-access.sql")}
+        if operation=="gym_code_aead_release":
+            if os.environ.get("APPLY") not in {"true","false"}:
+                raise RuntimeError("Explicit AEAD preview/apply required")
+            reviewed=os.environ.get("AEAD_REVIEWED_SHA","")
+            if not re.fullmatch("[0-9a-f]{40}",reviewed) or target!=reviewed:
+                raise RuntimeError("AEAD release requires exact reviewed target SHA")
+            payload["club_access_files"]={name:Path("lift-diary-private",name).read_text(encoding="utf-8")
+                for name in ("migrate-gym-club-access.php","storage.php","validation.php","gym.php","gym-club-access.php","gym-club-access.sql")}
         if operation=="club_admin_audit_release":
             if os.environ.get("APPLY") not in {"true","false"} or baseline!="65bb8876c9b10237b59cdd93c3c4d5e33a8d1dc9" or tree(target)!=tree("f564bc66473de8ca5d3a7ffdc9dc86e2e664cffd"):
                 raise RuntimeError("Club administrator release requires exact reviewed app tree, baseline and explicit mode")
@@ -239,13 +247,13 @@ def main():
             payload["library_seed_code"] = Path("scripts/workout_library_release.php").read_text(encoding="utf-8")
         if operation == "body_v6_release":
             payload["body_v6_migration_code"] = Path("scripts/body_v6_migration.php").read_text(encoding="utf-8")
-        if operation in {"deploy","migration_preview","onboarding_release","gym_qr_release","library_release","gym_club_access_release"}:
+        if operation in {"deploy","migration_preview","onboarding_release","gym_qr_release","library_release","gym_club_access_release","gym_code_aead_release"}:
             if operation == "migration_preview" and payload["apply"]:
                 raise RuntimeError("Production migration apply is disabled")
             payload["contract"] = json.loads(Path("scripts/schema-contract.json").read_text(encoding="utf-8"))
             payload["expected_metadata"] = json.loads(Path(os.environ["EXPECTED_SCHEMA_PATH"]).read_text(encoding="utf-8"))
             payload["preview_files"] = {name:Path("scripts",name).read_text(encoding="utf-8") for name in ("migration_engine.php","mysql_schema_metadata.php","migration_preview.php","migrations.json")}
-            if operation in {"onboarding_release","gym_qr_release","library_release","gym_club_access_release"}:
+            if operation in {"onboarding_release","gym_qr_release","library_release","gym_club_access_release","gym_code_aead_release"}:
                 payload["preview_files"]["onboarding_migration_apply.php"] = Path("scripts/onboarding_migration_apply.php").read_text(encoding="utf-8")
     elif operation == "backup_inventory":
         baseline = os.environ["BASELINE"]
