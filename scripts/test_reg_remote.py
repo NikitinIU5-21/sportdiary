@@ -18,6 +18,18 @@ class Operations(unittest.TestCase):
     def test_club_access_release_uses_confirmed_production_baseline_and_reviewed_app_tree(self):
         self.assertEqual(d.CLUB_ACCESS_REVIEWED_TREES["c1f926c77b28984699f59168b5bd98ab507282ca"], "ab4fc2e8dac6283dda61184ce5d199b4c82e8238")
 
+    def test_club_access_schema_apply_requires_matching_preview_confirmation_and_backup(self):
+        root=Path(__file__).resolve().parents[1]
+        preview=(root/".github/workflows/reg-gym-club-access-preview.yml").read_text(encoding="utf-8")
+        apply=(root/".github/workflows/reg-gym-club-access-schema-apply.yml").read_text(encoding="utf-8")
+        self.assertIn("run-name: Club access schema preview ${{ inputs.baseline }}",preview)
+        for marker in ("preview_run_id:","APPLY CLUB ACCESS SCHEMA",
+                       '.head_sha == $sha','.path == ".github/workflows/reg-gym-club-access-preview.yml"',
+                       '.display_title == ("Club access schema preview " + $baseline)',
+                       "OPERATION: gym_club_access_schema","APPLY: 'true'",
+                       "VERIFIED_BACKUP_ID=","GYM_CLUB_ACCESS_SCHEMA_APPLY_OK"):
+            self.assertIn(marker,apply)
+
     def test_regular_deploy_checks_applied_onboarding_migration_before_preview_and_apply(self):
         p={**self.payload,"operation":"deploy"}
         events=[]
