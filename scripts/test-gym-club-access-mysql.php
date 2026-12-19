@@ -26,7 +26,7 @@ function clubAccessCli(string $mode):string{
 $db=new PDO('mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4','lift_fixture','fixture-only-password',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
 gymInstall($db);
 $initialState=gymClubAccessState($db);
-clubAccessCheck(in_array($initialState,['pending','ready'],true),'Unexpected initial club access schema state');
+clubAccessCheck(in_array($initialState,['pending','ready','upgrade_pending'],true),'Unexpected initial club access schema state');
 $preview=clubAccessCli('--preview');
 clubAccessCheck(str_contains($preview,'GYM_CLUB_ACCESS_SCHEMA_STATE='.strtoupper($initialState))&&str_contains($preview,'GYM_CLUB_ACCESS_PREVIEW_OK'),'Read-only club access preview did not report the expected state');
 if($initialState==='pending'){
@@ -34,6 +34,7 @@ if($initialState==='pending'){
  clubAccessCheck($before===0,'Pending schema unexpectedly has club access tables');
  clubAccessCheck(str_contains(clubAccessCli('--apply'),'GYM_CLUB_ACCESS_SCHEMA_READY'),'Club access CLI apply did not report success');
 }
+if($initialState==='upgrade_pending')clubAccessCheck(str_contains(clubAccessCli('--apply'),'GYM_CLUB_ACCESS_SCHEMA_READY'),'Legacy apply failed');
 clubAccessCheck(gymClubAccessState($db)==='ready','Club access schema not ready');
 $readyPreview=clubAccessCli('--preview');
 clubAccessCheck(str_contains($readyPreview,'GYM_CLUB_ACCESS_SCHEMA_STATE=READY')&&str_contains($readyPreview,'GYM_CLUB_ACCESS_PREVIEW_OK'),'Read-only preview did not verify ready schema');
@@ -70,6 +71,14 @@ $challengeHash=hash('sha256',random_bytes(32),true);
 query($db,'INSERT INTO gym_access_challenges(challenge_hash,access_code_id,expires_at,created_at) VALUES(?,?,?,?)',$challengeHash,$codeId,$expires,$now);
 clubAccessCheck((int)query($db,'SELECT COUNT(*) FROM gym_access_challenges WHERE challenge_hash=?',$challengeHash)->fetchColumn()===1,'Challenge hash was not stored');
 $before=(int)query($db,'SELECT COUNT(*) FROM gym_memberships WHERE gym_id=?',$gym)->fetchColumn();
+// Synthetic fixture only: emulate the exact legacy schema with existing rows.
+$db->exec('ALTER TABLE gym_access_codes DROP COLUMN code_ciphertext');
+clubAccessCheck(gymClubAccessState($db)==='upgrade_pending','Legacy schema not detected');
+clubAccessCheck(str_contains(clubAccessCli('--preview'),'GYM_CLUB_ACCESS_SCHEMA_STATE=UPGRADE_PENDING'),'Legacy preview failed');
+clubAccessCheck(gymClubAccessState($db)==='upgrade_pending','Preview mutated legacy schema');
+clubAccessCheck(str_contains(clubAccessCli('--apply'),'GYM_CLUB_ACCESS_SCHEMA_READY'),'Legacy upgrade failed');
+$legacy=query($db,'SELECT code_hash,code_ciphertext FROM gym_access_codes WHERE id=?',$codeId)->fetch();
+clubAccessCheck($legacy['code_hash']===$codeHash&&$legacy['code_ciphertext']===null,'Legacy code changed during upgrade');
 gymClubAccessInstall($db);
 clubAccessCheck((int)query($db,'SELECT COUNT(*) FROM gym_memberships WHERE gym_id=?',$gym)->fetchColumn()===$before,'Idempotent install changed existing membership data');
 clubAccessCheck(gymClubAccessState($db)==='ready','Final schema verification failed');
