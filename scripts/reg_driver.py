@@ -229,6 +229,8 @@ def main():
             reviewed=os.environ.get("AEAD_REVIEWED_SHA","")
             if not re.fullmatch("[0-9a-f]{40}",reviewed) or target!=reviewed:
                 raise RuntimeError("AEAD release requires exact reviewed target SHA")
+            if baseline!="5d115c1d1bfe4ff3f2aae37fd1c0869a1c6e888d" or tree(target)!=tree("6cc32aa32fa2e3823418b242beac2181700ade4c"):
+                raise RuntimeError("AEAD release requires exact installed baseline and reviewed ten-file application tree")
             payload["club_access_files"]={name:Path("lift-diary-private",name).read_text(encoding="utf-8")
                 for name in ("migrate-gym-club-access.php","storage.php","validation.php","gym.php","gym-club-access.php","gym-club-access.sql")}
         if operation=="club_admin_audit_release":

@@ -513,10 +513,11 @@ class Operations(unittest.TestCase):
             p["blobs"][name]=base64.b64encode(b"new").decode()
         return p
     def aead_release_payload(self):
-        names={r.ROOTS[1]+"/gym-club-access.php",r.ROOTS[1]+"/gym-club-access.sql"} | {r.ROOTS[0]+"/"+n for n in ("app.js","club-admin.js","index.html","sw.js")}
+        names={r.ROOTS[1]+"/gym-club-access.php",r.ROOTS[1]+"/gym-club-access.sql"} | {r.ROOTS[0]+"/"+n for n in (
+            "app.js","club-admin.js","gym-qr-center.js","gym-qr-labels.js","gym.css","gym.js","index.html","sw.js")}
         for name in names:
             r.safe_path(self.home,name).write_bytes(b"old")
-        return {"operation":"gym_code_aead_release","apply":False,"baseline_commit":"a"*40,"target_commit":"b"*40,
+        return {"operation":"gym_code_aead_release","apply":False,"baseline_commit":"5d115c1d1bfe4ff3f2aae37fd1c0869a1c6e888d","target_commit":"b"*40,
                 "baseline":{n:h(b"old") for n in names},"target":{n:h(b"new") for n in names},
                 "blobs":{n:base64.b64encode(b"new").decode() for n in names}}
 
@@ -542,6 +543,30 @@ class Operations(unittest.TestCase):
             self.assertTrue(all(not call.args[-1] for call in schema.call_args_list))
         self.assertTrue(all(r.safe_path(self.home,n).read_bytes()==b"old" for n in p["baseline"]))
         self.assertEqual(r.read_json(r.active(self.store)/"journal.json")["state"],"rolled_back")
+
+    def test_aead_release_rejects_wrong_installed_baseline(self):
+        p=self.aead_release_payload()
+        p["baseline_commit"]="a"*40
+        with self.assertRaisesRegex(RuntimeError,"confirmed installed baseline"):
+            r.plan(self.home,p)
+
+    def test_aead_release_contains_exact_ten_reviewed_paths(self):
+        p=self.aead_release_payload()
+        expected={r.ROOTS[1]+"/gym-club-access.php",r.ROOTS[1]+"/gym-club-access.sql"} | {r.ROOTS[0]+"/"+n for n in (
+            "app.js","club-admin.js","gym-qr-center.js","gym-qr-labels.js","gym.css","gym.js","index.html","sw.js")}
+        self.assertEqual(set(p["target"]),expected)
+        # Deleting a tracked path is rejected before the AEAD allowlist check.
+        path=r.ROOTS[0]+"/gym-qr-labels.js"
+        p["target"].pop(path)
+        p["blobs"].pop(path)
+        with self.assertRaisesRegex(RuntimeError,"Deletion requires manual release"):
+            r.plan(self.home,p)
+        # A missing change without deletion still violates the reviewed set.
+        p=self.aead_release_payload()
+        p["target"][path]=p["baseline"][path]
+        p["blobs"].pop(path)
+        with self.assertRaisesRegex(RuntimeError,"exact reviewed ten-file set"):
+            r.plan(self.home,p)
 
     def test_aead_release_rejects_extra_files(self):
         p=self.aead_release_payload()

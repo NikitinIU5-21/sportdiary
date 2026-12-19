@@ -206,8 +206,12 @@ def plan(home, payload):
             require(CLUB_SCHEMA_FILES <= set(changed) and not (CLUB_SCHEMA_FILES & set(old)), "Club release requires exact new schema files")
     aead=payload.get("operation")=="gym_code_aead_release"
     if aead:
-        reviewed={ROOTS[1]+"/gym-club-access.php",ROOTS[1]+"/gym-club-access.sql"} | {ROOTS[0]+"/"+n for n in ("app.js","club-admin.js","index.html","sw.js")}
-        require(set(old)==set(new) and set(changed)==reviewed,"AEAD release requires exact reviewed file set")
+        # Main accumulated the merged QR label/center changes after the last installed
+        # baseline. This is the complete reviewed ten-file *additive-free* bundle.
+        reviewed={ROOTS[1]+"/gym-club-access.php",ROOTS[1]+"/gym-club-access.sql"} | {ROOTS[0]+"/"+n for n in (
+            "app.js","club-admin.js","gym-qr-center.js","gym-qr-labels.js","gym.css","gym.js","index.html","sw.js")}
+        require(payload.get("baseline_commit")=="5d115c1d1bfe4ff3f2aae37fd1c0869a1c6e888d","AEAD release requires the confirmed installed baseline")
+        require(set(old)==set(new) and set(changed)==reviewed,"AEAD release requires exact reviewed ten-file set")
         require(type(payload.get("apply")) is bool,"Explicit AEAD preview/apply required")
     roles=payload.get("operation")=="account_role_release"
     if roles:
