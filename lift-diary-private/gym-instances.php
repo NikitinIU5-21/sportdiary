@@ -56,9 +56,12 @@ function gymRegistryInstall(PDO $db): void {
  $state=gymRegistryState($db);
  if($state==='pending')foreach(explode(';',file_get_contents(__DIR__.'/gym-instances.sql')) as $sql)if(trim($sql)!=='')$db->exec($sql);
  elseif($state==='upgrade')$db->exec('ALTER TABLE gym_equipment_instances ADD COLUMN presence_confirmed BOOLEAN NOT NULL DEFAULT TRUE AFTER archived');
+ // Upgrade is complete only after both the presence column and audit table exist.
+ // Re-check the registry after the additive audit migration, not between DDL steps.
+ if(gymPresenceAuditState($db)==='pending'){$audit=__DIR__.'/gym-presence-audit.sql';if(!is_file($audit))throw new RuntimeException('Presence audit schema missing');$db->exec(file_get_contents($audit));}
+ if(gymPresenceAuditState($db)!=='ready')throw new RuntimeException('Presence audit schema not ready');
  $postState=gymRegistryState($db);
  if($postState!=='ready')throw new RuntimeException('Registry not ready after migration (state: '.$postState.')');
- if(gymPresenceAuditState($db)==='pending'){$audit=__DIR__.'/gym-presence-audit.sql';if(!is_file($audit))throw new RuntimeException('Presence audit schema missing');$db->exec(file_get_contents($audit));}if(gymPresenceAuditState($db)!=='ready')throw new RuntimeException('Presence audit schema not ready');
 }
 function gymInventoryCode(int|string $number): string {return 'MSD-'.str_pad((string)$number,6,'0',STR_PAD_LEFT);}
 function gymInstanceView(array $r): array {return ['id'=>$r['id'],'code'=>gymInventoryCode($r['inventory_no']),'zone'=>$r['zone'],'archived'=>(bool)$r['archived'],'confirmed'=>(bool)$r['presence_confirmed'],'revision'=>(int)$r['revision']];}
