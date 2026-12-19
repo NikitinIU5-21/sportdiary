@@ -159,3 +159,8 @@
 - CI #50440331540 на исходном кодовом head b98b8a6: все test jobs и CI Release Gate успешны; Verify release outcome успешен; Publish REG.RU skipped.
 - README, release tracker и QR design doc обновлены в финальной ветке. Документационные изменения должны пройти CI на итоговом head PR #156.
 - Production/REG.RU не менялись; Preview/Apply не запускались. Реальная проверка отпечатка на принтере остаётся отдельной приёмкой.
+
+
+### #151 — постоянный вход клуба
+
+В main уже есть `/club/boomerang/` с переходом на `/#club-join`. Добавлена статическая регрессия в `scripts/check.mjs`: tracked deployment path, redirect, fallback link, отсутствие дублирующей формы/скрипта. CI и browser activation, iOS PWA и production smoke-test ещё не подтверждены.
