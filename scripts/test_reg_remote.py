@@ -495,6 +495,34 @@ class Operations(unittest.TestCase):
             p["target"][name]=h(b"new")
             p["blobs"][name]=base64.b64encode(b"new").decode()
         return p
+    def aead_release_payload(self):
+        names={r.ROOTS[1]+"/gym-club-access.php",r.ROOTS[1]+"/gym-club-access.sql"} | {r.ROOTS[0]+"/"+n for n in ("app.js","club-admin.js","index.html","sw.js")}
+        for name in names:
+            r.safe_path(self.home,name).write_bytes(b"old")
+        return {"operation":"gym_code_aead_release","apply":False,"baseline_commit":"a"*40,"target_commit":"b"*40,
+                "baseline":{n:h(b"old") for n in names},"target":{n:h(b"new") for n in names},
+                "blobs":{n:base64.b64encode(b"new").decode() for n in names}}
+
+    def test_aead_release_preview_and_pending_guard(self):
+        p=self.aead_release_payload()
+        with patch.object(r,"run_onboarding_migration"),patch.object(r,"run_gym_club_access_schema",return_value="READY") as schema,patch.object(r,"backup") as backup:
+            r.deploy(self.home,self.store,p)
+            schema.assert_called_once_with(self.home,self.store,p,False)
+            backup.assert_not_called()
+        p["apply"]=True
+        with patch.object(r,"run_onboarding_migration"),patch.object(r,"run_gym_club_access_schema",return_value="UPGRADE_PENDING"),patch.object(r,"backup") as backup:
+            with self.assertRaises(RuntimeError):
+                r.deploy(self.home,self.store,p)
+            backup.assert_not_called()
+        self.assertEqual(self.path.read_bytes(),b"old")
+
+    def test_aead_release_rejects_extra_files(self):
+        p=self.aead_release_payload()
+        p["target"][self.added]=h(b"extra")
+        p["blobs"][self.added]=base64.b64encode(b"extra").decode()
+        with self.assertRaises(RuntimeError):
+            r.plan(self.home,p)
+
     def test_club_update_preview_rechecks_schema_without_backup(self):
         p=self.club_update_payload()
         with patch.object(r,"run_onboarding_migration") as onboarding,patch.object(r,"run_gym_club_access_schema",return_value="READY") as schema,patch.object(r,"backup") as backup:
