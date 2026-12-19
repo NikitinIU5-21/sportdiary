@@ -116,7 +116,7 @@ function gymRegistryChange(PDO $db,stdClass $b,?array $user=null): array {
    $row=query($db,'SELECT archived,presence_confirmed,revision FROM gym_equipment_instances WHERE id=? AND equipment_id=? FOR UPDATE',$instance,$id)->fetch();
    if(!$row)gymRegistryError('Экземпляр не найден.',404);
    if((int)$row['revision']!==$rev)gymRegistryError('Запись уже изменена.',409);
-   if($row['archived'])gymRegistryError('Архивный экземпляр нельзя подтверждать.',409);
+   if($row['archived']||!$available)gymRegistryError('Архивный или недоступный экземпляр нельзя менять.',409);
    if((bool)$row['presence_confirmed']!==$confirmed){query($db,'UPDATE gym_equipment_instances SET presence_confirmed=?,revision=revision+1 WHERE id=?',(int)$confirmed,$instance);if($user!==null)query($db,'INSERT INTO gym_equipment_presence_audit(gym_id,equipment_id,instance_id,actor_login,was_confirmed,is_confirmed,created_at) VALUES(?,?,?,?,?,?,UTC_TIMESTAMP(6))',$g['id'],$id,$instance,$user['login'],(int)$row['presence_confirmed'],(int)$confirmed);}
   }elseif($action==='presence-batch'){
    $changes=$b->changes??null;
@@ -132,7 +132,7 @@ function gymRegistryChange(PDO $db,stdClass $b,?array $user=null): array {
     if(!$row)gymRegistryError('Один из экземпляров не найден.',404);
     $change=null;foreach($changes as $candidate)if($candidate->id===$instance){$change=$candidate;break;}
     if((int)$row['revision']!==$change->revision)gymRegistryError('Список изменился. Обнови оборудование и повтори операцию.',409);
-    if($row['archived']&&$change->confirmed)gymRegistryError('Архивный экземпляр нельзя подтверждать.',409);
+    if($row['archived']||!$available)gymRegistryError('Архивный или недоступный экземпляр нельзя менять.',409);
     $rows[]=[$instance,$row,(bool)$change->confirmed];
    }
    foreach($rows as [$instance,$row,$confirmed])if((bool)$row['presence_confirmed']!==$confirmed){query($db,'UPDATE gym_equipment_instances SET presence_confirmed=?,revision=revision+1 WHERE id=?',(int)$confirmed,$instance);if($user!==null)query($db,'INSERT INTO gym_equipment_presence_audit(gym_id,equipment_id,instance_id,actor_login,was_confirmed,is_confirmed,created_at) VALUES(?,?,?,?,?,?,UTC_TIMESTAMP(6))',$g['id'],$id,$instance,$user['login'],(int)$row['presence_confirmed'],(int)$confirmed);}
