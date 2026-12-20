@@ -1061,9 +1061,9 @@ export const commonMap = {
     "group": "Корпус",
     "muscles": {
       "rectus_abdominis": "stabilizer",
-      "external_oblique": "stabilizer",
-      "internal_oblique": "stabilizer",
-      "transversus_abdominis": "stabilizer",
+      "external_oblique": "primary",
+      "internal_oblique": "primary",
+      "transversus_abdominis": "primary",
       "multifidus_lumborum": "stabilizer"
     }
   },
@@ -1591,16 +1591,21 @@ export const commonMap = {
     "group": "Спина",
     "muscles": {
       "latissimus_dorsi": "primary",
-      "teres_major": "primary",
+      "trapezius_middle": "primary",
+      "rhomboid_major": "primary",
+      "rhomboid_minor": "primary",
+      "deltoid_posterior": "secondary",
+      "teres_major": "secondary",
       "biceps_brachii_long": "secondary",
       "biceps_brachii_short": "secondary",
       "brachialis": "secondary",
-      "trapezius_lower": "secondary",
       "supraspinatus": "stabilizer",
       "infraspinatus": "stabilizer",
       "subscapularis": "stabilizer",
       "teres_minor": "stabilizer",
-      "flexor_digitorum_profundus": "stabilizer"
+      "flexor_digitorum_profundus": "stabilizer",
+      "rectus_abdominis": "stabilizer",
+      "gluteus_maximus": "stabilizer"
     }
   },
   "ext-39f2b97b47c3d345288c": {
@@ -2477,7 +2482,7 @@ export const commonMap = {
     "name": "Удержание блинов пальцами",
     "group": "Руки",
     "muscles": {
-      "flexor_digitorum_profundus": "stabilizer"
+      "flexor_digitorum_profundus": "primary"
     }
   },
   "ext-b256e814c5d1eccdc2aa": {
@@ -2496,10 +2501,10 @@ export const commonMap = {
     "name": "Планка на прямых руках",
     "group": "Корпус",
     "muscles": {
-      "rectus_abdominis": "stabilizer",
-      "external_oblique": "stabilizer",
-      "internal_oblique": "stabilizer",
-      "transversus_abdominis": "stabilizer",
+      "rectus_abdominis": "primary",
+      "external_oblique": "primary",
+      "internal_oblique": "primary",
+      "transversus_abdominis": "primary",
       "multifidus_lumborum": "stabilizer",
       "serratus_anterior": "stabilizer"
     }

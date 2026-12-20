@@ -191,6 +191,7 @@ for(const p of ['/gym-workout-fit.js?v=1','/gym-workout-fit-ui.js?v=1','/gym.js?
 await import('./test_workout_library.mjs');
 
 await import('./test_stretching.mjs');
+await import('./test_muscle_classification_audit.mjs');
 
 await import('./test_workout_library_integrated.mjs');
 assert(cached.includes("/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-catalogschedule5-pwacanonical1-acl1-gymqr05b-analyticsgate1-aggregateon1-hms1-library55-stretch-gymfit-hms1"));
