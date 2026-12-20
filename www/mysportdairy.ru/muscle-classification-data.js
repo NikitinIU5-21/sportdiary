@@ -3934,7 +3934,16 @@ export const commonMap = {
     "group": "Растяжка и мобильность",
     "muscles": {
       "trapezius_upper": "primary",
-      "scalenus_medius": "primary"
+      "scalenus_medius": "primary",
+      "scalenus_anterior": "primary",
+      "levator_scapulae": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "trapezius_upper": "stretch",
+      "scalenus_medius": "stretch",
+      "scalenus_anterior": "stretch",
+      "levator_scapulae": "stretch"
     }
   },
   "stretch-chest-open": {
@@ -3942,7 +3951,14 @@ export const commonMap = {
     "group": "Растяжка и мобильность",
     "muscles": {
       "pectoralis_major_sternocostal": "primary",
-      "pectoralis_major_clavicular": "primary"
+      "pectoralis_major_clavicular": "primary",
+      "pectoralis_major_abdominal": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "pectoralis_major_sternocostal": "stretch",
+      "pectoralis_major_clavicular": "stretch",
+      "pectoralis_major_abdominal": "stretch"
     }
   },
   "stretch-shoulder-cross": {
@@ -3950,13 +3966,25 @@ export const commonMap = {
     "group": "Растяжка и мобильность",
     "muscles": {
       "deltoid_posterior": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "deltoid_posterior": "stretch"
     }
   },
   "stretch-triceps-overhead": {
     "name": "Растяжка трицепса над головой",
     "group": "Растяжка и мобильность",
     "muscles": {
-      "triceps_long": "primary"
+      "triceps_long": "primary",
+      "triceps_lateral": "primary",
+      "triceps_medial": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "triceps_long": "stretch",
+      "triceps_lateral": "stretch",
+      "triceps_medial": "stretch"
     }
   },
   "stretch-forearm-flexor": {
@@ -3964,7 +3992,14 @@ export const commonMap = {
     "group": "Растяжка и мобильность",
     "muscles": {
       "flexor_carpi_radialis": "primary",
-      "palmaris_longus_muscle": "primary"
+      "palmaris_longus_muscle": "primary",
+      "flexor_digitorum_profundus": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "flexor_carpi_radialis": "stretch",
+      "palmaris_longus_muscle": "stretch",
+      "flexor_digitorum_profundus": "stretch"
     }
   },
   "stretch-forearm-extensor": {
@@ -3973,6 +4008,11 @@ export const commonMap = {
     "muscles": {
       "extensor_carpi_radialis_longus": "primary",
       "extensor_digitorum": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "extensor_carpi_radialis_longus": "stretch",
+      "extensor_digitorum": "stretch"
     }
   },
   "stretch-lat-kneeling": {
@@ -3981,6 +4021,11 @@ export const commonMap = {
     "muscles": {
       "latissimus_dorsi": "primary",
       "teres_major": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "latissimus_dorsi": "stretch",
+      "teres_major": "stretch"
     }
   },
   "stretch-child-pose": {
@@ -3988,7 +4033,14 @@ export const commonMap = {
     "group": "Растяжка и мобильность",
     "muscles": {
       "iliocostalis_lumborum": "primary",
-      "longissimus_thoracis": "primary"
+      "longissimus_thoracis": "primary",
+      "multifidus_lumborum": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "iliocostalis_lumborum": "stretch",
+      "longissimus_thoracis": "stretch",
+      "multifidus_lumborum": "stretch"
     }
   },
   "stretch-open-book": {
@@ -3996,15 +4048,39 @@ export const commonMap = {
     "group": "Растяжка и мобильность",
     "muscles": {
       "pectoralis_major_sternocostal": "primary",
-      "external_oblique": "primary"
+      "pectoralis_major_clavicular": "primary",
+      "external_oblique": "primary",
+      "internal_oblique": "primary"
+    },
+    "mobilityKind": "mobility",
+    "mobilityRoles": {
+      "pectoralis_major_sternocostal": "stretch",
+      "pectoralis_major_clavicular": "stretch",
+      "external_oblique": "motion",
+      "internal_oblique": "motion"
     }
   },
   "stretch-cat-cow": {
     "name": "Кошка-корова — мобильность позвоночника",
     "group": "Растяжка и мобильность",
     "muscles": {
+      "rectus_abdominis": "primary",
+      "external_oblique": "primary",
+      "internal_oblique": "primary",
       "longissimus_thoracis": "primary",
-      "rectus_abdominis": "primary"
+      "iliocostalis_lumborum": "primary",
+      "multifidus_lumborum": "primary",
+      "serratus_anterior": "stabilizer"
+    },
+    "mobilityKind": "mobility",
+    "mobilityRoles": {
+      "rectus_abdominis": "motion",
+      "external_oblique": "motion",
+      "internal_oblique": "motion",
+      "longissimus_thoracis": "motion",
+      "iliocostalis_lumborum": "motion",
+      "multifidus_lumborum": "motion",
+      "serratus_anterior": "stabilizer"
     }
   },
   "stretch-hamstring-supine": {
@@ -4012,8 +4088,16 @@ export const commonMap = {
     "group": "Растяжка и мобильность",
     "muscles": {
       "biceps_femoris_long": "primary",
+      "biceps_femoris_short": "primary",
       "semitendinosus": "primary",
       "semimembranosus": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "biceps_femoris_long": "stretch",
+      "biceps_femoris_short": "stretch",
+      "semitendinosus": "stretch",
+      "semimembranosus": "stretch"
     }
   },
   "stretch-quad-standing": {
@@ -4022,7 +4106,15 @@ export const commonMap = {
     "muscles": {
       "rectus_femoris": "primary",
       "vastus_lateralis": "primary",
-      "vastus_medialis": "primary"
+      "vastus_medialis": "primary",
+      "vastus_intermedius": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "rectus_femoris": "stretch",
+      "vastus_lateralis": "stretch",
+      "vastus_medialis": "stretch",
+      "vastus_intermedius": "stretch"
     }
   },
   "stretch-hip-flexor": {
@@ -4030,7 +4122,14 @@ export const commonMap = {
     "group": "Растяжка и мобильность",
     "muscles": {
       "iliacus": "primary",
-      "psoas_major": "primary"
+      "psoas_major": "primary",
+      "rectus_femoris": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "iliacus": "stretch",
+      "psoas_major": "stretch",
+      "rectus_femoris": "stretch"
     }
   },
   "stretch-glute-figure4": {
@@ -4039,6 +4138,11 @@ export const commonMap = {
     "muscles": {
       "gluteus_maximus": "primary",
       "piriformis": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "gluteus_maximus": "stretch",
+      "piriformis": "stretch"
     }
   },
   "stretch-butterfly": {
@@ -4047,7 +4151,15 @@ export const commonMap = {
     "muscles": {
       "adductor_longus": "primary",
       "adductor_brevis": "primary",
+      "adductor_magnus": "primary",
       "gracilis": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "adductor_longus": "stretch",
+      "adductor_brevis": "stretch",
+      "adductor_magnus": "stretch",
+      "gracilis": "stretch"
     }
   },
   "stretch-calf-straight": {
@@ -4055,7 +4167,14 @@ export const commonMap = {
     "group": "Растяжка и мобильность",
     "muscles": {
       "gastrocnemius_medial": "primary",
-      "gastrocnemius_lateral": "primary"
+      "gastrocnemius_lateral": "primary",
+      "soleus": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "gastrocnemius_medial": "stretch",
+      "gastrocnemius_lateral": "stretch",
+      "soleus": "stretch"
     }
   },
   "stretch-calf-bent": {
@@ -4063,6 +4182,10 @@ export const commonMap = {
     "group": "Растяжка и мобильность",
     "muscles": {
       "soleus": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "soleus": "stretch"
     }
   },
   "stretch-hip-9090": {
@@ -4071,7 +4194,15 @@ export const commonMap = {
     "muscles": {
       "gluteus_medius": "primary",
       "gluteus_minimus": "primary",
-      "piriformis": "primary"
+      "piriformis": "primary",
+      "rectus_abdominis": "stabilizer"
+    },
+    "mobilityKind": "mobility",
+    "mobilityRoles": {
+      "gluteus_medius": "motion",
+      "gluteus_minimus": "motion",
+      "piriformis": "motion",
+      "rectus_abdominis": "stabilizer"
     }
   },
   "stretch-ankle-wall": {
@@ -4079,6 +4210,10 @@ export const commonMap = {
     "group": "Растяжка и мобильность",
     "muscles": {
       "soleus": "primary"
+    },
+    "mobilityKind": "mobility",
+    "mobilityRoles": {
+      "soleus": "stretch"
     }
   },
   "stretch-shoulder-circles": {
@@ -4086,8 +4221,22 @@ export const commonMap = {
     "group": "Растяжка и мобильность",
     "muscles": {
       "trapezius_upper": "primary",
-      "deltoid_anterior": "primary",
-      "deltoid_posterior": "primary"
+      "trapezius_middle": "primary",
+      "trapezius_lower": "primary",
+      "levator_scapulae": "primary",
+      "serratus_anterior": "primary",
+      "rhomboid_major": "primary",
+      "rhomboid_minor": "primary"
+    },
+    "mobilityKind": "mobility",
+    "mobilityRoles": {
+      "trapezius_upper": "motion",
+      "trapezius_middle": "motion",
+      "trapezius_lower": "motion",
+      "levator_scapulae": "motion",
+      "serratus_anterior": "motion",
+      "rhomboid_major": "motion",
+      "rhomboid_minor": "motion"
     }
   },
   "ext-06148991f0c4d263c4a3": {

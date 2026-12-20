@@ -1,4 +1,4 @@
-import {classification} from './muscle-classification.js?v=20261204-muscles1';
+import {classification,mobilityKind,mobilityMuscleRole} from './muscle-classification.js?v=20261204-muscles1';
 import {muscles} from './muscle-classification-data.js?v=20261204-muscles1';
 import {occurrenceDates} from './recurrence.js';
 export const weights={primary:1,secondary:.5,stabilizer:.25};
@@ -67,10 +67,20 @@ function add(target,key,role,m,item,name){
 }
 export function calculate(items,getExercise){
  const groups=new Map(),detail=new Map(),surface=new Map(),unmapped=[],total=empty();let classifiedSets=0;
+ const mobility={sets:0,seconds:0,reps:0,classifiedSets:0,groups:new Set(),stretchGroups:new Set(),motionGroups:new Set(),unmapped:[],byKind:{stretch:0,mobility:0,unknown:0}};
  const cardio={intervals:0,seconds:0,meters:0,classifiedIntervals:0,groups:new Set(),unmapped:[]};
  for(const item of items){
   const m=metrics(item.sets??[]);if(!m.sets)continue;
   const e=getExercise(item.id),name=e?.name??'Недоступное упражнение',group=e?.group??'Без группы',links=classification(e),exact=new Map(),groupRoles=new Map(),zoneRoles=new Map();
+  if(group==='Растяжка и мобильность'){
+   mobility.sets+=m.sets;mobility.seconds+=m.seconds;mobility.reps+=m.reps;
+   mobility.byKind[mobilityKind(e)??'unknown']+=m.sets;
+   const known=links.filter(l=>Object.hasOwn(muscles,l.key));
+   if(known.length)mobility.classifiedSets+=m.sets;
+   for(const l of known){const g=muscles[l.key].group,role=mobilityMuscleRole(e,l.key,l.role);mobility.groups.add(g);if(role==='stretch')mobility.stretchGroups.add(g);if(role==='motion')mobility.motionGroups.add(g);}
+   if(!known.length||known.length!==links.length)mobility.unmapped.push({name,sets:m.sets,partial:known.length>0});
+   continue;
+  }
   if(group==='Кардио'){
    cardio.intervals+=m.sets;cardio.seconds+=m.seconds;cardio.meters+=m.meters;
    const known=links.filter(l=>Object.hasOwn(muscles,l.key));
@@ -88,7 +98,7 @@ export function calculate(items,getExercise){
   for(const [key,role] of zoneRoles)add(surface,key,role,m,item,name);
   for(const [key,role] of groupRoles)add(groups,key,role,m,item,name);
  }
- return {groups,detail,surface,total,classifiedSets,unmapped,cardio};
+ return {groups,detail,surface,total,classifiedSets,unmapped,cardio,mobility};
 }
 export function level(score,max){return score<=0?0:score/max<=.25?1:score/max<=.5?2:score/max<=.75?3:4;}
 export {muscles};

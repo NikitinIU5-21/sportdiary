@@ -190,3 +190,14 @@ const cardioEntries=[
 for(const exercise of cardioEntries){const entry=commonMap[exercise.id];assert.equal(entry.name,exercise.name);assert.equal(entry.group,exercise.group);assert(Object.values(entry.muscles).includes('primary'),exercise.id);}
 assert.equal(new Set(cardioEntries.map(e=>e.id)).size,19);
 console.log('CARDIO_CLASSIFICATION_19_OK');
+
+// Batch 4: distinct activity roles, compatible with the legacy muscle map.
+const mobilityEntries=Object.entries(commonMap).filter(([id,e])=>e.group==='Растяжка и мобильность');
+assert.equal(mobilityEntries.length,20);
+assert.equal(mobilityEntries.filter(([id,e])=>e.mobilityKind==='stretch').length,15);
+assert.equal(mobilityEntries.filter(([id,e])=>e.mobilityKind==='mobility').length,5);
+for(const [id,e] of mobilityEntries){assert.deepEqual(Object.keys(e.mobilityRoles),Object.keys(e.muscles));for(const [key,role] of Object.entries(e.mobilityRoles)){assert(['stretch','motion','stabilizer'].includes(role),id);assert.equal(e.muscles[key],role==='stabilizer'?'stabilizer':'primary');}}
+assert.equal(commonMap['stretch-quad-standing'].mobilityRoles.vastus_intermedius,'stretch');
+assert.equal(commonMap['stretch-shoulder-circles'].mobilityRoles.serratus_anterior,'motion');
+assert(!Object.hasOwn(commonMap['stretch-shoulder-circles'].muscles,'deltoid_anterior'));
+console.log('MOBILITY_CLASSIFICATION_20_OK');

@@ -30,3 +30,16 @@ const mixed=calculate([item,{id:walk.id,sets:[{seconds:600,meters:800},{seconds:
 assert.equal(mixed.total.sets,r.total.sets);assert.equal(mixed.total.seconds,r.total.seconds);assert.equal(mixed.total.volume,r.total.volume);assert.deepEqual(mixed.groups,r.groups);assert.deepEqual(mixed.detail,r.detail);assert.deepEqual(mixed.surface,r.surface);
 assert.equal(mixed.cardio.intervals,2);assert.equal(mixed.cardio.seconds,780);assert.equal(mixed.cardio.meters,870);assert.equal(mixed.cardio.classifiedIntervals,1);assert(mixed.cardio.groups.has('Ноги'));assert.equal(mixed.cardio.unmapped.length,1);
 console.log('CARDIO_SEPARATION_OK');
+
+const stretch={id:'stretch-quad-standing',name:'Растяжка квадрицепса стоя',group:'Растяжка и мобильность'};
+const mob={id:'stretch-cat-cow',name:'Кошка-корова — мобильность позвоночника',group:'Растяжка и мобильность'};
+const personal={id:'private-stretch',name:'Личная растяжка',group:'Растяжка и мобильность',personal:true,muscleDetail:[{key:'rectus_abdominis',role:'primary'}]};
+const withMobility=calculate([item,{id:stretch.id,sets:[{seconds:30},{seconds:30}]},{id:mob.id,sets:[{reps:8}]},{id:personal.id,sets:[{seconds:20}]}],id=>[stretch,mob,personal].find(x=>x.id===id)??get(id));
+assert.deepEqual(withMobility.total,r.total);assert.deepEqual(withMobility.groups,r.groups);assert.deepEqual(withMobility.detail,r.detail);assert.deepEqual(withMobility.surface,r.surface);
+assert.equal(withMobility.mobility.sets,4);assert.equal(withMobility.mobility.seconds,80);assert.equal(withMobility.mobility.reps,8);assert.equal(withMobility.mobility.classifiedSets,4);assert.deepEqual(withMobility.mobility.byKind,{stretch:2,mobility:1,unknown:1});
+assert(withMobility.mobility.stretchGroups.has('Ноги'));assert(withMobility.mobility.motionGroups.has('Корпус'));assert(!withMobility.mobility.stretchGroups.has('Корпус'));assert.equal(withMobility.mobility.unmapped.length,0);
+console.log('MOBILITY_SEPARATION_OK');
+
+const {mobilityKind,mobilityMuscleRole}=await import('../www/mysportdairy.ru/muscle-classification.js');
+assert.equal(mobilityKind(stretch),'stretch');assert.equal(mobilityKind(mob),'mobility');assert.equal(mobilityMuscleRole(stretch,'rectus_femoris','primary'),'stretch');assert.equal(mobilityMuscleRole(mob,'rectus_abdominis','primary'),'motion');assert.equal(mobilityMuscleRole(personal,'rectus_abdominis','primary'),'mobilityTarget');assert.equal(mobilityKind({...stretch,muscleDetail:[]}),null);assert.equal(mobilityKind({...stretch,name:'Другое упражнение'}),null);
+console.log('MOBILITY_OVERRIDE_OK');

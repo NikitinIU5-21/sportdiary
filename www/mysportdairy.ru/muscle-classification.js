@@ -10,6 +10,12 @@ export function classification(exercise){
  const entry=Object.hasOwn(commonMap,exercise.id)?commonMap[exercise.id]:null;
  return !exercise.personal&&entry&&norm(entry.name)===norm(exercise.name)&&entry.group===exercise.group?Object.entries(entry.muscles).map(([key,role])=>({key,role})):[];
 }
+// Mobility links describe stretch targets or motion, not strength loading. Preserve
+// legacy stored roles and personal overrides; never infer subtype for personal records.
+const autoMobility=exercise=>{if(exercise?.personal||Array.isArray(exercise?.muscleDetail)||exercise?.group!=='Растяжка и мобильность')return null;const e=Object.hasOwn(commonMap,exercise.id)?commonMap[exercise.id]:null;return e&&norm(e.name)===norm(exercise.name)&&e.group===exercise.group?e:null;};
+export function mobilityKind(exercise){return autoMobility(exercise)?.mobilityKind??null;}
+export function mobilityMuscleRole(exercise,key,role){if(exercise?.group!=='Растяжка и мобильность')return role;return autoMobility(exercise)?.mobilityRoles?.[key]??'mobilityTarget';}
+const mobilityTitles={stretch:'Растягиваемые мышцы',motion:'Мышцы, участвующие в движении',mobilityTarget:'Растяжка и мобильность (роль не уточнена)'};
 export function matchesClassification(exercise,subgroup='',muscle=''){
  return !subgroup&&!muscle||classification(exercise).some(x=>(!subgroup||allEntries[x.key].subgroup===subgroup)&&(!muscle||x.key===muscle));
 }
@@ -57,6 +63,6 @@ export function mountMuscleExercises(host,muscle,catalog,openExercise){
  const el=document.createElement('section');el.className='muscle-exercise-results';const h=document.createElement('h3');h.textContent='Упражнения для мышцы';el.append(h);
  const hint=document.createElement('small');hint.textContent='Связи основаны на механике движений, а не измеренной активации. Правая и левая стороны используют общий список.';el.append(hint);
  const rec=recommendations(muscle.id,catalog);if(!rec.length){const p=document.createElement('p');p.textContent='Точных связей с доступными упражнениями каталога пока нет.';el.append(p);}
- for(const [role,title] of Object.entries(roles)){const rows=rec.filter(x=>x.role===role);if(!rows.length)continue;const heading=document.createElement('h4');heading.textContent=title+' ('+rows.length+')';el.append(heading);for(const {exercise} of rows){const btn=document.createElement('button');btn.type='button';btn.className='button quiet';btn.textContent=exercise.name+(exercise.personal?' · личное':'');btn.disabled=typeof openExercise!=='function';btn.onclick=()=>openExercise?.(exercise.id);el.append(btn);}}
+ for(const [role,title] of Object.entries({...roles,...mobilityTitles,mobilityStabilizer:'Стабилизаторы при мобильности'})){const rows=rec.filter(x=>{const r=mobilityMuscleRole(x.exercise,String(muscle.id).replace(/_(left|right)$/,''),x.role);return (x.exercise.group==='Растяжка и мобильность'&&r==='stabilizer'?'mobilityStabilizer':r)===role;});if(!rows.length)continue;const heading=document.createElement('h4');heading.textContent=title+' ('+rows.length+')';el.append(heading);for(const {exercise} of rows){const btn=document.createElement('button');btn.type='button';btn.className='button quiet';btn.textContent=exercise.name+(exercise.personal?' · личное':'');btn.disabled=typeof openExercise!=='function';btn.onclick=()=>openExercise?.(exercise.id);el.append(btn);}}
  host.append(el);
 }
