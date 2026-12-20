@@ -19,8 +19,8 @@ export function muscleLabels(exercise){
  return [...new Set(chosen.map(x=>allEntries[x.key].subgroup))].join(' · ');
 }
 const opts=(entries,placeholder)=>'<option value="">'+esc(placeholder)+'</option>'+entries.map(([key,label])=>`<option value="${esc(key)}">${esc(label)}</option>`).join('');
-const subgroups=group=>[...new Set(Object.values(muscles).filter(x=>!group||group==='Растяжка и мобильность'||x.group===group).map(x=>x.subgroup))].sort((a,b)=>a.localeCompare(b,'ru'));
-const muscleOptions=(group,sub,search='')=>Object.entries(muscles).filter(([key,x])=>(!group||group==='Растяжка и мобильность'||x.group===group)&&(!sub||x.subgroup===sub)&&(!search||norm(x.name+' '+x.latin).includes(norm(search)))).sort((a,b)=>a[1].name.localeCompare(b[1].name,'ru')).map(([key,x])=>[key,x.name]);
+const subgroups=group=>[...new Set(Object.values(muscles).filter(x=>!group||['Растяжка и мобильность','Кардио'].includes(group)||x.group===group).map(x=>x.subgroup))].sort((a,b)=>a.localeCompare(b,'ru'));
+const muscleOptions=(group,sub,search='')=>Object.entries(muscles).filter(([key,x])=>(!group||['Растяжка и мобильность','Кардио'].includes(group)||x.group===group)&&(!sub||x.subgroup===sub)&&(!search||norm(x.name+' '+x.latin).includes(norm(search)))).sort((a,b)=>a[1].name.localeCompare(b[1].name,'ru')).map(([key,x])=>[key,x.name]);
 export function classificationFilter(filters){
  const selected=(html,value)=>value?html.replace('value="'+esc(value)+'"','value="'+esc(value)+'" selected'):html;
  return '<details class="muscle-classification" data-muscle-filter'+(filters.subgroup||filters.muscle?' open':'')+'><summary>Уточнить мышцы</summary><label>Подгруппа<select name="catalog-subgroup">'+selected(opts(subgroups(filters.group).map(x=>[x,x]),'Все подгруппы'),filters.subgroup)+'</select></label><label>Мышца<select name="catalog-muscle">'+selected(opts(muscleOptions(filters.group,filters.subgroup),'Все мышцы'),filters.muscle)+'</select></label></details>';

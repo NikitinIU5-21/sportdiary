@@ -67,10 +67,19 @@ function add(target,key,role,m,item,name){
 }
 export function calculate(items,getExercise){
  const groups=new Map(),detail=new Map(),surface=new Map(),unmapped=[],total=empty();let classifiedSets=0;
+ const cardio={intervals:0,seconds:0,meters:0,classifiedIntervals:0,groups:new Set(),unmapped:[]};
  for(const item of items){
   const m=metrics(item.sets??[]);if(!m.sets)continue;
-  for(const k of ['sets','reps','volume','seconds','meters'])total[k]+=m[k];
   const e=getExercise(item.id),name=e?.name??'Недоступное упражнение',group=e?.group??'Без группы',links=classification(e),exact=new Map(),groupRoles=new Map(),zoneRoles=new Map();
+  if(group==='Кардио'){
+   cardio.intervals+=m.sets;cardio.seconds+=m.seconds;cardio.meters+=m.meters;
+   const known=links.filter(l=>Object.hasOwn(muscles,l.key));
+   if(known.length)cardio.classifiedIntervals+=m.sets;
+   for(const l of known)cardio.groups.add(muscles[l.key].group);
+   if(!known.length||known.length!==links.length)cardio.unmapped.push({name,intervals:m.sets,partial:known.length>0});
+   continue;
+  }
+  for(const k of ['sets','reps','volume','seconds','meters'])total[k]+=m[k];
   for(const {key,role} of links){if(!Object.hasOwn(weights,role))continue;if(Object.hasOwn(muscles,key)){strongest(exact,key,role);strongest(groupRoles,muscles[key].group,role);const zone=zoneFor.get(key);if(zone)strongest(zoneRoles,zone,role);}else if(key.startsWith('sub:')){const region=key.slice(4).split('/')[0];strongest(groupRoles,region,role);}}
   if(!exact.size||links.some(l=>!Object.hasOwn(muscles,l.key)))unmapped.push({name,sets:m.sets,partial:exact.size>0});
   if(exact.size)classifiedSets+=m.sets;
@@ -79,7 +88,7 @@ export function calculate(items,getExercise){
   for(const [key,role] of zoneRoles)add(surface,key,role,m,item,name);
   for(const [key,role] of groupRoles)add(groups,key,role,m,item,name);
  }
- return {groups,detail,surface,total,classifiedSets,unmapped};
+ return {groups,detail,surface,total,classifiedSets,unmapped,cardio};
 }
 export function level(score,max){return score<=0?0:score/max<=.25?1:score/max<=.5?2:score/max<=.75?3:4;}
 export {muscles};

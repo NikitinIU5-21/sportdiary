@@ -24,3 +24,9 @@ assert.equal(Object.keys(zones).length,35);
 for(const [key,[,,ids]] of Object.entries(zones)){assert(key in front||key in back,key);for(const id of ids){assert(Object.hasOwn(muscles,id),id);assert.equal(zoneFor.get(id),key);}}
 for(const k of [...Object.keys(front),...Object.keys(back)])assert(Object.hasOwn(zones,k),k);
 console.log('PLAN_MAP_ENGINE_OK',Object.keys(zones).length,'zones',Object.keys(muscles).length,'muscles');
+
+const walk={"id":"ext-06148991f0c4d263c4a3","name":"Ходьба на беговой дорожке","group":"Кардио","description":"Начните с низкой скорости дорожки. Идите ровно, смотрите вперёд, используйте страховочный ключ."};
+const mixed=calculate([item,{id:walk.id,sets:[{seconds:600,meters:800},{seconds:60,meters:70,drop:true}]},{id:'personal-cardio',sets:[{seconds:120}]}],id=>id===walk.id?walk:id==='personal-cardio'?{id,name:'Личное кардио',group:'Кардио',personal:true}:get(id));
+assert.equal(mixed.total.sets,r.total.sets);assert.equal(mixed.total.seconds,r.total.seconds);assert.equal(mixed.total.volume,r.total.volume);assert.deepEqual(mixed.groups,r.groups);assert.deepEqual(mixed.detail,r.detail);assert.deepEqual(mixed.surface,r.surface);
+assert.equal(mixed.cardio.intervals,2);assert.equal(mixed.cardio.seconds,780);assert.equal(mixed.cardio.meters,870);assert.equal(mixed.cardio.classifiedIntervals,1);assert(mixed.cardio.groups.has('Ноги'));assert.equal(mixed.cardio.unmapped.length,1);
+console.log('CARDIO_SEPARATION_OK');
