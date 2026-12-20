@@ -1,4 +1,4 @@
-import {fitGyms,workoutFit,adaptedWorkout,readTrainingGym,saveTrainingGym} from './gym-workout-fit.js?v=1';
+import {fitGyms,workoutFit,adaptedWorkout,readTrainingGym,saveTrainingGym} from './gym-workout-fit.js?v=2-anatomy2';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const labels={all:'Все',fit:'Подходящие',adapt:'С заменами',unknown:'Не проверены'};
 export async function mountWorkoutGymFit(host,{scope,catalog,sources,existing=[],load,valid,apply,mode='start'}){

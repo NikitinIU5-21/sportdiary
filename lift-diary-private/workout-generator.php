@@ -47,6 +47,7 @@ function cleanGeneratorPreferences(stdClass $body): ?array
         $result[$key] = array_values(array_unique($values,SORT_REGULAR));
     }
     $registry = json_decode(file_get_contents(__DIR__.'/muscle-classification.json'),true,flags: JSON_THROW_ON_ERROR);
+    $areas = json_decode(file_get_contents(__DIR__.'/generator-anatomical-areas.json'),true,flags: JSON_THROW_ON_ERROR);
     $lists = [];
     $goalIds = [];
     foreach (['goals','excluded'] as $field) {
@@ -57,8 +58,14 @@ function cleanGeneratorPreferences(stdClass $body): ?array
                 || !textWithin($target->subgroup ?? null,120) || !textWithin($target->key ?? null,80)
                 || !in_array($target->priority ?? null,[1,2,3],true)) return null;
             $sub = 'sub:'.$target->group.'/'.$target->subgroup;
-            if ($target->subgroup!=='' && !isset($registry[$sub])) return null;
-            if ($target->key!=='' && (str_starts_with($target->key,'sub:') || ($registry[$target->key]??null)!==$target->group)) return null;
+            if (str_starts_with($target->group,'area:')) {
+                $area = substr($target->group,5);
+                if (!isset($areas[$area]) || $target->key!=='' ||
+                    ($target->subgroup!=='' && !in_array($target->subgroup,$areas[$area],true))) return null;
+            } else {
+                if ($target->subgroup!=='' && !isset($registry[$sub])) return null;
+                if ($target->key!=='' && (str_starts_with($target->key,'sub:') || ($registry[$target->key]??null)!==$target->group)) return null;
+            }
             $id = $target->key ?: ($target->subgroup ? $target->group.'/'.$target->subgroup : $target->group);
             if (isset($lists[$field][$id])) return null;
             $lists[$field][$id] = ['key'=>$target->key,'group'=>$target->group,'subgroup'=>$target->subgroup,'priority'=>$target->priority];

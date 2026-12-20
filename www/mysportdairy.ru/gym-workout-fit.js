@@ -1,5 +1,5 @@
 // Compatibility is evidence-based, not a claim that the gym inventory is exhaustive.
-import {match,typeOf,fields} from './smart-editor.js?v=1';
+import {match,typeOf,fields} from './smart-editor.js?v=3-anatomy2';
 import {audited} from './smart-catalog.js?v=1';
 import {gymChoices} from './generator-wizard.js?v=1';
 const noGearIds=new Set(['ext-95f1f26afd87386cf136','ext-b4dbc60ac0a37cfa194c','ext-c75b6403c9c20473d108','ext-7ef989768a47fd38ea16','ext-68cf116a8d4da01e3177','ext-b256e814c5d1eccdc2aa','ext-90ba7b81310203173d66','ext-03a848f33fe191756b57','ext-fe3d2b6e1543aaa9e995','ext-535ee67c3355ab84be77','ext-a1847397377b84544b52','ext-96adfec299a0f8cc1f5c','default-reverse-crunch','ext-b6d65693345902172e81']);

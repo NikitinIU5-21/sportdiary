@@ -1,5 +1,6 @@
-import {createGenerator,gear,groups,nameOf,recordFrom,summarize,targets,weekdays,weekTargets} from "./workout-generator-engine.js?v=20261212-wizard2";
+import {createGenerator,gear,groups,nameOf,recordFrom,generatedLoad,targets,weekdays,weekTargets,areaGroup,groupName,targetMuscles,targetAreas} from "./workout-generator-engine.js?v=20261220-anatomy2f";
 import {stagesFor,stepNames,placeNames,presets,gymChoices,availableCatalog,stepError} from "./generator-wizard.js?v=1";
+import {zoneArea,activityLines,loadLabels} from './plan-map-engine.js?v=4-anatomy2';
 import {outline,front,back} from "./plan-map-art.js?v=1";
 
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
@@ -46,7 +47,7 @@ export function mountGenerator(host,{catalog,workouts,scope,coach,today,onEdit,o
     if(!coach)try{localStorage.setItem("lift-generator-v1:"+scope,JSON.stringify({settings,goals:state.goals,excluded:state.excluded,byDay:state.byDay,advanced:state.advanced,weekly:state.weekly,start:state.start,flow:state.flow,place:state.place,gymId:state.gymId,step:state.step,visited:state.visited}));}catch{}
   };
   host.innerHTML=`<section class="panel gen-wizard stack"><header class="gw-header"><div><small>Конструктор 2.0</small><h2 data-gw-heading tabindex="-1">Формат</h2></div><span class="pill" data-gw-count></span></header><nav class="gw-rail" data-gw-rail aria-label="Этапы подбора"></nav><form class="stack" data-gen-form novalidate><section class="stack" data-gw-step="start"><h2>Что создаём?</h2><input name="weekly" type="checkbox" ${state.weekly?"checked":""} hidden><div class="gw-choices"><button type="button" class="gw-choice" data-gen="mode" data-value="single" aria-pressed="${!state.weekly}"><strong>Одна тренировка</strong><small>Подбор на сегодня или выбранный день</small></button><button type="button" class="gw-choice" data-gen="mode" data-value="weekly" aria-pressed="${state.weekly}"><strong>Программа тренировок</strong><small>Несколько тренировок в неделю</small></button></div><h3>Режим подбора</h3><div class="gw-choices"><button type="button" class="gw-choice" data-gen="flow" data-value="quick" aria-pressed="${state.flow==='quick'}"><strong>Быстрый подбор</strong><small>Мышцы, место и время. Остальное — из настроек.</small></button><button type="button" class="gw-choice" data-gen="flow" data-value="detail" aria-pressed="${state.flow==='detail'}"><strong>Подробный подбор</strong><small>Цели, ограничения, нагрузка и расписание.</small></button></div><small>Параметры сохраняются в этом браузере для собственного аккаунта.</small></section>
-    <section class="stack" data-gw-step="muscles"><h3>Выбери целевые мышцы</h3><div class="gw-body-grid"><div class="gw-body"><div class="gw-chips"><button type="button" class="button" data-gen="bodyView" data-value="front" aria-pressed="true">Спереди</button><button type="button" class="button" data-gen="bodyView" data-value="back" aria-pressed="false">Сзади</button></div><div data-gw-body></div></div><div class="stack"><div class="gw-muscle-chips" data-gw-groups></div><small>Нажми группу мышц или область на силуэте.</small></div></div><details class="gen-section"><summary>Уточнить мышцы, приоритеты и исключения</summary><div class="stack">
+    <section class="stack" data-gw-step="muscles"><h3>Выбери целевые мышцы</h3><div class="gw-body-grid"><div class="gw-body"><div class="gw-chips"><button type="button" class="button" data-gen="bodyView" data-value="front" aria-pressed="true">Спереди</button><button type="button" class="button" data-gen="bodyView" data-value="back" aria-pressed="false">Сзади</button></div><div data-gw-body></div></div><div class="stack"><div class="gw-muscle-chips" data-gw-groups></div><small>Выбери одну или несколько областей на силуэте или в списке. Кардио выбирается отдельно.</small></div></div><details class="gen-section"><summary>Уточнить мышцы, приоритеты и исключения</summary><div class="stack">
     <div class="actions">${btn("basic","По группам",'aria-pressed="'+!state.advanced+'"')}${btn("advanced","Точно по мышцам",'aria-pressed="'+state.advanced+'"')}</div>
     <div data-gen-targets></div></div></details><div data-gen-selected></div>
     <div class="gen-toolbar"><button type="button" class="button" data-gen="atlas">Выбрать на 3D-атласе</button></div><div data-gw-atlas-target><div data-gen-atlas hidden></div></div></section>
@@ -120,16 +121,17 @@ export function mountGenerator(host,{catalog,workouts,scope,coach,today,onEdit,o
     paintPlaces();reflectStale();if(state.step==="review")paintReview();if(state.step==="result")paintResult();
   }
   let bodyView="front";
-  const regionGroups={neck:"Спина",chestUpper:"Грудь",chest:"Грудь",frontDelt:"Плечи",sideDelt:"Плечи",biceps:"Руки",brachialis:"Руки",brachioradialis:"Руки",flexors:"Руки",serratus:"Корпус",abs:"Корпус",obliques:"Корпус",sartorius:"Ноги",adductors:"Ноги",quadOuter:"Ноги",quadCenter:"Ноги",quadInner:"Ноги",shin:"Ноги",calfOuter:"Ноги",soleus:"Ноги",trapUpper:"Спина",trapMiddle:"Спина",trapLower:"Спина",rearDelt:"Плечи",infra:"Плечи",teres:"Спина",lats:"Спина",erectors:"Спина",triceps:"Руки",extensors:"Руки",gluteMed:"Ноги",gluteMax:"Ноги",hamOuter:"Ноги",hamInner:"Ноги",calfInner:"Ноги"};
+  const regionGroups=Object.fromEntries(Object.entries(zoneArea).map(([zone,area])=>[zone,areaGroup(area)]));
+  const groupSelected=group=>state.goals.some(t=>t.group===group&&!t.key&&!t.subgroup);
   function paintBody(){
-    const selected=new Set(state.goals.map(t=>t.group));
-    const paths=Object.entries(bodyView==="front"?front:back).map(([id,path])=>`<path d="${path}" class="gw-region ${selected.has(regionGroups[id])?"gw-selected":""}" data-gen="groupChip" data-value="${regionGroups[id]}"/>`).join("");
+    const selected=new Set(state.goals.flatMap(t=>targetAreas(t).map(areaGroup)));
+    const paths=Object.entries(bodyView==="front"?front:back).map(([id,path])=>`<path d="${path}" class="gw-region ${selected.has(regionGroups[id])?"gw-selected":""}" data-gen="groupChip" data-target="${regionGroups[id]}" data-value="${esc(groupName(regionGroups[id]))}"/>`).join("");
     const half=`<path d="${outline}" fill="#55545d" stroke="#82818a" stroke-width="1.5"/>${paths}`;
     el("[data-gw-body]").innerHTML=`<svg viewBox="0 0 260 590" role="img" aria-label="Схема мышечных групп ${bodyView==="front"?"спереди":"сзади"}"><ellipse cx="130" cy="36" rx="26" ry="33" fill="#777781"/>${half}<g transform="translate(260 0) scale(-1 1)">${half}</g></svg>`;
     host.querySelectorAll('[data-gen="bodyView"]').forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.value===bodyView)));
   }
   function paintGroups(){
-    el("[data-gw-groups]").innerHTML=[...new Set([...groups,...catalog.map(e=>e.group)])].filter(Boolean).map(group=>'<button type="button" class="button" data-gen="groupChip" data-value="'+esc(group)+'" aria-pressed="'+state.goals.some(t=>t.group===group&&!t.key&&!t.subgroup)+'">'+esc(group)+'</button>').join("");
+    el("[data-gw-groups]").innerHTML=groups.map(group=>'<button type="button" class="button" data-gen="groupChip" data-target="'+esc(group)+'" data-value="'+esc(groupName(group))+'" aria-pressed="'+groupSelected(group)+'">'+esc(groupName(group))+'</button>').join("");
     paintBody();
   }
   function paintReview(){
@@ -172,17 +174,17 @@ export function mountGenerator(host,{catalog,workouts,scope,coach,today,onEdit,o
   }
 
   function paintPicker(){
-    const choicesByGroup=Object.values(targets).filter(m=>m.group===targetsGroup);
+    const choicesByGroup=targetMuscles(targetsGroup).map(([,m])=>m);
     const subs=[...new Set(choicesByGroup.map(m=>m.subgroup))];
-    const keys=Object.entries(targets).filter(([,m])=>m.group===targetsGroup&&(!targetsSub||m.subgroup===targetsSub));
-    el("[data-gen-targets]").innerHTML=`<div class="gen-fields">${select("Группа","targetGroup",choices([...new Set([...groups,...catalog.map(e=>e.group)])]),targetsGroup)}
+    const keys=targetMuscles(targetsGroup,targetsSub);
+    el("[data-gen-targets]").innerHTML=`<div class="gen-fields">${select("Область или кардио","targetGroup",groups.map(g=>[g,groupName(g)]),targetsGroup)}
     ${state.advanced?select("Подгруппа","targetSub",[["","Вся группа"],...choices(subs)],targetsSub)+select("Мышца или часть","targetKey",[["","Без уточнения"],...keys.map(([k,m])=>[k,m.name])],targetsKey):""}
     ${select("Приоритет","priority",priority,2)}</div><div class="actions">${btn("add","Добавить цель")}${state.advanced?btn("exclude","Исключить нагрузку"):""}</div>`;
     for(const mode of ["basic","advanced"])el('[data-gen="'+mode+'"]').setAttribute("aria-pressed",String((mode==="advanced")===state.advanced));
   }
   function paintTargets(){
     el("[data-gen-selected]").innerHTML=[...state.goals.map(t=>[t,"goal"]),...state.excluded.map(t=>[t,"exclude"])].map(([t,type])=>
-      `<div class="gen-tag"><span>${type==="exclude"?"Исключить: ":""}${esc(nameOf(t))}</span>${type==="goal"?`<select data-priority="${esc(targetId(t))}" aria-label="Приоритет — ${esc(nameOf(t))}">${options(priority,t.priority)}</select>`:""}${btn("remove","Убрать",'data-kind="'+type+'" data-key="'+esc(targetId(t))+'"')}</div>`).join("")||"<small>Добавь хотя бы одну целевую группу или мышцу.</small>";
+      `<div class="gen-tag"><span>${type==="exclude"?"Исключить: ":""}${esc(nameOf(t))}${!t.key&&!String(t.group).startsWith("area:")&&t.group!=="Кардио"?" · прежняя группа":""}</span>${type==="goal"?`<select data-priority="${esc(targetId(t))}" aria-label="Приоритет — ${esc(nameOf(t))}">${options(priority,t.priority)}</select>`:""}${btn("remove","Убрать",'data-kind="'+type+'" data-key="'+esc(targetId(t))+'"')}</div>`).join("")||"<small>Добавь хотя бы одну целевую группу или мышцу.</small>";
     paintGroups();
     el("[data-gen-program]").hidden=!state.weekly;
     el("[data-gen-day-targets]").innerHTML=state.weekly?state.goals.map(t=>`<label class="field">${esc(nameOf(t))}<select data-gen-day-for="${esc(targetId(t))}">${options([["","Распределить автоматически"],...settings.days.map(d=>[d,weekdays[d]])],state.byDay[targetId(t)]??"")}</select></label>`).join(""):"";
@@ -267,16 +269,15 @@ export function mountGenerator(host,{catalog,workouts,scope,coach,today,onEdit,o
   }
   function paintAtlasLoad(){
     const items=atlasHeat==="week"?state.plans[state.choice].flatMap(p=>p.items):outputItems();
-    const load=summarize(items);
-    const values=Object.fromEntries(Object.entries(load).map(([k,v])=>[k,v.direct+v.indirect]));
-    updateAtlas(values,load);
+    const load=generatedLoad(items);
+    updateAtlas(load.scores,load);
   }
   async function updateAtlas(values,load){
     const box=el("[data-gen-atlas]");
     if(box.hidden)return;
     const id=++requestNo;
     try{
-      const {viewer}=await import("./avatar/scene.js?v=20261204-generator1");
+      const {viewer}=await import("./avatar/scene.js?v=20261220-anatomy2f");
       if(id!==requestNo||!host.isConnected)return;
       atlasView??=viewer(box.querySelector(".avatar-view"),region=>{
         atlasPick=region;atlasHeat?paintAtlasLoad():updateAtlas();
@@ -285,12 +286,13 @@ export function mountGenerator(host,{catalog,workouts,scope,coach,today,onEdit,o
       if(id!==requestNo||!host.isConnected)return;
       const key=keyFrom(atlasPick);
       const m=Object.hasOwn(targets,key)?targets[key]:null;
-      const stats=load?.[key];
+      const stats=load?.detail[key];
       const details=box.querySelector("[data-gen-atlas-info]");
       details.innerHTML=m?`<p><strong>${esc(m.name)}</strong> · ${esc(m.latin)}</p>
-      ${stats?`<small>Прямые подходы ${stats.direct} · взвешенный косвенный объём ${metric(stats.indirect)} · ${esc([...stats.exercises].join(", "))}</small>`:atlasHeat?"<small>Для этой мышцы размеченной нагрузки нет.</small>":""}
+      ${stats?`<small>Условные подходы ${metric(stats.score)} · ${loadLabels[stats.level]} · ${esc([...new Set(stats.exercises.map(e=>e.name))].join(", "))}</small>`:atlasHeat?"<small>Для этой мышцы размеченной нагрузки нет.</small>":""}
       ${atlasHeat?"":`<div class="actions">${btn("targetAtlas","Добавить цель")}${btn("excludeAtlas","Исключить нагрузку")}</div>`}`:
       `<p>${atlasHeat?"Нажми мышцу, чтобы открыть расчёт. Цвет отражает условную нагрузку по каталогу.":"Нажми мышцу на модели или выбери её в списке."}</p>`;
+      if(atlasHeat&&load)details.insertAdjacentHTML("beforeend",activityLines(load).map(t=>'<p>'+esc(t)+'</p>').join(''));
       box.querySelector("[name=atlasMuscle]").innerHTML=options([["","Выбери мышцу"],
         ...(structures||[]).filter(s=>s.deep===atlasDeep).map(s=>[s.id,s.name+" · "+s.side])],atlasPick);
     }catch{
@@ -378,7 +380,7 @@ export function mountGenerator(host,{catalog,workouts,scope,coach,today,onEdit,o
     if(action==="minutes"){form.elements.minutes.value=b.dataset.value;collect();return;}
     if(action==="bodyView"){bodyView=b.dataset.value==="back"?"back":"front";paintBody();return;}
     if(action==="groupChip"){
-      const group=b.dataset.value;
+      const group=b.dataset.target||b.dataset.value;
       if(state.goals.some(t=>t.group===group&&!t.key&&!t.subgroup)){state.goals=state.goals.filter(t=>!(t.group===group&&!t.key&&!t.subgroup));delete state.byDay[group];paintTargets();persist();reflectStale();}
       else addTarget("goal",{group,subgroup:"",key:"",priority:2});
       return;

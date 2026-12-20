@@ -1,16 +1,25 @@
 import {typeOf,fields as trackingFields} from './smart-editor.js?v=1';
-import {classification} from "./muscle-classification.js?v=20261204-muscles1";
-import {muscles} from "./muscle-classification-data.js?v=20261204-muscles1";
+import {classification} from "./muscle-classification.js?v=20261220-anatomy2";
+import {muscles,anatomicalAreas,anatomicalAreaByMuscle} from "./muscle-classification-data.js?v=20261220-anatomy2";
 
+import {weights as roleWeight,calculate,projectMuscleLoad} from './plan-map-engine.js?v=4-anatomy2';
 export const targets = muscles;
-export const groups = [...new Set(Object.values(muscles).map(m=>m.group).concat("Кардио"))].sort((a,b)=>a.localeCompare(b,"ru"));
+export const areaGroup=area=>'area:'+area;
+const areaId=group=>typeof group==='string'&&group.startsWith('area:')&&Object.hasOwn(anatomicalAreas,group.slice(5))?group.slice(5):null;
+export const groupName=group=>areaId(group)?anatomicalAreas[areaId(group)]:group;
+export const groups = [...Object.keys(anatomicalAreas).map(areaGroup),"Кардио"];
+export function targetMuscles(group,subgroup=''){
+ const area=areaId(group);
+ return Object.entries(muscles).filter(([key,m])=>(area?anatomicalAreaByMuscle[key]===area:m.group===group)&&(!subgroup||m.subgroup===subgroup));
+}
+export function targetAreas(target){return [...new Set((target.key?[target.key]:targetMuscles(target.group,target.subgroup).map(([k])=>k)).map(k=>anatomicalAreaByMuscle[k]).filter(Boolean))];}
 export const gear = ["Собственный вес","Турник","Брусья","Гантели","Штанга","Гиря","Скамья","Стойки","Резинка","Блок","Тренажёр","Кардиотренажёр","Степ","Ролик","Фитбол","Кольца","Скакалка","Другое"];
 export const weekdays = ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
-const roleWeight = {primary:1,secondary:.4,stabilizer:.12};
+
 const prescriptions = {
   strength:[3,5,180], muscle:[3,10,120], endurance:[2,15,75], general:[2,10,90]
 };
-export const nameOf = target => target.key ? muscles[target.key]?.name : target.subgroup || target.group;
+export const nameOf = target => target.key ? muscles[target.key]?.name : target.subgroup || groupName(target.group);
 const identity = target => target.key || [target.group,target.subgroup].filter(Boolean).join("/");
 const subgroupKey = muscle => "sub:"+muscle.group+"/"+muscle.subgroup;
 const order = (a,b) => a.localeCompare(b,"ru");
@@ -51,24 +60,25 @@ function pattern(name) {
 }
 const compound = new Set(["vertical-push","chest-push","vertical-pull","row","hinge","knee"]);
 function relation(entry,target) {
+  if(target.group==="Кардио")return entry.exercise.group==="Кардио"?1:0;
   if(target.key)return Math.max(0,...entry.links.filter(x=>x.key===target.key).map(x=>roleWeight[x.role]||0));
-  const links=entry.links.filter(x=>{
-    const muscle=muscles[x.key];
-    return muscle ? muscle.group===target.group&&(!target.subgroup||muscle.subgroup===target.subgroup)
-      : target.subgroup&&x.key===subgroupKey(target);
-  });
+  const area=areaId(target.group), keys=new Set(targetMuscles(target.group,target.subgroup).map(([k])=>k));
+  const links=entry.links.filter(x=>keys.has(x.key)||(!area&&target.subgroup&&x.key===subgroupKey(target)));
   const val=Math.max(0,...links.map(x=>roleWeight[x.role]||0));
-  if(!target.subgroup&&entry.exercise.group===target.group)return Math.max(val,1);
+  // Legacy targets can still select unclassified exercises by category; never override known anatomy.
+  if(!area&&!target.subgroup&&!entry.links.length&&entry.exercise.group===target.group)return 1;
   return val;
 }
 function cleanGoals(list) {
-  return [...new Map(list.filter(t=>nameOf(t)).map(t=>[identity(t),t])).values()];
+  return [...new Map(list.filter(t=>nameOf(t)&&(!String(t.group).startsWith('area:')||areaId(t.group))).map(t=>[identity(t),t])).values()];
 }
+const goalKeys=t=>new Set(t.key?[t.key]:targetMuscles(t.group,t.subgroup).map(([k])=>k));
 function contribution(entry,target,goals) {
+  if(entry.exercise.group==="Кардио"&&target.group!=="Кардио")return 0;
   const value=relation(entry,target);
   if(!value||target.key)return value;
-  const moreSpecific=goals.some(t=>t!==target&&t.group===target.group&&
-    (target.subgroup?t.key&&t.subgroup===target.subgroup:t.key||t.subgroup)&&relation(entry,t)>0);
+  const keys=goalKeys(target);
+  const moreSpecific=goals.some(t=>{if(t===target||!relation(entry,t))return false;const narrower=goalKeys(t);return narrower.size>0&&narrower.size<keys.size&&[...narrower].every(k=>keys.has(k));});
   return moreSpecific?0:value;
 }
 function historyIndex(workouts,catalog,today) {
@@ -81,7 +91,7 @@ function historyIndex(workouts,catalog,today) {
       if(!sets.length)continue;
       if(!history.has(entry.id))history.set(entry.id,{sets,difficulty:entry.difficulty,date:session.date,age});
       const e=byId.get(entry.id);
-      if(age<=2&&e)for(const link of classification(e)){
+      if(age<=2&&e&&!['Кардио','Растяжка и мобильность'].includes(e.group))for(const link of classification(e)){
         recent.set(link.key,(recent.get(link.key)||0)+sets.length*(roleWeight[link.role]||0)*(1-age/3));
       }
     }
@@ -259,20 +269,21 @@ export function createGenerator(catalog,workouts,today,settings,goals,excluded) 
 export function weekTargets(goals,trainingDays,split,byDay={}) {
   const days=[...new Set(trainingDays)].sort((a,b)=>a-b);
   const buckets={
-    upper:[["Грудь","Спина","Плечи","Руки","Шея","Корпус"],["Ноги","Ягодицы","Корпус","Кардио"]],
-    ppl:[["Грудь","Плечи","Руки"],["Спина","Шея","Руки"],["Ноги","Ягодицы","Корпус","Кардио"]]
+    upper:[["Грудь","Спина","Плечи","Руки","Предплечья и кисти","Шея","Корпус"],["Ноги","Ягодицы","Ягодицы и таз","Бёдра","Голени и стопы","Корпус","Кардио"]],
+    ppl:[["Грудь","Плечи","Руки"],["Спина","Шея","Руки","Предплечья и кисти"],["Ноги","Ягодицы","Ягодицы и таз","Бёдра","Голени и стопы","Корпус","Кардио"]]
   };
-  const byGroup=Array.from(new Set(goals.map(x=>x.group)));
+  const splitGroup=t=>t.key?groupName(areaGroup(anatomicalAreaByMuscle[t.key])):groupName(t.group);
+  const byGroup=Array.from(new Set(goals.map(splitGroup)));
   const assignedDays=days.map((day,index)=>{
     const forced=goals.filter(t=>byDay[identity(t)]===day);
     const rotating=goals.filter(t=>byDay[identity(t)]==null);
     const bucket=buckets[split]?.[index%buckets[split].length];
     const assigned=rotating.filter((t,i)=>{
       if(split==="custom")return i%days.length===index;
-      if(split==="split")return byGroup.indexOf(t.group)%days.length===index;
-      if(split==="ppl"&&t.group==="Руки"&&t.subgroup==="Трицепс")return index%3===0;
-      if(split==="ppl"&&t.group==="Руки"&&t.subgroup)return index%3===1;
-      return !bucket||bucket.includes(t.group);
+      if(split==="split")return byGroup.indexOf(splitGroup(t))%days.length===index;
+      if(split==="ppl"&&splitGroup(t)==="Руки"&&t.subgroup==="Трицепс")return index%3===0;
+      if(split==="ppl"&&splitGroup(t)==="Руки"&&t.subgroup)return index%3===1;
+      return !bucket||bucket.includes(splitGroup(t));
     });
     return {day,goals:[...forced,...assigned]};
   });
@@ -283,17 +294,14 @@ export function weekTargets(goals,trainingDays,split,byDay={}) {
   }
   return assignedDays;
 }
-export function summarize(items) {
-  const data={};
-  for(const item of items)for(const {key,role} of item.links){
-    if(!Object.hasOwn(muscles,key))continue;
-    const record=data[key]??={direct:0,indirect:0,exercises:new Set()};
-    const n=item.sets.filter(s=>!s.drop).length;
-    if(role==="primary")record.direct+=n;
-    else record.indirect+=n*(roleWeight[role]||0);
-    record.exercises.add(item.name);
-  }
-  return data;
+export function generatedLoad(items){
+  // Each generated item has its own immutable link snapshot. Use an ephemeral item ID so
+  // repeat entries across days retain their exact snapshot even when exercise IDs repeat.
+  const entries=items.map((item,i)=>({id:String(i),name:item.name,group:item.cardioMinutes?'Кардио':item.group,muscleDetail:item.links??[]}));
+  return projectMuscleLoad(calculate(items.map((item,i)=>({...item,id:String(i)})),id=>entries[Number(id)]));
+}
+export function summarize(items){
+ return Object.fromEntries(Object.entries(generatedLoad(items).detail).map(([k,r])=>[k,{direct:r.primary,indirect:r.score-r.primary,exercises:new Set(r.exercises.map(e=>e.name))}]));
 }
 export function recordFrom(plan,name,id=crypto.randomUUID()) {
   return {id,name:name.trim().slice(0,120),warmupMinutes:plan.warmup,items:plan.items.map(i=>({

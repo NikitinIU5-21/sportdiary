@@ -41,6 +41,9 @@ try{
  await page.goto(href);
  await page.getByRole('heading',{name:card.name,exact:true}).waitFor();
  await page.locator('[data-qr-join]').waitFor();
+ assert.match(await page.locator('#public-qr-card').innerText(),/Инструкция клуба по настройке/);
+ assert.match(await page.locator('#public-qr-card').innerText(),/Перед выполнением проверь/);
+ assert.equal(await page.locator('[data-setup-notes]').count(),0);
  await page.locator('[data-qr-join]').click();
  assert.equal(new URL(page.url()).hash,'#club-join');
  const returnContext=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('lift.club.join.return.qr.v1')));
@@ -64,6 +67,8 @@ try{
  assert.equal(signups.length,1);assert.equal(signups[0].qrToken,token);assert.equal(signups[0].qrAnalyticsConsent,true);
  assert.equal(new URL(page.url()).hash,'#gym-qr/'+token);
  assert.match(await page.locator('#public-qr-card').innerText(),/40/);
+ assert.match(await page.locator('#public-qr-card').innerText(),/Перед выполнением проверь/);
+ assert.equal(await page.locator('[data-setup-notes]').count(),0);
  // Seed a separate existing autosaved workout using the same account's storage contract.
  await page.evaluate(()=>{const id='qr-fixture-draft';localStorage.setItem('lift-diary.draft.v1.qa:'+id,JSON.stringify({id,kind:'workout',name:'Текущая тренировка',date:'2026-12-15',editing:false,shared:false,items:[{id:'squat',tracking:'strength',sets:[{kg:60,reps:8,completed:true}]}],updatedAt:Date.now(),createdAt:'2026-12-15T10:00:00Z'}));});
  await page.reload();await page.locator('[data-qr-target]').waitFor();

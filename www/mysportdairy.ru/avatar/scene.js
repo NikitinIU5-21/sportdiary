@@ -1,4 +1,4 @@
-import { makeAtlas, pixelRatio } from "./atlas/view.js?v=20261204-generator1";
+import { makeAtlas, pixelRatio } from "./atlas/view.js?v=20261220-anatomy2f";
 import * as T from "./vendor/three.module.js";
 import { GLTFLoader } from "./vendor/GLTFLoader.js";
 import { OrbitControls } from "./vendor/OrbitControls.js";

@@ -47,27 +47,12 @@ export function proportions(settings, values = {}, height, historical = false) {
   };
 }
 
+import {calculatePeriodLoad,projectMuscleLoad} from '../plan-map-engine.js?v=4-anatomy2';
+// Kept as names for historical callers. The calculation no longer uses legacy regions.
 export const regions = {
   chest: "Грудные", shoulders: "Дельтовидные", waist: "Мышцы живота", hips: "Ягодичные",
   back: "Мышцы спины", arms: "Мышцы рук", legs: "Мышцы ног"
 };
-const muscleGroups = {
-  chest: /груд/i, shoulders: /плеч|дельт/i, waist: /корпус|пресс|живот/i, hips: /ягод/i,
-  back: /спин|трапец/i, arms: /рук|бицепс|трицепс|предплеч/i, legs: /ног|бед|голен|икр/i
-};
-
-export function trainingLoad(workouts, getGroup, end, days) {
-  const counts = Object.fromEntries(Object.keys(regions).map(key => [key, 0]));
-  const upper = Date.parse(end);
-  const lower = upper - (days - 1) * 86400000;
-  for (const record of workouts) {
-    const day = Date.parse(record.date);
-    if (!Number.isFinite(day) || day < lower || day > upper) continue;
-    for (const item of record.items ?? []) {
-      const group = getGroup(item.id) ?? "";
-      const key = Object.keys(muscleGroups).find(region => muscleGroups[region].test(group));
-      if (key) counts[key] += (item.sets ?? []).filter(set => !set.drop && Number(set.reps) > 0).length;
-    }
-  }
-  return counts;
+export function trainingLoad(workouts,getExercise,end,days){
+  return projectMuscleLoad(calculatePeriodLoad(workouts,getExercise,end,days));
 }

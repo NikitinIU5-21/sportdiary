@@ -1,7 +1,7 @@
-import {mountLoadMap,createMapState} from './plan-map.js?v=3-catalog-preview';
+import {mountLoadMap,createMapState} from './plan-map.js?v=4-anatomy2';
 import {previewWorkout} from './workout-library-map.js?v=1';
 import {categories,describe,filterLibrary,readLibrary,saveLibrary,keyOf} from './workout-library.js?v=1';
-import {fitGyms,workoutFit,adaptedWorkout,readTrainingGym,saveTrainingGym} from './gym-workout-fit.js?v=1';
+import {fitGyms,workoutFit,adaptedWorkout,readTrainingGym,saveTrainingGym} from './gym-workout-fit.js?v=2-anatomy2';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const emptyFilters=()=>({search:'',category:'',group:'',level:'',minutes:'',home:false,favorite:false,recent:false,fit:'',sort:'fit'});
 const statusText={fit:'Все упражнения доступны',adapt:'Подходит с заменами',unknown:'Не проверено полностью',empty:'Нет доступных упражнений'};

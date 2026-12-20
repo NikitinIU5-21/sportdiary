@@ -1,13 +1,13 @@
-import {mountMuscleExercises} from "../muscle-classification.js?v=20261204-muscles1";
-import {anatomyGroups} from "./atlas/catalog.js";
-import {qualities,qualityLevel} from "./atlas/view.js";
-import { avatarSettings, colors, dimensions, labels, modes, options, proportions, regions, trainingLoad } from "./settings.js";
+import {mountMuscleExercises} from "../muscle-classification.js?v=20261220-anatomy2";
+import {anatomicalAreas,anatomicalAreaByMuscle,muscles,baseMuscleId,loadColors,loadLabels,activityLines} from "../plan-map-engine.js?v=4-anatomy2";
+import {qualities,qualityLevel} from "./atlas/view.js?v=20261220-anatomy2f";
+import { avatarSettings, colors, dimensions, labels, modes, options, proportions, trainingLoad } from "./settings.js?v=20261220-anatomy2f";
 
-export function mountAvatar(host, { anatomyOnly=false, profile, rows, fields, readonly, offline, save, workouts, getGroup, today, catalog=[], openExercise }) {
+export function mountAvatar(host, { anatomyOnly=false, profile, rows, fields, readonly, offline, save, workouts=[], getExercise, today, catalog=[], openExercise }) {
   const values = rows[0]?.values ?? {};
   const initial = avatarSettings(profile.avatar,profile.sex);
   let settings = { ...initial };
-  const visibleModes=anatomyOnly?{anatomy:"Анатомия"}:Object.fromEntries(Object.entries(modes).filter(([k])=>k!=="anatomy"));
+  const visibleModes=anatomyOnly?{anatomy:"Анатомия",load:"Нагрузка"}:Object.fromEntries(Object.entries(modes).filter(([k])=>k!=="anatomy"));
   let mode = anatomyOnly?"anatomy":"avatar", selection = "", deep = false, period = 30, comparing = false, drawing = 0;
   let views = [], structures = [];
   let quality = qualityLevel(), anatomyFocus=false, closeUp=false;
@@ -42,6 +42,9 @@ export function mountAvatar(host, { anatomyOnly=false, profile, rows, fields, re
   const slots = [...host.querySelectorAll(".avatar-view")];
   const locations = { chest:"chest", waist:"waist", hips:"hips", shoulders:"shoulders", arms:"bicepsL", legs:"thighL" };
   let disposed = false;
+  const resolveExercise=getExercise??(id=>catalog.find(e=>e.id===id));
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+  const fmt=v=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(v);
 
   function statistics(set) {
     return Object.entries(locations).filter(([,key])=>Number.isFinite(set[key]))
@@ -51,13 +54,18 @@ export function mountAvatar(host, { anatomyOnly=false, profile, rows, fields, re
   function details(load) {
     if(detailed()){
       const muscle=structures.find(entry=>entry.id===selection);
+      const key=baseMuscleId(muscle?.id),exact=load.detail[key],area=anatomicalAreas[anatomicalAreaByMuscle[key]];
       legend.innerHTML=(muscle?'<div><strong>'+muscle.name+' · '+muscle.side+' сторона</strong><p><i>'+
         muscle.latin+'</i></p>'+(muscle.action?'<p>'+muscle.action+'</p>':'')+
-        (mode==="load"&&muscle.loadGroup?'<p>'+regions[muscle.loadGroup]+' · '+load[muscle.loadGroup]+' подх. за период</p>':'')+
+        (area?'<p>'+esc(area)+'</p>':'')+
+        (mode==="load"?(exact?'<p>'+fmt(exact.score)+' усл. подх. · '+loadLabels[exact.level]+'</p><p>'+exact.primary+' осн. / '+exact.secondary+' вспом. / '+exact.stabilizer+' стаб.</p><ul>'+exact.exercises.map(e=>'<li>'+esc(e.name)+' · '+fmt(e.score)+' усл. подх.</li>').join('')+'</ul>':'<p>Нет учтённых точных связей за период.</p>'):'')+
         '</div>':'<p>Выбери мышцу на модели или в списке.</p>')+
-        (mode==="load"?'<div><p>Рабочие подходы за '+period+' дней. Цвет показывает нагрузку группы из каталога.</p><ul>'+
-         Object.entries(load).map(([k,n])=>'<li>'+regions[k]+' · '+n+'</li>').join("")+'</ul></div>':"")+
+        (mode==="load"?'<div><p>Силовые подходы за '+period+' дней: '+load.total+'. Цвет отражает относительные условные баллы, не физиологическую нагрузку.</p><ul>'+
+         loadLabels.map((label,i)=>'<li data-load-level="'+i+'">'+label+'</li>').join('')+'</ul><h3>10 анатомических областей</h3><ul>'+
+         Object.entries(anatomicalAreas).map(([k,title])=>'<li>'+esc(title)+' · '+fmt(load.areas.get(k)?.score??0)+' усл. подх.</li>').join('')+'</ul>'+
+         activityLines(load).map(t=>'<p>'+esc(t)+'</p>').join('')+(load.unmapped.length?'<p>Неполная классификация: '+load.unmapped.length+' записей. Баллы без точной связи не угадываются.</p>':'')+'</div>':"")+
         (settings.model==="female"?'<small>Женская модель — художественная адаптация исходного атласа. Пропорции не верифицированы.</small>':"");
+      for(const row of legend.querySelectorAll('[data-load-level]'))row.style.borderLeft='8px solid '+loadColors[Number(row.dataset.loadLevel)];
       if(muscle)mountMuscleExercises(legend,muscle,catalog,openExercise);
     } else if (mode === "measures" || comparing) {
       const current = comparing ? day.map(date=>rows.find(r=>r.day===date)?.values ?? {}) : [values];
@@ -67,7 +75,7 @@ export function mountAvatar(host, { anatomyOnly=false, profile, rows, fields, re
 
   async function draw() {
     const version = ++drawing;
-    const load = trainingLoad(workouts,getGroup,today,period);
+    const load = trainingLoad(mode==='load'?workouts:[],resolveExercise,today,period);
     details(load);
     host.querySelector(".avatar-credits").hidden=!detailed();
     for (const [k] of Object.entries(visibleModes)) host.querySelector(`[data-avatar="${k}"]`).setAttribute("aria-pressed",k===mode);
@@ -78,7 +86,7 @@ export function mountAvatar(host, { anatomyOnly=false, profile, rows, fields, re
     if (!compareBody && views[1]) { views[1].dispose(); views.pop(); }
     if (!views[0] || detailed()&&!structures.length)status.textContent = "Загружается 3D-модель…";
     try {
-      const { viewer } = await import("./scene.js?v=20261204-atlas2");
+      const { viewer } = await import("./scene.js?v=20261220-anatomy2f");
       if (disposed || version !== drawing) return;
       const count = compareBody ? 2 : 1;
       for (let i=0; i<count; i++) {
@@ -88,7 +96,7 @@ export function mountAvatar(host, { anatomyOnly=false, profile, rows, fields, re
       }
       const [catalog] = await Promise.all(views.map((view,i)=>{
         const set = compareBody ? rows.find(r=>r.day===day[i])?.values : values;
-        return view.update(settings,proportions(settings,set,profile.height,compareBody),mode,load,selection,deep,quality,anatomyFocus);
+        return view.update(settings,proportions(settings,set,profile.height,compareBody),mode,{muscleScores:load.scores},selection,deep,quality,anatomyFocus);
       }));
       if(version!==drawing||disposed)return;
       if(catalog&&structures!==catalog){
@@ -112,8 +120,8 @@ export function mountAvatar(host, { anatomyOnly=false, profile, rows, fields, re
     if(detailed()){
       const sorted=structures.filter(m=>m.deep===deep).sort((a,b)=>a.name.localeCompare(b.name,"ru")||a.side.localeCompare(b.side,"ru"));
       let choices='<option value="">Выбери мышцу</option>';
-      for(const [key,title] of Object.entries(anatomyGroups)){
-        const list=sorted.filter(m=>m.region===key);
+      for(const [key,title] of [...Object.entries(anatomicalAreas),['unknown','Другие структуры (без точной привязки)']]){
+        const list=sorted.filter(m=>(anatomicalAreaByMuscle[baseMuscleId(m.id)]??'unknown')===key);
         if(!list.length)continue;
         choices+='<optgroup label="'+title+'">'+list.map(m=>'<option value="'+m.id+'" '+
           (m.id===selection?'selected':'')+'>'+m.name+' · '+m.side+'</option>').join("")+'</optgroup>';

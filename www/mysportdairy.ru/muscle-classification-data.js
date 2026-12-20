@@ -617,9 +617,9 @@ export const commonMap = {
       "semitendinosus": "primary",
       "semimembranosus": "primary",
       "rectus_femoris": "secondary",
-      "vastus_lateralis": "secondary",
-      "vastus_medialis": "secondary",
-      "vastus_intermedius": "secondary",
+      "vastus_lateralis": "primary",
+      "vastus_medialis": "primary",
+      "vastus_intermedius": "primary",
       "adductor_magnus": "secondary",
       "iliocostalis_lumborum": "stabilizer",
       "longissimus_thoracis": "stabilizer",
@@ -1046,14 +1046,15 @@ export const commonMap = {
     "name": "Гиперэкстензия с отягощением",
     "group": "Корпус",
     "muscles": {
-      "iliocostalis_lumborum": "primary",
-      "longissimus_thoracis": "primary",
+      "iliocostalis_lumborum": "stabilizer",
+      "longissimus_thoracis": "stabilizer",
       "gluteus_maximus": "primary",
-      "biceps_femoris_long": "secondary",
-      "semitendinosus": "secondary",
-      "semimembranosus": "secondary",
+      "biceps_femoris_long": "primary",
+      "semitendinosus": "primary",
+      "semimembranosus": "primary",
       "multifidus_lumborum": "stabilizer",
-      "transversus_abdominis": "stabilizer"
+      "transversus_abdominis": "stabilizer",
+      "adductor_magnus": "secondary"
     }
   },
   "default-pallof-press": {
@@ -1061,9 +1062,9 @@ export const commonMap = {
     "group": "Корпус",
     "muscles": {
       "rectus_abdominis": "stabilizer",
-      "external_oblique": "stabilizer",
-      "internal_oblique": "stabilizer",
-      "transversus_abdominis": "stabilizer",
+      "external_oblique": "primary",
+      "internal_oblique": "primary",
+      "transversus_abdominis": "primary",
       "multifidus_lumborum": "stabilizer"
     }
   },
@@ -1230,8 +1231,10 @@ export const commonMap = {
       "iliacus": "primary",
       "psoas_major": "primary",
       "rectus_femoris": "primary",
-      "rectus_abdominis": "secondary",
-      "transversus_abdominis": "stabilizer"
+      "rectus_abdominis": "primary",
+      "transversus_abdominis": "stabilizer",
+      "external_oblique": "secondary",
+      "internal_oblique": "secondary"
     }
   },
   "default-reverse-crunch": {
@@ -1247,12 +1250,13 @@ export const commonMap = {
     "name": "Выкатывания с роликом с колен",
     "group": "Корпус",
     "muscles": {
-      "rectus_abdominis": "stabilizer",
-      "external_oblique": "stabilizer",
-      "internal_oblique": "stabilizer",
-      "transversus_abdominis": "stabilizer",
+      "rectus_abdominis": "primary",
+      "external_oblique": "primary",
+      "internal_oblique": "primary",
+      "transversus_abdominis": "primary",
       "multifidus_lumborum": "stabilizer",
-      "serratus_anterior": "stabilizer"
+      "serratus_anterior": "stabilizer",
+      "latissimus_dorsi": "secondary"
     }
   },
   "default-machine-crunch": {
@@ -1507,14 +1511,15 @@ export const commonMap = {
     "muscles": {
       "latissimus_dorsi": "primary",
       "pectoralis_major_clavicular": "secondary",
-      "pectoralis_major_sternocostal": "secondary",
-      "pectoralis_major_abdominal": "secondary",
+      "pectoralis_major_sternocostal": "primary",
+      "pectoralis_major_abdominal": "primary",
       "teres_major": "secondary",
       "triceps_long": "secondary",
       "supraspinatus": "stabilizer",
       "infraspinatus": "stabilizer",
       "subscapularis": "stabilizer",
-      "teres_minor": "stabilizer"
+      "teres_minor": "stabilizer",
+      "deltoid_posterior": "secondary"
     }
   },
   "ext-b3de4054f2055b6a9fb2": {
@@ -1591,16 +1596,21 @@ export const commonMap = {
     "group": "Спина",
     "muscles": {
       "latissimus_dorsi": "primary",
-      "teres_major": "primary",
+      "trapezius_middle": "primary",
+      "rhomboid_major": "primary",
+      "rhomboid_minor": "primary",
+      "deltoid_posterior": "secondary",
+      "teres_major": "secondary",
       "biceps_brachii_long": "secondary",
       "biceps_brachii_short": "secondary",
       "brachialis": "secondary",
-      "trapezius_lower": "secondary",
       "supraspinatus": "stabilizer",
       "infraspinatus": "stabilizer",
       "subscapularis": "stabilizer",
       "teres_minor": "stabilizer",
-      "flexor_digitorum_profundus": "stabilizer"
+      "flexor_digitorum_profundus": "stabilizer",
+      "rectus_abdominis": "stabilizer",
+      "gluteus_maximus": "stabilizer"
     }
   },
   "ext-39f2b97b47c3d345288c": {
@@ -1798,11 +1808,12 @@ export const commonMap = {
       "gluteus_maximus": "primary",
       "iliocostalis_lumborum": "stabilizer",
       "longissimus_thoracis": "stabilizer",
-      "biceps_femoris_long": "secondary",
-      "semitendinosus": "secondary",
-      "semimembranosus": "secondary",
+      "biceps_femoris_long": "primary",
+      "semitendinosus": "primary",
+      "semimembranosus": "primary",
       "multifidus_lumborum": "stabilizer",
-      "transversus_abdominis": "stabilizer"
+      "transversus_abdominis": "stabilizer",
+      "adductor_magnus": "secondary"
     }
   },
   "ext-c75b6403c9c20473d108": {
@@ -2477,7 +2488,7 @@ export const commonMap = {
     "name": "Удержание блинов пальцами",
     "group": "Руки",
     "muscles": {
-      "flexor_digitorum_profundus": "stabilizer"
+      "flexor_digitorum_profundus": "primary"
     }
   },
   "ext-b256e814c5d1eccdc2aa": {
@@ -2496,10 +2507,10 @@ export const commonMap = {
     "name": "Планка на прямых руках",
     "group": "Корпус",
     "muscles": {
-      "rectus_abdominis": "stabilizer",
-      "external_oblique": "stabilizer",
-      "internal_oblique": "stabilizer",
-      "transversus_abdominis": "stabilizer",
+      "rectus_abdominis": "primary",
+      "external_oblique": "primary",
+      "internal_oblique": "primary",
+      "transversus_abdominis": "primary",
       "multifidus_lumborum": "stabilizer",
       "serratus_anterior": "stabilizer"
     }
@@ -2508,10 +2519,10 @@ export const commonMap = {
     "name": "Планка с касанием плеч",
     "group": "Корпус",
     "muscles": {
-      "rectus_abdominis": "stabilizer",
-      "external_oblique": "stabilizer",
-      "internal_oblique": "stabilizer",
-      "transversus_abdominis": "stabilizer",
+      "rectus_abdominis": "primary",
+      "external_oblique": "primary",
+      "internal_oblique": "primary",
+      "transversus_abdominis": "primary",
       "multifidus_lumborum": "stabilizer",
       "serratus_anterior": "stabilizer"
     }
@@ -2520,10 +2531,10 @@ export const commonMap = {
     "name": "Мёртвый жук",
     "group": "Корпус",
     "muscles": {
-      "rectus_abdominis": "stabilizer",
-      "external_oblique": "stabilizer",
-      "internal_oblique": "stabilizer",
-      "transversus_abdominis": "stabilizer",
+      "rectus_abdominis": "primary",
+      "external_oblique": "primary",
+      "internal_oblique": "primary",
+      "transversus_abdominis": "primary",
       "multifidus_lumborum": "stabilizer",
       "serratus_anterior": "stabilizer"
     }
@@ -2533,10 +2544,14 @@ export const commonMap = {
     "group": "Корпус",
     "muscles": {
       "rectus_abdominis": "stabilizer",
-      "external_oblique": "stabilizer",
-      "internal_oblique": "stabilizer",
-      "transversus_abdominis": "stabilizer",
-      "multifidus_lumborum": "stabilizer"
+      "external_oblique": "primary",
+      "internal_oblique": "primary",
+      "transversus_abdominis": "primary",
+      "multifidus_lumborum": "primary",
+      "gluteus_maximus": "primary",
+      "deltoid_anterior": "secondary",
+      "iliocostalis_lumborum": "secondary",
+      "longissimus_thoracis": "secondary"
     }
   },
   "ext-46c8a914332e7d20d6a3": {
@@ -2612,8 +2627,8 @@ export const commonMap = {
     "name": "Фермерская прогулка",
     "group": "Корпус",
     "muscles": {
-      "flexor_digitorum_profundus": "secondary",
-      "trapezius_upper": "secondary",
+      "flexor_digitorum_profundus": "primary",
+      "trapezius_upper": "primary",
       "rectus_abdominis": "stabilizer",
       "external_oblique": "stabilizer",
       "internal_oblique": "stabilizer",
@@ -2896,12 +2911,13 @@ export const commonMap = {
     "name": "Планка с подъёмом ноги",
     "group": "Корпус",
     "muscles": {
-      "rectus_abdominis": "stabilizer",
-      "external_oblique": "stabilizer",
-      "internal_oblique": "stabilizer",
-      "transversus_abdominis": "stabilizer",
+      "rectus_abdominis": "primary",
+      "external_oblique": "primary",
+      "internal_oblique": "primary",
+      "transversus_abdominis": "primary",
       "multifidus_lumborum": "stabilizer",
-      "serratus_anterior": "stabilizer"
+      "serratus_anterior": "stabilizer",
+      "gluteus_maximus": "secondary"
     }
   },
   "ext-f7581de6f88c94138b62": {
@@ -2993,10 +3009,10 @@ export const commonMap = {
     "name": "Планка на фитболе",
     "group": "Корпус",
     "muscles": {
-      "rectus_abdominis": "stabilizer",
-      "external_oblique": "stabilizer",
-      "internal_oblique": "stabilizer",
-      "transversus_abdominis": "stabilizer",
+      "rectus_abdominis": "primary",
+      "external_oblique": "primary",
+      "internal_oblique": "primary",
+      "transversus_abdominis": "primary",
       "multifidus_lumborum": "stabilizer",
       "serratus_anterior": "stabilizer"
     }
@@ -3090,12 +3106,16 @@ export const commonMap = {
     "name": "Планка с перемещением на предплечья",
     "group": "Корпус",
     "muscles": {
-      "rectus_abdominis": "stabilizer",
-      "external_oblique": "stabilizer",
-      "internal_oblique": "stabilizer",
-      "transversus_abdominis": "stabilizer",
+      "rectus_abdominis": "primary",
+      "external_oblique": "primary",
+      "internal_oblique": "primary",
+      "transversus_abdominis": "primary",
       "multifidus_lumborum": "stabilizer",
-      "serratus_anterior": "stabilizer"
+      "serratus_anterior": "stabilizer",
+      "triceps_long": "secondary",
+      "triceps_medial": "secondary",
+      "triceps_lateral": "secondary",
+      "deltoid_anterior": "secondary"
     }
   },
   "ext-8fd3e8822a5fad5a2340": {
@@ -3798,8 +3818,8 @@ export const commonMap = {
     "name": "Вращение кисти с гантелью",
     "group": "Руки",
     "muscles": {
-      "pronator_quadratus": "secondary",
-      "supinator": "secondary",
+      "pronator_quadratus": "primary",
+      "supinator": "primary",
       "biceps_brachii_long": "secondary",
       "biceps_brachii_short": "secondary"
     }
@@ -3808,11 +3828,13 @@ export const commonMap = {
     "name": "Удержание корпуса в положении лодочка",
     "group": "Корпус",
     "muscles": {
-      "rectus_abdominis": "stabilizer",
-      "external_oblique": "stabilizer",
-      "internal_oblique": "stabilizer",
-      "transversus_abdominis": "stabilizer",
-      "multifidus_lumborum": "stabilizer"
+      "rectus_abdominis": "primary",
+      "external_oblique": "primary",
+      "internal_oblique": "primary",
+      "transversus_abdominis": "primary",
+      "multifidus_lumborum": "stabilizer",
+      "iliacus": "secondary",
+      "psoas_major": "secondary"
     }
   },
   "ext-5b0a98502d9cca041d83": {
@@ -3917,7 +3939,16 @@ export const commonMap = {
     "group": "Растяжка и мобильность",
     "muscles": {
       "trapezius_upper": "primary",
-      "scalenus_medius": "primary"
+      "scalenus_medius": "primary",
+      "scalenus_anterior": "primary",
+      "levator_scapulae": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "trapezius_upper": "stretch",
+      "scalenus_medius": "stretch",
+      "scalenus_anterior": "stretch",
+      "levator_scapulae": "stretch"
     }
   },
   "stretch-chest-open": {
@@ -3925,7 +3956,14 @@ export const commonMap = {
     "group": "Растяжка и мобильность",
     "muscles": {
       "pectoralis_major_sternocostal": "primary",
-      "pectoralis_major_clavicular": "primary"
+      "pectoralis_major_clavicular": "primary",
+      "pectoralis_major_abdominal": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "pectoralis_major_sternocostal": "stretch",
+      "pectoralis_major_clavicular": "stretch",
+      "pectoralis_major_abdominal": "stretch"
     }
   },
   "stretch-shoulder-cross": {
@@ -3933,13 +3971,25 @@ export const commonMap = {
     "group": "Растяжка и мобильность",
     "muscles": {
       "deltoid_posterior": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "deltoid_posterior": "stretch"
     }
   },
   "stretch-triceps-overhead": {
     "name": "Растяжка трицепса над головой",
     "group": "Растяжка и мобильность",
     "muscles": {
-      "triceps_long": "primary"
+      "triceps_long": "primary",
+      "triceps_lateral": "primary",
+      "triceps_medial": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "triceps_long": "stretch",
+      "triceps_lateral": "stretch",
+      "triceps_medial": "stretch"
     }
   },
   "stretch-forearm-flexor": {
@@ -3947,7 +3997,14 @@ export const commonMap = {
     "group": "Растяжка и мобильность",
     "muscles": {
       "flexor_carpi_radialis": "primary",
-      "palmaris_longus_muscle": "primary"
+      "palmaris_longus_muscle": "primary",
+      "flexor_digitorum_profundus": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "flexor_carpi_radialis": "stretch",
+      "palmaris_longus_muscle": "stretch",
+      "flexor_digitorum_profundus": "stretch"
     }
   },
   "stretch-forearm-extensor": {
@@ -3956,6 +4013,11 @@ export const commonMap = {
     "muscles": {
       "extensor_carpi_radialis_longus": "primary",
       "extensor_digitorum": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "extensor_carpi_radialis_longus": "stretch",
+      "extensor_digitorum": "stretch"
     }
   },
   "stretch-lat-kneeling": {
@@ -3964,6 +4026,11 @@ export const commonMap = {
     "muscles": {
       "latissimus_dorsi": "primary",
       "teres_major": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "latissimus_dorsi": "stretch",
+      "teres_major": "stretch"
     }
   },
   "stretch-child-pose": {
@@ -3971,7 +4038,14 @@ export const commonMap = {
     "group": "Растяжка и мобильность",
     "muscles": {
       "iliocostalis_lumborum": "primary",
-      "longissimus_thoracis": "primary"
+      "longissimus_thoracis": "primary",
+      "multifidus_lumborum": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "iliocostalis_lumborum": "stretch",
+      "longissimus_thoracis": "stretch",
+      "multifidus_lumborum": "stretch"
     }
   },
   "stretch-open-book": {
@@ -3979,15 +4053,39 @@ export const commonMap = {
     "group": "Растяжка и мобильность",
     "muscles": {
       "pectoralis_major_sternocostal": "primary",
-      "external_oblique": "primary"
+      "pectoralis_major_clavicular": "primary",
+      "external_oblique": "primary",
+      "internal_oblique": "primary"
+    },
+    "mobilityKind": "mobility",
+    "mobilityRoles": {
+      "pectoralis_major_sternocostal": "stretch",
+      "pectoralis_major_clavicular": "stretch",
+      "external_oblique": "motion",
+      "internal_oblique": "motion"
     }
   },
   "stretch-cat-cow": {
     "name": "Кошка-корова — мобильность позвоночника",
     "group": "Растяжка и мобильность",
     "muscles": {
+      "rectus_abdominis": "primary",
+      "external_oblique": "primary",
+      "internal_oblique": "primary",
       "longissimus_thoracis": "primary",
-      "rectus_abdominis": "primary"
+      "iliocostalis_lumborum": "primary",
+      "multifidus_lumborum": "primary",
+      "serratus_anterior": "stabilizer"
+    },
+    "mobilityKind": "mobility",
+    "mobilityRoles": {
+      "rectus_abdominis": "motion",
+      "external_oblique": "motion",
+      "internal_oblique": "motion",
+      "longissimus_thoracis": "motion",
+      "iliocostalis_lumborum": "motion",
+      "multifidus_lumborum": "motion",
+      "serratus_anterior": "stabilizer"
     }
   },
   "stretch-hamstring-supine": {
@@ -3995,8 +4093,16 @@ export const commonMap = {
     "group": "Растяжка и мобильность",
     "muscles": {
       "biceps_femoris_long": "primary",
+      "biceps_femoris_short": "primary",
       "semitendinosus": "primary",
       "semimembranosus": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "biceps_femoris_long": "stretch",
+      "biceps_femoris_short": "stretch",
+      "semitendinosus": "stretch",
+      "semimembranosus": "stretch"
     }
   },
   "stretch-quad-standing": {
@@ -4005,7 +4111,15 @@ export const commonMap = {
     "muscles": {
       "rectus_femoris": "primary",
       "vastus_lateralis": "primary",
-      "vastus_medialis": "primary"
+      "vastus_medialis": "primary",
+      "vastus_intermedius": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "rectus_femoris": "stretch",
+      "vastus_lateralis": "stretch",
+      "vastus_medialis": "stretch",
+      "vastus_intermedius": "stretch"
     }
   },
   "stretch-hip-flexor": {
@@ -4013,7 +4127,14 @@ export const commonMap = {
     "group": "Растяжка и мобильность",
     "muscles": {
       "iliacus": "primary",
-      "psoas_major": "primary"
+      "psoas_major": "primary",
+      "rectus_femoris": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "iliacus": "stretch",
+      "psoas_major": "stretch",
+      "rectus_femoris": "stretch"
     }
   },
   "stretch-glute-figure4": {
@@ -4022,6 +4143,11 @@ export const commonMap = {
     "muscles": {
       "gluteus_maximus": "primary",
       "piriformis": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "gluteus_maximus": "stretch",
+      "piriformis": "stretch"
     }
   },
   "stretch-butterfly": {
@@ -4030,7 +4156,15 @@ export const commonMap = {
     "muscles": {
       "adductor_longus": "primary",
       "adductor_brevis": "primary",
+      "adductor_magnus": "primary",
       "gracilis": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "adductor_longus": "stretch",
+      "adductor_brevis": "stretch",
+      "adductor_magnus": "stretch",
+      "gracilis": "stretch"
     }
   },
   "stretch-calf-straight": {
@@ -4038,7 +4172,14 @@ export const commonMap = {
     "group": "Растяжка и мобильность",
     "muscles": {
       "gastrocnemius_medial": "primary",
-      "gastrocnemius_lateral": "primary"
+      "gastrocnemius_lateral": "primary",
+      "soleus": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "gastrocnemius_medial": "stretch",
+      "gastrocnemius_lateral": "stretch",
+      "soleus": "stretch"
     }
   },
   "stretch-calf-bent": {
@@ -4046,6 +4187,10 @@ export const commonMap = {
     "group": "Растяжка и мобильность",
     "muscles": {
       "soleus": "primary"
+    },
+    "mobilityKind": "stretch",
+    "mobilityRoles": {
+      "soleus": "stretch"
     }
   },
   "stretch-hip-9090": {
@@ -4054,7 +4199,15 @@ export const commonMap = {
     "muscles": {
       "gluteus_medius": "primary",
       "gluteus_minimus": "primary",
-      "piriformis": "primary"
+      "piriformis": "primary",
+      "rectus_abdominis": "stabilizer"
+    },
+    "mobilityKind": "mobility",
+    "mobilityRoles": {
+      "gluteus_medius": "motion",
+      "gluteus_minimus": "motion",
+      "piriformis": "motion",
+      "rectus_abdominis": "stabilizer"
     }
   },
   "stretch-ankle-wall": {
@@ -4062,6 +4215,10 @@ export const commonMap = {
     "group": "Растяжка и мобильность",
     "muscles": {
       "soleus": "primary"
+    },
+    "mobilityKind": "mobility",
+    "mobilityRoles": {
+      "soleus": "stretch"
     }
   },
   "stretch-shoulder-circles": {
@@ -4069,8 +4226,548 @@ export const commonMap = {
     "group": "Растяжка и мобильность",
     "muscles": {
       "trapezius_upper": "primary",
+      "trapezius_middle": "primary",
+      "trapezius_lower": "primary",
+      "levator_scapulae": "primary",
+      "serratus_anterior": "primary",
+      "rhomboid_major": "primary",
+      "rhomboid_minor": "primary"
+    },
+    "mobilityKind": "mobility",
+    "mobilityRoles": {
+      "trapezius_upper": "motion",
+      "trapezius_middle": "motion",
+      "trapezius_lower": "motion",
+      "levator_scapulae": "motion",
+      "serratus_anterior": "motion",
+      "rhomboid_major": "motion",
+      "rhomboid_minor": "motion"
+    }
+  },
+  "ext-06148991f0c4d263c4a3": {
+    "name": "Ходьба на беговой дорожке",
+    "group": "Кардио",
+    "muscles": {
+      "gastrocnemius_medial": "primary",
+      "gastrocnemius_lateral": "primary",
+      "soleus": "primary",
+      "gluteus_maximus": "primary",
+      "rectus_femoris": "primary",
+      "vastus_lateralis": "primary",
+      "vastus_medialis": "primary",
+      "vastus_intermedius": "primary",
+      "biceps_femoris_long": "secondary",
+      "semitendinosus": "secondary",
+      "semimembranosus": "secondary",
+      "tibialis_anterior": "secondary",
+      "iliacus": "secondary",
+      "psoas_major": "secondary",
+      "gluteus_medius": "stabilizer",
+      "transversus_abdominis": "stabilizer"
+    }
+  },
+  "ext-c23681e0fca6653c438f": {
+    "name": "Ходьба в гору на дорожке",
+    "group": "Кардио",
+    "muscles": {
+      "gluteus_maximus": "primary",
+      "rectus_femoris": "primary",
+      "vastus_lateralis": "primary",
+      "vastus_medialis": "primary",
+      "vastus_intermedius": "primary",
+      "gastrocnemius_medial": "primary",
+      "gastrocnemius_lateral": "primary",
+      "soleus": "primary",
+      "biceps_femoris_long": "secondary",
+      "semitendinosus": "secondary",
+      "semimembranosus": "secondary",
+      "gluteus_medius": "stabilizer",
+      "transversus_abdominis": "stabilizer"
+    }
+  },
+  "ext-f0bb18efc5a66e7eef22": {
+    "name": "Бег на дорожке",
+    "group": "Кардио",
+    "muscles": {
+      "gluteus_maximus": "primary",
+      "rectus_femoris": "primary",
+      "vastus_lateralis": "primary",
+      "vastus_medialis": "primary",
+      "vastus_intermedius": "primary",
+      "gastrocnemius_medial": "primary",
+      "gastrocnemius_lateral": "primary",
+      "soleus": "primary",
+      "biceps_femoris_long": "primary",
+      "semitendinosus": "primary",
+      "semimembranosus": "primary",
+      "tibialis_anterior": "secondary",
+      "iliacus": "secondary",
+      "psoas_major": "secondary",
+      "gluteus_medius": "stabilizer",
+      "transversus_abdominis": "stabilizer"
+    }
+  },
+  "ext-21f104ceb9a5283f8b66": {
+    "name": "Велотренажёр",
+    "group": "Кардио",
+    "muscles": {
+      "rectus_femoris": "primary",
+      "vastus_lateralis": "primary",
+      "vastus_medialis": "primary",
+      "vastus_intermedius": "primary",
+      "gluteus_maximus": "primary",
+      "biceps_femoris_long": "secondary",
+      "semitendinosus": "secondary",
+      "semimembranosus": "secondary",
+      "gastrocnemius_medial": "secondary",
+      "gastrocnemius_lateral": "secondary",
+      "soleus": "secondary",
+      "iliacus": "secondary",
+      "psoas_major": "secondary",
+      "transversus_abdominis": "stabilizer"
+    }
+  },
+  "ext-4754e78c0c21101e4e87": {
+    "name": "Эллиптический тренажёр",
+    "group": "Кардио",
+    "muscles": {
+      "rectus_femoris": "primary",
+      "vastus_lateralis": "primary",
+      "vastus_medialis": "primary",
+      "vastus_intermedius": "primary",
+      "gluteus_maximus": "primary",
+      "gastrocnemius_medial": "primary",
+      "gastrocnemius_lateral": "primary",
+      "soleus": "primary",
+      "biceps_femoris_long": "secondary",
+      "semitendinosus": "secondary",
+      "semimembranosus": "secondary",
+      "iliacus": "secondary",
+      "psoas_major": "secondary",
+      "latissimus_dorsi": "secondary",
+      "trapezius_middle": "secondary",
+      "rhomboid_major": "secondary",
+      "rhomboid_minor": "secondary",
+      "triceps_long": "secondary",
+      "triceps_medial": "secondary",
+      "triceps_lateral": "secondary",
+      "biceps_brachii_long": "secondary",
+      "biceps_brachii_short": "secondary",
+      "brachialis": "secondary",
+      "pectoralis_major_clavicular": "secondary",
+      "pectoralis_major_sternocostal": "secondary",
+      "gluteus_medius": "stabilizer",
+      "transversus_abdominis": "stabilizer"
+    }
+  },
+  "ext-98cb76e1bb28df1a82b3": {
+    "name": "Гребной тренажёр",
+    "group": "Кардио",
+    "muscles": {
+      "rectus_femoris": "primary",
+      "vastus_lateralis": "primary",
+      "vastus_medialis": "primary",
+      "vastus_intermedius": "primary",
+      "gluteus_maximus": "primary",
+      "latissimus_dorsi": "primary",
+      "trapezius_middle": "primary",
+      "rhomboid_major": "primary",
+      "rhomboid_minor": "primary",
+      "biceps_femoris_long": "secondary",
+      "semitendinosus": "secondary",
+      "semimembranosus": "secondary",
+      "biceps_brachii_long": "secondary",
+      "biceps_brachii_short": "secondary",
+      "brachialis": "secondary",
+      "deltoid_posterior": "secondary",
+      "gastrocnemius_medial": "secondary",
+      "gastrocnemius_lateral": "secondary",
+      "soleus": "secondary",
+      "iliocostalis_lumborum": "secondary",
+      "longissimus_thoracis": "secondary",
+      "flexor_digitorum_profundus": "stabilizer",
+      "transversus_abdominis": "stabilizer"
+    }
+  },
+  "ext-7094ce11fdc74ce2a25d": {
+    "name": "Степпер",
+    "group": "Кардио",
+    "muscles": {
+      "rectus_femoris": "primary",
+      "vastus_lateralis": "primary",
+      "vastus_medialis": "primary",
+      "vastus_intermedius": "primary",
+      "gluteus_maximus": "primary",
+      "gastrocnemius_medial": "primary",
+      "gastrocnemius_lateral": "primary",
+      "soleus": "primary",
+      "biceps_femoris_long": "secondary",
+      "semitendinosus": "secondary",
+      "semimembranosus": "secondary",
+      "gluteus_medius": "stabilizer",
+      "transversus_abdominis": "stabilizer"
+    }
+  },
+  "ext-c5238c958b6e8dff2878": {
+    "name": "Прыжки со скакалкой",
+    "group": "Кардио",
+    "muscles": {
+      "gastrocnemius_medial": "primary",
+      "gastrocnemius_lateral": "primary",
+      "soleus": "primary",
+      "rectus_femoris": "secondary",
+      "vastus_lateralis": "secondary",
+      "vastus_medialis": "secondary",
+      "vastus_intermedius": "secondary",
+      "gluteus_maximus": "secondary",
+      "deltoid_anterior": "secondary",
+      "flexor_carpi_radialis": "secondary",
+      "gluteus_medius": "stabilizer",
+      "transversus_abdominis": "stabilizer"
+    }
+  },
+  "ext-55429f297de9dc8f20e0": {
+    "name": "Ходьба по лестнице",
+    "group": "Кардио",
+    "muscles": {
+      "rectus_femoris": "primary",
+      "vastus_lateralis": "primary",
+      "vastus_medialis": "primary",
+      "vastus_intermedius": "primary",
+      "gluteus_maximus": "primary",
+      "gastrocnemius_medial": "primary",
+      "gastrocnemius_lateral": "primary",
+      "soleus": "primary",
+      "biceps_femoris_long": "secondary",
+      "semitendinosus": "secondary",
+      "semimembranosus": "secondary",
+      "gluteus_medius": "stabilizer",
+      "transversus_abdominis": "stabilizer"
+    }
+  },
+  "ext-e29e6905e21b1d39b2d4": {
+    "name": "Гребля на лыжном тренажёре",
+    "group": "Кардио",
+    "muscles": {
+      "latissimus_dorsi": "primary",
+      "triceps_long": "primary",
+      "triceps_medial": "primary",
+      "triceps_lateral": "primary",
+      "rectus_abdominis": "primary",
+      "external_oblique": "primary",
+      "internal_oblique": "primary",
+      "transversus_abdominis": "primary",
+      "gluteus_maximus": "secondary",
+      "biceps_femoris_long": "secondary",
+      "semitendinosus": "secondary",
+      "semimembranosus": "secondary",
+      "rectus_femoris": "secondary",
+      "vastus_lateralis": "secondary",
+      "vastus_medialis": "secondary",
+      "vastus_intermedius": "secondary",
+      "deltoid_posterior": "secondary",
+      "teres_major": "secondary",
+      "flexor_digitorum_profundus": "stabilizer"
+    }
+  },
+  "ext-1fe73ef1183221a12a0d": {
+    "name": "Велотренажёр с воздушным сопротивлением",
+    "group": "Кардио",
+    "muscles": {
+      "rectus_femoris": "primary",
+      "vastus_lateralis": "primary",
+      "vastus_medialis": "primary",
+      "vastus_intermedius": "primary",
+      "gluteus_maximus": "primary",
+      "latissimus_dorsi": "primary",
+      "trapezius_middle": "primary",
+      "rhomboid_major": "primary",
+      "rhomboid_minor": "primary",
+      "pectoralis_major_clavicular": "primary",
+      "pectoralis_major_sternocostal": "primary",
+      "biceps_femoris_long": "secondary",
+      "semitendinosus": "secondary",
+      "semimembranosus": "secondary",
+      "gastrocnemius_medial": "secondary",
+      "gastrocnemius_lateral": "secondary",
+      "soleus": "secondary",
+      "biceps_brachii_long": "secondary",
+      "biceps_brachii_short": "secondary",
+      "brachialis": "secondary",
+      "triceps_long": "secondary",
+      "triceps_medial": "secondary",
+      "triceps_lateral": "secondary",
+      "deltoid_anterior": "secondary",
+      "deltoid_lateral": "secondary",
+      "transversus_abdominis": "stabilizer"
+    }
+  },
+  "ext-a1847397377b84544b52": {
+    "name": "Ходьба на месте",
+    "group": "Кардио",
+    "muscles": {
+      "iliacus": "primary",
+      "psoas_major": "primary",
+      "rectus_femoris": "primary",
+      "vastus_lateralis": "primary",
+      "vastus_medialis": "primary",
+      "vastus_intermedius": "primary",
+      "gluteus_maximus": "secondary",
+      "gastrocnemius_medial": "secondary",
+      "gastrocnemius_lateral": "secondary",
+      "soleus": "secondary",
+      "tibialis_anterior": "secondary",
+      "gluteus_medius": "stabilizer",
+      "transversus_abdominis": "stabilizer"
+    }
+  },
+  "ext-c4373d80a6ee9f8f6893": {
+    "name": "Шаги на степ-платформу",
+    "group": "Кардио",
+    "muscles": {
+      "rectus_femoris": "primary",
+      "vastus_lateralis": "primary",
+      "vastus_medialis": "primary",
+      "vastus_intermedius": "primary",
+      "gluteus_maximus": "primary",
+      "gastrocnemius_medial": "primary",
+      "gastrocnemius_lateral": "primary",
+      "soleus": "primary",
+      "biceps_femoris_long": "secondary",
+      "semitendinosus": "secondary",
+      "semimembranosus": "secondary",
+      "gluteus_medius": "stabilizer",
+      "transversus_abdominis": "stabilizer"
+    }
+  },
+  "ext-96adfec299a0f8cc1f5c": {
+    "name": "Бег на месте",
+    "group": "Кардио",
+    "muscles": {
+      "rectus_femoris": "primary",
+      "vastus_lateralis": "primary",
+      "vastus_medialis": "primary",
+      "vastus_intermedius": "primary",
+      "gastrocnemius_medial": "primary",
+      "gastrocnemius_lateral": "primary",
+      "soleus": "primary",
+      "iliacus": "primary",
+      "psoas_major": "primary",
+      "gluteus_maximus": "secondary",
+      "biceps_femoris_long": "secondary",
+      "semitendinosus": "secondary",
+      "semimembranosus": "secondary",
+      "tibialis_anterior": "secondary",
+      "gluteus_medius": "stabilizer",
+      "transversus_abdominis": "stabilizer"
+    }
+  },
+  "ext-2cbb79c65c74a323dafc": {
+    "name": "Прыжки на месте",
+    "group": "Кардио",
+    "muscles": {
+      "gastrocnemius_medial": "primary",
+      "gastrocnemius_lateral": "primary",
+      "soleus": "primary",
+      "rectus_femoris": "primary",
+      "vastus_lateralis": "primary",
+      "vastus_medialis": "primary",
+      "vastus_intermedius": "primary",
+      "gluteus_maximus": "primary",
+      "biceps_femoris_long": "secondary",
+      "semitendinosus": "secondary",
+      "semimembranosus": "secondary",
+      "gluteus_medius": "stabilizer",
+      "transversus_abdominis": "stabilizer"
+    }
+  },
+  "ext-f486167464aa6339bb95": {
+    "name": "Боксирование с тенью",
+    "group": "Кардио",
+    "muscles": {
+      "pectoralis_major_clavicular": "primary",
+      "pectoralis_major_sternocostal": "primary",
+      "triceps_long": "primary",
+      "triceps_medial": "primary",
+      "triceps_lateral": "primary",
       "deltoid_anterior": "primary",
-      "deltoid_posterior": "primary"
+      "serratus_anterior": "primary",
+      "rectus_abdominis": "primary",
+      "external_oblique": "primary",
+      "internal_oblique": "primary",
+      "transversus_abdominis": "primary",
+      "deltoid_posterior": "secondary",
+      "biceps_brachii_long": "secondary",
+      "biceps_brachii_short": "secondary",
+      "brachialis": "secondary",
+      "gluteus_maximus": "secondary",
+      "rectus_femoris": "secondary",
+      "vastus_lateralis": "secondary",
+      "vastus_medialis": "secondary",
+      "vastus_intermedius": "secondary",
+      "gluteus_medius": "stabilizer"
+    }
+  },
+  "ext-f41303ec70ab996e27c5": {
+    "name": "Прыжки через линию",
+    "group": "Кардио",
+    "muscles": {
+      "gastrocnemius_medial": "primary",
+      "gastrocnemius_lateral": "primary",
+      "soleus": "primary",
+      "rectus_femoris": "primary",
+      "vastus_lateralis": "primary",
+      "vastus_medialis": "primary",
+      "vastus_intermedius": "primary",
+      "gluteus_maximus": "primary",
+      "gluteus_medius": "secondary",
+      "biceps_femoris_long": "secondary",
+      "semitendinosus": "secondary",
+      "semimembranosus": "secondary",
+      "transversus_abdominis": "stabilizer"
+    }
+  },
+  "ext-7e8db0142dcbb956c5ac": {
+    "name": "Удары канатами попеременно",
+    "group": "Кардио",
+    "muscles": {
+      "deltoid_anterior": "primary",
+      "deltoid_lateral": "primary",
+      "triceps_long": "primary",
+      "triceps_medial": "primary",
+      "triceps_lateral": "primary",
+      "biceps_brachii_long": "primary",
+      "biceps_brachii_short": "primary",
+      "brachialis": "primary",
+      "latissimus_dorsi": "secondary",
+      "trapezius_upper": "secondary",
+      "flexor_digitorum_profundus": "secondary",
+      "rectus_abdominis": "secondary",
+      "external_oblique": "secondary",
+      "internal_oblique": "secondary",
+      "transversus_abdominis": "secondary",
+      "gluteus_maximus": "stabilizer",
+      "rectus_femoris": "stabilizer",
+      "vastus_lateralis": "stabilizer",
+      "vastus_medialis": "stabilizer",
+      "vastus_intermedius": "stabilizer"
+    }
+  },
+  "ext-f4e0d21f3273713c2255": {
+    "name": "Удары канатами одновременно",
+    "group": "Кардио",
+    "muscles": {
+      "deltoid_anterior": "primary",
+      "deltoid_lateral": "primary",
+      "triceps_long": "primary",
+      "triceps_medial": "primary",
+      "triceps_lateral": "primary",
+      "biceps_brachii_long": "primary",
+      "biceps_brachii_short": "primary",
+      "brachialis": "primary",
+      "latissimus_dorsi": "secondary",
+      "trapezius_upper": "secondary",
+      "flexor_digitorum_profundus": "secondary",
+      "rectus_abdominis": "secondary",
+      "external_oblique": "secondary",
+      "internal_oblique": "secondary",
+      "transversus_abdominis": "secondary",
+      "gluteus_maximus": "stabilizer",
+      "rectus_femoris": "stabilizer",
+      "vastus_lateralis": "stabilizer",
+      "vastus_medialis": "stabilizer",
+      "vastus_intermedius": "stabilizer"
     }
   }
+};
+
+// Anatomical regions are independent of legacy catalog categories. Stable IDs.
+export const anatomicalAreas = {
+  "chest": "Грудь",
+  "back": "Спина",
+  "shoulders": "Плечи",
+  "arms": "Руки",
+  "forearms": "Предплечья и кисти",
+  "core": "Корпус",
+  "hips": "Ягодицы и таз",
+  "thighs": "Бёдра",
+  "lowerLegs": "Голени и стопы",
+  "neck": "Шея"
+};
+export const anatomicalAreaByMuscle = {
+  "deltoid_anterior": "shoulders",
+  "deltoid_lateral": "shoulders",
+  "deltoid_posterior": "shoulders",
+  "supraspinatus": "shoulders",
+  "infraspinatus": "shoulders",
+  "subscapularis": "shoulders",
+  "teres_minor": "shoulders",
+  "teres_major": "back",
+  "latissimus_dorsi": "back",
+  "trapezius_upper": "back",
+  "trapezius_middle": "back",
+  "trapezius_lower": "back",
+  "rhomboid_major": "back",
+  "rhomboid_minor": "back",
+  "levator_scapulae": "back",
+  "iliocostalis_lumborum": "back",
+  "longissimus_thoracis": "back",
+  "multifidus_lumborum": "back",
+  "quadratus_lumborum": "back",
+  "pectoralis_major_clavicular": "chest",
+  "pectoralis_major_sternocostal": "chest",
+  "pectoralis_major_abdominal": "chest",
+  "pectoralis_minor": "chest",
+  "serratus_anterior": "chest",
+  "rectus_abdominis": "core",
+  "transversus_abdominis": "core",
+  "external_oblique": "core",
+  "internal_oblique": "core",
+  "sternocleidomastoid": "neck",
+  "scalenus_medius": "neck",
+  "scalenus_anterior": "neck",
+  "splenius_capitis": "neck",
+  "biceps_brachii_long": "arms",
+  "biceps_brachii_short": "arms",
+  "brachialis": "arms",
+  "brachioradialis_muscle": "forearms",
+  "triceps_long": "arms",
+  "triceps_lateral": "arms",
+  "triceps_medial": "arms",
+  "coracobrachialis": "arms",
+  "flexor_carpi_radialis": "forearms",
+  "palmaris_longus_muscle": "forearms",
+  "flexor_digitorum_profundus": "forearms",
+  "extensor_digitorum": "forearms",
+  "extensor_carpi_radialis_longus": "forearms",
+  "pronator_quadratus": "forearms",
+  "supinator": "forearms",
+  "rectus_femoris": "thighs",
+  "vastus_lateralis": "thighs",
+  "vastus_medialis": "thighs",
+  "vastus_intermedius": "thighs",
+  "biceps_femoris_long": "thighs",
+  "biceps_femoris_short": "thighs",
+  "semitendinosus": "thighs",
+  "semimembranosus": "thighs",
+  "adductor_magnus": "thighs",
+  "adductor_longus": "thighs",
+  "adductor_brevis": "thighs",
+  "gracilis": "thighs",
+  "pectineus": "thighs",
+  "gluteus_maximus": "hips",
+  "gluteus_medius": "hips",
+  "gluteus_minimus": "hips",
+  "iliacus": "hips",
+  "psoas_major": "hips",
+  "sartorius": "thighs",
+  "tensor_fasciae_latae": "hips",
+  "piriformis": "hips",
+  "gastrocnemius_lateral": "lowerLegs",
+  "gastrocnemius_medial": "lowerLegs",
+  "soleus": "lowerLegs",
+  "tibialis_anterior": "lowerLegs",
+  "tibialis_posterior": "lowerLegs",
+  "fibularis_longus": "lowerLegs",
+  "popliteus": "lowerLegs"
 };
