@@ -8,11 +8,11 @@ import {weeklyPlanComplete,completionEvent} from './motivator-engine.js?v=2.20';
 import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
 import {mountWorkoutLibrary} from './workout-library-ui.js?v=4-membership';
 import {mountWorkoutGymFit} from './gym-workout-fit-ui.js?v=3-anatomy2';
-import {mountGym,mountGymExercise} from './gym.js?v=18-anatomy2';
+import {mountGym,mountGymExercise} from './gym.js?v=19-setup';
 import {mountClubAdmin,mountClubStaffAdmin} from './club-admin.js?v=9-aead1';
 import {mountClubJoin,activatePendingClub,readPendingClub} from './club-join.js?v=3';
 import {createMotionPass} from './motion-gym-pass.js?v=6-resume';
-import {parseQrHash,mountQrCard,fetchQrCard,clubJoinReturnQrKey} from './gym-qr.js?v=7';
+import {parseQrHash,mountQrCard,fetchQrCard,clubJoinReturnQrKey} from './gym-qr.js?v=8-setup';
 import {qrSignupFields,clearQrAnalytics} from './gym-qr-analytics.js?v=1';
 import {qrDraftChoices,qrAppend,qrPrevious} from './gym-qr-workout.js?v=1';
 import {muscles as smartMuscles} from './muscle-classification-data.js?v=20261220-anatomy2';
@@ -767,7 +767,7 @@ function returnToReplacement(){
 function openDialog(title,content) {
  dialog.querySelector(".dialog-body").innerHTML=`<div class="section-head dialog-head"><h2 id="dialog-title">${title}</h2>${button("close-dialog","Закрыть")}</div>${content}`;
  if(!dialog.open)dialog.showModal();
- const gymLink=dialog.querySelector("[data-gym-exercise]");if(gymLink)mountGymExercise(gymLink,gymLink.dataset.gymExercise);
+ const gymLink=dialog.querySelector("[data-gym-exercise]");if(gymLink)mountGymExercise(gymLink,gymLink.dataset.gymExercise,{exercise:getExercise(gymLink.dataset.gymExercise),scope:account&&!account.admin&&!clubAdmin&&!account.temporary&&!getAthlete()?currentScope():null});
 }
 const pickerFilters={search:"",group:"",scope:"",sort:"name",equipment:"",area:"",role:"",activity:""};
 function pickerCandidates(){
