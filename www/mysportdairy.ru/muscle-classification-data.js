@@ -617,9 +617,9 @@ export const commonMap = {
       "semitendinosus": "primary",
       "semimembranosus": "primary",
       "rectus_femoris": "secondary",
-      "vastus_lateralis": "secondary",
-      "vastus_medialis": "secondary",
-      "vastus_intermedius": "secondary",
+      "vastus_lateralis": "primary",
+      "vastus_medialis": "primary",
+      "vastus_intermedius": "primary",
       "adductor_magnus": "secondary",
       "iliocostalis_lumborum": "stabilizer",
       "longissimus_thoracis": "stabilizer",
@@ -1046,14 +1046,15 @@ export const commonMap = {
     "name": "Гиперэкстензия с отягощением",
     "group": "Корпус",
     "muscles": {
-      "iliocostalis_lumborum": "primary",
-      "longissimus_thoracis": "primary",
+      "iliocostalis_lumborum": "stabilizer",
+      "longissimus_thoracis": "stabilizer",
       "gluteus_maximus": "primary",
-      "biceps_femoris_long": "secondary",
-      "semitendinosus": "secondary",
-      "semimembranosus": "secondary",
+      "biceps_femoris_long": "primary",
+      "semitendinosus": "primary",
+      "semimembranosus": "primary",
       "multifidus_lumborum": "stabilizer",
-      "transversus_abdominis": "stabilizer"
+      "transversus_abdominis": "stabilizer",
+      "adductor_magnus": "secondary"
     }
   },
   "default-pallof-press": {
@@ -1230,8 +1231,10 @@ export const commonMap = {
       "iliacus": "primary",
       "psoas_major": "primary",
       "rectus_femoris": "primary",
-      "rectus_abdominis": "secondary",
-      "transversus_abdominis": "stabilizer"
+      "rectus_abdominis": "primary",
+      "transversus_abdominis": "stabilizer",
+      "external_oblique": "secondary",
+      "internal_oblique": "secondary"
     }
   },
   "default-reverse-crunch": {
@@ -1508,14 +1511,15 @@ export const commonMap = {
     "muscles": {
       "latissimus_dorsi": "primary",
       "pectoralis_major_clavicular": "secondary",
-      "pectoralis_major_sternocostal": "secondary",
-      "pectoralis_major_abdominal": "secondary",
+      "pectoralis_major_sternocostal": "primary",
+      "pectoralis_major_abdominal": "primary",
       "teres_major": "secondary",
       "triceps_long": "secondary",
       "supraspinatus": "stabilizer",
       "infraspinatus": "stabilizer",
       "subscapularis": "stabilizer",
-      "teres_minor": "stabilizer"
+      "teres_minor": "stabilizer",
+      "deltoid_posterior": "secondary"
     }
   },
   "ext-b3de4054f2055b6a9fb2": {
@@ -1804,11 +1808,12 @@ export const commonMap = {
       "gluteus_maximus": "primary",
       "iliocostalis_lumborum": "stabilizer",
       "longissimus_thoracis": "stabilizer",
-      "biceps_femoris_long": "secondary",
-      "semitendinosus": "secondary",
-      "semimembranosus": "secondary",
+      "biceps_femoris_long": "primary",
+      "semitendinosus": "primary",
+      "semimembranosus": "primary",
       "multifidus_lumborum": "stabilizer",
-      "transversus_abdominis": "stabilizer"
+      "transversus_abdominis": "stabilizer",
+      "adductor_magnus": "secondary"
     }
   },
   "ext-c75b6403c9c20473d108": {
@@ -4674,4 +4679,95 @@ export const commonMap = {
       "vastus_intermedius": "stabilizer"
     }
   }
+};
+
+// Anatomical regions are independent of legacy catalog categories. Stable IDs.
+export const anatomicalAreas = {
+  "chest": "Грудь",
+  "back": "Спина",
+  "shoulders": "Плечи",
+  "arms": "Руки",
+  "forearms": "Предплечья и кисти",
+  "core": "Корпус",
+  "hips": "Ягодицы и таз",
+  "thighs": "Бёдра",
+  "lowerLegs": "Голени и стопы",
+  "neck": "Шея"
+};
+export const anatomicalAreaByMuscle = {
+  "deltoid_anterior": "shoulders",
+  "deltoid_lateral": "shoulders",
+  "deltoid_posterior": "shoulders",
+  "supraspinatus": "shoulders",
+  "infraspinatus": "shoulders",
+  "subscapularis": "shoulders",
+  "teres_minor": "shoulders",
+  "teres_major": "back",
+  "latissimus_dorsi": "back",
+  "trapezius_upper": "back",
+  "trapezius_middle": "back",
+  "trapezius_lower": "back",
+  "rhomboid_major": "back",
+  "rhomboid_minor": "back",
+  "levator_scapulae": "back",
+  "iliocostalis_lumborum": "back",
+  "longissimus_thoracis": "back",
+  "multifidus_lumborum": "back",
+  "quadratus_lumborum": "back",
+  "pectoralis_major_clavicular": "chest",
+  "pectoralis_major_sternocostal": "chest",
+  "pectoralis_major_abdominal": "chest",
+  "pectoralis_minor": "chest",
+  "serratus_anterior": "chest",
+  "rectus_abdominis": "core",
+  "transversus_abdominis": "core",
+  "external_oblique": "core",
+  "internal_oblique": "core",
+  "sternocleidomastoid": "neck",
+  "scalenus_medius": "neck",
+  "scalenus_anterior": "neck",
+  "splenius_capitis": "neck",
+  "biceps_brachii_long": "arms",
+  "biceps_brachii_short": "arms",
+  "brachialis": "arms",
+  "brachioradialis_muscle": "forearms",
+  "triceps_long": "arms",
+  "triceps_lateral": "arms",
+  "triceps_medial": "arms",
+  "coracobrachialis": "arms",
+  "flexor_carpi_radialis": "forearms",
+  "palmaris_longus_muscle": "forearms",
+  "flexor_digitorum_profundus": "forearms",
+  "extensor_digitorum": "forearms",
+  "extensor_carpi_radialis_longus": "forearms",
+  "pronator_quadratus": "forearms",
+  "supinator": "forearms",
+  "rectus_femoris": "thighs",
+  "vastus_lateralis": "thighs",
+  "vastus_medialis": "thighs",
+  "vastus_intermedius": "thighs",
+  "biceps_femoris_long": "thighs",
+  "biceps_femoris_short": "thighs",
+  "semitendinosus": "thighs",
+  "semimembranosus": "thighs",
+  "adductor_magnus": "thighs",
+  "adductor_longus": "thighs",
+  "adductor_brevis": "thighs",
+  "gracilis": "thighs",
+  "pectineus": "thighs",
+  "gluteus_maximus": "hips",
+  "gluteus_medius": "hips",
+  "gluteus_minimus": "hips",
+  "iliacus": "hips",
+  "psoas_major": "hips",
+  "sartorius": "thighs",
+  "tensor_fasciae_latae": "hips",
+  "piriformis": "hips",
+  "gastrocnemius_lateral": "lowerLegs",
+  "gastrocnemius_medial": "lowerLegs",
+  "soleus": "lowerLegs",
+  "tibialis_anterior": "lowerLegs",
+  "tibialis_posterior": "lowerLegs",
+  "fibularis_longus": "lowerLegs",
+  "popliteus": "lowerLegs"
 };

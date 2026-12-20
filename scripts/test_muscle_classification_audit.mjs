@@ -201,3 +201,19 @@ assert.equal(commonMap['stretch-quad-standing'].mobilityRoles.vastus_intermedius
 assert.equal(commonMap['stretch-shoulder-circles'].mobilityRoles.serratus_anterior,'motion');
 assert(!Object.hasOwn(commonMap['stretch-shoulder-circles'].muscles,'deltoid_anterior'));
 console.log('MOBILITY_CLASSIFICATION_20_OK');
+
+// Batch 5: exact anatomy must not be forced into legacy exercise categories.
+const {anatomicalAreas,anatomicalAreaByMuscle}=await import('../www/mysportdairy.ru/muscle-classification-data.js');
+assert.equal(Object.keys(anatomicalAreas).length,10);assert.deepEqual(Object.keys(anatomicalAreaByMuscle).sort(),Object.keys(muscles).sort());assert.equal(new Set(Object.values(anatomicalAreaByMuscle)).size,10);
+assert.equal(anatomicalAreaByMuscle.brachioradialis_muscle,'forearms');assert.equal(anatomicalAreaByMuscle.psoas_major,'hips');assert.equal(anatomicalAreaByMuscle.sternocleidomastoid,'neck');assert.equal(anatomicalAreaByMuscle.gastrocnemius_medial,'lowerLegs');
+assert.equal(commonMap['default-deadlift'].muscles.vastus_lateralis,'primary');assert.equal(commonMap['default-deadlift'].muscles.longissimus_thoracis,'stabilizer');assert.equal(commonMap['default-weighted-back-extension'].muscles.longissimus_thoracis,'stabilizer');assert.equal(commonMap['default-supported-knee-raise'].muscles.rectus_abdominis,'primary');assert.equal(commonMap['ext-1c846a539a70d5b6bed6'].muscles.pectoralis_major_sternocostal,'primary');
+for(const id of ['ext-40356dc760b80cae37b9','ext-7c8c33e3902e99890f88','ext-558d3207307258ddc04c','ext-3623e4419a6d0a60bdb5']){assert.equal(commonMap[id].group,'Плечи');assert.equal(commonMap[id].muscles.trapezius_upper,'primary');}
+const {exerciseAnatomicalAreas}=await import('../www/mysportdairy.ru/muscle-classification.js');
+const exercise={id:'default-deadlift',name:commonMap['default-deadlift'].name,group:commonMap['default-deadlift'].group};assert.deepEqual(new Set(exerciseAnatomicalAreas(exercise,'primary')),new Set(['hips','thighs']));assert.deepEqual(exerciseAnatomicalAreas({...exercise,personal:true}),[]);
+console.log('ANATOMICAL_REGIONS_10_OK');
+
+const {readFileSync}=await import('node:fs');
+const staticCatalog=['catalog.json','catalog-expansion.json'].flatMap(n=>JSON.parse(readFileSync(new URL('../lift-diary-private/'+n,import.meta.url),'utf8')));
+assert.equal(staticCatalog.length,270);assert.equal(new Set(staticCatalog.map(e=>e.id)).size,270);
+for(const exercise of staticCatalog){const entry=commonMap[exercise.id];assert(entry,exercise.id);assert.equal(entry.group,exercise.group,exercise.id);assert.equal(entry.name,exercise.name,exercise.id);assert(exerciseAnatomicalAreas(exercise,'primary').length>0,exercise.id);}
+console.log('STATIC_CATALOG_270_REGRESSION_OK');

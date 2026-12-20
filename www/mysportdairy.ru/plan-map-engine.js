@@ -93,7 +93,7 @@ export function calculate(items,getExercise){
   for(const {key,role} of links){if(!Object.hasOwn(weights,role))continue;if(Object.hasOwn(muscles,key)){strongest(exact,key,role);strongest(groupRoles,muscles[key].group,role);const zone=zoneFor.get(key);if(zone)strongest(zoneRoles,zone,role);}else if(key.startsWith('sub:')){const region=key.slice(4).split('/')[0];strongest(groupRoles,region,role);}}
   if(!exact.size||links.some(l=>!Object.hasOwn(muscles,l.key)))unmapped.push({name,sets:m.sets,partial:exact.size>0});
   if(exact.size)classifiedSets+=m.sets;
-  if(!groupRoles.has(group))groupRoles.set(group,'group');
+  if(!groupRoles.size)groupRoles.set(group,'group');
   for(const [key,role] of exact)add(detail,key,role,m,item,name);
   for(const [key,role] of zoneRoles)add(surface,key,role,m,item,name);
   for(const [key,role] of groupRoles)add(groups,key,role,m,item,name);

@@ -1,4 +1,4 @@
-import {muscles,commonMap} from './muscle-classification-data.js?v=20261204-muscles1';
+import {muscles,commonMap,anatomicalAreaByMuscle} from './muscle-classification-data.js?v=20261204-muscles1';
 const roles={primary:'Целевые',secondary:'Вспомогательные',stabilizer:'Стабилизирующие'};
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const subgroupKey=(group,subgroup)=>'sub:'+group+'/'+subgroup;
@@ -16,6 +16,11 @@ const autoMobility=exercise=>{if(exercise?.personal||Array.isArray(exercise?.mus
 export function mobilityKind(exercise){return autoMobility(exercise)?.mobilityKind??null;}
 export function mobilityMuscleRole(exercise,key,role){if(exercise?.group!=='Растяжка и мобильность')return role;return autoMobility(exercise)?.mobilityRoles?.[key]??'mobilityTarget';}
 const mobilityTitles={stretch:'Растягиваемые мышцы',motion:'Мышцы, участвующие в движении',mobilityTarget:'Растяжка и мобильность (роль не уточнена)'};
+// Exact muscle links only. Broad legacy subgroup links are intentionally not
+// promoted to a new anatomical region: a subgroup can span several regions.
+export function exerciseAnatomicalAreas(exercise,role=null){
+ return [...new Set(classification(exercise).filter(x=>!role||x.role===role).map(x=>anatomicalAreaByMuscle[x.key]).filter(Boolean))];
+}
 export function matchesClassification(exercise,subgroup='',muscle=''){
  return !subgroup&&!muscle||classification(exercise).some(x=>(!subgroup||allEntries[x.key].subgroup===subgroup)&&(!muscle||x.key===muscle));
 }

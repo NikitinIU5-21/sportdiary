@@ -43,3 +43,10 @@ console.log('MOBILITY_SEPARATION_OK');
 const {mobilityKind,mobilityMuscleRole}=await import('../www/mysportdairy.ru/muscle-classification.js');
 assert.equal(mobilityKind(stretch),'stretch');assert.equal(mobilityKind(mob),'mobility');assert.equal(mobilityMuscleRole(stretch,'rectus_femoris','primary'),'stretch');assert.equal(mobilityMuscleRole(mob,'rectus_abdominis','primary'),'motion');assert.equal(mobilityMuscleRole(personal,'rectus_abdominis','primary'),'mobilityTarget');assert.equal(mobilityKind({...stretch,muscleDetail:[]}),null);assert.equal(mobilityKind({...stretch,name:'Другое упражнение'}),null);
 console.log('MOBILITY_OVERRIDE_OK');
+
+const shrug={id:'ext-7c8c33e3902e99890f88',name:'Шраги с гантелями',group:'Плечи'};
+const shugResult=calculate([{id:shrug.id,sets:[{kg:15,reps:10}]}],()=>shrug);
+assert.equal(shugResult.groups.get('Спина').score,1);assert(!shugResult.groups.has('Плечи'),'legacy category must not create artificial shoulder score');assert.equal(shugResult.groups.get('Руки').score,.25);
+const historic={id:'9c615910-c25f-4b15-b67f-bc01baac756d',name:'Разгибание рук в кроссовере с канатной рукоятью',group:'Спина'};
+const historicResult=calculate([{id:historic.id,sets:[{}]}],()=>historic);assert.equal(historicResult.groups.get('Руки').score,1);assert(!historicResult.groups.has('Спина'));
+console.log('NO_FALSE_CATEGORY_SCORE_OK');
