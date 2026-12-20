@@ -1,4 +1,4 @@
-import {mountLoadMap,createMapState} from './plan-map.js?v=3-anatomy2';
+import {mountLoadMap,createMapState} from './plan-map.js?v=4-anatomy2';
 import {occurrenceDates} from "./recurrence.js";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 export const shift=(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10);

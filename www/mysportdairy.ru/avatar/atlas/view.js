@@ -1,7 +1,7 @@
 import * as T from "../vendor/three.module.js";
 import { GLTFLoader } from "../vendor/GLTFLoader.js";
 import { structure } from "./catalog.js";
-import {loadMax,loadColor,baseMuscleId} from "../../plan-map-engine.js?v=3-anatomy2";
+import {loadMax,loadColor,baseMuscleId} from "../../plan-map-engine.js?v=4-anatomy2";
 
 // Atlas geometry is shared across view instances. Materials remain instance-owned.
 const sources = new Map();

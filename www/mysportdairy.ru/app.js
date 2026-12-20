@@ -6,7 +6,7 @@ import {analytics,analyticsContext,analyticsConsentPanel,analyticsOffline} from 
 import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings,loadMotivatorSettings} from './motivator.js?v=5.1.48-breath-tour1';
 import {weeklyPlanComplete,completionEvent} from './motivator-engine.js?v=2.20';
 import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
-import {mountWorkoutLibrary} from './workout-library-ui.js?v=4-membership';
+import {mountWorkoutLibrary} from './workout-library-ui.js?v=5-anatomy2';
 import {mountWorkoutGymFit} from './gym-workout-fit-ui.js?v=3-anatomy2';
 import {mountGym,mountGymExercise} from './gym.js?v=19-setup';
 import {mountClubAdmin,mountClubStaffAdmin} from './club-admin.js?v=9-aead1';
@@ -17,8 +17,8 @@ import {qrSignupFields,clearQrAnalytics} from './gym-qr-analytics.js?v=1';
 import {qrDraftChoices,qrAppend,qrPrevious} from './gym-qr-workout.js?v=1';
 import {muscles as smartMuscles} from './muscle-classification-data.js?v=20261220-anatomy2';
 import {types as trackingTypes,fields as trackingFields,typeOf,candidates,replaceItem,formatSet,levels as smartLevels} from './smart-editor.js?v=3-anatomy2';
-import {mountLoadMap} from "./plan-map.js?v=3-anatomy2";
-import {mountPlanLoad} from "./plan-load.js?v=20261220-anatomy2";
+import {mountLoadMap} from "./plan-map.js?v=4-anatomy2";
+import {mountPlanLoad} from "./plan-load.js?v=20261220-anatomy2f";
 import {mountPhotoAdmin} from "./body-photos.js?v=20261214-retention1";
 import {matchesAnatomyFilter,areaOptions,activityOptions,roleOptions,areaLabels,muscleLabels,classificationFields,mountClassification,readClassification,classificationFilter,updateClassificationFilter} from "./muscle-classification.js?v=20261220-anatomy2";
 import {matchesExercise,equipment,gallery,alternatives} from "./catalog-enhance.js?v=20261209-media1";
@@ -27,8 +27,8 @@ import {mountHelp,mountHelpAdmin,setHelpTopic,compressHelpImage} from "./help.js
 import {mountPush} from "./push-ui.js?v=20261203-pwa";
 import {scopeKey,enqueue,pending,flush,saveSnapshot,readSnapshot,clearSnapshot,mountStatus,currentPwaLaunch} from "./pwa.js?v=20261203-pwa2-canonical1";
 import {deriveInsights} from "./smart-hints-stats.js?v=1";
-import {planEntries} from "./planner.js?v=20261220-anatomy2";
-import {mountPlanner} from "./planner.js?v=20261220-anatomy2";
+import {planEntries} from "./planner.js?v=20261220-anatomy2f";
+import {mountPlanner} from "./planner.js?v=20261220-anatomy2f";
 import {coachBar,mountCoachSummary,mountCoachAdmin,mountCoachConsent} from "./coach.js?v=20261204-training1-tour1-acl1";
 import { mountBody } from "./body.js?v=20261214-overview2-privacy1-retention1-ov3-acl1";
 import {settingsRoutes,settingsMenu,mountTimerSettings,mountLearningPreferences} from "./settings-ui.js?v=6-motion";
@@ -1036,7 +1036,7 @@ function render(focus=false) {
  });
  mountPhotoAdmin(root.querySelector("#photo-admin"));
  if(!getAthlete()&&!draft&&["settings-extra","anatomy","anatomy-extra-admin"].includes(current)){const extraHost=current==="anatomy-extra-admin"?root.querySelector("#anatomy-extra-admin"):root.querySelector("#content"),extraAdmin=!!account?.admin;import("./anatomy-extra/extra.js?v=20261205-extra2").then(m=>{if(extraHost?.isConnected)m.mountExtra({settings:current==="settings-extra"?extraHost:null,atlas:current==="anatomy"?extraHost:null,management:current==="anatomy-extra-admin"&&extraAdmin?extraHost:null});}).catch(()=>{});}
- const atlasHost=root.querySelector("#anatomy-page");if(atlasHost)import("./avatar/panel.js?v=20261220-anatomy2").then(({mountAvatar})=>{if(atlasHost.isConnected)mountAvatar(atlasHost,{anatomyOnly:true,profile:{sex:"male"},rows:[],fields:{},readonly:true,offline:!navigator.onLine,workouts:diary.workouts,getExercise,today:today(),catalog,openExercise:id=>{const e=getExercise(id);if(e)openDialog(esc(e.name),exerciseDescription(e));}});});
+ const atlasHost=root.querySelector("#anatomy-page");if(atlasHost)import("./avatar/panel.js?v=20261220-anatomy2f").then(({mountAvatar})=>{if(atlasHost.isConnected)mountAvatar(atlasHost,{anatomyOnly:true,profile:{sex:"male"},rows:[],fields:{},readonly:true,offline:!navigator.onLine,workouts:diary.workouts,getExercise,today:today(),catalog,openExercise:id=>{const e=getExercise(id);if(e)openDialog(esc(e.name),exerciseDescription(e));}});});
  const bodyOverview=root.querySelector("#body-overview"),measurementHosts=[...root.querySelectorAll("[data-overview-measurement]")];
  const bodyOwner=overviewOwner();
  const visibleMeasurements=(overviewDraft?.items??overviewLayout).filter(row=>row.type==="measurement");
@@ -1096,7 +1096,7 @@ function schedulePageHints(){
 async function mountWorkoutGenerator(){
  const host=root.querySelector("#workout-generator");
  if(!host)return;
- try{generatorModule??=await import("./workout-generator.js?v=20261220-anatomy2c");}
+ try{generatorModule??=await import("./workout-generator.js?v=20261220-anatomy2f");}
  catch{host.textContent="Не удалось загрузить генератор тренировок.";return;}
  if(!host.isConnected)return;
  const athlete=getAthlete(), actor=offlineOwner??actorAccount?.login??account.login;

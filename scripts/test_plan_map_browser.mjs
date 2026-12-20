@@ -53,7 +53,7 @@ try{
  // Shared 3D editor adapter and live anatomy load screen; no production data.
  await page.evaluate(async()=>{
   const {mountPlanLoad}=await import('/plan-load.js?v=20261220-anatomy2');
-  const {mountAvatar}=await import('/avatar/panel.js?v=20261220-anatomy2');
+  const {mountAvatar}=await import('/avatar/panel.js?v=20261220-anatomy2f');
   const e={id:'bench',name:'Жим штанги лёжа',group:'Грудь'},walk={id:'ext-06148991f0c4d263c4a3',name:'Ходьба на беговой дорожке',group:'Кардио'};
   const items=[{id:e.id,sets:[{kg:50,reps:10}]},{id:walk.id,sets:[{seconds:600}]}],getExercise=id=>[e,walk].find(x=>x.id===id);
   const a=document.createElement('div');a.id='anatomy8-fixture';document.body.append(a);
@@ -116,18 +116,40 @@ try{
  await page.route('**/api/gym',route=>route.fulfill({json:gymData}));
  await page.evaluate(async()=>{
   const node=document.createElement('section');node.id='gym-test';node.className='stack';document.body.append(node);
-  const {mountGym}=await import('/gym.js?v=3');
-  await mountGym(node,{catalog:[{id:'bench',name:'Жим штанги лёжа',group:'Грудь'}],onExercise:id=>node.dataset.selected=id});
+  const {mountGym}=await import('/gym.js?v=19-setup');
+  await mountGym(node,{fitScope:'map-fixture-athlete',showMemberships:false,catalog:[{id:'bench',name:'Жим штанги лёжа',group:'Грудь'}],onExercise:id=>node.dataset.selected=id});
  });
  const gym=page.locator('#gym-test');
  assert.equal(await gym.locator('.gym-card').count(),2);
  await gym.locator('[data-gym-filter="group"]').selectOption('Грудь');
  assert.equal(await gym.locator('.gym-card').count(),1);
  await gym.getByRole('button',{name:'Открыть',exact:true}).click();
- await gym.getByRole('button',{name:'Жим штанги лёжа',exact:true}).click();
+ await gym.locator('summary').filter({hasText:'Жим штанги лёжа'}).click();
+ const setup=gym.locator('[data-setup-notes]');
+ assert.match(await gym.innerText(),/Перед выполнением проверь/);
+ await setup.locator('[data-setup-value]').fill('Сиденье 3');
+ await setup.locator('[data-setup-save]').click();
+ assert.match(await setup.locator('[data-setup-status]').innerText(),/Сохранено/);
+ await gym.getByRole('button',{name:'Открыть упражнение',exact:true}).click();
  assert.equal(await gym.getAttribute('data-selected'),'bench');
+ await page.evaluate(async()=>{
+  const {mountGymExercise}=await import('/gym.js?v=19-setup');
+  const node=document.createElement('section');node.id='gym-exercise-test';document.body.append(node);
+  await mountGymExercise(node,'bench',{exercise:{id:'bench',name:'Жим штанги лёжа',group:'Грудь'},scope:'map-fixture-athlete'});
+ });
+ const exerciseSetup=page.locator('#gym-exercise-test');
+ await exerciseSetup.locator('summary').filter({hasText:'Настройка тренажёра'}).click();
+ assert.equal(await exerciseSetup.locator('[data-setup-value]').inputValue(),'Сиденье 3');
+ await exerciseSetup.locator('[data-setup-delete]').click();
+ assert.equal(await exerciseSetup.locator('[data-setup-value]').inputValue(),'');
+ assert.match(await exerciseSetup.locator('[data-setup-status]').innerText(),/Удалено/);
+ await page.evaluate(()=>document.getElementById('gym-exercise-test').remove());
  await gym.getByRole('button',{name:'К списку',exact:true}).click();
  await gym.locator('[data-gym-filter="group"]').selectOption('');
+ await gym.locator('[data-gym-filter="area"]').selectOption('chest');
+ assert.equal(await gym.locator('.gym-card').count(),1);
+ assert.match(await gym.locator('.gym-card').innerText(),/Рычажный жим/);
+ await gym.locator('[data-gym-filter="area"]').selectOption('');
  await gym.locator('[data-gym-filter="search"]').fill('тяга');
  assert.equal(await gym.locator('.gym-card').count(),1);
  assert.match(await gym.locator('.gym-card').innerText(),/Модель требует уточнения/);
@@ -1359,7 +1381,7 @@ try{
   });
  });
  assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller!==null),true,'PWA must control the page');
- const missing=await page.evaluate(async()=>{const out=[];for(const p of ['/plan-map-engine.js?v=3-anatomy2','/plan-load.js?v=20261220-anatomy2','/avatar/panel.js?v=20261220-anatomy2','/avatar/atlas/view.js?v=20261220-anatomy2','/avatar/scene.js?v=20261220-anatomy2','/plan-map.js?v=3-anatomy2','/plan-map-engine.js?v=2-anatomy2','/planner.js?v=20261220-anatomy2','/muscle-classification.js?v=20261220-anatomy2','/muscle-classification-data.js?v=20261220-anatomy2','/workout-picker-ui.js?v=2-anatomy2','/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261212-character4','/gym.css?v=1','/gym.js?v=3','/motivator.js?v=5.1.48-breath','/motivator-engine.js?v=2.20','/motivator-mascot.js?v=1','/motivator.css?v=5.0.5','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
+ const missing=await page.evaluate(async()=>{const out=[];for(const p of ["/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-catalogschedule5-pwacanonical1-acl1-gymqr05b-analyticsgate1-aggregateon1-hms1-library55-stretch-gymfit-hms1-catalog2-covers1-maps1-motionpass1-motionsettings1-motioncalibration1-longaxis1-relativepose1-motionresume1-clubaccess07-workoutcompact1-roles1-assign1-aead1-membership1-restcollapse1-anatomy2f","/plan-map-engine.js?v=4-anatomy2","/plan-map.js?v=4-anatomy2","/plan-load.js?v=20261220-anatomy2f","/planner.js?v=20261220-anatomy2f","/workout-generator-engine.js?v=20261220-anatomy2f","/workout-generator.js?v=20261220-anatomy2f","/avatar/panel.js?v=20261220-anatomy2f","/avatar/scene.js?v=20261220-anatomy2f","/avatar/atlas/view.js?v=20261220-anatomy2f","/avatar/settings.js?v=20261220-anatomy2f","/workout-library-ui.js?v=5-anatomy2",'/gym-setup.js?v=1','/gym-setup-data.js?v=1','/gym.js?v=19-setup','/plan-map-engine.js?v=3-anatomy2','/plan-load.js?v=20261220-anatomy2','/avatar/panel.js?v=20261220-anatomy2','/avatar/atlas/view.js?v=20261220-anatomy2','/avatar/scene.js?v=20261220-anatomy2','/plan-map.js?v=3-anatomy2','/plan-map-engine.js?v=2-anatomy2','/planner.js?v=20261220-anatomy2','/muscle-classification.js?v=20261220-anatomy2','/muscle-classification-data.js?v=20261220-anatomy2','/workout-picker-ui.js?v=2-anatomy2','/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261212-character4','/gym.css?v=1','/gym.js?v=3','/motivator.js?v=5.1.48-breath','/motivator-engine.js?v=2.20','/motivator-mascot.js?v=1','/motivator.css?v=5.0.5','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
  assert.deepEqual(missing,[]);
  console.log('PLAN_MAP_ONLINE_AND_CACHE_OK',profile);
  // Disconnect the real origin, rather than using WebKit's emulated offline

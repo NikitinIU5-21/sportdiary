@@ -1,7 +1,7 @@
 import {mountMuscleExercises} from "../muscle-classification.js?v=20261220-anatomy2";
-import {anatomicalAreas,anatomicalAreaByMuscle,muscles,baseMuscleId,loadColors,loadLabels,activityLines} from "../plan-map-engine.js?v=3-anatomy2";
-import {qualities,qualityLevel} from "./atlas/view.js?v=20261220-anatomy2";
-import { avatarSettings, colors, dimensions, labels, modes, options, proportions, trainingLoad } from "./settings.js?v=20261220-anatomy2";
+import {anatomicalAreas,anatomicalAreaByMuscle,muscles,baseMuscleId,loadColors,loadLabels,activityLines} from "../plan-map-engine.js?v=4-anatomy2";
+import {qualities,qualityLevel} from "./atlas/view.js?v=20261220-anatomy2f";
+import { avatarSettings, colors, dimensions, labels, modes, options, proportions, trainingLoad } from "./settings.js?v=20261220-anatomy2f";
 
 export function mountAvatar(host, { anatomyOnly=false, profile, rows, fields, readonly, offline, save, workouts=[], getExercise, today, catalog=[], openExercise }) {
   const values = rows[0]?.values ?? {};
@@ -86,7 +86,7 @@ export function mountAvatar(host, { anatomyOnly=false, profile, rows, fields, re
     if (!compareBody && views[1]) { views[1].dispose(); views.pop(); }
     if (!views[0] || detailed()&&!structures.length)status.textContent = "Загружается 3D-модель…";
     try {
-      const { viewer } = await import("./scene.js?v=20261220-anatomy2");
+      const { viewer } = await import("./scene.js?v=20261220-anatomy2f");
       if (disposed || version !== drawing) return;
       const count = compareBody ? 2 : 1;
       for (let i=0; i<count; i++) {

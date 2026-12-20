@@ -72,7 +72,7 @@ export function calculate(items,getExercise){
  const cardio={intervals:0,seconds:0,meters:0,classifiedIntervals:0,groups:new Set(),areas:new Set(),unmapped:[]};
  for(const item of items){
   const m=metrics(item.sets??[]);if(!m.sets)continue;
-  const e=getExercise(item.id),name=e?.name??'Недоступное упражнение',group=e?.group??'Без группы',links=classification(e),exact=new Map(),groupRoles=new Map(),areaRoles=new Map(),zoneRoles=new Map();
+  const e=getExercise(item.id),name=e?.name??'Недоступное упражнение',group=e?.group??(item.tracking==='cardio'?'Кардио':'Без группы'),links=classification(e),exact=new Map(),groupRoles=new Map(),areaRoles=new Map(),zoneRoles=new Map();
   if(group==='Растяжка и мобильность'){
    mobility.sets+=m.sets;mobility.seconds+=m.seconds;mobility.reps+=m.reps;
    mobility.byKind[mobilityKind(e)??'unknown']+=m.sets;

@@ -47,7 +47,7 @@ export function proportions(settings, values = {}, height, historical = false) {
   };
 }
 
-import {calculatePeriodLoad,projectMuscleLoad} from '../plan-map-engine.js?v=3-anatomy2';
+import {calculatePeriodLoad,projectMuscleLoad} from '../plan-map-engine.js?v=4-anatomy2';
 // Kept as names for historical callers. The calculation no longer uses legacy regions.
 export const regions = {
   chest: "Грудные", shoulders: "Дельтовидные", waist: "Мышцы живота", hips: "Ягодичные",

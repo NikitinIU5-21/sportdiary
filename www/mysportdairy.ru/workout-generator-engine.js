@@ -2,7 +2,7 @@ import {typeOf,fields as trackingFields} from './smart-editor.js?v=1';
 import {classification} from "./muscle-classification.js?v=20261220-anatomy2";
 import {muscles,anatomicalAreas,anatomicalAreaByMuscle} from "./muscle-classification-data.js?v=20261220-anatomy2";
 
-import {weights as roleWeight,calculate,projectMuscleLoad} from './plan-map-engine.js?v=3-anatomy2';
+import {weights as roleWeight,calculate,projectMuscleLoad} from './plan-map-engine.js?v=4-anatomy2';
 export const targets = muscles;
 export const areaGroup=area=>'area:'+area;
 const areaId=group=>typeof group==='string'&&group.startsWith('area:')&&Object.hasOwn(anatomicalAreas,group.slice(5))?group.slice(5):null;

@@ -1,4 +1,4 @@
-import {calculate,collect,periodRange,validRange,level,zones,muscles,zoneFor,roleNames,zoneArea,anatomicalAreas,anatomicalAreaByMuscle,loadColors as colors,loadLabels as labels,loadMax} from './plan-map-engine.js?v=3-anatomy2';
+import {calculate,collect,periodRange,validRange,level,zones,muscles,zoneFor,roleNames,zoneArea,anatomicalAreas,anatomicalAreaByMuscle,loadColors as colors,loadLabels as labels,loadMax} from './plan-map-engine.js?v=4-anatomy2';
 import {outline,front,back} from './plan-map-art.js?v=1';
 const fmt=x=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(x);
 const ns='http://www.w3.org/2000/svg';

@@ -1,4 +1,4 @@
-import {calculate,projectMuscleLoad,muscles,loadColors as colors,loadLabels as levels,roleNames as roles,baseMuscleId as keyOf,activityLines,anatomicalAreas} from './plan-map-engine.js?v=3-anatomy2';
+import {calculate,projectMuscleLoad,muscles,loadColors as colors,loadLabels as levels,roleNames as roles,baseMuscleId as keyOf,activityLines,anatomicalAreas} from './plan-map-engine.js?v=4-anatomy2';
 export function calculatePlanLoad(items,getExercise){return projectMuscleLoad(calculate(items,getExercise));}
 function node(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;}
 function button(text,fn){const b=node('button',text,'button quiet');b.type='button';b.onclick=fn;return b;}
@@ -24,7 +24,7 @@ export function mountPlanLoad(host,draft,getExercise){
  const stop=()=>{serial++;viewer?.dispose();viewer=null;viewport.replaceChildren();};
  async function draw(){
   paintInfo();if(!details.open||ended)return;const ticket=++serial;
-  try{const mod=await import('./avatar/scene.js?v=20261220-anatomy2');if(ticket!==serial||ended||!host.isConnected)return;
+  try{const mod=await import('./avatar/scene.js?v=20261220-anatomy2f');if(ticket!==serial||ended||!host.isConnected)return;
    viewer??=mod.viewer(viewport,id=>{state.selected=id;muscle.value=keyOf(id);draw();});
    const structures=await viewer.update({model:state.sex},null,'load',{muscleScores:data.scores},state.selected,state.deep,'low');
    if(ticket===serial&&state.selected&&!structures?.some(s=>s.id===state.selected&&s.deep===state.deep)){const match=structures?.find(s=>keyOf(s.id)===keyOf(state.selected)&&s.deep===state.deep);if(match){state.selected=match.id;await viewer.update({model:state.sex},null,'load',{muscleScores:data.scores},match.id,state.deep,'low');viewer.aim(match.id);}}

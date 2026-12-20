@@ -1,6 +1,6 @@
-import {createGenerator,gear,groups,nameOf,recordFrom,generatedLoad,targets,weekdays,weekTargets,areaGroup,groupName,targetMuscles,targetAreas} from "./workout-generator-engine.js?v=20261220-anatomy2c";
+import {createGenerator,gear,groups,nameOf,recordFrom,generatedLoad,targets,weekdays,weekTargets,areaGroup,groupName,targetMuscles,targetAreas} from "./workout-generator-engine.js?v=20261220-anatomy2f";
 import {stagesFor,stepNames,placeNames,presets,gymChoices,availableCatalog,stepError} from "./generator-wizard.js?v=1";
-import {zoneArea,activityLines,loadLabels} from './plan-map-engine.js?v=3-anatomy2';
+import {zoneArea,activityLines,loadLabels} from './plan-map-engine.js?v=4-anatomy2';
 import {outline,front,back} from "./plan-map-art.js?v=1";
 
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
@@ -277,7 +277,7 @@ export function mountGenerator(host,{catalog,workouts,scope,coach,today,onEdit,o
     if(box.hidden)return;
     const id=++requestNo;
     try{
-      const {viewer}=await import("./avatar/scene.js?v=20261220-anatomy2");
+      const {viewer}=await import("./avatar/scene.js?v=20261220-anatomy2f");
       if(id!==requestNo||!host.isConnected)return;
       atlasView??=viewer(box.querySelector(".avatar-view"),region=>{
         atlasPick=region;atlasHeat?paintAtlasLoad():updateAtlas();
