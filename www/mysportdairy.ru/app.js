@@ -7,8 +7,8 @@ import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountM
 import {weeklyPlanComplete,completionEvent} from './motivator-engine.js?v=2.20';
 import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
 import {mountWorkoutLibrary} from './workout-library-ui.js?v=4-membership';
-import {mountWorkoutGymFit} from './gym-workout-fit-ui.js?v=2-membership';
-import {mountGym,mountGymExercise} from './gym.js?v=17-presence-confirmation';
+import {mountWorkoutGymFit} from './gym-workout-fit-ui.js?v=3-anatomy2';
+import {mountGym,mountGymExercise} from './gym.js?v=18-anatomy2';
 import {mountClubAdmin,mountClubStaffAdmin} from './club-admin.js?v=9-aead1';
 import {mountClubJoin,activatePendingClub,readPendingClub} from './club-join.js?v=3';
 import {createMotionPass} from './motion-gym-pass.js?v=6-resume';
@@ -16,7 +16,7 @@ import {parseQrHash,mountQrCard,fetchQrCard,clubJoinReturnQrKey} from './gym-qr.
 import {qrSignupFields,clearQrAnalytics} from './gym-qr-analytics.js?v=1';
 import {qrDraftChoices,qrAppend,qrPrevious} from './gym-qr-workout.js?v=1';
 import {muscles as smartMuscles} from './muscle-classification-data.js?v=20261220-anatomy2';
-import {types as trackingTypes,fields as trackingFields,typeOf,candidates,replaceItem,formatSet,levels as smartLevels} from './smart-editor.js?v=2-hms';
+import {types as trackingTypes,fields as trackingFields,typeOf,candidates,replaceItem,formatSet,levels as smartLevels} from './smart-editor.js?v=3-anatomy2';
 import {mountLoadMap} from "./plan-map.js?v=3-anatomy2";
 import {mountPlanLoad} from "./plan-load.js?v=20261220-anatomy2";
 import {mountPhotoAdmin} from "./body-photos.js?v=20261214-retention1";
@@ -577,7 +577,7 @@ const supersetExpanded=new WeakMap();
 const trackingOf=item=>Object.hasOwn(trackingFields,item.tracking)?item.tracking:"strength";
 
 let replacementIndex=-1;
-const replacementFilters={level:"recommended",search:"",group:"",equipment:"",scope:"",type:"",muscle:""};
+const replacementFilters={level:"recommended",search:"",group:"",equipment:"",scope:"",type:"",muscle:"",area:"",role:"",activity:""};
 function replacementRows(){
  const original=getExercise(draft.items[replacementIndex].id);
  return candidates(original,pickerCandidates(),replacementFilters).map(r=>'<section class="panel stack"><strong>'+esc(r.exercise.name)+'</strong><span class="smart-level '+r.level+'">'+smartLevels[r.level]+'</span><small>'+esc(r.reasons.join(" · "))+'</small>'+'<div class="actions">'+button("smart-preview",techniqueLabel(r.exercise),{value:r.exercise.id,variant:"quiet"})+button("smart-select","Заменить",{value:r.exercise.id})+'</div>'+'</section>').join("")||'<p>Подходящих упражнений нет.</p>';
@@ -585,7 +585,7 @@ function replacementRows(){
 function openReplacement(index){
  rememberForm(); replacementIndex=index;
  const opts=values=>[["","Все"],...values.map(x=>[x,x])];
- openDialog("Замена упражнения",'<div class="stack">'+input("Поиск","smart-search",replacementFilters.search,"search")+select("Соответствие","smart-level",[["recommended","Рекомендуемые"],["all","Все"],...Object.entries(smartLevels)],replacementFilters.level)+select("Группа","smart-group",opts([...new Set(catalog.map(x=>x.group))]),replacementFilters.group)+select("Мышца","smart-muscle",[["","Все"],...Object.entries(smartMuscles).map(([k,v])=>[k,v.name]).sort((a,b)=>a[1].localeCompare(b[1],"ru"))],replacementFilters.muscle)+select("Оборудование","smart-equipment",opts([...new Set(catalog.map(equipment))]),replacementFilters.equipment)+select("Каталог","smart-scope",[["","Все"],["common","Общий"],["personal","Личный"]],replacementFilters.scope)+select("Тип учёта","smart-type",[["","Все"],...Object.entries(trackingTypes)],replacementFilters.type)+'<div id="smart-results" class="stack">'+replacementRows()+'</div></div>');
+ openDialog("Замена упражнения",'<div class="stack">'+input("Поиск","smart-search",replacementFilters.search,"search")+select("Соответствие","smart-level",[["recommended","Рекомендуемые"],["all","Все"],...Object.entries(smartLevels)],replacementFilters.level)+select("Область мышц","smart-area",[["","Все области"],...areaOptions],replacementFilters.area)+select("Роль","smart-role",[["","Все роли"],...roleOptions],replacementFilters.role)+select("Вид активности","smart-activity",[["","Все виды"],...activityOptions],replacementFilters.activity)+select("Категория каталога","smart-group",opts([...new Set(catalog.map(x=>x.group))]),replacementFilters.group)+select("Мышца","smart-muscle",[["","Все"],...Object.entries(smartMuscles).map(([k,v])=>[k,v.name]).sort((a,b)=>a[1].localeCompare(b[1],"ru"))],replacementFilters.muscle)+select("Оборудование","smart-equipment",opts([...new Set(catalog.map(equipment))]),replacementFilters.equipment)+select("Каталог","smart-scope",[["","Все"],["common","Общий"],["personal","Личный"]],replacementFilters.scope)+select("Тип учёта","smart-type",[["","Все"],...Object.entries(trackingTypes)],replacementFilters.type)+'<div id="smart-results" class="stack">'+replacementRows()+'</div></div>');
 }
 const staticTimers=new WeakMap();
 setInterval(()=>{if(!draft)return;for(const el of root.querySelectorAll("[data-static-time]")){const [i,j]=el.dataset.staticTime.split("-").map(Number);const set=draft.items[i]?.sets[j];const start=set&&staticTimers.get(set);el.textContent=start?formatDuration(Math.floor((Date.now()-start)/1000)):"";}},250);
@@ -1407,7 +1407,7 @@ function onField(event) {
  if(superIndex!==undefined&&draft){const card=target.closest("[data-exercise-card]");const group=card?.querySelector('[name="super-'+superIndex+'"]')?.value;const rest=card?.querySelector('[name="super-rest-'+superIndex+'"]')?.value;const label=card?.querySelector("[data-super-summary]");if(label)label.textContent=group?"Группа "+group+" · "+rest+" с":"Обычное упражнение";}
  const modeIndex=target.name?.match(/^smart-tracking-(\d+)$/)?.[1];
  if(modeIndex!==undefined&&event.type==="change"&&draft){rememberForm();const item=draft.items[Number(modeIndex)];if(!item||!trackingTypes[target.value])return;if(item.sets.some(s=>s.drop)||!confirm("Изменить тип учёта? Несовместимые поля будут очищены.")){target.value=trackingOf(item);return;}item.sets=item.sets.map(s=>Object.fromEntries(trackingFields[target.value].map(k=>[k,s[k]??null])));item.tracking=target.value;saveDraft();render();return;}
- const smartField=target.name?.match(/^smart-(search|level|group|equipment|scope|type|muscle)$/)?.[1];if(smartField&&replacementFilters[smartField]!==target.value&&dialog.querySelector("#smart-results")){replacementFilters[smartField]=target.value;dialog.querySelector("#smart-results").innerHTML=replacementRows();}
+ const smartField=target.name?.match(/^smart-(search|level|group|equipment|scope|type|muscle|area|role|activity)$/)?.[1];if(smartField&&replacementFilters[smartField]!==target.value&&dialog.querySelector("#smart-results")){replacementFilters[smartField]=target.value;dialog.querySelector("#smart-results").innerHTML=replacementRows();}
  const pickerField=target.name?.match(/^picker-(search|group|scope|sort|equipment|area|role|activity)$/)?.[1];
  if(pickerField&&pickerFilters[pickerField]!==target.value&&dialog.querySelector("#picker-rows")&&(event.type==="input"||event.type==="change")){pickerFilters[pickerField]=target.value;refreshPicker();}
  const catalogField=target.name?.match(/^catalog-(search|group|scope|equipment|subgroup|muscle|area|role|activity)$/)?.[1];

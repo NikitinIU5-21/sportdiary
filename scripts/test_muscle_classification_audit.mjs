@@ -231,3 +231,22 @@ assert(areaLabels(dead).includes('Ягодицы и таз'));assert(!areaLabels
 assert.deepEqual(filterPicker([dead,sh,cardio,stretching],{area:'back',role:'primary',activity:'strength'}).map(e=>e.id),[sh.id]);
 const html=classificationFilter({group:'Ноги',area:'forearms',subgroup:'',muscle:''});assert(html.includes('Сгибатели кисти и пальцев'));assert(!html.includes('Квадрицепс'));
 console.log('ANATOMY_FILTER_PICKER_OK');
+
+const {match,candidates}=await import('../www/mysportdairy.ru/smart-editor.js');
+const {machineAnatomicalAreas,matchingEquipment}=await import('../www/mysportdairy.ru/gym-anatomy.js');
+const machine={id:'a',gymId:'1',name:'Тренажёр',groups:['Спина'],verified:true,exerciseIds:[dead.id,sh.id,'missing'],archived:false};
+assert.deepEqual(new Set(machineAnatomicalAreas(machine,staticCatalog)),new Set(['hips','thighs','back']));
+assert.deepEqual(machineAnatomicalAreas({...machine,verified:false},staticCatalog),[]);
+assert.deepEqual(machineAnatomicalAreas({...machine,archived:true},staticCatalog),[]);
+assert.deepEqual(machineAnatomicalAreas(machine,staticCatalog.map(e=>({...e,personal:true}))),[]);
+assert.equal(matchingEquipment([machine],{area:'hips',catalog:staticCatalog}).length,1);
+assert.equal(matchingEquipment([machine],{area:'shoulders',catalog:staticCatalog}).length,0);
+assert.equal(matchingEquipment([machine],{area:'hips',catalog:staticCatalog,exerciseId:'missing-other'}).length,0);
+assert.equal(match(dead,stretching).level,'none');
+assert.equal(match(dead,cardio).level,'none');
+assert.equal(candidates(dead,[stretching,cardio],{level:'recommended'}).length,0);
+assert.deepEqual(candidates(dead,[sh,stretching],{level:'all',area:'back',role:'primary',activity:'strength'}).map(x=>x.exercise.id),[sh.id]);
+console.log('SMART_GYM_ANATOMY_OK');
+const bench=staticCatalog.find(e=>e.id==='bench'),dumbbellBench=staticCatalog.find(e=>e.id==='default-dumbbell-bench');
+assert.equal(match(bench,dumbbellBench).level,'high');
+assert.equal(match(bench,{...dumbbellBench,tracking:'time'}).level,'medium');
