@@ -15,20 +15,20 @@ import {createMotionPass} from './motion-gym-pass.js?v=6-resume';
 import {parseQrHash,mountQrCard,fetchQrCard,clubJoinReturnQrKey} from './gym-qr.js?v=7';
 import {qrSignupFields,clearQrAnalytics} from './gym-qr-analytics.js?v=1';
 import {qrDraftChoices,qrAppend,qrPrevious} from './gym-qr-workout.js?v=1';
-import {muscles as smartMuscles} from './muscle-classification-data.js?v=20261204-muscles1';
+import {muscles as smartMuscles} from './muscle-classification-data.js?v=20261220-anatomy2';
 import {types as trackingTypes,fields as trackingFields,typeOf,candidates,replaceItem,formatSet,levels as smartLevels} from './smart-editor.js?v=2-hms';
-import {mountLoadMap} from "./plan-map.js?v=2";
+import {mountLoadMap} from "./plan-map.js?v=3-anatomy2";
 import {mountPlanLoad} from "./plan-load.js?v=20261206-smart2";
 import {mountPhotoAdmin} from "./body-photos.js?v=20261214-retention1";
-import {matchesClassification,muscleLabels,classificationFields,mountClassification,readClassification,classificationFilter,updateClassificationFilter} from "./muscle-classification.js?v=20261204-muscles1";
+import {matchesAnatomyFilter,areaOptions,activityOptions,roleOptions,areaLabels,muscleLabels,classificationFields,mountClassification,readClassification,classificationFilter,updateClassificationFilter} from "./muscle-classification.js?v=20261220-anatomy2";
 import {matchesExercise,equipment,gallery,alternatives} from "./catalog-enhance.js?v=20261209-media1";
 import {mountExerciseDrag,moveItem} from "./exercise-drag.js?v=20261204-planedit";
 import {mountHelp,mountHelpAdmin,setHelpTopic,compressHelpImage} from "./help.js?v=20261214-noavatar1-catalog5";
 import {mountPush} from "./push-ui.js?v=20261203-pwa";
 import {scopeKey,enqueue,pending,flush,saveSnapshot,readSnapshot,clearSnapshot,mountStatus,currentPwaLaunch} from "./pwa.js?v=20261203-pwa2-canonical1";
 import {deriveInsights} from "./smart-hints-stats.js?v=1";
-import {planEntries} from "./planner.js?v=20261208-loadmap1-tour1-catalog4";
-import {mountPlanner} from "./planner.js?v=20261208-loadmap1-tour1-catalog4";
+import {planEntries} from "./planner.js?v=20261220-anatomy2";
+import {mountPlanner} from "./planner.js?v=20261220-anatomy2";
 import {coachBar,mountCoachSummary,mountCoachAdmin,mountCoachConsent} from "./coach.js?v=20261204-training1-tour1-acl1";
 import { mountBody } from "./body.js?v=20261214-overview2-privacy1-retention1-ov3-acl1";
 import {settingsRoutes,settingsMenu,mountTimerSettings,mountLearningPreferences} from "./settings-ui.js?v=6-motion";
@@ -54,7 +54,7 @@ import {clearSmartHints,queueSmartHint,markSmartFeature} from "./smart-hints-con
 import {hasRepeatedWorkout} from "./smart-hints-engine.js?v=3-catalog5";
 
 import {setTableHead,setMetricInput,formatDuration,parseDuration} from "./workout-set-ui.js?v=2-hms";
-import {filterPicker,pickerRow,pickerSearch} from "./workout-picker-ui.js?v=1";
+import {filterPicker,pickerRow,pickerSearch} from "./workout-picker-ui.js?v=2-anatomy2";
 import {mountExternalLogin} from "./yandex-login.js?v=5-qr05b";
 const root = document.querySelector("#app");
 const dialog = document.querySelector("#dialog");
@@ -339,14 +339,17 @@ function history() {
     <div class="actions">${button("detail","Подробнее",{value:workout.id})}</div></article>`;
   }).join("")}</div></section>`).join("")}</div>`:panel(empty("Здесь будет история","Запиши первую тренировку, чтобы видеть подходы и результаты.")))+`</div>`;
 }
-const catalogFilters={search:"",group:"",scope:"",equipment:"",subgroup:"",muscle:""};
+const catalogFilters={search:"",group:"",scope:"",equipment:"",subgroup:"",muscle:"",area:"",role:"",activity:""};
 const selectedExercises=new Set();
 function catalogPage(common=false) {
  const groups=[...new Set(catalog.filter(x=>!x.removed&&(!common||!x.personal)).map(item=>item.group))];
  return heading(common?"Общий каталог":"Каталог упражнений",button("exercise-form","Добавить упражнение",{value:common?"common":"personal",variant:"primary",symbol:"plus",tour:"catalog-custom"}))+
   panel(`<div class="stack"><div class="filters" data-tour-id="catalog-filters">
    ${input("Поиск по названию","catalog-search",catalogFilters.search,"search",'placeholder="Например, жим" data-tour-id="catalog-search"')}
-   ${select("Группа мышц","catalog-group",[["","Все группы"],...groups.map(group=>[group,group])],catalogFilters.group)}
+   ${select("Область мышц","catalog-area",[["","Все области"],...areaOptions],catalogFilters.area)}
+   ${select("Роль мышцы","catalog-role",[["","Все роли"],...roleOptions],catalogFilters.role)}
+   ${select("Вид активности","catalog-activity",[["","Все виды"],...activityOptions],catalogFilters.activity)}
+   ${select("Раздел каталога","catalog-group",[["","Все разделы"],...groups.map(group=>[group,group])],catalogFilters.group)}
    ${classificationFilter(catalogFilters)}
    ${select("Оборудование","catalog-equipment",[["","Любое"],...["Штанга","Гантели","Гиря","Блок","Тренажёр","Собственный вес","Другое"].map(x=>[x,x])],catalogFilters.equipment)}
    ${common?"":select("Каталог","catalog-scope",[["","Все"],["common","Общий каталог"],["personal","Мои упражнения"]],catalogFilters.scope)}</div>
@@ -357,7 +360,7 @@ function visibleCatalog(common) {
  const {search,group,scope,equipment:gear}=catalogFilters;
  return catalog.filter(item=>!item.removed&&(common?!item.personal:scope==="personal"?item.personal:!item.archived)&&
   (common||scope!=="common"||!item.personal)&&(!group||item.group===group)&&
-  (!gear||equipment(item)===gear)&&matchesClassification(item,catalogFilters.subgroup,catalogFilters.muscle)&&matchesExercise(item,search)).sort((a,b)=>a.name.localeCompare(b.name,"ru"));
+  (!gear||equipment(item)===gear)&&matchesAnatomyFilter(item,catalogFilters)&&matchesExercise(item,search)).sort((a,b)=>a.name.localeCompare(b.name,"ru"));
 }
 function catalogSelection(common) {
  if(!common&&catalogFilters.scope!=="personal")return "";
@@ -373,7 +376,7 @@ function catalogSelection(common) {
 function catalogRows(common) {
  const selectable=common||catalogFilters.scope==="personal";
  return visibleCatalog(common).map(item=>{
-  const label=`<span><strong>${esc(item.name)}</strong><small>${esc(item.group)}</small>${muscleLabels(item)?`<small>${esc(muscleLabels(item))}</small>`:""}</span>`;
+  const label=`<span><strong>${esc(item.name)}</strong><small>${esc(areaLabels(item)||item.group)}</small>${muscleLabels(item)?`<small>${esc(muscleLabels(item))}</small>`:""}</span>`;
   const name=selectable?`<label class="catalog-entry"><input type="checkbox" name="catalog-select" value="${esc(item.id)}"
    ${selectedExercises.has(item.id)?"checked":""}>${label}</label>`:`<div>${label}</div>`;
   return `<div>${name}
@@ -766,7 +769,7 @@ function openDialog(title,content) {
  if(!dialog.open)dialog.showModal();
  const gymLink=dialog.querySelector("[data-gym-exercise]");if(gymLink)mountGymExercise(gymLink,gymLink.dataset.gymExercise);
 }
-const pickerFilters={search:"",group:"",scope:"",sort:"name",equipment:""};
+const pickerFilters={search:"",group:"",scope:"",sort:"name",equipment:"",area:"",role:"",activity:""};
 function pickerCandidates(){
  const ids=new Set(draft.items.map(item=>item.id));
  return catalog.filter(item=>!item.archived&&!item.removed&&(!draft.shared||!item.personal)&&!ids.has(item.id));
@@ -791,12 +794,15 @@ function canCreatePickerExercise() {
 function openPicker(search="",restore=false) {
  rememberForm();
  saveDraft();
- if(!restore)Object.assign(pickerFilters,{search,group:"",scope:"",sort:"name",equipment:""});
+ if(!restore)Object.assign(pickerFilters,{search,group:"",scope:"",sort:"name",equipment:"",area:"",role:"",activity:""});
  const groups=[...new Set(pickerCandidates().map(item=>item.group))].sort((a,b)=>a.localeCompare(b,"ru"));
  if(!groups.includes(pickerFilters.group))pickerFilters.group="";
  if(draft.shared)pickerFilters.scope="";
  openDialog("Выбор упражнения",`<div class="stack">${pickerSearch("picker-search",pickerFilters.search)}
-  <div class="picker-filters">${select("Группа мышц","picker-group",[["","Все группы"],...groups.map(g=>[g,g])],pickerFilters.group)}
+  <div class="picker-filters">${select("Область мышц","picker-area",[["","Все области"],...areaOptions],pickerFilters.area)}
+  ${select("Роль мышцы","picker-role",[["","Все роли"],...roleOptions],pickerFilters.role)}
+  ${select("Вид активности","picker-activity",[["","Все виды"],...activityOptions],pickerFilters.activity)}
+  ${select("Раздел каталога","picker-group",[["","Все разделы"],...groups.map(g=>[g,g])],pickerFilters.group)}
   ${draft.shared?"":select("Каталог","picker-scope",[["","Все упражнения"],["common","Общий каталог"],["personal",getAthlete()?"Личные упражнения подопечного":"Мои упражнения"]],pickerFilters.scope)}
   ${select("Оборудование","picker-equipment",[["","Любое"],...["Штанга","Гантели","Гиря","Блок","Тренажёр","Собственный вес","Другое"].map(x=>[x,x])],pickerFilters.equipment)}
   ${select("Сортировка","picker-sort",[["name","По алфавиту"],["recent","Недавно использованные"]],pickerFilters.sort)}</div>
@@ -1402,13 +1408,13 @@ function onField(event) {
  const modeIndex=target.name?.match(/^smart-tracking-(\d+)$/)?.[1];
  if(modeIndex!==undefined&&event.type==="change"&&draft){rememberForm();const item=draft.items[Number(modeIndex)];if(!item||!trackingTypes[target.value])return;if(item.sets.some(s=>s.drop)||!confirm("Изменить тип учёта? Несовместимые поля будут очищены.")){target.value=trackingOf(item);return;}item.sets=item.sets.map(s=>Object.fromEntries(trackingFields[target.value].map(k=>[k,s[k]??null])));item.tracking=target.value;saveDraft();render();return;}
  const smartField=target.name?.match(/^smart-(search|level|group|equipment|scope|type|muscle)$/)?.[1];if(smartField&&replacementFilters[smartField]!==target.value&&dialog.querySelector("#smart-results")){replacementFilters[smartField]=target.value;dialog.querySelector("#smart-results").innerHTML=replacementRows();}
- const pickerField=target.name?.match(/^picker-(search|group|scope|sort|equipment)$/)?.[1];
+ const pickerField=target.name?.match(/^picker-(search|group|scope|sort|equipment|area|role|activity)$/)?.[1];
  if(pickerField&&pickerFilters[pickerField]!==target.value&&dialog.querySelector("#picker-rows")&&(event.type==="input"||event.type==="change")){pickerFilters[pickerField]=target.value;refreshPicker();}
- const catalogField=target.name?.match(/^catalog-(search|group|scope|equipment|subgroup|muscle)$/)?.[1];
+ const catalogField=target.name?.match(/^catalog-(search|group|scope|equipment|subgroup|muscle|area|role|activity)$/)?.[1];
  if(catalogField){
   if(catalogField==="scope")selectedExercises.clear();
   catalogFilters[catalogField]=target.value;
-  if(catalogField==="group"||catalogField==="subgroup"){updateClassificationFilter(root,catalogFilters,catalogField);}
+  if(catalogField==="group"||catalogField==="area"||catalogField==="subgroup"){updateClassificationFilter(root,catalogFilters,catalogField);}
   clearSmartHints();
   refreshCatalogSelection(true);
   schedulePageHints();
@@ -1892,7 +1898,7 @@ window.addEventListener("hashchange",async()=>{
   saveDraft();
  }
  selectedExercises.clear();
- Object.assign(catalogFilters,{search:"",group:"",scope:"",equipment:"",subgroup:"",muscle:""}); progressSearch="";
+ Object.assign(catalogFilters,{search:"",group:"",scope:"",equipment:"",subgroup:"",muscle:"",area:"",role:"",activity:""}); progressSearch="";
  if(dialog.open)dialog.close();
  draft=undefined;
  render(true);

@@ -217,3 +217,17 @@ const staticCatalog=['catalog.json','catalog-expansion.json'].flatMap(n=>JSON.pa
 assert.equal(staticCatalog.length,270);assert.equal(new Set(staticCatalog.map(e=>e.id)).size,270);
 for(const exercise of staticCatalog){const entry=commonMap[exercise.id];assert(entry,exercise.id);assert.equal(entry.group,exercise.group,exercise.id);assert.equal(entry.name,exercise.name,exercise.id);assert(exerciseAnatomicalAreas(exercise,'primary').length>0,exercise.id);}
 console.log('STATIC_CATALOG_270_REGRESSION_OK');
+
+const {matchesAnatomyFilter,areaLabels,areaOptions,classificationFilter}=await import('../www/mysportdairy.ru/muscle-classification.js');
+const {filterPicker}=await import('../www/mysportdairy.ru/workout-picker-ui.js');
+const dead=staticCatalog.find(e=>e.id==='default-deadlift');
+const sh=staticCatalog.find(e=>e.id==='ext-7c8c33e3902e99890f88');
+const cardio=staticCatalog.find(e=>e.group==='Кардио');
+const stretching=staticCatalog.find(e=>e.id==='stretch-quad-standing');
+assert.equal(areaOptions.length,10);assert(matchesAnatomyFilter(dead,{area:'hips',role:'primary'}));assert(!matchesAnatomyFilter(dead,{area:'back',role:'primary'}));assert(matchesAnatomyFilter(dead,{area:'back',role:'stabilizer'}));
+assert(matchesAnatomyFilter(sh,{area:'back',role:'primary'}));assert(!matchesAnatomyFilter(sh,{area:'shoulders'}));assert(!matchesAnatomyFilter(dead,{area:'hips',muscle:'longissimus_thoracis'}));
+assert(matchesAnatomyFilter(cardio,{activity:'cardio'}));assert(!matchesAnatomyFilter(cardio,{activity:'strength'}));assert(matchesAnatomyFilter(stretching,{activity:'mobility',area:'thighs'}));
+assert(areaLabels(dead).includes('Ягодицы и таз'));assert(!areaLabels(dead).includes('Спина'));assert(!matchesAnatomyFilter({...dead,personal:true},{area:'hips'}));
+assert.deepEqual(filterPicker([dead,sh,cardio,stretching],{area:'back',role:'primary',activity:'strength'}).map(e=>e.id),[sh.id]);
+const html=classificationFilter({group:'Ноги',area:'forearms',subgroup:'',muscle:''});assert(html.includes('Сгибатели кисти и пальцев'));assert(!html.includes('Квадрицепс'));
+console.log('ANATOMY_FILTER_PICKER_OK');

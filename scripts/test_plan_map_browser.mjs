@@ -29,6 +29,11 @@ try{
  assert.equal(await host.locator('.loadmap-stat strong').last().textContent(),'3 подх.');
  await host.getByRole('button',{name:'Группы',exact:true}).click();
  assert.equal(await host.locator('.loadmap-zone').count()>10,true);
+ assert.equal(await host.locator('.loadmap-rank').count(),10);
+ await host.locator('.loadmap-rank').filter({hasText:'Грудь'}).click();
+ assert.match(await host.locator('.loadmap-info').innerText(),/Жим штанги лёжа/);
+ assert.equal(await host.locator('.loadmap-info').getByRole('heading',{name:'Грудь',exact:true}).count(),1);
+ assert(await host.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Ten-area map overflow');
  await host.getByRole('button',{name:'Мышцы',exact:true}).click();
  await host.getByLabel('Выбрать отдельную мышцу').selectOption('transversus_abdominis');
  assert.match(await host.locator('.loadmap-info').innerText(),/не выделена на поверхностном силуэте/);
@@ -1332,7 +1337,7 @@ try{
   });
  });
  assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller!==null),true,'PWA must control the page');
- const missing=await page.evaluate(async()=>{const out=[];for(const p of ['/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261212-character4','/gym.css?v=1','/gym.js?v=3','/motivator.js?v=5.1.48-breath','/motivator-engine.js?v=2.20','/motivator-mascot.js?v=1','/motivator.css?v=5.0.5','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
+ const missing=await page.evaluate(async()=>{const out=[];for(const p of ['/plan-map.js?v=3-anatomy2','/plan-map-engine.js?v=2-anatomy2','/planner.js?v=20261220-anatomy2','/muscle-classification.js?v=20261220-anatomy2','/muscle-classification-data.js?v=20261220-anatomy2','/workout-picker-ui.js?v=2-anatomy2','/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261212-character4','/gym.css?v=1','/gym.js?v=3','/motivator.js?v=5.1.48-breath','/motivator-engine.js?v=2.20','/motivator-mascot.js?v=1','/motivator.css?v=5.0.5','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
  assert.deepEqual(missing,[]);
  console.log('PLAN_MAP_ONLINE_AND_CACHE_OK',profile);
  // Disconnect the real origin, rather than using WebKit's emulated offline

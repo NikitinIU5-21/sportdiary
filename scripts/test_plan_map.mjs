@@ -50,3 +50,11 @@ assert.equal(shugResult.groups.get('Спина').score,1);assert(!shugResult.gro
 const historic={id:'9c615910-c25f-4b15-b67f-bc01baac756d',name:'Разгибание рук в кроссовере с канатной рукоятью',group:'Спина'};
 const historicResult=calculate([{id:historic.id,sets:[{}]}],()=>historic);assert.equal(historicResult.groups.get('Руки').score,1);assert(!historicResult.groups.has('Спина'));
 console.log('NO_FALSE_CATEGORY_SCORE_OK');
+
+const {zoneArea,anatomicalAreaByMuscle,anatomicalAreas}=await import('../www/mysportdairy.ru/plan-map-engine.js?v=2-anatomy2');
+assert.equal(Object.keys(anatomicalAreas).length,10);
+assert.equal(r.areas.get('chest').score,2);assert.equal(r.areas.get('arms').score,1);assert.equal(r.areas.get('chest').sets,2);
+assert.equal(shugResult.areas.get('back').score,1);assert.equal(shugResult.areas.get('forearms').score,.25);assert(!shugResult.areas.has('shoulders'));assert.equal(unknown.areas.size,0);
+assert.deepEqual(mixed.areas,r.areas);assert.deepEqual(withMobility.areas,r.areas);assert(mixed.cardio.areas.has('thighs'));assert(withMobility.mobility.stretchAreas.has('thighs'));assert(withMobility.mobility.motionAreas.has('core'));
+for(const [zone,[,,keys]] of Object.entries(zones)){assert(Object.hasOwn(anatomicalAreas,zoneArea[zone]));assert(keys.every(k=>anatomicalAreaByMuscle[k]===zoneArea[zone]),zone);}
+console.log('TEN_AREA_LOAD_MAP_OK');
