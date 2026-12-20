@@ -2,7 +2,7 @@ import {typeOf,fields as trackingFields} from './smart-editor.js?v=1';
 import {classification} from "./muscle-classification.js?v=20261220-anatomy2";
 import {muscles,anatomicalAreas,anatomicalAreaByMuscle} from "./muscle-classification-data.js?v=20261220-anatomy2";
 
-import {weights as roleWeight} from './plan-map-engine.js?v=2-anatomy2';
+import {weights as roleWeight,calculate,projectMuscleLoad} from './plan-map-engine.js?v=3-anatomy2';
 export const targets = muscles;
 export const areaGroup=area=>'area:'+area;
 const areaId=group=>typeof group==='string'&&group.startsWith('area:')&&Object.hasOwn(anatomicalAreas,group.slice(5))?group.slice(5):null;
@@ -294,18 +294,14 @@ export function weekTargets(goals,trainingDays,split,byDay={}) {
   }
   return assignedDays;
 }
-export function summarize(items) {
-  const data={};
-  for(const item of items)for(const {key,role} of item.links){
-    if(item.cardioMinutes||['Кардио','Растяжка и мобильность'].includes(item.group))continue;
-    if(!Object.hasOwn(muscles,key))continue;
-    const record=data[key]??={direct:0,indirect:0,exercises:new Set()};
-    const n=item.sets.filter(s=>!s.drop).length;
-    if(role==="primary")record.direct+=n;
-    else record.indirect+=n*(roleWeight[role]||0);
-    record.exercises.add(item.name);
-  }
-  return data;
+export function generatedLoad(items){
+  // Each generated item has its own immutable link snapshot. Use an ephemeral item ID so
+  // repeat entries across days retain their exact snapshot even when exercise IDs repeat.
+  const entries=items.map((item,i)=>({id:String(i),name:item.name,group:item.cardioMinutes?'Кардио':item.group,muscleDetail:item.links??[]}));
+  return projectMuscleLoad(calculate(items.map((item,i)=>({...item,id:String(i)})),id=>entries[Number(id)]));
+}
+export function summarize(items){
+ return Object.fromEntries(Object.entries(generatedLoad(items).detail).map(([k,r])=>[k,{direct:r.primary,indirect:r.score-r.primary,exercises:new Set(r.exercises.map(e=>e.name))}]));
 }
 export function recordFrom(plan,name,id=crypto.randomUUID()) {
   return {id,name:name.trim().slice(0,120),warmupMinutes:plan.warmup,items:plan.items.map(i=>({

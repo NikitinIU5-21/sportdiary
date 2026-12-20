@@ -1,6 +1,6 @@
-import {createGenerator,gear,groups,nameOf,recordFrom,summarize,targets,weekdays,weekTargets,areaGroup,groupName,targetMuscles,targetAreas} from "./workout-generator-engine.js?v=20261220-anatomy2";
+import {createGenerator,gear,groups,nameOf,recordFrom,generatedLoad,targets,weekdays,weekTargets,areaGroup,groupName,targetMuscles,targetAreas} from "./workout-generator-engine.js?v=20261220-anatomy2c";
 import {stagesFor,stepNames,placeNames,presets,gymChoices,availableCatalog,stepError} from "./generator-wizard.js?v=1";
-import {zoneArea} from './plan-map-engine.js?v=2-anatomy2';
+import {zoneArea,activityLines,loadLabels} from './plan-map-engine.js?v=3-anatomy2';
 import {outline,front,back} from "./plan-map-art.js?v=1";
 
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
@@ -269,16 +269,15 @@ export function mountGenerator(host,{catalog,workouts,scope,coach,today,onEdit,o
   }
   function paintAtlasLoad(){
     const items=atlasHeat==="week"?state.plans[state.choice].flatMap(p=>p.items):outputItems();
-    const load=summarize(items);
-    const values=Object.fromEntries(Object.entries(load).map(([k,v])=>[k,v.direct+v.indirect]));
-    updateAtlas(values,load);
+    const load=generatedLoad(items);
+    updateAtlas(load.scores,load);
   }
   async function updateAtlas(values,load){
     const box=el("[data-gen-atlas]");
     if(box.hidden)return;
     const id=++requestNo;
     try{
-      const {viewer}=await import("./avatar/scene.js?v=20261204-generator1");
+      const {viewer}=await import("./avatar/scene.js?v=20261220-anatomy2");
       if(id!==requestNo||!host.isConnected)return;
       atlasView??=viewer(box.querySelector(".avatar-view"),region=>{
         atlasPick=region;atlasHeat?paintAtlasLoad():updateAtlas();
@@ -287,12 +286,13 @@ export function mountGenerator(host,{catalog,workouts,scope,coach,today,onEdit,o
       if(id!==requestNo||!host.isConnected)return;
       const key=keyFrom(atlasPick);
       const m=Object.hasOwn(targets,key)?targets[key]:null;
-      const stats=load?.[key];
+      const stats=load?.detail[key];
       const details=box.querySelector("[data-gen-atlas-info]");
       details.innerHTML=m?`<p><strong>${esc(m.name)}</strong> · ${esc(m.latin)}</p>
-      ${stats?`<small>Прямые подходы ${stats.direct} · взвешенный косвенный объём ${metric(stats.indirect)} · ${esc([...stats.exercises].join(", "))}</small>`:atlasHeat?"<small>Для этой мышцы размеченной нагрузки нет.</small>":""}
+      ${stats?`<small>Условные подходы ${metric(stats.score)} · ${loadLabels[stats.level]} · ${esc([...new Set(stats.exercises.map(e=>e.name))].join(", "))}</small>`:atlasHeat?"<small>Для этой мышцы размеченной нагрузки нет.</small>":""}
       ${atlasHeat?"":`<div class="actions">${btn("targetAtlas","Добавить цель")}${btn("excludeAtlas","Исключить нагрузку")}</div>`}`:
       `<p>${atlasHeat?"Нажми мышцу, чтобы открыть расчёт. Цвет отражает условную нагрузку по каталогу.":"Нажми мышцу на модели или выбери её в списке."}</p>`;
+      if(atlasHeat&&load)details.insertAdjacentHTML("beforeend",activityLines(load).map(t=>'<p>'+esc(t)+'</p>').join(''));
       box.querySelector("[name=atlasMuscle]").innerHTML=options([["","Выбери мышцу"],
         ...(structures||[]).filter(s=>s.deep===atlasDeep).map(s=>[s.id,s.name+" · "+s.side])],atlasPick);
     }catch{

@@ -50,6 +50,25 @@ try{
  await page.locator('[data-planner=date][data-value="2026-12-09"]').click();
  assert.equal(await host.getByRole('button',{name:'Факт',exact:true}).getAttribute('aria-pressed'),'true');
  assert.equal(await host.locator('.loadmap-stat strong').first().textContent(),'6 подх.');
+ // Shared 3D editor adapter and live anatomy load screen; no production data.
+ await page.evaluate(async()=>{
+  const {mountPlanLoad}=await import('/plan-load.js?v=20261220-anatomy2');
+  const {mountAvatar}=await import('/avatar/panel.js?v=20261220-anatomy2');
+  const e={id:'bench',name:'Жим штанги лёжа',group:'Грудь'},walk={id:'ext-06148991f0c4d263c4a3',name:'Ходьба на беговой дорожке',group:'Кардио'};
+  const items=[{id:e.id,sets:[{kg:50,reps:10}]},{id:walk.id,sets:[{seconds:600}]}],getExercise=id=>[e,walk].find(x=>x.id===id);
+  const a=document.createElement('div');a.id='anatomy8-fixture';document.body.append(a);
+  const editor=document.createElement('div'),avatar=document.createElement('div');editor.id='anatomy8-editor';avatar.id='anatomy8-atlas';a.append(editor,avatar);
+  mountPlanLoad(editor,{items},getExercise);
+  mountAvatar(avatar,{anatomyOnly:true,profile:{sex:'male'},rows:[],fields:{},readonly:true,workouts:[{date:'2026-12-20',items}],getExercise,today:'2026-12-20',catalog:[e,walk]});
+ });
+ const atlas8=page.locator('#anatomy8-atlas');
+ await atlas8.getByRole('button',{name:'Нагрузка',exact:true}).click();
+ assert.match(await atlas8.locator('.avatar-legend').innerText(),/Силовые подходы за 30 дней: 1/);
+ assert.match(await atlas8.locator('.avatar-legend').innerText(),/Кардио: 1 интервалов/);
+ assert.match(await atlas8.locator('.avatar-legend').innerText(),/10 анатомических областей/);
+ assert.match(await page.locator('#anatomy8-editor summary').first().innerText(),/1 подх/);
+ await page.evaluate(()=>document.getElementById('anatomy8-fixture').remove());
+ console.log('UNIFIED_3D_ATLAS_SUMMARY_BROWSER_OK',profile);
  // Reproduce overview calendar cards at iPhone and Android widths.
  const viewport=page.viewportSize();
  await page.evaluate(()=>{
@@ -1340,7 +1359,7 @@ try{
   });
  });
  assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller!==null),true,'PWA must control the page');
- const missing=await page.evaluate(async()=>{const out=[];for(const p of ['/plan-map.js?v=3-anatomy2','/plan-map-engine.js?v=2-anatomy2','/planner.js?v=20261220-anatomy2','/muscle-classification.js?v=20261220-anatomy2','/muscle-classification-data.js?v=20261220-anatomy2','/workout-picker-ui.js?v=2-anatomy2','/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261212-character4','/gym.css?v=1','/gym.js?v=3','/motivator.js?v=5.1.48-breath','/motivator-engine.js?v=2.20','/motivator-mascot.js?v=1','/motivator.css?v=5.0.5','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
+ const missing=await page.evaluate(async()=>{const out=[];for(const p of ['/plan-map-engine.js?v=3-anatomy2','/plan-load.js?v=20261220-anatomy2','/avatar/panel.js?v=20261220-anatomy2','/avatar/atlas/view.js?v=20261220-anatomy2','/avatar/scene.js?v=20261220-anatomy2','/plan-map.js?v=3-anatomy2','/plan-map-engine.js?v=2-anatomy2','/planner.js?v=20261220-anatomy2','/muscle-classification.js?v=20261220-anatomy2','/muscle-classification-data.js?v=20261220-anatomy2','/workout-picker-ui.js?v=2-anatomy2','/plan-map.js?v=1','/plan-map-engine.js?v=1','/plan-map-art.js?v=1','/style.css?v=20261212-character4','/gym.css?v=1','/gym.js?v=3','/motivator.js?v=5.1.48-breath','/motivator-engine.js?v=2.20','/motivator-mascot.js?v=1','/motivator.css?v=5.0.5','/planner.js?v=20261208-loadmap1'])if(!await caches.match(p))out.push(p);return out;});
  assert.deepEqual(missing,[]);
  console.log('PLAN_MAP_ONLINE_AND_CACHE_OK',profile);
  // Disconnect the real origin, rather than using WebKit's emulated offline

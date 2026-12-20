@@ -1,7 +1,5 @@
-import {calculate,collect,periodRange,validRange,level,zones,muscles,zoneFor,roleNames,zoneArea,anatomicalAreas,anatomicalAreaByMuscle} from './plan-map-engine.js?v=2-anatomy2';
+import {calculate,collect,periodRange,validRange,level,zones,muscles,zoneFor,roleNames,zoneArea,anatomicalAreas,anatomicalAreaByMuscle,loadColors as colors,loadLabels as labels,loadMax} from './plan-map-engine.js?v=3-anatomy2';
 import {outline,front,back} from './plan-map-art.js?v=1';
-const colors=['#484850','#f1b3ba','#ed7887','#e83b53','#ad122b'];
-const labels=['Нет учтённой','Низкая','Средняя','Высокая','Очень высокая'];
 const fmt=x=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(x);
 const ns='http://www.w3.org/2000/svg';
 function node(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;}
@@ -10,7 +8,7 @@ function button(text,fn,pressed){const b=node('button',text,'button quiet');b.ty
 function toggle(label,entries,value,fn){const group=node('div',null,'loadmap-toggle');group.setAttribute('role','group');group.setAttribute('aria-label',label);for(const [id,name] of entries)group.append(button(name,()=>fn(id),value===id));return group;}
 function monthRange(day){const d=new Date(day.slice(0,7)+'-01T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+1,0);return [day.slice(0,7)+'-01',d.toISOString().slice(0,10)];}
 function maxOf(map){return Math.max(1,...Array.from(map.values(),r=>r.score));}
-function actualMax(map){return Math.max(0,...Array.from(map.values(),r=>r.score))||1;}
+function actualMax(map){return loadMax(Array.from(map.values(),r=>r.score));}
 const nameOf=(type,key)=>type==='groups'?anatomicalAreas[key]:type==='surface'?zones[key]?.[0]:muscles[key]?.name;
 const mapFor=(data,type)=>type==='groups'?data.areas:data[type];
 const areaNames=set=>[...set].map(k=>anatomicalAreas[k]).filter(Boolean).sort((a,b)=>a.localeCompare(b,'ru')).join(', ')||'не указаны';

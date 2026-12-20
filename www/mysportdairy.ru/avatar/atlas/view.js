@@ -1,6 +1,7 @@
 import * as T from "../vendor/three.module.js";
 import { GLTFLoader } from "../vendor/GLTFLoader.js";
 import { structure } from "./catalog.js";
+import {loadMax,loadColor,baseMuscleId} from "../../plan-map-engine.js?v=3-anatomy2";
 
 // Atlas geometry is shared across view instances. Materials remain instance-owned.
 const sources = new Map();
@@ -99,8 +100,6 @@ function fiberTextures(){
 const warm=new T.Color("#b65950");
 const faded=new T.Color("#623d41");
 const accent=new T.Color("#f58b61");
-const cold=new T.Color("#73404b");
-const heat=new T.Color("#fa6746");
 const matByType={
   bone:{color:0xb8a5a0,roughness:.82},
   connective:{color:0xd9c4a8,roughness:.83},
@@ -134,8 +133,8 @@ export async function makeAtlas(sex) {
     structures:muscles.map(mesh=>mesh.userData.detail).filter(detail=>detail.id),
     update({deep,mode,selected,load,quality,anatomyFocus=false}){
       const texture=quality==="high"||quality==="ultra";
-      const scores=load.muscleScores??load;
-      const max=Math.max(1,...Object.values(scores));
+      const scores=load?.muscleScores??{};
+      const max=loadMax(Object.values(scores));
       const loadMode=mode==="load";
       const color=new T.Color();
       for(const mesh of muscles){
@@ -143,12 +142,11 @@ export async function makeAtlas(sex) {
         mesh.visible=detail.deep===deep&&(!anatomyFocus||detail.id===selected);
         if (!mesh.visible) continue;
         const chosen=detail.id&&detail.id===selected;
-        const group=load.muscleScores?detail.id?.replace(/_(left|right)$/,"")??"":detail.loadGroup??"";
+        const group=baseMuscleId(detail.id);
         const role=chosen?"selected":loadMode?"load-"+group:selected?"dim":"normal";
         const mat=material(role);
-        if(chosen)color.copy(accent);
-        else if(loadMode&&load.planPalette){const ratio=(scores[group]??0)/(Math.max(0,...Object.values(scores))||1);color.set(ratio===0?"#55555b":ratio>=.67?"#ef4444":ratio>=.34?"#f97316":"#eab308");}
-        else if(loadMode)color.copy(cold).lerp(heat,(scores[group]??0)/max);
+        if(loadMode)color.set(loadColor(scores[group]??0,max));
+        else if(chosen)color.copy(accent);
         else color.copy(selected?faded:warm);
         mat.color.copy(color);
         mat.emissive.set(chosen ? 0x7d2d17 : 0x000000);

@@ -58,3 +58,24 @@ assert.equal(shugResult.areas.get('back').score,1);assert.equal(shugResult.areas
 assert.deepEqual(mixed.areas,r.areas);assert.deepEqual(withMobility.areas,r.areas);assert(mixed.cardio.areas.has('thighs'));assert(withMobility.mobility.stretchAreas.has('thighs'));assert(withMobility.mobility.motionAreas.has('core'));
 for(const [zone,[,,keys]] of Object.entries(zones)){assert(Object.hasOwn(anatomicalAreas,zoneArea[zone]));assert(keys.every(k=>anatomicalAreaByMuscle[k]===zoneArea[zone]),zone);}
 console.log('TEN_AREA_LOAD_MAP_OK');
+
+const {projectMuscleLoad,calculatePeriodLoad,loadColor,loadMax,loadColors,activityLines,baseMuscleId}=await import('../www/mysportdairy.ru/plan-map-engine.js?v=3-anatomy2');
+const {calculatePlanLoad}=await import('../www/mysportdairy.ru/plan-load.js');
+const {trainingLoad}=await import('../www/mysportdairy.ru/avatar/settings.js');
+const {generatedLoad,summarize}=await import('../www/mysportdairy.ru/workout-generator-engine.js');
+const {classification}=await import('../www/mysportdairy.ru/muscle-classification.js');
+const sample=[item,{id:walk.id,sets:[{seconds:600,meters:800}]},{id:stretch.id,sets:[{seconds:30}]}];
+const resolve=id=>[walk,stretch].find(x=>x.id===id)??get(id);
+const expected=projectMuscleLoad(calculate(sample,resolve));
+assert.deepEqual(calculatePlanLoad(sample,resolve),expected);
+const history=[{date:'2026-12-20',items:sample},{date:'2026-12-13',items:[item]},{date:'2026-12-21',items:[item]}];
+assert.deepEqual(trainingLoad(history,resolve,'2026-12-20',7),expected);
+assert.equal(calculatePeriodLoad(history,resolve,'2026-12-20',8).total.sets,4);
+assert.equal(trainingLoad(history,resolve,'bad',7).total,0);
+assert.deepEqual(expected.scores,projectMuscleLoad(r).scores);
+assert.equal(expected.detail.triceps_long.secondary,2);assert.equal(expected.detail.triceps_long.score,1);
+assert.equal(expected.cardio.seconds,600);assert.equal(expected.mobility.seconds,30);assert.equal(activityLines(expected).length,2);
+assert.equal(baseMuscleId('triceps_long_left'),'triceps_long');assert.equal(loadMax([]),1);assert.deepEqual([0,.25,.5,.75,1].map(n=>loadColor(n,1)),loadColors);
+const generated=sample.map(i=>({...i,name:resolve(i.id).name,group:resolve(i.id).group,links:classification(resolve(i.id))}));
+assert.deepEqual(generatedLoad(generated).scores,expected.scores);assert.equal(generatedLoad(generated).cardio.intervals,1);assert.equal(generatedLoad(generated).mobility.sets,1);assert.equal(summarize(generated).triceps_long.indirect,1);
+console.log('UNIFIED_2D_3D_PERIOD_AND_GENERATOR_LOAD_OK');

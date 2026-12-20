@@ -103,4 +103,32 @@ export function calculate(items,getExercise){
  return {groups,areas,detail,surface,total,classifiedSets,unmapped,cardio,mobility};
 }
 export function level(score,max){return score<=0?0:score/max<=.25?1:score/max<=.5?2:score/max<=.75?3:4;}
+export const loadColors=['#484850','#f1b3ba','#ed7887','#e83b53','#ad122b'];
+export const loadLabels=['Нет учтённой','Низкая','Средняя','Высокая','Очень высокая'];
+export const loadMax=values=>Math.max(0,...values)||1;
+export const loadColor=(score,max)=>loadColors[level(score,max)];
+export const baseMuscleId=id=>String(id??'').replace(/_(left|right)$/,'');
+export function calculatePeriodLoad(workouts,getExercise,end,days){
+ if(!validDate(end)||!Number.isInteger(days)||days<1||days>366)return calculate([],getExercise);
+ return calculate(collect({workouts},dateShift(end,1-days),end,'fact'),getExercise);
+}
+// Adapter for 3D surfaces. Uses the same underlying exact muscle contributions.
+export function projectMuscleLoad(result){
+ const scores=Object.fromEntries([...result.detail].map(([key,r])=>[key,r.score]));
+ const max=loadMax(Object.values(scores));
+ const detail=Object.fromEntries([...result.detail].map(([key,r])=>{
+  const exercises=[...r.exercises.values()],counts={primary:0,secondary:0,stabilizer:0};
+  for(const e of exercises)if(Object.hasOwn(counts,e.role))counts[e.role]+=e.sets;
+  return [key,{...counts,score:r.score,level:level(r.score,max),exercises}];
+ }));
+ return {detail,scores,total:result.total.sets,areas:result.areas,groups:result.groups,cardio:result.cardio,mobility:result.mobility,unmapped:result.unmapped,classifiedSets:result.classifiedSets};
+}
+export function activityLines(result){
+ const fmt=n=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(n);
+ const names=ids=>[...ids].map(id=>anatomicalAreas[id]).filter(Boolean).join(', ')||'не указаны';
+ const out=[];
+ if(result.cardio.intervals)out.push('Кардио: '+fmt(result.cardio.intervals)+' интервалов · '+fmt(result.cardio.seconds/60)+' мин · '+fmt(result.cardio.meters)+' м. Области: '+names(result.cardio.areas)+'.');
+ if(result.mobility.sets)out.push('Растяжка и мобильность: '+fmt(result.mobility.sets)+' подх. · '+fmt(result.mobility.seconds/60)+' мин · '+fmt(result.mobility.reps)+' повт. Области: '+names(result.mobility.areas)+'.');
+ return out;
+}
 export {muscles,anatomicalAreas,anatomicalAreaByMuscle};
