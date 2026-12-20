@@ -1247,12 +1247,13 @@ export const commonMap = {
     "name": "Выкатывания с роликом с колен",
     "group": "Корпус",
     "muscles": {
-      "rectus_abdominis": "stabilizer",
-      "external_oblique": "stabilizer",
-      "internal_oblique": "stabilizer",
-      "transversus_abdominis": "stabilizer",
+      "rectus_abdominis": "primary",
+      "external_oblique": "primary",
+      "internal_oblique": "primary",
+      "transversus_abdominis": "primary",
       "multifidus_lumborum": "stabilizer",
-      "serratus_anterior": "stabilizer"
+      "serratus_anterior": "stabilizer",
+      "latissimus_dorsi": "secondary"
     }
   },
   "default-machine-crunch": {
@@ -2513,10 +2514,10 @@ export const commonMap = {
     "name": "Планка с касанием плеч",
     "group": "Корпус",
     "muscles": {
-      "rectus_abdominis": "stabilizer",
-      "external_oblique": "stabilizer",
-      "internal_oblique": "stabilizer",
-      "transversus_abdominis": "stabilizer",
+      "rectus_abdominis": "primary",
+      "external_oblique": "primary",
+      "internal_oblique": "primary",
+      "transversus_abdominis": "primary",
       "multifidus_lumborum": "stabilizer",
       "serratus_anterior": "stabilizer"
     }
@@ -2525,10 +2526,10 @@ export const commonMap = {
     "name": "Мёртвый жук",
     "group": "Корпус",
     "muscles": {
-      "rectus_abdominis": "stabilizer",
-      "external_oblique": "stabilizer",
-      "internal_oblique": "stabilizer",
-      "transversus_abdominis": "stabilizer",
+      "rectus_abdominis": "primary",
+      "external_oblique": "primary",
+      "internal_oblique": "primary",
+      "transversus_abdominis": "primary",
       "multifidus_lumborum": "stabilizer",
       "serratus_anterior": "stabilizer"
     }
@@ -2538,10 +2539,14 @@ export const commonMap = {
     "group": "Корпус",
     "muscles": {
       "rectus_abdominis": "stabilizer",
-      "external_oblique": "stabilizer",
-      "internal_oblique": "stabilizer",
-      "transversus_abdominis": "stabilizer",
-      "multifidus_lumborum": "stabilizer"
+      "external_oblique": "primary",
+      "internal_oblique": "primary",
+      "transversus_abdominis": "primary",
+      "multifidus_lumborum": "primary",
+      "gluteus_maximus": "primary",
+      "deltoid_anterior": "secondary",
+      "iliocostalis_lumborum": "secondary",
+      "longissimus_thoracis": "secondary"
     }
   },
   "ext-46c8a914332e7d20d6a3": {
@@ -2617,8 +2622,8 @@ export const commonMap = {
     "name": "Фермерская прогулка",
     "group": "Корпус",
     "muscles": {
-      "flexor_digitorum_profundus": "secondary",
-      "trapezius_upper": "secondary",
+      "flexor_digitorum_profundus": "primary",
+      "trapezius_upper": "primary",
       "rectus_abdominis": "stabilizer",
       "external_oblique": "stabilizer",
       "internal_oblique": "stabilizer",
@@ -2901,12 +2906,13 @@ export const commonMap = {
     "name": "Планка с подъёмом ноги",
     "group": "Корпус",
     "muscles": {
-      "rectus_abdominis": "stabilizer",
-      "external_oblique": "stabilizer",
-      "internal_oblique": "stabilizer",
-      "transversus_abdominis": "stabilizer",
+      "rectus_abdominis": "primary",
+      "external_oblique": "primary",
+      "internal_oblique": "primary",
+      "transversus_abdominis": "primary",
       "multifidus_lumborum": "stabilizer",
-      "serratus_anterior": "stabilizer"
+      "serratus_anterior": "stabilizer",
+      "gluteus_maximus": "secondary"
     }
   },
   "ext-f7581de6f88c94138b62": {
@@ -2998,10 +3004,10 @@ export const commonMap = {
     "name": "Планка на фитболе",
     "group": "Корпус",
     "muscles": {
-      "rectus_abdominis": "stabilizer",
-      "external_oblique": "stabilizer",
-      "internal_oblique": "stabilizer",
-      "transversus_abdominis": "stabilizer",
+      "rectus_abdominis": "primary",
+      "external_oblique": "primary",
+      "internal_oblique": "primary",
+      "transversus_abdominis": "primary",
       "multifidus_lumborum": "stabilizer",
       "serratus_anterior": "stabilizer"
     }
@@ -3095,12 +3101,16 @@ export const commonMap = {
     "name": "Планка с перемещением на предплечья",
     "group": "Корпус",
     "muscles": {
-      "rectus_abdominis": "stabilizer",
-      "external_oblique": "stabilizer",
-      "internal_oblique": "stabilizer",
-      "transversus_abdominis": "stabilizer",
+      "rectus_abdominis": "primary",
+      "external_oblique": "primary",
+      "internal_oblique": "primary",
+      "transversus_abdominis": "primary",
       "multifidus_lumborum": "stabilizer",
-      "serratus_anterior": "stabilizer"
+      "serratus_anterior": "stabilizer",
+      "triceps_long": "secondary",
+      "triceps_medial": "secondary",
+      "triceps_lateral": "secondary",
+      "deltoid_anterior": "secondary"
     }
   },
   "ext-8fd3e8822a5fad5a2340": {
@@ -3803,8 +3813,8 @@ export const commonMap = {
     "name": "Вращение кисти с гантелью",
     "group": "Руки",
     "muscles": {
-      "pronator_quadratus": "secondary",
-      "supinator": "secondary",
+      "pronator_quadratus": "primary",
+      "supinator": "primary",
       "biceps_brachii_long": "secondary",
       "biceps_brachii_short": "secondary"
     }
@@ -3813,11 +3823,13 @@ export const commonMap = {
     "name": "Удержание корпуса в положении лодочка",
     "group": "Корпус",
     "muscles": {
-      "rectus_abdominis": "stabilizer",
-      "external_oblique": "stabilizer",
-      "internal_oblique": "stabilizer",
-      "transversus_abdominis": "stabilizer",
-      "multifidus_lumborum": "stabilizer"
+      "rectus_abdominis": "primary",
+      "external_oblique": "primary",
+      "internal_oblique": "primary",
+      "transversus_abdominis": "primary",
+      "multifidus_lumborum": "stabilizer",
+      "iliacus": "secondary",
+      "psoas_major": "secondary"
     }
   },
   "ext-5b0a98502d9cca041d83": {
