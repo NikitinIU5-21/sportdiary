@@ -16,3 +16,25 @@ assert.equal(stepError('schedule',state,gyms[0],'2026-12-12'),'');
 const result=createGenerator(availableCatalog(catalog,'gym',gyms[0]),[],'2026-12-12',settings,state.goals,[]).generate();
 assert(result.items.length);assert(result.items.every(x=>x.id==='default-chest-press'));
 console.log('GENERATOR_WIZARD_STAGES_GYM_FILTER_AND_ENGINE_OK');
+
+const {groups,groupName,areaGroup,targetAreas,targetMuscles,weekTargets,summarize}=await import('../www/mysportdairy.ru/workout-generator-engine.js');
+const {anatomicalAreaByMuscle}=await import('../www/mysportdairy.ru/muscle-classification-data.js');
+const {readFileSync}=await import('node:fs');
+const registry=JSON.parse(readFileSync(new URL('../lift-diary-private/generator-anatomical-areas.json',import.meta.url),'utf8'));
+assert.equal(groups.length,11);assert.equal(groupName(areaGroup('forearms')),'Предплечья и кисти');
+for(const group of groups.filter(g=>g.startsWith('area:'))){const pairs=targetMuscles(group);assert(pairs.length);assert.deepEqual(new Set(registry[group.slice(5)]),new Set(pairs.map(([,m])=>m.subgroup)));assert(pairs.every(([k])=>anatomicalAreaByMuscle[k]===group.slice(5)));}
+assert.deepEqual(new Set(targetAreas({group:'Ноги'})),new Set(['thighs','hips','lowerLegs']));
+assert(targetMuscles('area:forearms','Сгибатели локтя').every(([k])=>k==='brachioradialis_muscle'));
+const dead={id:'default-deadlift',name:'Становая тяга',group:'Спина'};
+const shrug={id:'ext-7c8c33e3902e99890f88',name:'Шраги с гантелями',group:'Плечи'};
+const walk={id:'ext-06148991f0c4d263c4a3',name:'Ходьба на беговой дорожке',group:'Кардио'};
+const g={...settings,level:'intermediate',count:1,type:'mixed'};
+const run=(items,group,excluded=[])=>createGenerator(items,[],'2026-12-20',g,[{group,priority:2}],excluded).generate();
+assert.equal(run([shrug],'area:back').items[0].id,shrug.id);
+assert.equal(run([shrug],'area:shoulders').items.length,0);
+assert.equal(run([shrug],'Плечи').items.length,0);
+assert.equal(run([dead],'area:hips').items[0].id,dead.id);
+assert.equal(run([dead],'area:hips',[{group:'area:back',priority:2}]).items.length,0);
+assert.equal(run([walk],'area:thighs').items.length,0);const cardioPlan=run([walk],'Кардио');assert.equal(cardioPlan.items[0].id,walk.id);assert.deepEqual(summarize(cardioPlan.items),{});
+const pair=weekTargets([{group:'area:hips'},{group:'area:forearms'}],[0,2],'upper');assert.equal(pair[0].goals[0].group,'area:forearms');assert.equal(pair[1].goals[0].group,'area:hips');
+console.log('GENERATOR_ANATOMY_TARGETS_OK');

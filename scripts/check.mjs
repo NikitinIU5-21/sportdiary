@@ -51,6 +51,7 @@ await import('./test_motivator.mjs');
 for(const p of ['/motivator.js?v=5.1.48-breath','/motivator.js?v=5.1.48-breath-tour1','/motivator-engine.js?v=2.20','/motivator-mascot.js?v=1','/motivator.css?v=5.0.5'])assert(cached.includes(p),'Missing motivator offline resource '+p);
 
 await import('./test_generator_wizard.mjs');
+execFileSync('php',['scripts/test-generator-anatomy-prefs.php'],{stdio:'inherit'});
 for(const p of ['/generator-wizard.js?v=1','/generator-wizard.css?v=1','/workout-generator.js?v=20261212-wizard2','/workout-generator-engine.js?v=20261212-wizard2'])assert(cached.includes(p),'Missing generator offline resource '+p);
 
 await import('./test_set_completion.mjs');

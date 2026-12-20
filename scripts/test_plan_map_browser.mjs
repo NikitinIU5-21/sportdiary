@@ -1219,6 +1219,9 @@ try{
  await next();assert.match(await wizard.locator('[data-gen-error]').innerText(),/Выбери/);
  await wizard.locator('[data-gw-body] path[data-gen=groupChip][data-value="Грудь"]').first().click();
  assert.equal(await wizard.locator('[data-gw-groups] [data-value="Грудь"]').getAttribute('aria-pressed'),'true');
+ assert.equal(await wizard.locator('[data-gw-groups] [data-gen=groupChip]').count(),11);
+ assert.equal(await wizard.locator('[data-gw-body] path[data-target="area:neck"]').count(),2);
+ assert.equal(await wizard.locator('[data-gw-body] path[data-target="area:forearms"]').count()>0,true);
  await next();assert.equal(await wizard.locator('[data-gw-heading]').innerText(),'Место и время');
  await wizard.locator('[data-gen=place][data-value=gym]').click();
  await wizard.locator('[name=selectedGym]').selectOption('a');
