@@ -191,15 +191,19 @@ try{
  assert.equal(otherRecovery.journal.data.energy,2);
  await api(other.page,'recovery/journal?day='+recoveryDay+'&athlete=learner-one',undefined,403);
  await api(admin.page,'coach/admin',{coach:'learner-two',enabled:true,athletes:['learner-one']});
- await api(q,'coach/consent',{coach:'learner-two',consent:true});
  try {
   await api(other.page,'state?athlete=learner-one');
-  await api(other.page,'recovery/journal?day='+recoveryDay+'&athlete=learner-one',undefined,403);
+  await api(q,'coach/consent',{coach:'learner-two',consent:false});
+  assert.equal((await api(other.page,'recovery/journal?day='+recoveryDay+'&athlete=learner-one')).journal.data.energy,4);
+  await api(q,'coach/consent',{coach:'learner-two',consent:true});
+  assert.equal((await api(other.page,'recovery/journal?day='+recoveryDay+'&athlete=learner-one')).journal.data.energy,4);
+  await api(other.page,'recovery/journal?athlete=learner-one',{day:recoveryDay,revision:savedRecovery.journal.revision,action:'delete'},403);
   await api(other.page,'recovery/journal?athlete=learner-one',{day:recoveryDay,revision:savedRecovery.journal.revision,data:{energy:1}},403);
   assert.equal((await api(q,'recovery/journal?day='+recoveryDay)).journal.data.energy,4);
  } finally {
   await api(admin.page,'coach/admin',{coach:'learner-two',enabled:false,athletes:[]});
  }
+ await api(other.page,'recovery/journal?day='+recoveryDay+'&athlete=learner-one',undefined,403);
  const otherState=(await api(other.page,'onboarding')).onboarding;
  assert.equal(otherState.welcome,'pending');assert.equal(otherState.tours.main,undefined);
  assert.equal((await api(other.page,'state')).diary.workouts.length,0);
