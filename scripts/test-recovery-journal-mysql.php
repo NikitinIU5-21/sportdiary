@@ -10,7 +10,12 @@ foreach([$a,$b] as $u)query($db,'INSERT INTO accounts(login,hash,temporary) VALU
 try{
  $data=(object)['sleepMinutes'=>450,'energy'=>4];
  ensureRecovery(writeRecoveryJournal($db,$a,$day,$data,0),'create');
- $rev=readRecoveryJournal($db,$a,$day)['revision'];
+ $before=readRecoveryJournal($db,$a,$day);
+ $db->exec(file_get_contents(__DIR__.'/../lift-diary-private/recovery-journal.sql'));
+ ensureRecovery(readRecoveryJournal($db,$a,$day)===$before,'repeat schema install preserves journal');
+ $column=query($db,"SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='recovery_journal' AND COLUMN_NAME='revision'")->fetchColumn();
+ ensureRecovery(strtolower((string)$column)==='bigint unsigned','revision schema');
+ $rev=$before['revision'];
  ensureRecovery($rev>0,'revision');
  ensureRecovery(readRecoveryJournal($db,$b,$day)===null,'read isolation');
  ensureRecovery(!writeRecoveryJournal($db,$b,$day,$data,$rev),'write isolation');
