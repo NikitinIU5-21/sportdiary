@@ -47,10 +47,17 @@ try{
  for(const login of ['learner-one','learner-two'])await api(admin.page,'accounts',{action:'create',login,password:'fixture-first-123'});
  const first=await newPage(),p=first.page;
  await api(p,'onboarding',undefined,401);
+ await api(p,'recovery/journal?day=2026-12-21',undefined,401);
+ await api(admin.page,'recovery/journal?day=2026-12-21',undefined,403);
  await login(p,'learner-one','fixture-first-123');
  await p.locator('#access-form [name=confirm]').waitFor();
  await api(p,'onboarding',undefined,403);
  await changePassword(p,'fixture-second-123');
+ const recoveryDay='2026-12-21';
+ const savedRecovery=await api(p,'recovery/journal',{day:recoveryDay,revision:0,data:{energy:4}});
+ assert.equal(savedRecovery.journal.data.energy,4);
+ await api(p,'recovery/journal?day='+recoveryDay+'&athlete=learner-two',undefined,403);
+ await api(p,'recovery/journal',{day:recoveryDay,revision:0,data:{energy:1}},409);
  let state=(await api(p,'onboarding')).onboarding;
  assert.equal(state.welcome,'pending');assert.ok(state.cohort.firstSeenAt);
  await api(p,'onboarding',{version:1,revision:state.revision,kind:'settings',settings:{intro:true,contextual:true,mascot:false}});
