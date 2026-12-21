@@ -27,14 +27,14 @@ function writeRecoveryJournal(PDO $db, string $owner, string $day, stdClass $bod
     if (!validRecoveryJournalDay($day) || $data === null || $revision < 0) throw new InvalidArgumentException('Invalid journal');
     if ($revision === 0) {
         try {
-            query($db,'INSERT INTO recovery_journal (owner,day,data) VALUES (?,?,?)',$owner,$day,encodeJson($data));
+            query($db,'INSERT INTO recovery_journal (owner,day,data,revision) VALUES (?,?,?,?)',$owner,$day,encodeJson($data),random_int(1,9007199254740991));
             return true;
         } catch (PDOException $e) {
             if ((int)($e->errorInfo[1] ?? 0) === 1062) return false;
             throw $e;
         }
     }
-    return query($db,'UPDATE recovery_journal SET data=?,revision=revision+1 WHERE owner=? AND day=? AND revision=?',encodeJson($data),$owner,$day,$revision)->rowCount() === 1;
+    return query($db,'UPDATE recovery_journal SET data=?,revision=? WHERE owner=? AND day=? AND revision=?',encodeJson($data),random_int(1,9007199254740991),$owner,$day,$revision)->rowCount() === 1;
 }
 function deleteRecoveryJournal(PDO $db, string $owner, string $day, int $revision): bool {
     if (!validRecoveryJournalDay($day) || $revision < 1) throw new InvalidArgumentException('Invalid journal');
