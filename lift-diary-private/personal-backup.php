@@ -1,6 +1,10 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/muscle-classification.php';
+require_once __DIR__.'/recovery-journal.php';
+function backupRecoveryTable(PDO $db): bool {
+    return (bool)query($db,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='recovery_journal'")->fetchColumn();
+}
 const PERSONAL_BACKUP_MAX=12000000;
 function personalBackupExport(PDO $db,string $owner,bool $includePhotos): array {
     return transaction($db,function()use($db,$owner,$includePhotos){
@@ -28,6 +32,11 @@ function personalBackupExport(PDO $db,string $owner,bool $includePhotos): array 
             foreach(query($db,'SELECT day,pose,content FROM body_photos WHERE owner=? ORDER BY day,pose',$owner)->fetchAll() as $r)$photos[]=['day'=>$r['day'],'pose'=>$r['pose'],'data'=>base64_encode($r['content'])];
         }
         $result=['format'=>'mysportdairy-personal','version'=>1,'createdAt'=>gmdate('c'),'includesPhotos'=>$includePhotos,'records'=>$records,'exercises'=>$exercises,'measurements'=>$measurements,'photos'=>$photos];
+        if(backupRecoveryTable($db)){
+            $result['recoveryJournal']=[];
+            foreach(query($db,'SELECT day,data FROM recovery_journal WHERE owner=? ORDER BY day',$owner)->fetchAll() as $row)
+                $result['recoveryJournal'][]=['day'=>$row['day'],'data'=>json_decode($row['data'],false,flags:JSON_THROW_ON_ERROR)];
+        }
         if(strlen(encodeJson($result))>PERSONAL_BACKUP_MAX)throw new DomainException('Копия слишком большая (максимум 12 МБ). Попробуй без фотографий.');
         return $result;
     });
