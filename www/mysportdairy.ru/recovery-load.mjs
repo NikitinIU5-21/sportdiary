@@ -14,7 +14,7 @@ export function aggregateRecoveryLoad({workouts, getExercise, areaOptions, exerc
       const exercise=getExercise(item.id);
       if (!exercise) {unmapped++;continue;}
       const kind=activityKind(exercise);
-      const sets=Array.isArray(item.sets)?item.sets.length:0;
+      const sets=Array.isArray(item.sets)?item.sets.filter(s=>s&&!s.drop).length:0;
       const weights=new Map();
       for (const [role,weight] of [['primary',1],['secondary',0.5],['stabilizer',0.25]]) {
         for (const id of exerciseAnatomicalAreas(exercise,role)) {
