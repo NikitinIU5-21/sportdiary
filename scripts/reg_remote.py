@@ -1314,7 +1314,7 @@ def account_role_preview(home,store,payload):
     print("ACCOUNT_ROLE_PREVIEW_ONLY",flush=True)
     print("PRODUCTION_SCHEMA_NOT_MODIFIED",flush=True)
 
-def recovery_schema_preview(home,store,payload):
+def recovery_schema_preview(home,store,payload,emit=True):
     # No uploads, backups, Apply or application row reads in this operation.
     require(set(payload)=={"operation","apply","baseline_commit","target_commit","baseline","target","schema_code"}
             and payload.get("operation")=="recovery_schema_preview" and payload.get("apply") is False,
@@ -1361,9 +1361,64 @@ def recovery_schema_preview(home,store,payload):
     require(isinstance(result,dict) and set(result)=={"schema_state"} and result["schema_state"] in {"pending","ready"},
             "Invalid Recovery schema preview result")
     check_baseline()
-    print("RECOVERY_SCHEMA_STATE="+result["schema_state"].upper(),flush=True)
-    print("RECOVERY_PREVIEW_ONLY",flush=True)
-    print("PRODUCTION_SCHEMA_NOT_MODIFIED",flush=True)
+    if emit:
+        print("RECOVERY_SCHEMA_STATE="+result["schema_state"].upper(),flush=True)
+        print("RECOVERY_PREVIEW_ONLY",flush=True)
+        print("PRODUCTION_SCHEMA_NOT_MODIFIED",flush=True)
+    return result["schema_state"]
+
+# Only the reviewed additive statement may be executed by the schema-only Apply.
+RECOVERY_CREATE_SQL = "CREATE TABLE IF NOT EXISTS recovery_journal (\n owner VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n day DATE NOT NULL,\n data JSON NOT NULL,\n revision BIGINT UNSIGNED NOT NULL,\n PRIMARY KEY (owner,day),\n FOREIGN KEY (owner) REFERENCES accounts(login) ON DELETE CASCADE\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n"
+
+def recovery_schema_apply(home,store,payload):
+    require(set(payload)=={"operation","apply","baseline_commit","target_commit","baseline","target","schema_code",
+                           "schema_sql","preview_id","preview_state","confirmation"}
+            and payload.get("operation")=="recovery_schema_apply" and payload.get("apply") is True
+            and payload.get("confirmation")=="APPLY RECOVERY SCHEMA"
+            and isinstance(payload.get("preview_id"),str) and re.fullmatch(r"[0-9]+",payload["preview_id"])
+            and payload.get("preview_state") in {"pending","ready"},
+            "Explicit confirmed Recovery schema Apply required")
+    sql=payload["schema_sql"]
+    require(sql==RECOVERY_CREATE_SQL and hashlib.sha256(sql.encode("utf-8")).hexdigest()==
+            payload["target"].get(ROOTS[1]+"/recovery-journal.sql"),"Recovery SQL differs from reviewed additive statement")
+    preview={k:v for k,v in payload.items() if k not in {"schema_sql","preview_id","preview_state","confirmation"}}
+    preview.update(operation="recovery_schema_preview",apply=False)
+    state=recovery_schema_preview(home,store,preview,emit=False)
+    require(state==payload["preview_state"],"Recovery schema state changed since reviewed Preview")
+    if state=="ready":
+        print("RECOVERY_SCHEMA_STATE=READY",flush=True)
+        print("RECOVERY_SCHEMA_ALREADY_READY",flush=True)
+        return
+    require(state=="pending","Unexpected Recovery schema state")
+    health()
+    dest=backup(home,store)
+    verify_backup(dest)
+    print("VERIFIED_BACKUP_ID="+dest.name,flush=True)
+    require(recovery_schema_preview(home,store,preview,emit=False)==state,"Recovery schema changed after backup")
+    # Use only the checksum-bound reviewed metadata functions and exact additive DDL.
+    php=payload["schema_code"][len("<?php\\n"):]+'''
+    function query(PDO $db,string $sql,mixed ...$args): PDOStatement {
+      $s=$db->prepare($sql);$s->execute($args);return $s;
+    }
+    $c=require $argv[1];
+    $db=new PDO('mysql:host='.$c['db_host'].';port='.($c['db_port']??3306).';dbname='.$c['db_name'].';charset=utf8mb4',$c['db_user'],$c['db_password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
+    if(recoverySchemaState($db)!=='pending')throw new RuntimeException('Schema changed before Apply');
+    $db->exec($argv[2]);
+    echo json_encode(['schema_state'=>recoverySchemaState($db)],JSON_THROW_ON_ERROR),PHP_EOL;
+    '''
+    config=home/ROOTS[1]/"config.php"
+    require(config.is_file() and not config.is_symlink(),"Missing server config")
+    try:
+        p=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0","-r",php,str(config),sql],
+                         stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=180,check=True)
+        result=json.loads(p.stdout)
+    except Exception:
+        raise RuntimeError("Recovery schema Apply interrupted; inspect verified backup and schema before retry") from None
+    require(result=={"schema_state":"ready"},"Recovery schema Apply result invalid")
+    require(recovery_schema_preview(home,store,preview,emit=False)=="ready","Recovery schema post-Apply check failed")
+    health()
+    print("RECOVERY_SCHEMA_STATE=READY",flush=True)
+    print("RECOVERY_SCHEMA_APPLY_OK",flush=True)
 
 def schema_inventory(home,payload):
     # Read-only metadata inventory. Never selects application rows or writes schema/data.
@@ -1799,6 +1854,8 @@ def dispatch(home,store,payload):
         account_role_preview(home,store,payload)
     elif mode == "recovery_schema_preview":
         recovery_schema_preview(home,store,payload)
+    elif mode == "recovery_schema_apply":
+        recovery_schema_apply(home,store,payload)
     else:
         raise RuntimeError("Unknown operation")
 

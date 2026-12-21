@@ -196,6 +196,72 @@ class Operations(unittest.TestCase):
                 d.main()
             run.assert_not_called()
 
+    def recovery_apply_payload(self):
+        p=self.recovery_preview_payload()
+        p["target"][r.ROOTS[1]+"/recovery-journal.sql"]=h(r.RECOVERY_CREATE_SQL.encode())
+        p.update(operation="recovery_schema_apply",apply=True,schema_sql=r.RECOVERY_CREATE_SQL,
+                 preview_id="123",preview_state="pending",confirmation="APPLY RECOVERY SCHEMA")
+        return p
+
+    def test_recovery_apply_backup_before_ddl(self):
+        p=self.recovery_apply_payload()
+        events=[]
+        states=iter(["pending","pending","ready"])
+        def preview(*a,**kw):
+            events.append("preview")
+            self.assertFalse(a[2]["apply"])
+            return next(states)
+        def backup(*a):
+            events.append("backup")
+            return self.fake_backup()
+        def verify(*a):
+            events.append("verified")
+        def ddl(*a,**kw):
+            events.append("ddl")
+            self.assertEqual(a[0][-1],r.RECOVERY_CREATE_SQL)
+            return subprocess.CompletedProcess([],0,b'{"schema_state":"ready"}')
+        with patch.object(r,"recovery_schema_preview",side_effect=preview),patch.object(r,"backup",side_effect=backup),patch.object(r,"verify_backup",side_effect=verify),patch.object(r,"health"),patch.object(r.subprocess,"run",side_effect=ddl):
+            r.dispatch(self.home,self.store,p)
+        self.assertEqual(events,["preview","backup","verified","preview","ddl","preview"])
+        self.assertTrue(all(not r.safe_path(self.home,n).exists() for n in r.RECOVERY_PREVIEW_NEW))
+
+    def test_recovery_apply_refuses_bad_confirmation_and_other_sql(self):
+        p=self.recovery_apply_payload()
+        with patch.object(r,"recovery_schema_preview") as preview,patch.object(r,"backup") as backup,patch.object(r.subprocess,"run") as run:
+            for bad in ({**p,"confirmation":"NO"},{**p,"preview_id":""},{**p,"schema_sql":"DROP TABLE accounts"},
+                        {**p,"apply":False}):
+                with self.assertRaises(RuntimeError):
+                    r.recovery_schema_apply(self.home,self.store,bad)
+            preview.assert_not_called()
+            backup.assert_not_called()
+            run.assert_not_called()
+
+    def test_recovery_apply_rejects_state_drift_before_or_after_backup(self):
+        p=self.recovery_apply_payload()
+        with patch.object(r,"recovery_schema_preview",return_value="ready"),patch.object(r,"backup") as backup:
+            with self.assertRaisesRegex(RuntimeError,"since reviewed Preview"):
+                r.recovery_schema_apply(self.home,self.store,p)
+            backup.assert_not_called()
+        with patch.object(r,"recovery_schema_preview",side_effect=["pending","ready"]),patch.object(r,"backup",side_effect=lambda *a:self.fake_backup()),patch.object(r,"health"),patch.object(r.subprocess,"run") as run:
+            with self.assertRaisesRegex(RuntimeError,"after backup"):
+                r.recovery_schema_apply(self.home,self.store,p)
+            run.assert_not_called()
+
+    def test_recovery_apply_ready_is_noop(self):
+        p=self.recovery_apply_payload()
+        p["preview_state"]="ready"
+        with patch.object(r,"recovery_schema_preview",return_value="ready"),patch.object(r,"backup") as backup,patch.object(r.subprocess,"run") as run:
+            r.recovery_schema_apply(self.home,self.store,p)
+            backup.assert_not_called()
+            run.assert_not_called()
+
+    def test_recovery_apply_backup_verification_failure_stops_ddl(self):
+        p=self.recovery_apply_payload()
+        with patch.object(r,"recovery_schema_preview",return_value="pending"),patch.object(r,"backup",side_effect=lambda *a:self.fake_backup()),patch.object(r,"verify_backup",side_effect=RuntimeError("checksum mismatch")),patch.object(r,"health"),patch.object(r.subprocess,"run") as run:
+            with self.assertRaisesRegex(RuntimeError,"checksum"):
+                r.recovery_schema_apply(self.home,self.store,p)
+            run.assert_not_called()
+
     def role_release_payload(self):
         names=r.ACCOUNT_ROLE_RELEASE_FILES
         migration="lift-diary-private/migrate-account-types.php"
