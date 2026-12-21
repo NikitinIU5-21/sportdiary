@@ -19,20 +19,26 @@ try{
  await page.evaluate(async()=>{
   const {mountRecovery}=await import('/recovery-ui.mjs');
   const records=new Map();
-  mountRecovery(document.querySelector('#recovery'),{today:new Date(2026,11,21,12),journalApi:{
+  mountRecovery(document.querySelector('#recovery'),{today:new Date(2026,11,21,12),loadSource:{workouts:[{date:'2026-12-20',items:[{id:'bench',sets:[{reps:8}]}]}],getExercise:id=>({id}),areaOptions:[['chest','Грудь']],exerciseAnatomicalAreas:(e,role)=>role==='primary'?['chest']:[],activityKind:()=> 'strength'},journalApi:{
    read:async day=>records.get(day)??null,
    save:async(day,data,revision)=>{records.set(day,{day,data,revision:revision+1});},
    remove:async day=>records.delete(day)
   }});
  });
  const host=page.locator('#recovery');
+ await host.locator('[data-muscle="0"]').click();
+ await host.locator('#muscleDetail').filter({hasText:'Последняя нагрузка: 1 дн. назад'}).waitFor();
+ await host.locator('#recs').filter({hasText:'Недавняя нагрузка: Грудь'}).waitFor();
  await host.locator('#logBtn').click();
  await host.locator('input[name=sleepMinutes]').fill('450');
+ await host.locator('input[name=sleepQuality]').fill('2');
  await host.locator('input[name=energy]').fill('4');
  await host.getByRole('button',{name:'Сохранить',exact:true}).click();
  await host.locator('#sleepValue').filter({hasText:'7 ч 30 мин'}).waitFor();
+ await host.locator('#recs').filter({hasText:'низкое качество сна'}).waitFor();
  await host.locator('[data-day="20"]').click();
  await host.locator('#dayLog').filter({hasText:'Нет записи'}).waitFor();
+ await host.locator('#recs').filter({hasText:'Заполни дневник'}).waitFor();
  await host.locator('[data-day="21"]').click();
  await host.locator('#sleepBtn').click();
  assert.equal(await host.locator('input[name=energy]').inputValue(),'4');
