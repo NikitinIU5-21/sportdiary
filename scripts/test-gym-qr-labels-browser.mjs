@@ -16,7 +16,7 @@ const server=http.createServer(async(req,res)=>{try{
   return json({error:"Not found"},404);
  }
  if(path==="/"){res.setHeader("content-type","text/html; charset=utf-8");return res.end('<!doctype html><html lang="ru"><head><link rel="stylesheet" href="./gym.css?v=7-qr-label-sizes"></head><body><main><div id="qr"></div></main><script>Object.defineProperty(window,"print",{configurable:true,value:()=>{window.__printed=true}})</script><script type="module">import {mountQrCenter} from "./gym-qr-center.js?v=9-actions";mountQrCenter(document.querySelector("#qr"),"alpha",{onEquipment:id=>{window.__equipment=id}});</script></body></html>');}
- const name=path.slice(1).split("?")[0];res.setHeader("content-type",name.endsWith(".js")?"text/javascript":name.endsWith(".css")?"text/css":"text/plain");res.end(await fs.readFile(root+name));
+ const name=path.slice(1).split("?")[0];res.setHeader("content-type",(name.endsWith(".js")||name.endsWith(".mjs"))?"text/javascript":name.endsWith(".css")?"text/css":"text/plain");res.end(await fs.readFile(root+name));
 }catch(e){res.statusCode=404;res.end(String(e));}});
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
 let browser;
