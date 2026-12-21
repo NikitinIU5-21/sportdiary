@@ -10,17 +10,20 @@ foreach([$a,$b] as $u)query($db,'INSERT INTO accounts(login,hash,temporary) VALU
 try{
  $data=(object)['sleepMinutes'=>450,'energy'=>4];
  ensureRecovery(writeRecoveryJournal($db,$a,$day,$data,0),'create');
- ensureRecovery(readRecoveryJournal($db,$a,$day)['revision']===1,'revision');
+ $rev=readRecoveryJournal($db,$a,$day)['revision'];
+ ensureRecovery($rev>0,'revision');
  ensureRecovery(readRecoveryJournal($db,$b,$day)===null,'read isolation');
- ensureRecovery(!writeRecoveryJournal($db,$b,$day,$data,1),'write isolation');
- ensureRecovery(!deleteRecoveryJournal($db,$b,$day,1),'delete isolation');
+ ensureRecovery(!writeRecoveryJournal($db,$b,$day,$data,$rev),'write isolation');
+ ensureRecovery(!deleteRecoveryJournal($db,$b,$day,$rev),'delete isolation');
  ensureRecovery(!writeRecoveryJournal($db,$a,$day,$data,0),'duplicate conflict');
- ensureRecovery(writeRecoveryJournal($db,$a,$day,(object)['energy'=>5],1),'update');
- ensureRecovery(!deleteRecoveryJournal($db,$a,$day,1),'stale delete');
+ ensureRecovery(writeRecoveryJournal($db,$a,$day,(object)['energy'=>5],$rev),'update');
+ ensureRecovery(!deleteRecoveryJournal($db,$a,$day,$rev),'stale delete');
  ensureRecovery(readRecoveryJournal($db,$a,$day)['data']['energy']===5,'updated data');
- ensureRecovery(deleteRecoveryJournal($db,$a,$day,2),'delete');
+ ensureRecovery(deleteRecoveryJournal($db,$a,$day,readRecoveryJournal($db,$a,$day)['revision']),'delete');
  ensureRecovery(readRecoveryJournal($db,$a,$day)===null,'deleted');
  ensureRecovery(writeRecoveryJournal($db,$a,$day,$data,0),'recreate');
+ ensureRecovery(!writeRecoveryJournal($db,$a,$day,$data,$rev),'stale update after recreate');
+ ensureRecovery(!deleteRecoveryJournal($db,$a,$day,$rev),'stale delete after recreate');
  query($db,'DELETE FROM accounts WHERE login=?',$a);
  ensureRecovery(readRecoveryJournal($db,$a,$day)===null,'cascade');
  echo "RECOVERY_JOURNAL_MYSQL_OK\n";
