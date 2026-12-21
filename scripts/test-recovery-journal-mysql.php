@@ -5,14 +5,25 @@ require __DIR__.'/../lift-diary-private/recovery-journal.php';
 require __DIR__.'/../lift-diary-private/recovery-schema.php';
 function ensureRecovery(bool $ok,string $m):void{if(!$ok)throw new RuntimeException($m);}
 $db=new PDO('mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4','lift_fixture','fixture-only-password',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
-$db->exec(file_get_contents(__DIR__.'/../lift-diary-private/recovery-journal.sql'));
+// This dedicated isolated fixture may already contain the table from the backup tests.
+if(recoverySchemaState($db)==='ready'){
+ ensureRecovery((int)$db->query('SELECT COUNT(*) FROM recovery_journal')->fetchColumn()===0,'fixture journal must be empty before migration test');
+ $db->exec('DROP TABLE recovery_journal');
+}
+ensureRecovery(runRecoveryMigration($db,false)===['before'=>'pending','after'=>'pending'],'preview must not create table');
+ensureRecovery(recoverySchemaState($db)==='pending','table absent after preview');
+ensureRecovery(runRecoveryMigration($db,true)===['before'=>'pending','after'=>'ready'],'explicit apply');
+ensureRecovery(runRecoveryMigration($db,false)===['before'=>'ready','after'=>'ready'],'metadata preview ready');
 assertRecoverySchema($db);
 // Deliberately incompatible column in the isolated fixture only.
 $db->exec('ALTER TABLE recovery_journal MODIFY revision BIGINT NOT NULL');
 try {
  $rejected=false;
- try {assertRecoverySchema($db);}catch(RuntimeException $e){$rejected=str_contains($e->getMessage(),'revision');}
+ try {runRecoveryMigration($db,false);}catch(RuntimeException $e){$rejected=str_contains($e->getMessage(),'revision');}
  ensureRecovery($rejected,'incompatible revision rejected');
+ $rejected=false;
+ try {runRecoveryMigration($db,true);}catch(RuntimeException $e){$rejected=str_contains($e->getMessage(),'revision');}
+ ensureRecovery($rejected,'apply must refuse incompatible existing schema');
 } finally {
  $db->exec('ALTER TABLE recovery_journal MODIFY revision BIGINT UNSIGNED NOT NULL');
 }
@@ -23,7 +34,7 @@ try{
  $data=(object)['sleepMinutes'=>450,'energy'=>4];
  ensureRecovery(writeRecoveryJournal($db,$a,$day,$data,0),'create');
  $before=readRecoveryJournal($db,$a,$day);
- $db->exec(file_get_contents(__DIR__.'/../lift-diary-private/recovery-journal.sql'));
+ ensureRecovery(runRecoveryMigration($db,true)===['before'=>'ready','after'=>'ready'],'repeat apply no DDL');
  ensureRecovery(readRecoveryJournal($db,$a,$day)===$before,'repeat schema install preserves journal');
  $column=query($db,"SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='recovery_journal' AND COLUMN_NAME='revision'")->fetchColumn();
  ensureRecovery(strtolower((string)$column)==='bigint unsigned','revision schema');

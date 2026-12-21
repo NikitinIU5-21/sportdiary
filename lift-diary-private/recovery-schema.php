@@ -14,3 +14,25 @@ if($fk!==[['owner','accounts','login','CASCADE']])throw new RuntimeException('In
 $collation=query($db,"SELECT COLLATION_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='recovery_journal' AND COLUMN_NAME='owner'")->fetchColumn();
 if($collation!=='ascii_bin')throw new RuntimeException('Incompatible recovery owner collation');
 }
+
+/** Metadata-only: no DDL or personal row reads. Fail closed for an existing incompatible table. */
+function recoverySchemaState(PDO $db): string {
+ $table=query($db,"SELECT TABLE_TYPE,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='recovery_journal'")->fetch(PDO::FETCH_ASSOC);
+ if(!$table)return 'pending';
+ if($table['TABLE_TYPE']!=='BASE TABLE'||strtolower((string)$table['ENGINE'])!=='innodb')throw new RuntimeException('Incompatible recovery table');
+ assertRecoverySchema($db);
+ return 'ready';
+}
+/** Explicit preview/apply; caller is responsible for a verified backup before apply. */
+function runRecoveryMigration(PDO $db,bool $apply): array {
+ $before=recoverySchemaState($db);
+ if($apply&&$before==='pending'){
+  $sql=file_get_contents(__DIR__.'/recovery-journal.sql');
+  if($sql===false)throw new RuntimeException('Missing recovery schema');
+  $db->exec($sql);
+ }
+ $after=recoverySchemaState($db);
+ if($apply&&$after!=='ready')throw new RuntimeException('Recovery schema not ready');
+ if(!$apply&&$after!==$before)throw new RuntimeException('Recovery schema changed during preview');
+ return ['before'=>$before,'after'=>$after];
+}
