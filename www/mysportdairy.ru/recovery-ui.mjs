@@ -67,7 +67,7 @@ export function mountRecovery(host,{today=new Date(),loadSource=null,journalApi=
  }
  function openJournal(){
   const day=dayKey(selected),epoch=journalEpoch;
-  mountJournalForm($('journalEditor'),{record:journalRecord,onCancel:()=>$('journalEditor').replaceChildren(),onSave:async(data,revision)=>{await journalApi.save(day,data,revision);if(epoch===journalEpoch&&host.isConnected)await refreshJournal();},onDelete:async revision=>{await journalApi.remove(day,revision);if(epoch===journalEpoch&&host.isConnected)await refreshJournal();}});
+  mountJournalForm($('journalEditor'),{record:journalRecord,onReload:async()=>{if(epoch===journalEpoch&&host.isConnected)await refreshJournal();},onCancel:()=>$('journalEditor').replaceChildren(),onSave:async(data,revision)=>{await journalApi.save(day,data,revision);if(epoch===journalEpoch&&host.isConnected)await refreshJournal();},onDelete:async revision=>{await journalApi.remove(day,revision);if(epoch===journalEpoch&&host.isConnected)await refreshJournal();}});
   $('journalEditor').scrollIntoView({block:'nearest'});
  }
  if(journalApi)for(const id of journalButtons)$(id).onclick=openJournal;
