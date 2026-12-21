@@ -202,7 +202,7 @@ def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
     operation = os.environ["OPERATION"]
-    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","gym_club_access_schema","gym_club_access_release","gym_code_aead_release","account_role_preview","account_role_release","club_admin_audit_release"}:
+    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","gym_club_access_schema","gym_club_access_release","gym_code_aead_release","account_role_preview","account_role_release","club_admin_audit_release","recovery_schema_preview"}:
         raise RuntimeError("Invalid operation")
     # Temporary removal of manual support-confirmation gate; pinned host verification remains mandatory.
     print("NOTICE: external SSH fingerprint not independently confirmed; strict pinned host verification remains enabled", flush=True)
@@ -296,6 +296,19 @@ def main():
         # Always verify the actual installed baseline; never upload application files.
         payload.update(baseline_commit=baseline,baseline=manifest(tree(baseline)),
                        auth_schema_code=Path("scripts/auth-schema-migration.php").read_text(encoding="utf-8"))
+    elif operation == "recovery_schema_preview":
+        from recovery_release_plan import build_plan
+        baseline = os.environ["BASELINE"]
+        target = git("rev-parse","HEAD").decode().strip()
+        if os.environ.get("APPLY") != "false" or target != os.environ["GITHUB_SHA"] or target != os.environ.get("RECOVERY_REVIEWED_SHA"):
+            raise RuntimeError("Recovery preview requires explicit read-only mode and exact reviewed main SHA")
+        package = build_plan(Path("."),baseline,target)
+        old = manifest(tree(baseline))
+        new = dict(old)
+        new.update({f["path"]:f["sha256"] for f in package["files"]})
+        # Verify the source is the reviewed Git blob, never an uncommitted local file.
+        source = content(tree(target)["lift-diary-private/recovery-schema.php"]).decode("utf-8")
+        payload.update(baseline_commit=baseline,target_commit=target,baseline=old,target=new,schema_code=source)
     elif operation == "account_role_preview":
         baseline = os.environ["BASELINE"]
         target = git("rev-parse","HEAD").decode().strip()

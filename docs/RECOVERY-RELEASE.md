@@ -24,3 +24,8 @@ Workflow `.github/workflows/recovery-release-plan.yml` builds an exact file mani
 
 ## CSP
 No inline-style graph dimensions; SVG geometry attributes and external stylesheet preserve existing strict CSP. Apache serves .mjs as text/javascript. Browser test includes the existing self-only CSP and checks for violations. Local Chromium unavailable; CI is required to confirm this browser test.
+
+## REG.RU schema Preview — отдельный read-only путь
+Workflow `.github/workflows/reg-recovery-preview.yml` доступен только вручную на main, требует полный установленный baseline, точный reviewed SHA текущего main и успешный push CI этого SHA. Git-only preflight ограничивает состав первого релиза. Операция `recovery_schema_preview` использует закреплённый SSH host key, существующую очередь регламентных операций, сверяет хэши installed baseline до и после проверки, запрещает заранее существующие новые файлы и принимает только проверенный PHP-источник схемы. На сервере выполняется `START TRANSACTION READ ONLY`, проверяются метаданные accounts/login и recovery_journal; результат только PENDING/READY. Нет передачи файлов приложения, чтения строк пользователей, backup или Apply. Операция не допущена в deploy/staging. При отклонении baseline/схемы выполнение прекращается. Отдельный Apply-процесс ещё не реализован.
+
+Проверки на SHA 549832d: CI #1475 — браузер Recovery с CSP, тест навигации тренера и MySQL успешно; оставшиеся jobs ожидаются на момент записи. Для нового Preview-оператора локально 4/4 Python-теста (mock SSH/PHP), Python compile успешно; проверка настоящей production-схемы не выполнялась.

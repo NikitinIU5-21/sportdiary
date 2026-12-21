@@ -135,6 +135,67 @@ class Operations(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 r.account_role_preview(self.home,self.store,p)
 
+    def recovery_preview_payload(self):
+        from recovery_release_plan import EXPECTED, NEW
+        self.assertEqual(r.RECOVERY_PREVIEW_FILES,set(EXPECTED))
+        self.assertEqual(r.RECOVERY_PREVIEW_NEW,NEW)
+        old={}
+        for name in set(EXPECTED)-NEW:
+            path=r.safe_path(self.home,name)
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(b"old")
+            old[name]=h(b"old")
+        source="<?php\\n/* fixture */"
+        target=dict.fromkeys(EXPECTED,h(b"new"))
+        target[r.ROOTS[1]+"/recovery-schema.php"]=h(source.encode())
+        (self.home/r.ROOTS[1]/"config.php").write_text("<?php /* fixture */")
+        return {"operation":"recovery_schema_preview","apply":False,"baseline_commit":"a"*40,"target_commit":"b"*40,
+                "baseline":old,"target":target,"schema_code":source}
+
+    def test_recovery_preview_metadata_only(self):
+        p=self.recovery_preview_payload()
+        with patch.object(r.subprocess,"run",return_value=subprocess.CompletedProcess([],0,b'{"schema_state":"pending"}')) as run,patch.object(r,"backup") as backup,patch.object(r,"atomic_write") as write:
+            r.dispatch(self.home,self.store,p)
+            backup.assert_not_called()
+            write.assert_not_called()
+            args=run.call_args.args[0]
+            self.assertIn("START TRANSACTION READ ONLY",args[-2])
+            self.assertIn("ROLLBACK",args[-2])
+            self.assertNotIn("--apply",args)
+        self.assertTrue(all(r.current(r.safe_path(self.home,n))==value for n,value in p["baseline"].items()))
+        self.assertTrue(all(not r.safe_path(self.home,n).exists() for n in r.RECOVERY_PREVIEW_NEW))
+
+    def test_recovery_preview_refuses_apply_drift_and_upload(self):
+        p=self.recovery_preview_payload()
+        with patch.object(r.subprocess,"run") as run:
+            for bad in ({**p,"apply":True},{**p,"blobs":{}},{**p,"schema_code":"<?php\\n/* unknown */"},
+                        {**p,"target":{**p["target"],r.ROOTS[0]+"/unreviewed.js":h(b"new")}}):
+                with self.assertRaises(RuntimeError):
+                    r.recovery_schema_preview(self.home,self.store,bad)
+            self.path.write_bytes(b"changed")
+            with self.assertRaisesRegex(RuntimeError,"baseline"):
+                r.recovery_schema_preview(self.home,self.store,p)
+            self.path.write_bytes(b"old")
+            unexpected=r.safe_path(self.home,next(iter(r.RECOVERY_PREVIEW_NEW)))
+            unexpected.write_bytes(b"unexpected")
+            with self.assertRaisesRegex(RuntimeError,"pre-existing"):
+                r.recovery_schema_preview(self.home,self.store,p)
+            run.assert_not_called()
+
+    def test_recovery_preview_refuses_unexpected_output(self):
+        p=self.recovery_preview_payload()
+        with patch.object(r.subprocess,"run",return_value=subprocess.CompletedProcess([],0,b'{"schema_state":"ready","private":"unexpected"}')):
+            with self.assertRaisesRegex(RuntimeError,"result"):
+                r.recovery_schema_preview(self.home,self.store,p)
+
+    def test_recovery_preview_driver_refuses_apply_before_ssh(self):
+        import os
+        with patch.dict(os.environ,{"GITHUB_REF":"refs/heads/main","OPERATION":"recovery_schema_preview",
+                                    "BASELINE":"a"*40,"GITHUB_SHA":"b"*40,"RECOVERY_REVIEWED_SHA":"b"*40,"APPLY":"true"},clear=True),patch.object(d,"git",return_value=b"b"*40),patch.object(d.subprocess,"run") as run:
+            with self.assertRaisesRegex(RuntimeError,"read-only"):
+                d.main()
+            run.assert_not_called()
+
     def role_release_payload(self):
         names=r.ACCOUNT_ROLE_RELEASE_FILES
         migration="lift-diary-private/migrate-account-types.php"

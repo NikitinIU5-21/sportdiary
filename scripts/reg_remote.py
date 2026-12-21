@@ -39,6 +39,51 @@ CLUB_ADMIN_AUDIT_NEW = {ROOTS[1]+"/"+n for n in ("club-admin-audit.php","club-ad
 CLUB_ADMIN_AUDIT_FILES = CLUB_ADMIN_AUDIT_NEW | {ROOTS[1]+"/"+n for n in ("account-admin.php","api.php","gym-club-access.php")} | {ROOTS[0]+"/"+n for n in ("app.js","club-admin.js","index.html","sw.js")}
 QR_RELEASE_BUNDLE = {"gym.php","gym-instances.php","gym-qr.php","gym-qr-analytics.php","gym-instances.sql","gym-qr.sql","gym-qr-analytics.sql","migrate-gym-qr-release.php"}
 
+# Exact, first-install Recovery preview; not accepted by deploy or staging.
+RECOVERY_PREVIEW_FILES = set([
+    "lift-diary-private/api.php",
+    "lift-diary-private/migrate-recovery-journal.php",
+    "lift-diary-private/personal-backup.php",
+    "lift-diary-private/privacy-export.php",
+    "lift-diary-private/recovery-journal.php",
+    "lift-diary-private/recovery-journal.sql",
+    "lift-diary-private/recovery-schema.php",
+    "www/mysportdairy.ru/.htaccess",
+    "www/mysportdairy.ru/account.js",
+    "www/mysportdairy.ru/app.js",
+    "www/mysportdairy.ru/coach.js",
+    "www/mysportdairy.ru/index.html",
+    "www/mysportdairy.ru/navigation-ui.js",
+    "www/mysportdairy.ru/personal-backup.js",
+    "www/mysportdairy.ru/recovery-journal-api.mjs",
+    "www/mysportdairy.ru/recovery-journal-form.mjs",
+    "www/mysportdairy.ru/recovery-journal.mjs",
+    "www/mysportdairy.ru/recovery-load.mjs",
+    "www/mysportdairy.ru/recovery-map.mjs",
+    "www/mysportdairy.ru/recovery-model.mjs",
+    "www/mysportdairy.ru/recovery-recommendations.mjs",
+    "www/mysportdairy.ru/recovery-state.mjs",
+    "www/mysportdairy.ru/recovery-ui.mjs",
+    "www/mysportdairy.ru/recovery.css",
+    "www/mysportdairy.ru/sw.js"
+])
+RECOVERY_PREVIEW_NEW = set([
+    "lift-diary-private/migrate-recovery-journal.php",
+    "lift-diary-private/recovery-journal.php",
+    "lift-diary-private/recovery-journal.sql",
+    "lift-diary-private/recovery-schema.php",
+    "www/mysportdairy.ru/recovery-journal-api.mjs",
+    "www/mysportdairy.ru/recovery-journal-form.mjs",
+    "www/mysportdairy.ru/recovery-journal.mjs",
+    "www/mysportdairy.ru/recovery-load.mjs",
+    "www/mysportdairy.ru/recovery-map.mjs",
+    "www/mysportdairy.ru/recovery-model.mjs",
+    "www/mysportdairy.ru/recovery-recommendations.mjs",
+    "www/mysportdairy.ru/recovery-state.mjs",
+    "www/mysportdairy.ru/recovery-ui.mjs",
+    "www/mysportdairy.ru/recovery.css"
+])
+
 def require(ok, message):
     if not ok:
         raise RuntimeError(message)
@@ -1269,6 +1314,57 @@ def account_role_preview(home,store,payload):
     print("ACCOUNT_ROLE_PREVIEW_ONLY",flush=True)
     print("PRODUCTION_SCHEMA_NOT_MODIFIED",flush=True)
 
+def recovery_schema_preview(home,store,payload):
+    # No uploads, backups, Apply or application row reads in this operation.
+    require(set(payload)=={"operation","apply","baseline_commit","target_commit","baseline","target","schema_code"}
+            and payload.get("operation")=="recovery_schema_preview" and payload.get("apply") is False,
+            "Recovery operation is strictly read-only")
+    require(COMMIT.fullmatch(payload.get("baseline_commit","")) and COMMIT.fullmatch(payload.get("target_commit","")),"Invalid reviewed commits")
+    old,new=manifest(payload["baseline"]),manifest(payload["target"])
+    require(set(old)<=set(new) and set(new)-set(old)==RECOVERY_PREVIEW_NEW,"Unexpected Recovery additions or removals")
+    require({n for n in new if old.get(n)!=new[n]}==RECOVERY_PREVIEW_FILES,"Unexpected Recovery file set")
+    code=payload["schema_code"]
+    require(isinstance(code,str) and code.startswith("<?php\\n") and len(code)<16000 and
+            hashlib.sha256(code.encode("utf-8")).hexdigest()==new[ROOTS[1]+"/recovery-schema.php"],
+            "Recovery schema source checksum mismatch")
+    prior=active(store)
+    if prior:
+        require(read_json(prior/"journal.json")["state"] in {"deployed","rolled_back"},"Incomplete deployment")
+    def check_baseline():
+        require(all(current(safe_path(home,n))==value for n,value in old.items()),"Installed Recovery baseline differs")
+        require(all(current(safe_path(home,n)) is None for n in RECOVERY_PREVIEW_NEW),"Unexpected pre-existing Recovery files")
+    check_baseline()
+    config=home/ROOTS[1]/"config.php"
+    require(config.is_file() and not config.is_symlink(),"Missing server config")
+    # Execute reviewed metadata functions without installing any source on the server.
+    php=code[len("<?php\\n"):]+'''
+    function query(PDO $db,string $sql,mixed ...$args): PDOStatement {
+      $s=$db->prepare($sql);$s->execute($args);return $s;
+    }
+    $c=require $argv[1];
+    $db=new PDO('mysql:host='.$c['db_host'].';port='.($c['db_port']??3306).';dbname='.$c['db_name'].';charset=utf8mb4',$c['db_user'],$c['db_password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
+    $db->exec('START TRANSACTION READ ONLY');
+    try {
+      $col=query($db,"SELECT COLUMN_TYPE,CHARACTER_SET_NAME,COLLATION_NAME,IS_NULLABLE,COLUMN_KEY FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='accounts' AND COLUMN_NAME='login'")->fetch(PDO::FETCH_NUM);
+      if($col!==['varchar(48)','ascii','ascii_bin','NO','PRI'])throw new RuntimeException('Incompatible owner');
+      $engine=query($db,"SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='accounts' AND TABLE_TYPE='BASE TABLE'")->fetchColumn();
+      if(strtolower((string)$engine)!=='innodb')throw new RuntimeException('Incompatible owner table');
+      echo json_encode(['schema_state'=>recoverySchemaState($db)],JSON_THROW_ON_ERROR),PHP_EOL;
+    }finally{$db->exec('ROLLBACK');}
+    '''
+    try:
+        p=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0","-r",php,str(config)],
+                         stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=90,check=True)
+        result=json.loads(p.stdout)
+    except Exception:
+        raise RuntimeError("Read-only Recovery schema preview failed; details suppressed") from None
+    require(isinstance(result,dict) and set(result)=={"schema_state"} and result["schema_state"] in {"pending","ready"},
+            "Invalid Recovery schema preview result")
+    check_baseline()
+    print("RECOVERY_SCHEMA_STATE="+result["schema_state"].upper(),flush=True)
+    print("RECOVERY_PREVIEW_ONLY",flush=True)
+    print("PRODUCTION_SCHEMA_NOT_MODIFIED",flush=True)
+
 def schema_inventory(home,payload):
     # Read-only metadata inventory. Never selects application rows or writes schema/data.
     require(payload=={"operation":"schema_inventory","apply":False},"Schema inventory is read-only")
@@ -1701,6 +1797,8 @@ def dispatch(home,store,payload):
         gym_club_access_schema(home,store,payload)
     elif mode == "account_role_preview":
         account_role_preview(home,store,payload)
+    elif mode == "recovery_schema_preview":
+        recovery_schema_preview(home,store,payload)
     else:
         raise RuntimeError("Unknown operation")
 

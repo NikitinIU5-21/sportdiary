@@ -1,0 +1,66 @@
+name: REG.RU Recovery schema preview
+run-name: Recovery schema preview ${{ inputs.baseline }} / ${{ inputs.reviewed_sha }}
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: Exact verified installed baseline SHA
+        required: true
+        type: string
+      reviewed_sha:
+        description: Exact current reviewed main SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: reg-production-operations
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require exact current main, green CI, and reviewed file plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASELINE: ${{ inputs.baseline }}
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+        run: |
+          set -euo pipefail
+          test "$REVIEWED_SHA" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&status=success" | jq -e --arg sha "$GITHUB_SHA" 'any(.workflow_runs[]; .head_sha==$sha and .head_branch=="main" and .conclusion=="success")'
+          python3 scripts/recovery_release_plan.py --baseline "$BASELINE" --reviewed-sha "$REVIEWED_SHA" > "$RUNNER_TEMP/recovery-release-plan.json"
+      - name: Read-only baseline and schema check (no Apply)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: recovery_schema_preview
+          BASELINE: ${{ inputs.baseline }}
+          RECOVERY_REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+          APPLY: 'false'
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/recovery-preview.log"
+          grep -Exq 'RECOVERY_SCHEMA_STATE=(PENDING|READY)' "$RUNNER_TEMP/recovery-preview.log"
+          for marker in RECOVERY_PREVIEW_ONLY PRODUCTION_SCHEMA_NOT_MODIFIED SSH_REMOTE_OPERATION_OK; do grep -Fxq "$marker" "$RUNNER_TEMP/recovery-preview.log"; done
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recovery-preview
+          path: |
+            ${{ runner.temp }}/recovery-release-plan.json
+            ${{ runner.temp }}/recovery-preview.log
