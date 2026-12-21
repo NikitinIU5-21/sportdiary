@@ -661,7 +661,7 @@ function handleRequest(array $config): void
         if (!$post) { respond(['journal'=>readRecoveryJournal($db,$owner,$day)]); return; }
         $revision = $body->revision ?? null;
         $action = $body->action ?? 'save';
-        if (!is_int($revision) || $revision < 0 || !in_array($action,['save','delete'],true)) { fail('Некорректная операция.'); return; }
+        if (!is_int($revision) || $revision < 0 || $revision > 9007199254740991 || !in_array($action,['save','delete'],true)) { fail('Некорректная операция.'); return; }
         if ($action === 'delete') {
             if ($revision < 1) { fail('Некорректная ревизия.'); return; }
             $ok = deleteRecoveryJournal($db,$owner,$day,$revision);
