@@ -190,6 +190,16 @@ try{
  const otherRecovery=await api(other.page,'recovery/journal',{day:recoveryDay,revision:0,data:{energy:2}});
  assert.equal(otherRecovery.journal.data.energy,2);
  await api(other.page,'recovery/journal?day='+recoveryDay+'&athlete=learner-one',undefined,403);
+ await api(admin.page,'coach/admin',{coach:'learner-two',enabled:true,athletes:['learner-one']});
+ await api(q,'coach/consent',{coach:'learner-two',consent:true});
+ try {
+  await api(other.page,'state?athlete=learner-one');
+  await api(other.page,'recovery/journal?day='+recoveryDay+'&athlete=learner-one',undefined,403);
+  await api(other.page,'recovery/journal?athlete=learner-one',{day:recoveryDay,revision:savedRecovery.journal.revision,data:{energy:1}},403);
+  assert.equal((await api(q,'recovery/journal?day='+recoveryDay)).journal.data.energy,4);
+ } finally {
+  await api(admin.page,'coach/admin',{coach:'learner-two',enabled:false,athletes:[]});
+ }
  const otherState=(await api(other.page,'onboarding')).onboarding;
  assert.equal(otherState.welcome,'pending');assert.equal(otherState.tours.main,undefined);
  assert.equal((await api(other.page,'state')).diary.workouts.length,0);
