@@ -57,5 +57,15 @@ try{
  page.once('dialog',d=>d.accept());
  await host.getByRole('button',{name:'Удалить запись'}).click();
  await host.locator('#dayLog').filter({hasText:'Нет записи'}).waitFor();
+ for(const energy of [2,5]){
+  await page.evaluate(async energy=>{
+   const {mountRecovery}=await import('/recovery-ui.mjs');
+   const old=document.querySelector('#recovery'),next=document.createElement('main');next.id='recovery';old.replaceWith(next);
+   mountRecovery(next,{today:new Date(2026,11,21,12),readOnly:true,journalApi:{read:async day=>({day,data:{energy},revision:1}),save:async()=>{throw Error('Unexpected write');},remove:async()=>{throw Error('Unexpected delete');}}});
+  },energy);
+  await host.locator('#dayLog').filter({hasText:'Энергия: '+energy}).waitFor();
+  for(const id of ['logBtn','sleepBtn','editLog'])assert.equal(await host.locator('#'+id).isVisible(),false);
+  assert.equal(await host.locator('#journalEditor input').count(),0);
+ }
  assert.deepEqual(errors,[]);console.log('RECOVERY_JOURNAL_BROWSER_OK');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
