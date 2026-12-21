@@ -23,3 +23,5 @@ test('empty history and unsupported period',()=>{
 });
 
 test('drop sets do not add independent weighted sets',()=>{const w=workout('2026-12-21','bench');w.items[0].sets.push({reps:5,drop:true});assert.equal(aggregateRecoveryLoad({...options,workouts:[w]}).areas.chest.strength,2);});
+
+test('impossible calendar dates are rejected rather than normalized',()=>{assert.throws(()=>aggregateRecoveryLoad({...options,today:'2026-02-30',workouts:[]}),RangeError);assert.equal(aggregateRecoveryLoad({...options,today:'2026-03-02',workouts:[workout('2026-02-30','bench')]}).sessions,0);});
