@@ -20,7 +20,7 @@ import {types as trackingTypes,fields as trackingFields,typeOf,candidates,replac
 import {mountLoadMap} from "./plan-map.js?v=4-anatomy2";
 import {mountPlanLoad} from "./plan-load.js?v=20261220-anatomy2f";
 import {mountPhotoAdmin} from "./body-photos.js?v=20261214-retention1";
-import {matchesAnatomyFilter,areaOptions,activityOptions,roleOptions,areaLabels,muscleLabels,classificationFields,mountClassification,readClassification,classificationFilter,updateClassificationFilter} from "./muscle-classification.js?v=20261220-anatomy2";
+import {exerciseAnatomicalAreas,activityKind,matchesAnatomyFilter,areaOptions,activityOptions,roleOptions,areaLabels,muscleLabels,classificationFields,mountClassification,readClassification,classificationFilter,updateClassificationFilter} from "./muscle-classification.js?v=20261220-anatomy2";
 import {matchesExercise,equipment,gallery,alternatives} from "./catalog-enhance.js?v=20261209-media1";
 import {mountExerciseDrag,moveItem} from "./exercise-drag.js?v=20261204-planedit";
 import {mountHelp,mountHelpAdmin,setHelpTopic,compressHelpImage} from "./help.js?v=20261214-noavatar1-catalog5";
@@ -959,7 +959,7 @@ function render(focus=false) {
  const learningAllowed=!draft&&!getAthlete()&&!overviewDraft&&onboardingSettings().intro;
  const learningOptions={accountId:offlineOwner??account.login,characterOwner:offlineOwner??account.login,catalog,typeOf,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isContextActive(),appRoot:root,startReal:()=>{if(account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()&&!isContextActive())openEditor('workout');}};
  const content=root.querySelector("#content");
- if(current==="recovery"&&!draft&&!getAthlete()&&!account.admin&&!clubAdmin){const [y,m,d]=today().split("-").map(Number);mountRecovery(root.querySelector("#recovery-page"),{today:new Date(y,m-1,d,12)});}
+ if(current==="recovery"&&!draft&&!getAthlete()&&!account.admin&&!clubAdmin){const [y,m,d]=today().split("-").map(Number);mountRecovery(root.querySelector("#recovery-page"),{today:new Date(y,m-1,d,12),loadSource:{workouts:diary.workouts,getExercise,areaOptions,exerciseAnatomicalAreas,activityKind}});}
  const fitHost=content.querySelector("#catalog-gym-fit"),fitScope=currentScope();
  if(fitHost&&fitScope&&!draft)mountWorkoutLibrary(fitHost,{scope:fitScope,catalog,sources:()=>gymFitSources(workoutCatalogTab),load:()=>request("gym"),valid:()=>!draft&&page()==="templates"&&fitScope===currentScope()&&!getAthlete(),actions:templateActions,apply:record=>openEditor("workout",record)});
  if(current==="gym-qr"&&!draft&&!getAthlete()){
