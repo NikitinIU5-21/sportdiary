@@ -1372,7 +1372,7 @@ def recovery_schema_preview(home,store,payload,emit=True):
     require(set(old)<=set(new) and set(new)-set(old)==RECOVERY_PREVIEW_NEW,"Unexpected Recovery additions or removals")
     require({n for n in new if old.get(n)!=new[n]}==RECOVERY_PREVIEW_FILES,"Unexpected Recovery file set")
     code=payload["schema_code"]
-    require(isinstance(code,str) and code.startswith("<?php\\n") and len(code)<16000 and
+    require(isinstance(code,str) and code.startswith("<?php\n") and len(code)<16000 and
             hashlib.sha256(code.encode("utf-8")).hexdigest()==new[ROOTS[1]+"/recovery-schema.php"],
             "Recovery schema source checksum mismatch")
     prior=active(store)
@@ -1394,7 +1394,7 @@ def recovery_schema_metadata(home,code):
     config=home/ROOTS[1]/"config.php"
     require(config.is_file() and not config.is_symlink(),"Missing server config")
     # Execute reviewed metadata functions without installing any source on the server.
-    php=code[len("<?php\\n"):]+'''
+    php=code[len("<?php\n"):]+'''
     function query(PDO $db,string $sql,mixed ...$args): PDOStatement {
       $s=$db->prepare($sql);$s->execute($args);return $s;
     }
@@ -1448,7 +1448,7 @@ def recovery_schema_apply(home,store,payload):
     print("VERIFIED_BACKUP_ID="+dest.name,flush=True)
     require(recovery_schema_preview(home,store,preview,emit=False)==state,"Recovery schema changed after backup")
     # Use only the checksum-bound reviewed metadata functions and exact additive DDL.
-    php=payload["schema_code"][len("<?php\\n"):]+'''
+    php=payload["schema_code"][len("<?php\n"):]+'''
     function query(PDO $db,string $sql,mixed ...$args): PDOStatement {
       $s=$db->prepare($sql);$s->execute($args);return $s;
     }

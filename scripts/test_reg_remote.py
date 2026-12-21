@@ -145,7 +145,8 @@ class Operations(unittest.TestCase):
             path.parent.mkdir(parents=True,exist_ok=True)
             path.write_bytes(b"old")
             old[name]=h(b"old")
-        source="<?php\\n/* fixture */"
+        source=(Path(__file__).resolve().parents[1]/"lift-diary-private/recovery-schema.php").read_text(encoding="utf-8")
+        self.assertTrue(source.startswith("<?php\n"))
         target=dict.fromkeys(EXPECTED,h(b"new"))
         target[r.ROOTS[1]+"/recovery-schema.php"]=h(source.encode())
         (self.home/r.ROOTS[1]/"config.php").write_text("<?php /* fixture */")
@@ -159,6 +160,7 @@ class Operations(unittest.TestCase):
             backup.assert_not_called()
             write.assert_not_called()
             args=run.call_args.args[0]
+            self.assertTrue(args[-2].startswith("declare(strict_types=1);"))
             self.assertIn("START TRANSACTION READ ONLY",args[-2])
             self.assertIn("ROLLBACK",args[-2])
             self.assertNotIn("--apply",args)
@@ -168,7 +170,7 @@ class Operations(unittest.TestCase):
     def test_recovery_preview_refuses_apply_drift_and_upload(self):
         p=self.recovery_preview_payload()
         with patch.object(r.subprocess,"run") as run:
-            for bad in ({**p,"apply":True},{**p,"blobs":{}},{**p,"schema_code":"<?php\\n/* unknown */"},
+            for bad in ({**p,"apply":True},{**p,"blobs":{}},{**p,"schema_code":"<?php\n/* unknown */"},
                         {**p,"target":{**p["target"],r.ROOTS[0]+"/unreviewed.js":h(b"new")}}):
                 with self.assertRaises(RuntimeError):
                     r.recovery_schema_preview(self.home,self.store,bad)
