@@ -185,6 +185,11 @@ try{
  const other=await newPage();
  await login(other.page,'learner-two','fixture-first-123');
  await changePassword(other.page,'fixture-other-123');
+ assert.equal((await api(other.page,'recovery/journal?day='+recoveryDay)).journal,null);
+ await api(other.page,'recovery/journal',{day:recoveryDay,revision:savedRecovery.journal.revision,data:{energy:1}},409);
+ const otherRecovery=await api(other.page,'recovery/journal',{day:recoveryDay,revision:0,data:{energy:2}});
+ assert.equal(otherRecovery.journal.data.energy,2);
+ await api(other.page,'recovery/journal?day='+recoveryDay+'&athlete=learner-one',undefined,403);
  const otherState=(await api(other.page,'onboarding')).onboarding;
  assert.equal(otherState.welcome,'pending');assert.equal(otherState.tours.main,undefined);
  assert.equal((await api(other.page,'state')).diary.workouts.length,0);
