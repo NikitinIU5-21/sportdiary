@@ -21,7 +21,7 @@ const server=http.createServer(async(req,res)=>{try{
   if(p==='/api/body/draft'){if(req.method==='GET')result={drafts};else{const revision=(drafts.find(x=>x.day===b.day)?.revision??0)+1;drafts=drafts.filter(x=>x.day!==b.day);if(!b.remove)drafts.push({day:b.day,revision,data:b.data,photos:null});result={ok:true,revision};}}
   if(p==='/api/body/measurement'){saves.push(b);rows=[...rows.filter(x=>x.day!==b.day),{day:b.day,revision:b.revision+1,values:b.values,comment:b.comment}];drafts=drafts.filter(x=>x.day!==b.day);}
   res.end(JSON.stringify(result));return;}
- res.setHeader('content-type',p.endsWith('.js')?'text/javascript':p.endsWith('.css')?'text/css':p.endsWith('.webp')?'image/webp':'application/octet-stream');res.end(await fs.readFile(root+p.slice(1)));
+ res.setHeader('content-type',(p.endsWith('.js')||p.endsWith('.mjs'))?'text/javascript':p.endsWith('.css')?'text/css':p.endsWith('.webp')?'image/webp':'application/octet-stream');res.end(await fs.readFile(root+p.slice(1)));
 }catch{res.statusCode=404;res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 let browser;
