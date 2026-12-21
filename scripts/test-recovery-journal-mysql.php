@@ -1,0 +1,27 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/../lift-diary-private/storage.php';
+require __DIR__.'/../lift-diary-private/recovery-journal.php';
+function ensureRecovery(bool $ok,string $m):void{if(!$ok)throw new RuntimeException($m);}
+$db=new PDO('mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4','lift_fixture','fixture-only-password',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
+$db->exec(file_get_contents(__DIR__.'/../lift-diary-private/recovery-journal.sql'));
+$a='recovery-fixture-a';$b='recovery-fixture-b';$day='2026-12-21';
+foreach([$a,$b] as $u)query($db,'INSERT INTO accounts(login,hash,temporary) VALUES(?,?,0)',$u,'test-only');
+try{
+ $data=(object)['sleepMinutes'=>450,'energy'=>4];
+ ensureRecovery(writeRecoveryJournal($db,$a,$day,$data,0),'create');
+ ensureRecovery(readRecoveryJournal($db,$a,$day)['revision']===1,'revision');
+ ensureRecovery(readRecoveryJournal($db,$b,$day)===null,'read isolation');
+ ensureRecovery(!writeRecoveryJournal($db,$b,$day,$data,1),'write isolation');
+ ensureRecovery(!deleteRecoveryJournal($db,$b,$day,1),'delete isolation');
+ ensureRecovery(!writeRecoveryJournal($db,$a,$day,$data,0),'duplicate conflict');
+ ensureRecovery(writeRecoveryJournal($db,$a,$day,(object)['energy'=>5],1),'update');
+ ensureRecovery(!deleteRecoveryJournal($db,$a,$day,1),'stale delete');
+ ensureRecovery(readRecoveryJournal($db,$a,$day)['data']['energy']===5,'updated data');
+ ensureRecovery(deleteRecoveryJournal($db,$a,$day,2),'delete');
+ ensureRecovery(readRecoveryJournal($db,$a,$day)===null,'deleted');
+ ensureRecovery(writeRecoveryJournal($db,$a,$day,$data,0),'recreate');
+ query($db,'DELETE FROM accounts WHERE login=?',$a);
+ ensureRecovery(readRecoveryJournal($db,$a,$day)===null,'cascade');
+ echo "RECOVERY_JOURNAL_MYSQL_OK\n";
+}finally{foreach([$a,$b] as $u)query($db,'DELETE FROM accounts WHERE login=?',$u);}
