@@ -21,7 +21,7 @@ export function selectRecoveryArea(state,index) {
 export function mapMarkup(areas,selected,model,side) {
  return `<path class="silhouette" d="${model==='f'?femaleSilhouette:silhouette}"/>`+shapes[side].map(([i,p])=>`<path class="zone ${areas[i].load>0?'loaded':''} ${selected===i?'selected':''}" tabindex="0" role="button" aria-pressed="${selected===i}" aria-label="${areas[i].name}" data-zone="${i}" d="${p}"><title>${areas[i].name}: ${areas[i].load===null?"нет данных":areas[i].load+" усл. подх."}</title></path>`).join('');
 }
-export function mountRecovery(host,{today=new Date(),loadSource=null,journalApi=null}={}) {
+export function mountRecovery(host,{today=new Date(),loadSource=null,journalApi=null,readOnly=false}={}) {
  if(!host)return;
  const shadow=host.shadowRoot??host.attachShadow({mode:'open'});
  const current=new Date(today.getFullYear(),today.getMonth(),today.getDate(),12);
@@ -47,6 +47,7 @@ export function mountRecovery(host,{today=new Date(),loadSource=null,journalApi=
  }
  let journalRecord=null,journalEpoch=0;
  const journalButtons=['logBtn','sleepBtn','editLog'];
+ if(readOnly)for(const id of journalButtons)$(id).hidden=true;
  function renderRecommendations(){const items=recoveryRecommendations({areas:observations,journal:journalRecord?.data??null,historyAvailable:!!loadSource});$('recs').replaceChildren(...items.map(item=>{const el=document.createElement('div');el.className='card';el.textContent=item.text;return el;}));}
  function showJournal(record){
   journalRecord=record;const data=record?.data??{};
@@ -62,15 +63,16 @@ export function mountRecovery(host,{today=new Date(),loadSource=null,journalApi=
   $('journalEditor').replaceChildren();showJournal(null);
   for(const id of journalButtons)$(id).disabled=true;
   $('journalNotice').textContent='Загрузка дневника…';
-  try{const record=await journalApi.read(day);if(epoch!==journalEpoch||!host.isConnected)return;showJournal(record);$('journalNotice').textContent='Личный дневник';for(const id of journalButtons)$(id).disabled=false;}
+  try{const record=await journalApi.read(day);if(epoch!==journalEpoch||!host.isConnected)return;showJournal(record);$('journalNotice').textContent=readOnly?'Дневник подопечного · только просмотр':'Личный дневник';if(!readOnly)for(const id of journalButtons)$(id).disabled=false;}
   catch{if(epoch===journalEpoch&&host.isConnected)$('journalNotice').textContent='Дневник недоступен. Обновите страницу при подключении к сети.';}
  }
  function openJournal(){
+  if(readOnly)return;
   const day=dayKey(selected),epoch=journalEpoch;
   mountJournalForm($('journalEditor'),{record:journalRecord,onReload:async()=>{if(epoch===journalEpoch&&host.isConnected)await refreshJournal();},onCancel:()=>$('journalEditor').replaceChildren(),onSave:async(data,revision)=>{await journalApi.save(day,data,revision);if(epoch===journalEpoch&&host.isConnected)await refreshJournal();},onDelete:async revision=>{await journalApi.remove(day,revision);if(epoch===journalEpoch&&host.isConnected)await refreshJournal();}});
   $('journalEditor').scrollIntoView({block:'nearest'});
  }
- if(journalApi)for(const id of journalButtons)$(id).onclick=openJournal;
+ if(journalApi&&!readOnly)for(const id of journalButtons)$(id).onclick=openJournal;
  function renderDate(){$('dateLabel').textContent=(dayKey(selected)===dayKey(current)?'Сегодня · ':'')+fmt(selected);$('dayLog').textContent=fmt(selected)+' — дневник самочувствия пока недоступен.';if(journalApi)void refreshJournal();}
  function renderPeriod(){for(const [id,p] of [['week',7],['month',30]]){$(id).classList.toggle('active',state.period===p);$(id).setAttribute('aria-pressed',String(state.period===p));}$('loadChart').textContent=`Нет данных за ${state.period} дней`;$('sessions').textContent='История тренировок пока не подключена.';if(loadSource){const result=aggregateRecoveryLoad({...loadSource,today:dayKey(selected),period:state.period});const ids=new Map(loadSource.areaOptions.map(([id,name])=>[name,id]));state={...state,areas:state.areas.map(a=>({...a,load:result.areas[ids.get(a.name)]?.strength??null}))};$('loadValue').textContent=String(state.areas.reduce((sum,a)=>sum+(a.load??0),0));const allDaily=Array.from({length:30},(_,i)=>{const d=new Date(selected);d.setDate(d.getDate()-29+i);const key=dayKey(d);const day=aggregateRecoveryLoad({...loadSource,workouts:loadSource.workouts.filter(w=>w.date===key),today:key,period:7});return {key,daysAgo:29-i,areas:day.areas,value:Object.values(day.areas).reduce((sum,a)=>sum+a.strength,0),sessions:day.sessions};});const byId=describeRecoveryAreas({areaOptions:loadSource.areaOptions,dailyLoads:allDaily,historyAvailable:true});observations=Object.fromEntries(loadSource.areaOptions.map(([id,name])=>[name,byId[id]]));const daily=allDaily.slice(-state.period);const max=Math.max(1,...daily.map(d=>d.value));$('loadChart').innerHTML=daily.map(d=>`<div class="recovery-daybar" title="${d.key}: ${d.value} усл. подх., тренировок: ${d.sessions}"><span style="height:${100*d.value/max}%"></span><small>${d.key.slice(8)}</small></div>`).join('');$('sessions').textContent=`Без анатомической привязки: ${result.unmapped}`;renderMap();}renderRecommendations();}
  $('theme').onclick=()=>{host.dataset.theme=host.dataset.theme==='dark'?'light':'dark';$('theme').textContent=host.dataset.theme==='dark'?'☀ Светлая':'☾ Тёмная';};
