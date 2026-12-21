@@ -39,6 +39,51 @@ CLUB_ADMIN_AUDIT_NEW = {ROOTS[1]+"/"+n for n in ("club-admin-audit.php","club-ad
 CLUB_ADMIN_AUDIT_FILES = CLUB_ADMIN_AUDIT_NEW | {ROOTS[1]+"/"+n for n in ("account-admin.php","api.php","gym-club-access.php")} | {ROOTS[0]+"/"+n for n in ("app.js","club-admin.js","index.html","sw.js")}
 QR_RELEASE_BUNDLE = {"gym.php","gym-instances.php","gym-qr.php","gym-qr-analytics.php","gym-instances.sql","gym-qr.sql","gym-qr-analytics.sql","migrate-gym-qr-release.php"}
 
+# Exact, first-install Recovery preview; not accepted by deploy or staging.
+RECOVERY_PREVIEW_FILES = set([
+    "lift-diary-private/api.php",
+    "lift-diary-private/migrate-recovery-journal.php",
+    "lift-diary-private/personal-backup.php",
+    "lift-diary-private/privacy-export.php",
+    "lift-diary-private/recovery-journal.php",
+    "lift-diary-private/recovery-journal.sql",
+    "lift-diary-private/recovery-schema.php",
+    "www/mysportdairy.ru/.htaccess",
+    "www/mysportdairy.ru/account.js",
+    "www/mysportdairy.ru/app.js",
+    "www/mysportdairy.ru/coach.js",
+    "www/mysportdairy.ru/index.html",
+    "www/mysportdairy.ru/navigation-ui.js",
+    "www/mysportdairy.ru/personal-backup.js",
+    "www/mysportdairy.ru/recovery-journal-api.mjs",
+    "www/mysportdairy.ru/recovery-journal-form.mjs",
+    "www/mysportdairy.ru/recovery-journal.mjs",
+    "www/mysportdairy.ru/recovery-load.mjs",
+    "www/mysportdairy.ru/recovery-map.mjs",
+    "www/mysportdairy.ru/recovery-model.mjs",
+    "www/mysportdairy.ru/recovery-recommendations.mjs",
+    "www/mysportdairy.ru/recovery-state.mjs",
+    "www/mysportdairy.ru/recovery-ui.mjs",
+    "www/mysportdairy.ru/recovery.css",
+    "www/mysportdairy.ru/sw.js"
+])
+RECOVERY_PREVIEW_NEW = set([
+    "lift-diary-private/migrate-recovery-journal.php",
+    "lift-diary-private/recovery-journal.php",
+    "lift-diary-private/recovery-journal.sql",
+    "lift-diary-private/recovery-schema.php",
+    "www/mysportdairy.ru/recovery-journal-api.mjs",
+    "www/mysportdairy.ru/recovery-journal-form.mjs",
+    "www/mysportdairy.ru/recovery-journal.mjs",
+    "www/mysportdairy.ru/recovery-load.mjs",
+    "www/mysportdairy.ru/recovery-map.mjs",
+    "www/mysportdairy.ru/recovery-model.mjs",
+    "www/mysportdairy.ru/recovery-recommendations.mjs",
+    "www/mysportdairy.ru/recovery-state.mjs",
+    "www/mysportdairy.ru/recovery-ui.mjs",
+    "www/mysportdairy.ru/recovery.css"
+])
+
 def require(ok, message):
     if not ok:
         raise RuntimeError(message)
@@ -231,13 +276,21 @@ def plan(home, payload):
                 "Club admin audit release requires exact reviewed additive file set")
         require(set(new)-set(old)==CLUB_ADMIN_AUDIT_NEW and type(payload.get("apply")) is bool,
                 "Club admin audit release cannot install other files")
+    recovery=payload.get("operation")=="recovery_release"
+    if recovery:
+        require(set(changed)==RECOVERY_PREVIEW_FILES and set(new)-set(old)==RECOVERY_PREVIEW_NEW,"Recovery release requires exact reviewed file set")
+        require(type(payload.get("apply")) is bool and isinstance(payload.get("schema_apply_id"),str) and re.fullmatch(r"[0-9]+",payload["schema_apply_id"]),"Recovery release requires verified schema Apply")
+        if payload["apply"]:
+            require(payload.get("confirmation")=="APPLY RECOVERY APP" and isinstance(payload.get("preview_id"),str) and re.fullmatch(r"[0-9]+",payload["preview_id"]),"Recovery release requires confirmed app Preview")
+        else:
+            require("preview_id" not in payload and "confirmation" not in payload,"Invalid Recovery preview arguments")
     for name in changed:
         p = allowed(name)
         wardrobe_fit=name.startswith(ROOTS[0]+"/avatar/wardrobe/fit/") and p.suffix.lower()==".bin"
         reviewed_root_config=name==ROOTS[0]+"/.htaccess"
         gym_exception=(gym and name in GYM_MIGRATION_FILES or qr and name in QR_SCHEMA_FILES or club and name in CLUB_SCHEMA_FILES) and name not in old
-        require((aead and name==ROOTS[1]+"/gym-club-access.sql") or (roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or (qr_upgrade and name in presence_files) or gym_exception or (body_v6 and name in BODY_V6_SQL) or reviewed_root_config or wardrobe_fit or p.suffix.lower() in {".php",".js",".css",".html",".json",".webmanifest",".webp",".png",".jpg",".jpeg",".svg",".glb",".txt",".woff2"}, "Manual review required for " + name)
-        require((roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or (qr_upgrade and name in presence_files) or gym_exception or not (p.name.startswith("migrate-") or p.name in {"install.php","composer.json","composer.lock"} or p.name.startswith("uninstall")), "Migration/dependency changes require manual release")
+        require((aead and name==ROOTS[1]+"/gym-club-access.sql") or (roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or (qr_upgrade and name in presence_files) or gym_exception or (body_v6 and name in BODY_V6_SQL) or (recovery and name in RECOVERY_PREVIEW_NEW) or reviewed_root_config or wardrobe_fit or p.suffix.lower() in {".php",".js",".css",".html",".json",".webmanifest",".webp",".png",".jpg",".jpeg",".svg",".glb",".txt",".woff2"}, "Manual review required for " + name)
+        require((roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or (qr_upgrade and name in presence_files) or gym_exception or (recovery and name in RECOVERY_PREVIEW_NEW) or not (p.name.startswith("migrate-") or p.name in {"install.php","composer.json","composer.lock"} or p.name.startswith("uninstall")), "Migration/dependency changes require manual release")
     drift = [name for name,h in old.items() if current(safe_path(home,name)) != h]
     require(not drift, "Baseline differs: " + ", ".join(drift[:12]) + " (total " + str(len(drift)) + ")")
     require(all(current(safe_path(home,n)) is None for n in new.keys() - old.keys()), "New file conflicts with existing untracked file")
@@ -253,6 +306,12 @@ def plan(home, payload):
             data = base64.b64decode(source[name], validate=True)
             require(hashlib.sha256(data).hexdigest() == new[name], "Release blob checksum mismatch")
         blobs[name] = data
+    if recovery:
+        apache=ROOTS[0]+"/.htaccess"
+        existing=safe_path(home,apache).read_bytes()
+        expected=existing.replace(b"(js|css|webmanifest|",b"(js|mjs|css|webmanifest|").replace(b"AddType application/manifest+json .webmanifest",b"AddType application/manifest+json .webmanifest\nAddType text/javascript .mjs")
+        require(expected!=existing and blobs[apache]==expected,"Unreviewed Recovery Apache change")
+        require(blobs[ROOTS[1]+"/recovery-journal.sql"]==RECOVERY_CREATE_SQL.encode("utf-8"),"Unreviewed Recovery SQL")
     return old, new, blobs
 
 def health():
@@ -430,6 +489,29 @@ def run_library_seed(home,store,payload,blobs,apply=False):
         for line in lines:
             if line in {marker,"LIBRARY_TEMPLATES=55","LIBRARY_STRETCH_EXERCISES=20"} or re.fullmatch(r"LIBRARY_MISSING_(?:TEMPLATES|EXERCISES)=\d+",line):print(line,flush=True)
 
+def recovery_release_schema_ready(home,store,payload,blobs):
+    schema=ROOTS[1]+"/recovery-schema.php"
+    source=blobs[schema].decode("utf-8")
+    preview={k:payload[k] for k in ("baseline_commit","target_commit","baseline","target")}
+    preview.update(operation="recovery_schema_preview",apply=False,schema_code=source)
+    require(recovery_schema_preview(home,store,preview,emit=False)=="ready","Recovery schema Apply must be complete")
+
+def verify_recovery_http(target):
+    url="https://mysportdiary.ru"
+    for name in sorted(RECOVERY_PREVIEW_NEW):
+        if not name.endswith(".mjs"):continue
+        path=name[len(ROOTS[0]):]
+        with urllib.request.urlopen(url+path+"?release_check="+uuid.uuid4().hex,timeout=20) as response:
+            require(response.status==200 and response.geturl().startswith(url+path+"?"),"Recovery module HTTP check failed")
+            require(response.headers.get_content_type() in {"text/javascript","application/javascript"},"Recovery module MIME mismatch")
+            require(hashlib.sha256(response.read(2*1024*1024)).hexdigest()==target[name],"Recovery module HTTP checksum mismatch")
+    try:
+        with urllib.request.urlopen(url+"/api/recovery/journal?day=2026-01-01&release_check="+uuid.uuid4().hex,timeout=15):
+            raise RuntimeError("Unexpected anonymous Recovery response")
+    except urllib.error.HTTPError as e:
+        require(e.code==401 and e.geturl().startswith(url+"/api/recovery/journal?") and isinstance(json.loads(e.read(65536)).get("error"),str),"Anonymous Recovery API check failed")
+    print("RECOVERY_HTTP_SMOKE_OK",flush=True)
+
 def deploy(home,store,payload):
     prior = active(store)
     if prior:
@@ -447,6 +529,8 @@ def deploy(home,store,payload):
     roles=payload.get("operation")=="account_role_release"
     audit=payload.get("operation")=="club_admin_audit_release"
     regular = payload.get("operation") == "deploy"
+    recovery = payload.get("operation") == "recovery_release"
+    if recovery: recovery_release_schema_ready(home,store,payload,blobs)
     if regular:run_onboarding_migration(home,store,payload,False)
     if audit:audit_state=run_club_admin_audit_migration(home,store,blobs,False)
     if roles:role_state=run_account_role_additive(home,store,payload,False)
@@ -463,6 +547,7 @@ def deploy(home,store,payload):
         run_onboarding_migration(home,store,payload,False)
         run_library_seed(home,store,payload,blobs,False)
     if not payload.get("apply") or not blobs:
+        if recovery:print("RECOVERY_APP_PREVIEW_ONLY",flush=True)
         print("PREVIEW_ONLY" if not payload.get("apply") else "NO_CHANGES", flush=True)
         return
     health()
@@ -470,6 +555,10 @@ def deploy(home,store,payload):
     # Recheck after backup, before changing anything.
     plan(home,payload)
     if regular:run_onboarding_migration(home,store,payload,False)
+    if recovery:
+        verify_backup(dest)
+        print("VERIFIED_BACKUP_ID="+dest.name,flush=True)
+        recovery_release_schema_ready(home,store,payload,blobs)
     if club:
         verify_backup(dest)
         print("VERIFIED_BACKUP_ID="+dest.name,flush=True)
@@ -529,6 +618,9 @@ def deploy(home,store,payload):
         health()
         if ROOTS[0]+"/.htaccess" in blobs:
             verify_avatar_headers()
+        if recovery:
+            require(recovery_schema_metadata(home,blobs[ROOTS[1]+"/recovery-schema.php"].decode("utf-8"))=="ready","Recovery schema post-release check failed")
+            verify_recovery_http(new)
         if audit:
             require(run_club_admin_audit_migration(home,store,blobs,False)=="ready","Club audit schema post-release check failed")
             print("CLUB_ADMIN_AUDIT_RELEASE_SCHEMA_READY",flush=True)
@@ -541,6 +633,7 @@ def deploy(home,store,payload):
             print("CLUB_ACCESS_RELEASE_SCHEMA_READY",flush=True)
         journal["state"] = "deployed"
         write_json(dest / "journal.json",journal)
+        if recovery:print("RECOVERY_APP_APPLY_OK",flush=True)
         print("DEPLOYED_COMMIT=" + payload["target_commit"], flush=True)
     except Exception:
         restore(home,dest,journal)
@@ -1269,6 +1362,116 @@ def account_role_preview(home,store,payload):
     print("ACCOUNT_ROLE_PREVIEW_ONLY",flush=True)
     print("PRODUCTION_SCHEMA_NOT_MODIFIED",flush=True)
 
+def recovery_schema_preview(home,store,payload,emit=True):
+    # No uploads, backups, Apply or application row reads in this operation.
+    require(set(payload)=={"operation","apply","baseline_commit","target_commit","baseline","target","schema_code"}
+            and payload.get("operation")=="recovery_schema_preview" and payload.get("apply") is False,
+            "Recovery operation is strictly read-only")
+    require(COMMIT.fullmatch(payload.get("baseline_commit","")) and COMMIT.fullmatch(payload.get("target_commit","")),"Invalid reviewed commits")
+    old,new=manifest(payload["baseline"]),manifest(payload["target"])
+    require(set(old)<=set(new) and set(new)-set(old)==RECOVERY_PREVIEW_NEW,"Unexpected Recovery additions or removals")
+    require({n for n in new if old.get(n)!=new[n]}==RECOVERY_PREVIEW_FILES,"Unexpected Recovery file set")
+    code=payload["schema_code"]
+    require(isinstance(code,str) and code.startswith("<?php\\n") and len(code)<16000 and
+            hashlib.sha256(code.encode("utf-8")).hexdigest()==new[ROOTS[1]+"/recovery-schema.php"],
+            "Recovery schema source checksum mismatch")
+    prior=active(store)
+    if prior:
+        require(read_json(prior/"journal.json")["state"] in {"deployed","rolled_back"},"Incomplete deployment")
+    def check_baseline():
+        require(all(current(safe_path(home,n))==value for n,value in old.items()),"Installed Recovery baseline differs")
+        require(all(current(safe_path(home,n)) is None for n in RECOVERY_PREVIEW_NEW),"Unexpected pre-existing Recovery files")
+    check_baseline()
+    state=recovery_schema_metadata(home,code)
+    check_baseline()
+    if emit:
+        print("RECOVERY_SCHEMA_STATE="+state.upper(),flush=True)
+        print("RECOVERY_PREVIEW_ONLY",flush=True)
+        print("PRODUCTION_SCHEMA_NOT_MODIFIED",flush=True)
+    return state
+
+def recovery_schema_metadata(home,code):
+    config=home/ROOTS[1]/"config.php"
+    require(config.is_file() and not config.is_symlink(),"Missing server config")
+    # Execute reviewed metadata functions without installing any source on the server.
+    php=code[len("<?php\\n"):]+'''
+    function query(PDO $db,string $sql,mixed ...$args): PDOStatement {
+      $s=$db->prepare($sql);$s->execute($args);return $s;
+    }
+    $c=require $argv[1];
+    $db=new PDO('mysql:host='.$c['db_host'].';port='.($c['db_port']??3306).';dbname='.$c['db_name'].';charset=utf8mb4',$c['db_user'],$c['db_password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
+    $db->exec('START TRANSACTION READ ONLY');
+    try {
+      $col=query($db,"SELECT COLUMN_TYPE,CHARACTER_SET_NAME,COLLATION_NAME,IS_NULLABLE,COLUMN_KEY FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='accounts' AND COLUMN_NAME='login'")->fetch(PDO::FETCH_NUM);
+      if($col!==['varchar(48)','ascii','ascii_bin','NO','PRI'])throw new RuntimeException('Incompatible owner');
+      $engine=query($db,"SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='accounts' AND TABLE_TYPE='BASE TABLE'")->fetchColumn();
+      if(strtolower((string)$engine)!=='innodb')throw new RuntimeException('Incompatible owner table');
+      echo json_encode(['schema_state'=>recoverySchemaState($db)],JSON_THROW_ON_ERROR),PHP_EOL;
+    }finally{$db->exec('ROLLBACK');}
+    '''
+    try:
+        p=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0","-r",php,str(config)],
+                         stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=90,check=True)
+        result=json.loads(p.stdout)
+    except Exception:
+        raise RuntimeError("Read-only Recovery schema preview failed; details suppressed") from None
+    require(isinstance(result,dict) and set(result)=={"schema_state"} and result["schema_state"] in {"pending","ready"},
+            "Invalid Recovery schema preview result")
+    return result["schema_state"]
+
+# Only the reviewed additive statement may be executed by the schema-only Apply.
+RECOVERY_CREATE_SQL = "CREATE TABLE IF NOT EXISTS recovery_journal (\n owner VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n day DATE NOT NULL,\n data JSON NOT NULL,\n revision BIGINT UNSIGNED NOT NULL,\n PRIMARY KEY (owner,day),\n FOREIGN KEY (owner) REFERENCES accounts(login) ON DELETE CASCADE\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n"
+
+def recovery_schema_apply(home,store,payload):
+    require(set(payload)=={"operation","apply","baseline_commit","target_commit","baseline","target","schema_code",
+                           "schema_sql","preview_id","preview_state","confirmation"}
+            and payload.get("operation")=="recovery_schema_apply" and payload.get("apply") is True
+            and payload.get("confirmation")=="APPLY RECOVERY SCHEMA"
+            and isinstance(payload.get("preview_id"),str) and re.fullmatch(r"[0-9]+",payload["preview_id"])
+            and payload.get("preview_state") in {"pending","ready"},
+            "Explicit confirmed Recovery schema Apply required")
+    sql=payload["schema_sql"]
+    require(sql==RECOVERY_CREATE_SQL and hashlib.sha256(sql.encode("utf-8")).hexdigest()==
+            payload["target"].get(ROOTS[1]+"/recovery-journal.sql"),"Recovery SQL differs from reviewed additive statement")
+    preview={k:v for k,v in payload.items() if k not in {"schema_sql","preview_id","preview_state","confirmation"}}
+    preview.update(operation="recovery_schema_preview",apply=False)
+    state=recovery_schema_preview(home,store,preview,emit=False)
+    require(state==payload["preview_state"],"Recovery schema state changed since reviewed Preview")
+    if state=="ready":
+        print("RECOVERY_SCHEMA_STATE=READY",flush=True)
+        print("RECOVERY_SCHEMA_ALREADY_READY",flush=True)
+        return
+    require(state=="pending","Unexpected Recovery schema state")
+    health()
+    dest=backup(home,store)
+    verify_backup(dest)
+    print("VERIFIED_BACKUP_ID="+dest.name,flush=True)
+    require(recovery_schema_preview(home,store,preview,emit=False)==state,"Recovery schema changed after backup")
+    # Use only the checksum-bound reviewed metadata functions and exact additive DDL.
+    php=payload["schema_code"][len("<?php\\n"):]+'''
+    function query(PDO $db,string $sql,mixed ...$args): PDOStatement {
+      $s=$db->prepare($sql);$s->execute($args);return $s;
+    }
+    $c=require $argv[1];
+    $db=new PDO('mysql:host='.$c['db_host'].';port='.($c['db_port']??3306).';dbname='.$c['db_name'].';charset=utf8mb4',$c['db_user'],$c['db_password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
+    if(recoverySchemaState($db)!=='pending')throw new RuntimeException('Schema changed before Apply');
+    $db->exec($argv[2]);
+    echo json_encode(['schema_state'=>recoverySchemaState($db)],JSON_THROW_ON_ERROR),PHP_EOL;
+    '''
+    config=home/ROOTS[1]/"config.php"
+    require(config.is_file() and not config.is_symlink(),"Missing server config")
+    try:
+        p=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0","-r",php,str(config),sql],
+                         stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=180,check=True)
+        result=json.loads(p.stdout)
+    except Exception:
+        raise RuntimeError("Recovery schema Apply interrupted; inspect verified backup and schema before retry") from None
+    require(result=={"schema_state":"ready"},"Recovery schema Apply result invalid")
+    require(recovery_schema_preview(home,store,preview,emit=False)=="ready","Recovery schema post-Apply check failed")
+    health()
+    print("RECOVERY_SCHEMA_STATE=READY",flush=True)
+    print("RECOVERY_SCHEMA_APPLY_OK",flush=True)
+
 def schema_inventory(home,payload):
     # Read-only metadata inventory. Never selects application rows or writes schema/data.
     require(payload=={"operation":"schema_inventory","apply":False},"Schema inventory is read-only")
@@ -1675,7 +1878,7 @@ def dispatch(home,store,payload):
     mode = payload["operation"]
     if mode == "backup":
         backup(home,store)
-    elif mode in {"deploy","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release","gym_code_aead_release","account_role_release","club_admin_audit_release"}:
+    elif mode in {"deploy","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release","gym_code_aead_release","account_role_release","club_admin_audit_release","recovery_release"}:
         deploy(home,store,payload)
     elif mode == "rollback":
         rollback(home,store,payload)
@@ -1701,6 +1904,10 @@ def dispatch(home,store,payload):
         gym_club_access_schema(home,store,payload)
     elif mode == "account_role_preview":
         account_role_preview(home,store,payload)
+    elif mode == "recovery_schema_preview":
+        recovery_schema_preview(home,store,payload)
+    elif mode == "recovery_schema_apply":
+        recovery_schema_apply(home,store,payload)
     else:
         raise RuntimeError("Unknown operation")
 

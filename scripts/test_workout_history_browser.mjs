@@ -11,7 +11,7 @@ const state={account:{login:'qa'},offlineOwner:'qa',exercises:[bench,squat],diar
 const server=http.createServer(async(req,res)=>{try{
  const p=new URL(req.url,'http://localhost').pathname;
  if(p.startsWith('/api/')){res.setHeader('content-type','application/json');res.end(JSON.stringify(p==='/api/state'?state:p==='/api/onboarding'?{onboarding:{version:1,revision:0,welcome:'dismissed',settings:{intro:false,contextual:false,mascot:false},tours:{}}}:{}));return;}
- res.setHeader('content-type',p.endsWith('.js')?'text/javascript':p.endsWith('.css')?'text/css':p.endsWith('.webp')?'image/webp':'text/html');res.end(await fs.readFile(root+(p==='/'?'index.html':p.slice(1))));
+ res.setHeader('content-type',(p.endsWith('.js')||p.endsWith('.mjs'))?'text/javascript':p.endsWith('.css')?'text/css':p.endsWith('.webp')?'image/webp':'text/html');res.end(await fs.readFile(root+(p==='/'?'index.html':p.slice(1))));
 }catch{res.statusCode=404;res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 let browser;

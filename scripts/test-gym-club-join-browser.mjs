@@ -30,7 +30,7 @@ const server=http.createServer(async(req,res)=>{try{
   res.setHeader("content-type","text/html; charset=utf-8");
   return res.end('<!doctype html><html lang="ru"><body><main><div id="join"></div><div id="gym"></div></main><script type="module">import {mountClubJoin,activatePendingClub,readPendingClub} from "./club-join.js?v=2";import {mountGym} from "./gym.js?v=14-club-memberships";window.clubTest={activatePendingClub,readPendingClub};mountClubJoin(document.querySelector("#join"),{account:new URLSearchParams(location.search).has("member")?{login:"member"}:null,onLogin:()=>{window.loginShown=true;},onActivate:()=>activatePendingClub()});mountGym(document.querySelector("#gym"),{owner:null,fitScope:null,admin:false,showMemberships:true,catalog:[]});</script></body></html>');
  }
- const name=path.slice(1).split("?")[0];res.setHeader("content-type",name.endsWith(".js")?"text/javascript":"text/plain");res.end(await fs.readFile(root+name));
+ const name=path.slice(1).split("?")[0];res.setHeader("content-type",(name.endsWith(".js")||name.endsWith(".mjs"))?"text/javascript":"text/plain");res.end(await fs.readFile(root+name));
  }catch(e){res.statusCode=404;res.end(String(e));}});
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
 let browser;

@@ -8,7 +8,7 @@ const server=http.createServer(async(req,res)=>{try{
  const path=new URL(req.url,'http://localhost').pathname;
  if(path==='/'){res.setHeader('content-type','text/html');res.end(fixture);return;}
  if(!['/style.css','/rest-timer.js','/rest-ui.js'].includes(path)){res.statusCode=404;res.end();return;}
- res.setHeader('content-type',path.endsWith('.js')?'text/javascript':'text/css');res.end(await fs.readFile(new URL(path.slice(1),root)));
+ res.setHeader('content-type',(path.endsWith('.js')||path.endsWith('.mjs'))?'text/javascript':'text/css');res.end(await fs.readFile(new URL(path.slice(1),root)));
 }catch{res.statusCode=500;res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 let browser;

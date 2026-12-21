@@ -8,6 +8,7 @@ require __DIR__.'/../lift-diary-private/storage.php';
 $db=connectDatabase(['db_host'=>'127.0.0.1','db_name'=>'lift_fixture','db_user'=>'lift_fixture','db_password'=>'fixture-only-password']);
 installFixtureSchema($db);
 (new MigrationEngine($db))->apply(json_decode(file_get_contents(__DIR__.'/migrations.json'),true,flags:JSON_THROW_ON_ERROR));
+$db->exec(file_get_contents(__DIR__.'/../lift-diary-private/recovery-journal.sql'));
 query($db,'INSERT INTO catalog_guard(id) VALUES (1)');
 query($db,"INSERT INTO accounts(login,hash,admin,temporary,display_login,login_key) VALUES ('admin',?,1,0,'admin','admin')",makePasswordHash('fixture-admin-only-123'));
 query($db,"INSERT INTO exercises(owner,id,name,canonical,muscle,description,tracking) VALUES ('','bench',?,?,?,?, 'strength')",'Жим штанги лёжа',canonicalExercise('Жим штанги лёжа'),'Грудь','Синтетическое упражнение для теста');

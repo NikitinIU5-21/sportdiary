@@ -1,0 +1,33 @@
+name: Recovery release plan (Git only)
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: Exact installed baseline SHA (verified separately)
+        required: true
+        type: string
+      reviewed_sha:
+        description: Exact reviewed checkout SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate exact release package without production access
+        env:
+          BASELINE: ${{ inputs.baseline }}
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+        run: |
+          python3 scripts/recovery_release_plan.py --baseline "$BASELINE" --reviewed-sha "$REVIEWED_SHA" > recovery-release-plan.json
+          python3 -m unittest discover -s scripts -p test_recovery_release_plan.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recovery-release-plan
+          path: recovery-release-plan.json

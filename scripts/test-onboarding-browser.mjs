@@ -6,7 +6,7 @@ import {resolve,extname,sep} from 'node:path';
 const root=resolve('www/mysportdairy.ru');
 const html='<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/onboarding.css?v=7"><link rel="stylesheet" href="/motivator.css?v=5.0.5"><body><div id="app"><main id="content"><header class="page-head"><h1>Мой план</h1><button class="button" data-action="new" data-value="plan" data-tour-id="plan-create">Настоящий план</button></header><div class="plan-calendar" data-tour-id="plan-calendar">Календарь</div><div data-detailed-loadmap data-tour-id="plan-load">Карта нагрузки</div></main></div><script type="module" src="/fixture.js"></script></body></html>';
 const fixture=await readFile(new URL('./onboarding-browser-fixture.mjs',import.meta.url),'utf8');
-const mime={'.js':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.webp':'image/webp','.png':'image/png','.svg':'image/svg','.woff2':'font/woff2'};
+const mime={'.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.webp':'image/webp','.png':'image/png','.svg':'image/svg','.woff2':'font/woff2'};
 const server=createServer(async(req,res)=>{
  try{
   const path=new URL(req.url,'http://127.0.0.1').pathname;

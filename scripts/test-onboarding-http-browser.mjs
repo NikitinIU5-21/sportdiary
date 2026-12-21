@@ -47,10 +47,17 @@ try{
  for(const login of ['learner-one','learner-two'])await api(admin.page,'accounts',{action:'create',login,password:'fixture-first-123'});
  const first=await newPage(),p=first.page;
  await api(p,'onboarding',undefined,401);
+ await api(p,'recovery/journal?day=2026-12-21',undefined,401);
+ await api(admin.page,'recovery/journal?day=2026-12-21',undefined,403);
  await login(p,'learner-one','fixture-first-123');
  await p.locator('#access-form [name=confirm]').waitFor();
  await api(p,'onboarding',undefined,403);
  await changePassword(p,'fixture-second-123');
+ const recoveryDay='2026-12-21';
+ const savedRecovery=await api(p,'recovery/journal',{day:recoveryDay,revision:0,data:{energy:4}});
+ assert.equal(savedRecovery.journal.data.energy,4);
+ await api(p,'recovery/journal?day='+recoveryDay+'&athlete=learner-two',undefined,403);
+ await api(p,'recovery/journal',{day:recoveryDay,revision:0,data:{energy:1}},409);
  let state=(await api(p,'onboarding')).onboarding;
  assert.equal(state.welcome,'pending');assert.ok(state.cohort.firstSeenAt);
  await api(p,'onboarding',{version:1,revision:state.revision,kind:'settings',settings:{intro:true,contextual:true,mascot:false}});
@@ -178,6 +185,25 @@ try{
  const other=await newPage();
  await login(other.page,'learner-two','fixture-first-123');
  await changePassword(other.page,'fixture-other-123');
+ assert.equal((await api(other.page,'recovery/journal?day='+recoveryDay)).journal,null);
+ await api(other.page,'recovery/journal',{day:recoveryDay,revision:savedRecovery.journal.revision,data:{energy:1}},409);
+ const otherRecovery=await api(other.page,'recovery/journal',{day:recoveryDay,revision:0,data:{energy:2}});
+ assert.equal(otherRecovery.journal.data.energy,2);
+ await api(other.page,'recovery/journal?day='+recoveryDay+'&athlete=learner-one',undefined,403);
+ await api(admin.page,'coach/admin',{coach:'learner-two',enabled:true,athletes:['learner-one']});
+ try {
+  await api(other.page,'state?athlete=learner-one');
+  await api(q,'coach/consent',{coach:'learner-two',consent:false});
+  assert.equal((await api(other.page,'recovery/journal?day='+recoveryDay+'&athlete=learner-one')).journal.data.energy,4);
+  await api(q,'coach/consent',{coach:'learner-two',consent:true});
+  assert.equal((await api(other.page,'recovery/journal?day='+recoveryDay+'&athlete=learner-one')).journal.data.energy,4);
+  await api(other.page,'recovery/journal?athlete=learner-one',{day:recoveryDay,revision:savedRecovery.journal.revision,action:'delete'},403);
+  await api(other.page,'recovery/journal?athlete=learner-one',{day:recoveryDay,revision:savedRecovery.journal.revision,data:{energy:1}},403);
+  assert.equal((await api(q,'recovery/journal?day='+recoveryDay)).journal.data.energy,4);
+ } finally {
+  await api(admin.page,'coach/admin',{coach:'learner-two',enabled:false,athletes:[]});
+ }
+ await api(other.page,'recovery/journal?day='+recoveryDay+'&athlete=learner-one',undefined,403);
  const otherState=(await api(other.page,'onboarding')).onboarding;
  assert.equal(otherState.welcome,'pending');assert.equal(otherState.tours.main,undefined);
  assert.equal((await api(other.page,'state')).diary.workouts.length,0);

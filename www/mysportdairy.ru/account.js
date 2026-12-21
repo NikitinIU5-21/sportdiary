@@ -3,8 +3,8 @@ export const setAthlete=id=>{activeAthlete=id||"";};
 export const getAthlete=()=>activeAthlete;
 export async function request(endpoint,body) {
  if(activeAthlete&&!["logout","coach/summary","coach/consent","coach/admin","coach/batch"].includes(endpoint)){
-  if(!["state","record","body","exercise/media"].includes(endpoint))throw new Error("Действие доступно только в личном дневнике.");
-  endpoint+="?athlete="+encodeURIComponent(activeAthlete);
+  if(!["state","record","body","exercise/media"].includes(endpoint)&&!(body===undefined&&/^recovery\/journal\?day=\d{4}-\d{2}-\d{2}$/.test(endpoint)))throw new Error("Действие доступно только в личном дневнике.");
+  endpoint+=(endpoint.includes("?")?"&":"?")+"athlete="+encodeURIComponent(activeAthlete);
  }
  const response=await fetch("./api/"+endpoint,body===undefined?{cache:"no-store"}:{
   method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)

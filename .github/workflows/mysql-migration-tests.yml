@@ -78,3 +78,6 @@ jobs:
         run: php scripts/test-gym-club-acl-mysql.php
       - name: Account purge with club access references
         run: php scripts/test-account-purge-club-access.php
+
+      - name: Recovery journal isolation and revision conflicts on isolated fixture
+        run: php scripts/test-recovery-journal-mysql.php

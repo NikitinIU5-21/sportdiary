@@ -170,6 +170,8 @@ await import('./test-gym-instances.mjs');
 for(const p of ['/gym.js?v=5','/gym-instances.js?v=2','/gym-qr.js?v=1',"/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-gymqr01-gymqr02"])assert(cached.includes(p));
 await import('./test-gym-qr.mjs');
 execFileSync('php',['scripts/test-gym-code-aead.php'],{stdio:'inherit'});
+execFileSync('php',['scripts/test-recovery-journal.php'],{stdio:'inherit'});
+execFileSync('php',['scripts/test-recovery-acl.php'],{stdio:'inherit'});
 
 for(const p of ['/gym.js?v=6','/gym.css?v=2','/gym-qr-center.js?v=1','/gym-qr-labels.js?v=1','/vendor/qrcode-generator.js?v=2.0.4-pinned1',"/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-gymqr01-gymqr02-gymqr03"])assert(cached.includes(p));
 await import('./test-gym-qr-labels.mjs');
@@ -222,3 +224,6 @@ for(const p of ["/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap
 
 await import('./test_catalog_anatomy_integration.mjs');
 for(const p of ["/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-catalogschedule5-pwacanonical1-acl1-gymqr05b-analyticsgate1-aggregateon1-hms1-library55-stretch-gymfit-hms1-catalog2-covers1-maps1-motionpass1-motionsettings1-motioncalibration1-longaxis1-relativepose1-motionresume1-clubaccess07-workoutcompact1-roles1-assign1-aead1-membership1-restcollapse1-anatomy2f","/plan-map-engine.js?v=4-anatomy2","/plan-map.js?v=4-anatomy2","/plan-load.js?v=20261220-anatomy2f","/planner.js?v=20261220-anatomy2f","/workout-generator-engine.js?v=20261220-anatomy2f","/workout-generator.js?v=20261220-anatomy2f","/avatar/panel.js?v=20261220-anatomy2f","/avatar/scene.js?v=20261220-anatomy2f","/avatar/atlas/view.js?v=20261220-anatomy2f","/avatar/settings.js?v=20261220-anatomy2f","/workout-library-ui.js?v=5-anatomy2"])assert(cached.includes(p),'Missing anatomy integration offline asset '+p);
+
+// Recovery MVP isolated UI and state contract (#167).
+execFileSync(process.execPath,['--test','tests/recovery-state.test.mjs','tests/recovery-ui.test.mjs','tests/recovery-load.test.mjs','tests/recovery-journal.test.mjs','tests/recovery-journal-api.test.mjs','tests/recovery-model.test.mjs','tests/recovery-recommendations.test.mjs'],{stdio:'inherit'});

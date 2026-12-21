@@ -73,6 +73,7 @@ jobs:
           if ! git cat-file -e "$base^{commit}" 2>/dev/null; then base="$GITHUB_SHA"; args+=(--full); fi
           python3 scripts/release_risk.py "$base" "$GITHUB_SHA" "${args[@]}" | tee "$RUNNER_TEMP/risk.json"
           python3 -m unittest discover -s scripts -p test_release_risk.py
+          python3 -m unittest discover -s scripts -p test_recovery_release_plan.py
           for key in risk deploy special; do printf '%s=%s\n' "$key" "$(jq -r ".$key" "$RUNNER_TEMP/risk.json")" >> "$GITHUB_OUTPUT"; done
           printf 'baseline=%s\n' "$baseline" >> "$GITHUB_OUTPUT"
           expected=false
@@ -108,6 +109,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node scripts/test_workout_history_browser.mjs
       - run: node scripts/test_settings_redesign_browser.mjs
+      - run: node scripts/test-recovery-journal-browser.mjs
   full:
     needs: classify
     if: needs.classify.outputs.risk == 'standard' || needs.classify.outputs.risk == 'major'

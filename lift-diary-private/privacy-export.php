@@ -49,6 +49,7 @@ function privacyExport(PDO $db,array $u,string $sessionToken,string $password): 
             'bodyDrafts'=>['body_drafts','SELECT day,revision,data,updated FROM body_drafts WHERE owner=? ORDER BY day',['day','revision','data','updated']],
             'photoMetadata'=>['body_photos','SELECT day,pose,bytes FROM body_photos WHERE owner=? ORDER BY day,pose',['day','pose','bytes']],
             'photoAccess'=>['body_photo_access','SELECT mode,share_coach FROM body_photo_access WHERE owner=?',['mode','share_coach']],
+            'recoveryJournal'=>['recovery_journal','SELECT day,data,revision FROM recovery_journal WHERE owner=? ORDER BY day',['day','data','revision']],
             'restSettings'=>['rest_settings','SELECT settings FROM rest_settings WHERE owner=?',['settings']],
             'pushSettings'=>['push_settings','SELECT settings FROM push_settings WHERE owner=?',['settings']],
             'generatorPreferences'=>['generator_preferences','SELECT preferences FROM generator_preferences WHERE owner=?',['preferences']],

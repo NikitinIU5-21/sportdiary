@@ -1,0 +1,99 @@
+name: REG.RU Recovery schema apply
+run-name: Recovery schema APPLY ${{ inputs.reviewed_sha }}
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: Exact verified installed baseline SHA
+        required: true
+        type: string
+      reviewed_sha:
+        description: Exact reviewed current main SHA
+        required: true
+        type: string
+      preview_run_id:
+        description: Matching successful Recovery schema preview run
+        required: true
+        type: string
+      confirmation:
+        description: Enter APPLY RECOVERY SCHEMA
+        required: true
+        type: string
+        default: 'NO'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify reviewed main, successful CI and exact matching Preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASELINE: ${{ inputs.baseline }}
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+          PREVIEW_ID: ${{ inputs.preview_run_id }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          set -euo pipefail
+          test "$CONFIRMATION" = 'APPLY RECOVERY SCHEMA'
+          [[ "$PREVIEW_ID" =~ ^[0-9]+$ ]]
+          test "$REVIEWED_SHA" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&status=success" | jq -e --arg sha "$GITHUB_SHA" 'any(.workflow_runs[]; .head_sha==$sha and .head_branch=="main" and .conclusion=="success")'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIEW_ID" | jq -e --arg sha "$REVIEWED_SHA" --arg baseline "$BASELINE" '.head_sha==$sha and .head_branch=="main" and .event=="workflow_dispatch" and .status=="completed" and .conclusion=="success" and .path==".github/workflows/reg-recovery-preview.yml" and .display_title==("Recovery schema preview "+$baseline+" / "+$sha)'
+          python3 scripts/recovery_release_plan.py --baseline "$BASELINE" --reviewed-sha "$REVIEWED_SHA" > "$RUNNER_TEMP/expected-recovery-plan.json"
+          gh run download "$PREVIEW_ID" -n recovery-preview -D "$RUNNER_TEMP/verified-recovery-preview"
+          cmp "$RUNNER_TEMP/expected-recovery-plan.json" "$RUNNER_TEMP/verified-recovery-preview/recovery-release-plan.json"
+          log="$RUNNER_TEMP/verified-recovery-preview/recovery-preview.log"
+          for marker in RECOVERY_PREVIEW_ONLY PRODUCTION_SCHEMA_NOT_MODIFIED SSH_REMOTE_OPERATION_OK; do grep -Fxq "$marker" "$log"; done
+          test "$(grep -Ec '^RECOVERY_SCHEMA_STATE=(PENDING|READY)$' "$log")" = 1
+          state="$(grep -Ex 'RECOVERY_SCHEMA_STATE=(PENDING|READY)' "$log" | cut -d= -f2 | tr '[:upper:]' '[:lower:]')"
+          printf 'RECOVERY_PREVIEW_STATE=%s\n' "$state" >> "$GITHUB_ENV"
+      - name: Validate guarded operation locally
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/reg_driver.py scripts/reg_remote.py
+          python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
+      - name: Apply only the additive Recovery schema after verified backup
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: recovery_schema_apply
+          BASELINE: ${{ inputs.baseline }}
+          RECOVERY_REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+          RECOVERY_PREVIEW_ID: ${{ inputs.preview_run_id }}
+          RECOVERY_CONFIRMATION: ${{ inputs.confirmation }}
+          APPLY: 'true'
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/recovery-schema-apply.log"
+          grep -Fxq RECOVERY_SCHEMA_STATE=READY "$RUNNER_TEMP/recovery-schema-apply.log"
+          grep -Fxq SSH_REMOTE_OPERATION_OK "$RUNNER_TEMP/recovery-schema-apply.log"
+          if grep -Fxq RECOVERY_SCHEMA_APPLY_OK "$RUNNER_TEMP/recovery-schema-apply.log"; then
+            grep -Eq '^VERIFIED_BACKUP_ID=.+$' "$RUNNER_TEMP/recovery-schema-apply.log"
+          else
+            grep -Fxq RECOVERY_SCHEMA_ALREADY_READY "$RUNNER_TEMP/recovery-schema-apply.log"
+          fi
+          echo "Recovery schema ready; no application files deployed." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recovery-schema-apply
+          path: |
+            ${{ runner.temp }}/recovery-schema-apply.log
+            ${{ runner.temp }}/expected-recovery-plan.json
