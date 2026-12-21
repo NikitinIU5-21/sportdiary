@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import fs from 'node:fs/promises';
+import http from 'node:http';
+const root=new URL('../www/mysportdairy.ru/',import.meta.url);
+const server=http.createServer(async(req,res)=>{try{
+ const path=new URL(req.url,'http://localhost').pathname;
+ if(path==='/'){res.setHeader('content-type','text/html');res.end('<meta name="viewport" content="width=device-width, initial-scale=1"><main id="recovery"></main>');return;}
+ if(!/^\/recovery-[a-z-]+\.mjs$/.test(path)&&path!=='/recovery.css'){res.statusCode=404;res.end();return;}
+ res.setHeader('content-type',path.endsWith('.mjs')?'text/javascript':'text/css');res.end(await fs.readFile(new URL(path.slice(1),root)));
+}catch{res.statusCode=500;res.end();}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+let browser;
+try{
+ browser=await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE}:{});
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:'+server.address().port);
+ await page.evaluate(async()=>{
+  const {mountRecovery}=await import('/recovery-ui.mjs');
+  const records=new Map();
+  mountRecovery(document.querySelector('#recovery'),{today:new Date(2026,11,21,12),journalApi:{
+   read:async day=>records.get(day)??null,
+   save:async(day,data,revision)=>{records.set(day,{day,data,revision:revision+1});},
+   remove:async day=>records.delete(day)
+  }});
+ });
+ const host=page.locator('#recovery');
+ await host.locator('#logBtn').click();
+ await host.locator('input[name=sleepMinutes]').fill('450');
+ await host.locator('input[name=energy]').fill('4');
+ await host.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await host.locator('#sleepValue').filter({hasText:'7 ч 30 мин'}).waitFor();
+ await host.locator('[data-day="20"]').click();
+ await host.locator('#dayLog').filter({hasText:'Нет записи'}).waitFor();
+ await host.locator('[data-day="21"]').click();
+ await host.locator('#sleepBtn').click();
+ assert.equal(await host.locator('input[name=energy]').inputValue(),'4');
+ await host.locator('input[name=energy]').fill('5');
+ await host.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await host.locator('#dayLog').filter({hasText:'Энергия: 5'}).waitFor();
+ await host.locator('#editLog').click();
+ page.once('dialog',d=>d.accept());
+ await host.getByRole('button',{name:'Удалить запись'}).click();
+ await host.locator('#dayLog').filter({hasText:'Нет записи'}).waitFor();
+ assert.deepEqual(errors,[]);console.log('RECOVERY_JOURNAL_BROWSER_OK');
+}finally{await browser?.close();await new Promise(r=>server.close(r));}
