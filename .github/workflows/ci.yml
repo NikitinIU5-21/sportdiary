@@ -108,6 +108,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node scripts/test_workout_history_browser.mjs
       - run: node scripts/test_settings_redesign_browser.mjs
+      - run: node scripts/test-recovery-journal-browser.mjs
   full:
     needs: classify
     if: needs.classify.outputs.risk == 'standard' || needs.classify.outputs.risk == 'major'
