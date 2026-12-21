@@ -49,9 +49,22 @@ function personalBackupList(stdClass $b,string $key,int $max): array {
 function personalBackupRestore(PDO $db,string $owner,stdClass $b,bool $apply): array {
     if(($b->format??null)!=='mysportdairy-personal'||($b->version??null)!==1||!is_bool($b->includesPhotos??null)||strlen(encodeJson($b))>PERSONAL_BACKUP_MAX)throw new DomainException('Неподдерживаемый формат или размер копии.');
     $exercises=personalBackupList($b,'exercises',10000);$records=personalBackupList($b,'records',50000);$measurements=personalBackupList($b,'measurements',50000);$photos=personalBackupList($b,'photos',10000);
+    $journal=property_exists($b,'recoveryJournal')?personalBackupList($b,'recoveryJournal',50000):[];
+    if($journal&&!backupRecoveryTable($db))throw new DomainException('Дневник восстановления пока недоступен.');
     if(!$b->includesPhotos&&$photos)throw new DomainException('Неверный раздел фотографий.');
-    return catalogTransaction($db,function()use($db,$owner,$apply,$exercises,$records,$measurements,$photos){
+    return catalogTransaction($db,function()use($db,$owner,$apply,$exercises,$records,$measurements,$photos,$journal){
         $result=['add'=>[],'skip'=>[],'conflict'=>[]];foreach($result as &$counts)foreach(['exercises','workout','plan','template','measurements','photos'] as $k)$counts[$k]=0;unset($counts);
+        $newJournal=[];$journalSeen=[];
+        if($journal){
+            foreach($result as &$counts)$counts['recoveryJournal']=0;unset($counts);
+            foreach($journal as $entry){
+                if(!$entry instanceof stdClass||!validRecoveryJournalDay($entry->day??null)||isset($journalSeen[$entry->day])||($data=cleanRecoveryJournal($entry->data??null))===null)throw new DomainException('Некорректная запись восстановления.');
+                $journalSeen[$entry->day]=true;
+                $old=readRecoveryJournal($db,$owner,$entry->day);
+                if($old!==null){$result[$old['data']==$data?'skip':'conflict']['recoveryJournal']++;continue;}
+                $newJournal[]=[$entry->day,(object)$data];$result['add']['recoveryJournal']++;
+            }
+        }
         $visible=[];$names=[];$ids=[];
         foreach(query($db,"SELECT owner,id,canonical,archived,muscle,tracking,description,muscle_detail FROM exercises WHERE owner='' OR owner=?",$owner)->fetchAll() as $e){
             $visible[$e['id']]=true;if((int)$e['archived']!==2)$names[$e['canonical']]=true;$ids[$e['id']]=$e;
@@ -119,6 +132,7 @@ function personalBackupRestore(PDO $db,string $owner,stdClass $b,bool $apply): a
         foreach($photoDays as $day=>$group)if(!isset($seen[$day]))throw new DomainException('Фото без контрольной записи.');
         if($photoBytes&&$before+$photoBytes>$policy['limitBytes'])throw new DomainException('Недостаточно места для восстановления фотографий.');
         if($apply){
+            foreach($newJournal as [$day,$data])if(!writeRecoveryJournal($db,$owner,$day,$data,0))throw new DomainException('Дневник изменился. Повтори предварительную проверку.');
             foreach($newExercises as $e)query($db,'INSERT INTO exercises(owner,id,name,canonical,muscle,description,muscle_detail,tracking,archived) VALUES(?,?,?,?,?,?,?,?,?)',$owner,...$e);
             foreach($newRecords as $r)query($db,'INSERT INTO records(owner,kind,id,data) VALUES(?,?,?,?)',$owner,...$r);
             foreach($newMeasurements as $m)query($db,'INSERT INTO body_measurements(owner,day,data) VALUES(?,?,?)',$owner,...$m);
