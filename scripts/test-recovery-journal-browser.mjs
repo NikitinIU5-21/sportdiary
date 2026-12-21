@@ -18,10 +18,10 @@ try{
  await page.goto('http://127.0.0.1:'+server.address().port);
  await page.evaluate(async()=>{
   const {mountRecovery}=await import('/recovery-ui.mjs');
-  const records=new Map();
+  const records=new Map();window.recoveryFixture=records;
   mountRecovery(document.querySelector('#recovery'),{today:new Date(2026,11,21,12),loadSource:{workouts:[{date:'2026-12-20',items:[{id:'bench',sets:[{reps:8}]}]}],getExercise:id=>({id}),areaOptions:[['chest','Грудь']],exerciseAnatomicalAreas:(e,role)=>role==='primary'?['chest']:[],activityKind:()=> 'strength'},journalApi:{
    read:async day=>records.get(day)??null,
-   save:async(day,data,revision)=>{records.set(day,{day,data,revision:revision+1});},
+   save:async(day,data,revision)=>{if((records.get(day)?.revision??0)!==revision)throw Object.assign(new Error('Conflict'),{status:409});records.set(day,{day,data,revision:revision+1});},
    remove:async day=>records.delete(day)
   }});
  });
@@ -45,6 +45,14 @@ try{
  await host.locator('input[name=energy]').fill('5');
  await host.getByRole('button',{name:'Сохранить',exact:true}).click();
  await host.locator('#dayLog').filter({hasText:'Энергия: 5'}).waitFor();
+ await host.locator('#editLog').click();
+ await page.evaluate(()=>{const day='2026-12-21';const old=window.recoveryFixture.get(day);window.recoveryFixture.set(day,{...old,revision:old.revision+1,data:{...old.data,energy:3}});});
+ await host.locator('input[name=energy]').fill('2');
+ await host.getByRole('button',{name:'Сохранить',exact:true}).click();
+ const reload=host.getByRole('button',{name:'Загрузить актуальную запись'});await reload.waitFor();
+ assert.equal(await host.getByRole('button',{name:'Сохранить',exact:true}).isDisabled(),true);
+ page.once('dialog',d=>d.accept());await reload.click();
+ await host.locator('#dayLog').filter({hasText:'Энергия: 3'}).waitFor();
  await host.locator('#editLog').click();
  page.once('dialog',d=>d.accept());
  await host.getByRole('button',{name:'Удалить запись'}).click();
