@@ -11,3 +11,10 @@ export function describeRecovery({dailyLoads=[],journal=null,historyAvailable=fa
   journal:journal?{sleepMinutes:journal.sleepMinutes??null,fatigue:journal.fatigue??null,soreness:journal.soreness??null,energy:journal.energy??null}:null
  };
 }
+
+export function describeRecoveryAreas({areaOptions,dailyLoads=[],journal=null,historyAvailable=false}){
+ return Object.fromEntries(areaOptions.map(([id])=>[id,describeRecovery({
+  dailyLoads:dailyLoads.map(day=>({daysAgo:day.daysAgo,strength:day.areas?.[id]?.strength??0})),
+  journal,historyAvailable
+ })]));
+}
