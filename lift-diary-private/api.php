@@ -652,6 +652,26 @@ function handleRequest(array $config): void
         gymClubAccessMineEndpoint($db,$user,$post);
         return;
     }
+    if ($path === '/api/recovery/journal') {
+        if ($accountType !== 'athlete') { fail('Недостаточно прав.',403); return; }
+        require_once __DIR__.'/recovery-journal.php';
+        $day = $post ? ($body->day ?? null) : ($_GET['day'] ?? null);
+        if (!validRecoveryJournalDay($day)) { fail('Некорректная дата.'); return; }
+        $owner = $user['login'];
+        if (!$post) { respond(['journal'=>readRecoveryJournal($db,$owner,$day)]); return; }
+        $revision = $body->revision ?? null;
+        $action = $body->action ?? 'save';
+        if (!is_int($revision) || $revision < 0 || !in_array($action,['save','delete'],true)) { fail('Некорректная операция.'); return; }
+        if ($action === 'delete') {
+            if ($revision < 1) { fail('Некорректная ревизия.'); return; }
+            $ok = deleteRecoveryJournal($db,$owner,$day,$revision);
+        } else {
+            if (cleanRecoveryJournal($body->data ?? null) === null) { fail('Проверь показатели дневника.'); return; }
+            $ok = writeRecoveryJournal($db,$owner,$day,$body->data,$revision);
+        }
+        if (!$ok) { respond(['error'=>'Запись уже изменена.','journal'=>readRecoveryJournal($db,$owner,$day)],409); return; }
+        respond(['journal'=>readRecoveryJournal($db,$owner,$day)]); return;
+    }
     if ($path === '/api/privacy') { require_once __DIR__.'/privacy.php'; privacyEndpoint($db,$user,$post,$body,$config,$token); return; }
     if ($path === '/api/profile/name' && $post) { updateAccountFirstName($db,$user,$body); return; }
     if (str_starts_with($path,'/api/anatomy-extra/')) {
