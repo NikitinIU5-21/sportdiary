@@ -1,3 +1,4 @@
+import {createRecoveryJournalApi} from "./recovery-journal-api.mjs?v=1";
 import {defaultLayout,cleanLayout,metricMarkup,overviewMarkup,mountOverviewEditor,readOverviewPending,saveOverviewPending,clearOverviewPending} from './overview-builder.js?v=5-catalog4';
 import {periodStats,exerciseWidget,measurementWidget} from './overview-analytics.js?v=1.2';
 import {periods} from './overview-builder.js?v=5-catalog4';
@@ -959,7 +960,7 @@ function render(focus=false) {
  const learningAllowed=!draft&&!getAthlete()&&!overviewDraft&&onboardingSettings().intro;
  const learningOptions={accountId:offlineOwner??account.login,characterOwner:offlineOwner??account.login,catalog,typeOf,canStart:()=>!!account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isContextActive(),appRoot:root,startReal:()=>{if(account&&!account.temporary&&!draft&&!getAthlete()&&!dialog.open&&!isOnboardingActive()&&!isContextActive())openEditor('workout');}};
  const content=root.querySelector("#content");
- if(current==="recovery"&&!draft&&!getAthlete()&&!account.admin&&!clubAdmin){const [y,m,d]=today().split("-").map(Number);mountRecovery(root.querySelector("#recovery-page"),{today:new Date(y,m-1,d,12),loadSource:{workouts:diary.workouts,getExercise,areaOptions,exerciseAnatomicalAreas,activityKind}});}
+ if(current==="recovery"&&!draft&&!getAthlete()&&!account.admin&&!clubAdmin){const [y,m,d]=today().split("-").map(Number);mountRecovery(root.querySelector("#recovery-page"),{today:new Date(y,m-1,d,12),loadSource:{workouts:diary.workouts,getExercise,areaOptions,exerciseAnatomicalAreas,activityKind},journalApi:createRecoveryJournalApi(request)});}
  const fitHost=content.querySelector("#catalog-gym-fit"),fitScope=currentScope();
  if(fitHost&&fitScope&&!draft)mountWorkoutLibrary(fitHost,{scope:fitScope,catalog,sources:()=>gymFitSources(workoutCatalogTab),load:()=>request("gym"),valid:()=>!draft&&page()==="templates"&&fitScope===currentScope()&&!getAthlete(),actions:templateActions,apply:record=>openEditor("workout",record)});
  if(current==="gym-qr"&&!draft&&!getAthlete()){
