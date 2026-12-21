@@ -26,7 +26,7 @@ const server=http.createServer(async(req,res)=>{try{
   if(p==='/api/auth/yandex/status'||p==='/api/auth/vk/status')return json({enabled:false});
   return json({});
  }
- res.setHeader('content-type',p.endsWith('.js')?'text/javascript':p.endsWith('.css')?'text/css':p.endsWith('.webp')?'image/webp':'text/html');
+ res.setHeader('content-type',(p.endsWith('.js')||p.endsWith('.mjs'))?'text/javascript':p.endsWith('.css')?'text/css':p.endsWith('.webp')?'image/webp':'text/html');
  res.end(await fs.readFile(root+(p==='/'?'index.html':p.slice(1))));
 }catch{res.statusCode=404;res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
