@@ -5,7 +5,7 @@ import http from 'node:http';
 const root=new URL('../www/mysportdairy.ru/',import.meta.url);
 const server=http.createServer(async(req,res)=>{try{
  const path=new URL(req.url,'http://localhost').pathname;
- if(path==='/'){res.setHeader('content-type','text/html');res.end('<meta name="viewport" content="width=device-width, initial-scale=1"><main id="recovery"></main>');return;}
+ if(path==='/'){res.setHeader('content-type','text/html');res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'");res.end('<meta name="viewport" content="width=device-width, initial-scale=1"><main id="recovery"></main>');return;}
  if(!/^\/recovery-[a-z-]+\.mjs$/.test(path)&&path!=='/recovery.css'){res.statusCode=404;res.end();return;}
  res.setHeader('content-type',path.endsWith('.mjs')?'text/javascript':'text/css');res.end(await fs.readFile(new URL(path.slice(1),root)));
 }catch{res.statusCode=500;res.end();}});
@@ -14,7 +14,7 @@ let browser;
 try{
  browser=await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE}:{});
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
- const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const errors=[];await page.addInitScript(()=>{window.recoveryCspViolations=[];document.addEventListener('securitypolicyviolation',e=>window.recoveryCspViolations.push(e.violatedDirective));});page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+server.address().port);
  await page.evaluate(async()=>{
   const {mountRecovery}=await import('/recovery-ui.mjs');
@@ -28,6 +28,9 @@ try{
  const host=page.locator('#recovery');
  await host.locator('[data-muscle="0"]').click();
  await host.locator('#muscleDetail').filter({hasText:'Последняя нагрузка: 1 дн. назад'}).waitFor();
+ assert.ok(Number(await host.locator('.bar rect').first().getAttribute('width'))>0);
+ assert.ok(await host.locator('.recovery-daybar rect').evaluateAll(nodes=>nodes.some(n=>Number(n.getAttribute('height'))>0)));
+ assert.equal(await host.locator('[style]').count(),0);
  await host.locator('#recs').filter({hasText:'Недавняя нагрузка: Грудь'}).waitFor();
  await host.locator('#logBtn').click();
  await host.locator('input[name=sleepMinutes]').fill('450');
@@ -67,5 +70,5 @@ try{
   for(const id of ['logBtn','sleepBtn','editLog'])assert.equal(await host.locator('#'+id).isVisible(),false);
   assert.equal(await host.locator('#journalEditor input').count(),0);
  }
- assert.deepEqual(errors,[]);console.log('RECOVERY_JOURNAL_BROWSER_OK');
+ assert.deepEqual(await page.evaluate(()=>window.recoveryCspViolations),[]);assert.deepEqual(errors,[]);console.log('RECOVERY_JOURNAL_BROWSER_OK');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

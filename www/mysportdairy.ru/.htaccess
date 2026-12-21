@@ -6,7 +6,7 @@ RewriteCond %{HTTP_HOST} ^(www[.])?mysportdiary[.]online$ [NC]
 RewriteRule ^ https://mysportdiary.ru%{REQUEST_URI} [R=302,L,NE]
 RewriteCond %{HTTP_HOST} ^(www[.])?mysportdairy[.]ru$ [NC]
 RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
-RewriteCond %{REQUEST_URI} ![.](js|css|webmanifest|png|jpg|webp|svg|woff2|json|mp4|ico)$ [NC]
+RewriteCond %{REQUEST_URI} ![.](js|mjs|css|webmanifest|png|jpg|webp|svg|woff2|json|mp4|ico)$ [NC]
 RewriteRule ^(?!api(?:/|$)|api[.]php$|[.]well-known/).* https://mysportdiary.ru%{REQUEST_URI} [R=302,L,NE]
 RewriteCond %{HTTP_HOST} ^(www[.])?mysportdiary[.]ru$ [NC]
 RewriteCond %{HTTP:X-Forwarded-Proto} !^https$ [NC,OR]
@@ -20,6 +20,7 @@ RewriteRule ^api/[a-z/-]+$ api.php [END]
   Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data:; frame-src 'self' https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'"
 </IfModule>
 AddType application/manifest+json .webmanifest
+AddType text/javascript .mjs
 <IfModule mod_headers.c>
 <FilesMatch "^(sw\.js|manifest\.webmanifest|index\.html)$">
 Header always set Cache-Control "no-cache, must-revalidate"

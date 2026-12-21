@@ -18,3 +18,9 @@ CLI `migrate-recovery-journal.php --preview [config.php]` проверяет т�
 
 ## Приёмка
 Проверить карту, периоды, дневник, конфликт двух устройств, экспорт/импорт, удаление аккаунта, отсутствие кэширования личных ответов API. Откат приложения не должен удалять таблицу и пользовательские данные. Не публиковать до отдельного согласования владельца.
+
+## Git-only preflight
+Workflow `.github/workflows/recovery-release-plan.yml` builds an exact file manifest using `scripts/recovery_release_plan.py` from full installed baseline and reviewed checkout SHA. It never uses SSH, credentials, production, or Apply; it rejects unrelated files, missing files, deletions, wrong SHA, non-regular files and unreviewed .htaccess changes. The first-install package explicitly includes nine .mjs modules, the additive recovery schema and the corresponding CLI, and Apache MIME type/legacy redirect for .mjs. This is not a REG.RU Preview and does not verify installed baseline or schema remotely. A separate restricted remote release operation is still required. Tests run with synthetic local Git repositories.
+
+## CSP
+No inline-style graph dimensions; SVG geometry attributes and external stylesheet preserve existing strict CSP. Apache serves .mjs as text/javascript. Browser test includes the existing self-only CSP and checks for violations. Local Chromium unavailable; CI is required to confirm this browser test.
