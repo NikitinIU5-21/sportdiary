@@ -1,0 +1,51 @@
+import {createRecoveryState,selectRecoveryPeriod} from './recovery-state.mjs?v=1';
+import {shapes,silhouette,femaleSilhouette} from './recovery-map.mjs?v=1';
+// Original prototype structure; only empty states until real data/ACL are connected.
+export const markup = `<div id="today" class="heading section"><div><h1>Восстановление</h1><div class="muted" id="dateLabel"></div></div><div class="controls"><button id="theme" type="button">☀ Светлая</button><button class="primary" id="logBtn" disabled>+ Самочувствие</button></div></div><div class="grid overview"><section class="card hero"><div class="dial" id="dial"><div class="dial-inner"><div class="big" id="score">—</div><div class="small muted">Готовность</div></div></div><div><h2 id="status">Недостаточно данных</h2><p id="statusText" class="muted">Оценка готовности пока недоступна.</p><div class="small muted">Не является медицинским измерением</div></div></section><div class="grid metrics"><section class="card metric"><div class="muted">☾ Сон</div><div class="big" id="sleepValue">—</div><span class="small muted" id="sleepQuality">Нет записи</span></section><section class="card metric"><div class="muted">▥ Нагрузка</div><div class="big" id="loadValue">—</div><span class="small muted">История ещё не подключена</span></section></div></div>
+<section id="muscles" class="section"><h2>Карта восстановления мышц</h2><div class="grid mapgrid"><div class="card"><div class="panelhead"><h3>Анатомические области</h3><div class="controls"><button id="male" class="active">М</button><button id="female">Ж</button></div></div><div class="bodybox" id="bodybox"><figure><svg id="front" viewBox="0 0 160 320" aria-label="Вид спереди"></svg><figcaption class="small muted">Спереди</figcaption></figure><figure><svg id="back" viewBox="0 0 160 320" aria-label="Вид сзади"></svg><figcaption class="small muted">Сзади</figcaption></figure></div><div class="legend">Серый — нет данных о нагрузке</div><p class="note">Схематические модели М/Ж, не анатомический атлас. Выберите область на схеме. Сейчас данные нагрузки не подключены.</p></div><div class="card"><h3>По группам мышц</h3><div class="musclelist" id="muscleList"></div><div class="detail" id="muscleDetail" aria-live="polite"></div></div></div></section>
+<section class="section" id="history"><h2>Нагрузка и сон</h2><div class="grid history"><div class="card"><div class="panelhead"><h3>История нагрузки</h3><div class="controls"><button id="week" class="active">7 дней</button><button id="month">30 дней</button></div></div><div class="chart" id="loadChart" aria-label="Нагрузка по дням"></div><p class="note">История завершённых тренировок будет подключена следующим пакетом.</p><div id="sessions" class="sessions"></div></div><div class="card"><div class="panelhead"><h3>Сон</h3><button id="sleepBtn" disabled>Изменить</button></div><div class="big" id="sleepBig">—</div><div class="small muted" id="sleepSource">Дневник сна пока не подключён.</div><div id="sleepStats"></div><div class="detail"><b>Спортивные часы</b><div class="small muted">Zepp/Amazfit — будущая интеграция. Ручной дневник появится отдельным пакетом.</div></div></div></div></section>
+<section class="section" id="recommend"><h2>Рекомендации на выбранный день</h2><div class="grid recommend" id="recs"></div><p class="note">Рекомендации появятся после проверки модели и подключения источников данных.</p></section><section class="section" id="calendar"><h2>Календарь</h2><div class="grid calendar-wrap"><div class="card"><div class="panelhead"><h3 id="monthLabel"></h3><div class="controls"><button id="prev" aria-label="Предыдущий месяц">‹</button><button id="next" aria-label="Следующий месяц">›</button></div></div><div id="calendarGrid" class="calendar"></div><div class="legend">Серый — нет данных о нагрузке</div></div><div class="card"><h3>Дневник самочувствия</h3><div id="dayLog"></div><button id="editLog" class="primary" disabled>+ Записать самочувствие</button></div></div></section><p class="note">Дневник сна и самочувствия временно недоступен: защищённое хранение ещё не подключено.</p>`;
+export const dayKey = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+export function monthDays(date) {
+ const year=date.getFullYear(), month=date.getMonth();
+ return {offset:(new Date(year,month,1,12).getDay()+6)%7,days:Array.from({length:new Date(year,month+1,0).getDate()},(_,i)=>new Date(year,month,i+1,12))};
+}
+export function selectRecoveryArea(state,index) {
+ if(!Number.isInteger(index)||index<0||index>=state.areas.length) throw new RangeError('Unsupported recovery area');
+ return {...state,selectedArea:index};
+}
+export function mapMarkup(areas,selected,model,side) {
+ return `<path class="silhouette" d="${model==='f'?femaleSilhouette:silhouette}"/>`+shapes[side].map(([i,p])=>`<path class="zone ${selected===i?'selected':''}" tabindex="0" role="button" aria-pressed="${selected===i}" aria-label="${areas[i].name}" data-zone="${i}" d="${p}"><title>${areas[i].name}: нет данных</title></path>`).join('');
+}
+export function mountRecovery(host,{today=new Date()}={}) {
+ if(!host)return;
+ const shadow=host.shadowRoot??host.attachShadow({mode:'open'});
+ const current=new Date(today.getFullYear(),today.getMonth(),today.getDate(),12);
+ let selected=new Date(current),view=new Date(current.getFullYear(),current.getMonth(),1,12),model='m',state=createRecoveryState();
+ host.dataset.theme='dark';
+ shadow.innerHTML='<link rel="stylesheet" href="./recovery.css?v=1">'+markup;
+ const $=id=>shadow.getElementById(id); const fmt=d=>d.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
+ function chooseArea(i){state=selectRecoveryArea(state,i);renderMap();}
+ function renderMap(){
+  for(const side of ['front','back']){$(side).innerHTML=mapMarkup(state.areas,state.selectedArea,model,side);$(side).querySelectorAll('[data-zone]').forEach(el=>{el.addEventListener('click',()=>chooseArea(Number(el.dataset.zone)));el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chooseArea(Number(el.dataset.zone));$(side).querySelector(`[data-zone="${el.dataset.zone}"]`)?.focus();}});});}
+  $('bodybox').classList.toggle('model-f',model==='f');
+  for(const [id,value] of [['male','m'],['female','f']]){$(id).classList.toggle('active',model===value);$(id).setAttribute('aria-pressed',String(model===value));}
+  $('muscleList').innerHTML=state.areas.map((a,i)=>`<button class="muscle ${i===state.selectedArea?'sel':''}" data-muscle="${i}" aria-pressed="${i===state.selectedArea}"><span>${a.name}</span><span class="bar"></span><b>—</b></button>`).join('');
+  $('muscleList').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{chooseArea(Number(b.dataset.muscle));$('muscleList').querySelector(`[data-muscle="${b.dataset.muscle}"]`)?.focus();}));
+  $('muscleDetail').textContent=state.selectedArea===null?'Выберите анатомическую область.':state.areas[state.selectedArea].name+' — нет данных о нагрузке.';
+ }
+ function renderCalendar(){
+  const {offset,days}=monthDays(view);$('monthLabel').textContent=view.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
+  $('calendarGrid').innerHTML=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=>`<span class="weekday">${x}</span>`).join('')+'<span></span>'.repeat(offset)+days.map(d=>`<button class="day ${dayKey(d)===dayKey(selected)?'selected':''}" data-day="${d.getDate()}" aria-label="${fmt(d)}" aria-pressed="${dayKey(d)===dayKey(selected)}" ${d>current?'disabled':''}>${d.getDate()}</button>`).join('');
+  $('calendarGrid').querySelectorAll('button:not(:disabled)').forEach(b=>b.addEventListener('click',()=>{selected=new Date(view.getFullYear(),view.getMonth(),Number(b.dataset.day),12);renderDate();renderCalendar();$('calendarGrid').querySelector(`[data-day="${b.dataset.day}"]`)?.focus();}));
+  $('next').disabled=view.getFullYear()===current.getFullYear()&&view.getMonth()===current.getMonth();
+ }
+ function renderDate(){$('dateLabel').textContent=(dayKey(selected)===dayKey(current)?'Сегодня · ':'')+fmt(selected);$('dayLog').textContent=fmt(selected)+' — дневник самочувствия пока недоступен.';}
+ function renderPeriod(){for(const [id,p] of [['week',7],['month',30]]){$(id).classList.toggle('active',state.period===p);$(id).setAttribute('aria-pressed',String(state.period===p));}$('loadChart').textContent=`Нет данных за ${state.period} дней`;$('sessions').textContent='История тренировок пока не подключена.';}
+ $('theme').onclick=()=>{host.dataset.theme=host.dataset.theme==='dark'?'light':'dark';$('theme').textContent=host.dataset.theme==='dark'?'☀ Светлая':'☾ Тёмная';};
+ for(const [id,m] of [['male','m'],['female','f']])$(id).onclick=()=>{model=m;renderMap();};
+ for(const [id,p] of [['week',7],['month',30]])$(id).onclick=()=>{state=selectRecoveryPeriod(state,p);renderPeriod();};
+ $('prev').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1,12);renderCalendar();};$('next').onclick=()=>{if(!$('next').disabled){view=new Date(view.getFullYear(),view.getMonth()+1,1,12);renderCalendar();}};
+ $('recs').innerHTML='<div class="card">Недостаточно данных для рекомендаций.</div>';
+ renderMap();renderCalendar();renderDate();renderPeriod();
+}
