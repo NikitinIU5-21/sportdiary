@@ -202,7 +202,7 @@ def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
     operation = os.environ["OPERATION"]
-    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","gym_club_access_schema","gym_club_access_release","gym_code_aead_release","account_role_preview","account_role_release","club_admin_audit_release","recovery_schema_preview","recovery_schema_apply"}:
+    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","gym_club_access_schema","gym_club_access_release","gym_code_aead_release","account_role_preview","account_role_release","club_admin_audit_release","recovery_schema_preview","recovery_schema_apply","recovery_release"}:
         raise RuntimeError("Invalid operation")
     # Temporary removal of manual support-confirmation gate; pinned host verification remains mandatory.
     print("NOTICE: external SSH fingerprint not independently confirmed; strict pinned host verification remains enabled", flush=True)
@@ -296,6 +296,27 @@ def main():
         # Always verify the actual installed baseline; never upload application files.
         payload.update(baseline_commit=baseline,baseline=manifest(tree(baseline)),
                        auth_schema_code=Path("scripts/auth-schema-migration.php").read_text(encoding="utf-8"))
+    elif operation == "recovery_release":
+        from recovery_release_plan import build_plan
+        baseline=os.environ["BASELINE"]
+        target=git("rev-parse","HEAD").decode().strip()
+        mode=os.environ.get("APPLY")
+        schema_apply_id=os.environ.get("RECOVERY_SCHEMA_APPLY_ID","")
+        if mode not in {"true","false"} or target!=os.environ["GITHUB_SHA"] or target!=os.environ.get("RECOVERY_REVIEWED_SHA") or not re.fullmatch(r"[0-9]+",schema_apply_id):
+            raise RuntimeError("Recovery release requires explicit mode, exact reviewed main and verified schema Apply")
+        if mode=="true":
+            preview_id=os.environ.get("RECOVERY_APP_PREVIEW_ID","")
+            confirmation=os.environ.get("RECOVERY_APP_CONFIRMATION","")
+            if not re.fullmatch(r"[0-9]+",preview_id) or confirmation!="APPLY RECOVERY APP":
+                raise RuntimeError("Recovery release requires explicit confirmation and matching app Preview")
+            payload.update(preview_id=preview_id,confirmation=confirmation)
+        package=build_plan(Path("."),baseline,target)
+        old,new=manifest(tree(baseline)),manifest(tree(target))
+        entries=tree(target)
+        files={f["path"]:base64.b64encode(content(entries[f["path"]])).decode("ascii") for f in package["files"]}
+        payload.update(baseline_commit=baseline,target_commit=target,baseline=old,target=new,blobs=files,schema_apply_id=schema_apply_id)
+        if len(json.dumps(payload).encode("utf-8"))>3*1024*1024:
+            raise RuntimeError("Recovery package exceeds bounded direct preview size")
     elif operation in {"recovery_schema_preview","recovery_schema_apply"}:
         from recovery_release_plan import build_plan
         baseline = os.environ["BASELINE"]

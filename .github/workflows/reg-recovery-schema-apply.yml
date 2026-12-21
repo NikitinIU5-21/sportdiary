@@ -94,4 +94,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: recovery-schema-apply
-          path: ${{ runner.temp }}/recovery-schema-apply.log
+          path: |
+            ${{ runner.temp }}/recovery-schema-apply.log
+            ${{ runner.temp }}/expected-recovery-plan.json

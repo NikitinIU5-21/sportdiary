@@ -262,6 +262,91 @@ class Operations(unittest.TestCase):
                 r.recovery_schema_apply(self.home,self.store,p)
             run.assert_not_called()
 
+    def recovery_app_payload(self,apply=False):
+        p=self.recovery_preview_payload()
+        apache=r.ROOTS[0]+"/.htaccess"
+        old=b"RewriteRule (js|css|webmanifest|\nAddType application/manifest+json .webmanifest\n"
+        new=old.replace(b"(js|css|webmanifest|",b"(js|mjs|css|webmanifest|").replace(b"AddType application/manifest+json .webmanifest",b"AddType application/manifest+json .webmanifest\nAddType text/javascript .mjs")
+        r.safe_path(self.home,apache).write_bytes(old)
+        p["baseline"][apache]=h(old)
+        files=dict.fromkeys(r.RECOVERY_PREVIEW_FILES,b"new")
+        files[apache]=new
+        files[r.ROOTS[1]+"/recovery-schema.php"]=p.pop("schema_code").encode()
+        files[r.ROOTS[1]+"/recovery-journal.sql"]=r.RECOVERY_CREATE_SQL.encode()
+        p["target"].update({n:h(data) for n,data in files.items()})
+        p.update(operation="recovery_release",apply=apply,schema_apply_id="123",
+                 blobs={n:base64.b64encode(data).decode() for n,data in files.items()})
+        if apply:p.update(preview_id="456",confirmation="APPLY RECOVERY APP")
+        return p
+
+    def test_recovery_app_preview_no_writes_and_schema_ready(self):
+        p=self.recovery_app_payload()
+        with patch.object(r,"recovery_schema_preview",return_value="ready") as schema,patch.object(r,"backup") as backup,patch.object(r,"atomic_copy") as copy:
+            r.deploy(self.home,self.store,p)
+            schema.assert_called_once()
+            backup.assert_not_called()
+            copy.assert_not_called()
+        self.assertTrue(all(r.current(r.safe_path(self.home,n))==value for n,value in p["baseline"].items()))
+
+    def test_recovery_app_refuses_pending_schema_and_unreviewed_bundle(self):
+        p=self.recovery_app_payload(True)
+        with patch.object(r,"recovery_schema_preview",return_value="pending"),patch.object(r,"backup") as backup:
+            with self.assertRaisesRegex(RuntimeError,"schema Apply"):
+                r.deploy(self.home,self.store,p)
+            backup.assert_not_called()
+        for bad in ({**p,"confirmation":"NO"},{**p,"schema_apply_id":""},
+                    {**p,"target":{**p["target"],r.ROOTS[0]+"/other.js":h(b"new")}}):
+            with self.assertRaises(RuntimeError):
+                r.plan(self.home,bad)
+        self.assertTrue(all(r.current(r.safe_path(self.home,n))==value for n,value in p["baseline"].items()))
+
+    def test_recovery_app_apply_verified_backup_and_no_ddl(self):
+        p=self.recovery_app_payload(True)
+        with patch.object(r,"recovery_schema_preview",return_value="ready") as preflight,patch.object(r,"recovery_schema_metadata",return_value="ready"),patch.object(r,"backup",side_effect=lambda *a:self.fake_backup()),patch.object(r,"health"),patch.object(r,"verify_avatar_headers"),patch.object(r,"verify_recovery_http") as smoke,patch.object(r,"recovery_schema_apply") as ddl:
+            r.deploy(self.home,self.store,p)
+            self.assertEqual(preflight.call_count,2)
+            ddl.assert_not_called()
+            smoke.assert_called_once_with(p["target"])
+        self.assertTrue(all(r.current(r.safe_path(self.home,n))==value for n,value in p["target"].items()))
+        self.assertEqual(r.read_json(r.active(self.store)/"journal.json")["state"],"deployed")
+
+    def test_recovery_app_smoke_failure_rolls_files_back(self):
+        p=self.recovery_app_payload(True)
+        with patch.object(r,"recovery_schema_preview",return_value="ready"),patch.object(r,"recovery_schema_metadata",return_value="ready"),patch.object(r,"backup",side_effect=lambda *a:self.fake_backup()),patch.object(r,"health"),patch.object(r,"verify_avatar_headers"),patch.object(r,"verify_recovery_http",side_effect=RuntimeError("MIME")):
+            with self.assertRaisesRegex(RuntimeError,"rollback"):
+                r.deploy(self.home,self.store,p)
+        self.assertTrue(all(r.current(r.safe_path(self.home,n))==value for n,value in p["baseline"].items()))
+        self.assertTrue(all(not r.safe_path(self.home,n).exists() for n in r.RECOVERY_PREVIEW_NEW))
+
+    def test_recovery_app_http_smoke_checks_mime_hash_and_guest(self):
+        from email.message import Message
+        from urllib.error import HTTPError
+        from urllib.parse import urlsplit
+        class Reply:
+            status=200
+            def __init__(self,url,mime):
+                self.url=url
+                self.headers=Message()
+                self.headers["Content-Type"]=mime
+            def geturl(self):return self.url
+            def read(self,*args):return b"module"
+            def __enter__(self):return self
+            def __exit__(self,*args):return False
+        target={name:h(b"module") for name in r.RECOVERY_PREVIEW_NEW if name.endswith(".mjs")}
+        def response(url,**kwargs):
+            if urlsplit(url).path=="/api/recovery/journal":
+                raise HTTPError(url,401,"Unauthorized",{},io.BytesIO(b'{"error":"Login"}'))
+            return Reply(url,"text/javascript")
+        with patch.object(r.urllib.request,"urlopen",side_effect=response) as request:
+            r.verify_recovery_http(target)
+            self.assertEqual(request.call_count,len(target)+1)
+        with patch.object(r.urllib.request,"urlopen",side_effect=lambda url,**kw:Reply(url,"text/html")):
+            with self.assertRaisesRegex(RuntimeError,"MIME"):
+                r.verify_recovery_http(target)
+        with patch.object(r.urllib.request,"urlopen",side_effect=response):
+            with self.assertRaisesRegex(RuntimeError,"checksum"):
+                r.verify_recovery_http(dict.fromkeys(target,h(b"wrong")))
+
     def role_release_payload(self):
         names=r.ACCOUNT_ROLE_RELEASE_FILES
         migration="lift-diary-private/migrate-account-types.php"
