@@ -2,9 +2,21 @@
 declare(strict_types=1);
 require __DIR__.'/../lift-diary-private/storage.php';
 require __DIR__.'/../lift-diary-private/recovery-journal.php';
+require __DIR__.'/../lift-diary-private/recovery-schema.php';
 function ensureRecovery(bool $ok,string $m):void{if(!$ok)throw new RuntimeException($m);}
 $db=new PDO('mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4','lift_fixture','fixture-only-password',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
 $db->exec(file_get_contents(__DIR__.'/../lift-diary-private/recovery-journal.sql'));
+assertRecoverySchema($db);
+// Deliberately incompatible column in the isolated fixture only.
+$db->exec('ALTER TABLE recovery_journal MODIFY revision BIGINT NOT NULL');
+try {
+ $rejected=false;
+ try {assertRecoverySchema($db);}catch(RuntimeException $e){$rejected=str_contains($e->getMessage(),'revision');}
+ ensureRecovery($rejected,'incompatible revision rejected');
+} finally {
+ $db->exec('ALTER TABLE recovery_journal MODIFY revision BIGINT UNSIGNED NOT NULL');
+}
+assertRecoverySchema($db);
 $a='recovery-fixture-a';$b='recovery-fixture-b';$day='2026-12-21';
 foreach([$a,$b] as $u)query($db,'INSERT INTO accounts(login,hash,temporary) VALUES(?,?,0)',$u,'test-only');
 try{
