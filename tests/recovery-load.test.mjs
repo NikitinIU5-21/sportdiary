@@ -21,3 +21,5 @@ test('empty history and unsupported period',()=>{
  assert.equal(r.sessions,0);assert.equal(r.areas.chest.strength,0);
  assert.throws(()=>aggregateRecoveryLoad({...options,period:14}),RangeError);
 });
+
+test('drop sets do not add independent weighted sets',()=>{const w=workout('2026-12-21','bench');w.items[0].sets.push({reps:5,drop:true});assert.equal(aggregateRecoveryLoad({...options,workouts:[w]}).areas.chest.strength,2);});
