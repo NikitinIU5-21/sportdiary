@@ -53,5 +53,50 @@ const desktop=await browser.newPage({viewport:{width:1280,height:850},serviceWor
 const toggle=desktop.locator('[data-action=desktop-nav-toggle]');await toggle.click();assert.equal(await toggle.getAttribute('aria-expanded'),'false');assert.ok(await desktop.locator('.desktop-collapsed').count());assert.equal(await desktop.locator('.sidebar').evaluate(e=>e.getBoundingClientRect().width),78);
 await desktop.locator('#sections a[href="#catalog"]').click();await desktop.getByRole('heading',{name:'Каталог упражнений',exact:true}).waitFor();assert.equal(await toggle.getAttribute('aria-expanded'),'false');
 await desktop.reload();await toggle.waitFor();assert.equal(await toggle.getAttribute('aria-expanded'),'false');await toggle.click();assert.equal(await toggle.getAttribute('aria-expanded'),'true');await desktop.close();
+
+// Recovery: exercise real app routing, coach shortcut, scoped API, and return to own diary.
+const trainer=await browser.newPage({viewport:{width:1280,height:850},serviceWorkers:'block'});
+const trainerErrors=[],journalRequests=[];
+trainer.on('pageerror',e=>trainerErrors.push(e.message));
+const athletes=['fixture-athlete-a','fixture-athlete-b'].map(id=>({id,login:id,consent:0,workouts:[],plans:[]}));
+const actor={login:'fixture-trainer',accountType:'athlete'};
+const energyByOwner={'fixture-athlete-a':2,'fixture-athlete-b':5,'fixture-trainer':3};
+await trainer.route('**/api/**',async route=>{
+ const req=route.request(),url=new URL(req.url()),athlete=url.searchParams.get('athlete')||'',owner=athlete||actor.login;
+ const json=(data,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
+ if(url.pathname==='/api/state')return json({...state,account:{login:owner,accountType:'athlete'},actor,offlineOwner:actor.login,coachInfo:{role:true,athletes,coaches:[]}});
+ if(url.pathname==='/api/coach/summary')return json({athletes});
+ if(url.pathname==='/api/recovery/journal'){
+  journalRequests.push({method:req.method(),athlete});
+  if(req.method()!=='GET'||!Object.hasOwn(energyByOwner,owner))return json({error:'Forbidden'},403);
+  return json({journal:{day:url.searchParams.get('day'),data:{energy:energyByOwner[owner]},revision:1}});
+ }
+ return route.fallback();
+});
+await trainer.goto(base+'/#coach');
+const recovery=trainer.locator('#recovery-page');
+const shortcut=id=>trainer.locator('[data-coach-open="'+id+'"][data-coach-page="recovery"]');
+await shortcut(athletes[0].id).click();
+await recovery.locator('#dayLog').filter({hasText:'Энергия: 2'}).waitFor();
+assert.equal(await trainer.locator('#coach-athlete').inputValue(),athletes[0].id);
+for(const id of ['logBtn','sleepBtn','editLog'])assert.equal(await recovery.locator('#'+id).isVisible(),false);
+await trainer.locator('#coach-athlete').selectOption(athletes[1].id);
+await trainer.waitForURL('**/#overview');
+await trainer.locator('#coach-athlete').filter({has:trainer.locator('option[value="'+athletes[1].id+'"]')}).waitFor();
+await trainer.locator('#sections a[href="#recovery"]').click();
+await recovery.locator('#dayLog').filter({hasText:'Энергия: 5'}).waitFor();
+assert.equal(await recovery.locator('#dayLog').filter({hasText:'Энергия: 2'}).count(),0);
+for(const id of ['logBtn','sleepBtn','editLog'])assert.equal(await recovery.locator('#'+id).isVisible(),false);
+await trainer.locator('#coach-athlete').selectOption('');
+await trainer.waitForURL('**/#overview');
+await trainer.locator('#sections a[href="#recovery"]').click();
+await recovery.locator('#dayLog').filter({hasText:'Энергия: 3'}).waitFor();
+assert.equal(await recovery.locator('#editLog').isVisible(),true);
+assert.equal(await trainer.locator('#coach-athlete').inputValue(),'');
+assert.deepEqual([...new Set(journalRequests.map(r=>r.athlete))].sort(),['',...athletes.map(a=>a.id)].sort());
+assert.ok(journalRequests.every(r=>r.method==='GET'));
+assert.deepEqual(trainerErrors,[]);
+await trainer.close();console.log('RECOVERY_COACH_ROUTING_AND_SCOPE_OK');
+
 console.log('MOBILE_NAVIGATION_OK');
 }finally{await browser?.close();server.close();}
