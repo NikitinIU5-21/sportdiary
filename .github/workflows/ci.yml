@@ -116,10 +116,10 @@ jobs:
       - run: node scripts/test_workout_history_browser.mjs
       - run: node scripts/test_settings_redesign_browser.mjs
       - run: node scripts/test-recovery-journal-browser.mjs
-  promotion:
-    name: Targeted promotion regression
+  targeted:
+    name: Targeted product regression
     needs: classify
-    if: needs.classify.outputs.profile == 'promotion'
+    if: needs.classify.outputs.profile != 'default'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -134,16 +134,45 @@ jobs:
         with:
           node-version: '22'
       - run: CI_CORE_ONLY=1 node scripts/check.mjs
-      - run: node scripts/test_gym_promo_ui.mjs
       - run: npm install --no-save --package-lock=false playwright@1.58.2 jsqr@1.4.0
       - run: npx playwright install --with-deps chromium
-      - run: node scripts/test-gym-promo-browser.cjs
-      - run: node scripts/test-gym-qr-decode.mjs
-      - run: node scripts/test-gym-qr-browser.mjs
-      - run: node scripts/test-gym-club-admin-browser.mjs
-      - run: node scripts/test-gym-admin-selection.mjs
-      - run: node scripts/test-gym-club-join-browser.mjs
-      - run: node scripts/test-gym-qr-labels-browser.mjs
+      - name: Run selected regression suite
+        env:
+          PROFILE: ${{ needs.classify.outputs.profile }}
+        run: |
+          set -euo pipefail
+          case "$PROFILE" in
+            promotion)
+              node scripts/test_gym_promo_ui.mjs
+              node scripts/test-gym-promo-browser.cjs
+              node scripts/test-gym-qr-decode.mjs
+              node scripts/test-gym-qr-browser.mjs
+              node scripts/test-gym-club-admin-browser.mjs
+              node scripts/test-gym-admin-selection.mjs
+              node scripts/test-gym-club-join-browser.mjs
+              node scripts/test-gym-qr-labels-browser.mjs ;;
+            body)
+              node scripts/test_body_guide.mjs
+              node scripts/test_body_guide_browser.mjs
+              node scripts/test_body_visible_browser.mjs ;;
+            motion)
+              node scripts/test_motion_gym_pass.mjs
+              node scripts/test_motion_calibration.mjs
+              node scripts/test_workout_history_browser.mjs ;;
+            gym-map)
+              node scripts/test_plan_map.mjs ;;
+            workout)
+              node --test scripts/test-workout-set-ui.mjs scripts/test-workout-shared-ui.mjs
+              node scripts/test_workout_history_ux.mjs
+              node scripts/test_workout_history_browser.mjs ;;
+            catalog|planner)
+              node scripts/test_plan_map.mjs
+              node scripts/test-gym-promo-browser.cjs
+              node scripts/test_workout_history_browser.mjs ;;
+            recovery)
+              node scripts/test-recovery-journal-browser.mjs ;;
+            *) exit 1 ;;
+          esac
   full:
     needs: classify
     if: needs.classify.outputs.profile == 'default' && (needs.classify.outputs.risk == 'standard' || needs.classify.outputs.risk == 'major')
@@ -162,13 +191,13 @@ jobs:
     uses: ./.github/workflows/plan-map-tests.yml
   gate:
     name: CI release gate
-    needs: [classify, fast, full, mysql, operations, map, promotion]
+    needs: [classify, fast, full, mysql, operations, map, targeted]
     if: always()
     runs-on: ubuntu-latest
     env:
       RISK: ${{ needs.classify.outputs.risk }}
       PROFILE: ${{ needs.classify.outputs.profile }}
-      PROMOTION: ${{ needs.promotion.result }}
+      TARGETED: ${{ needs.targeted.result }}
       CLASSIFY: ${{ needs.classify.result }}
       FAST: ${{ needs.fast.result }}
       FULL: ${{ needs.full.result }}
@@ -179,13 +208,14 @@ jobs:
       - run: |
           set -euo pipefail
           test "$CLASSIFY" = success
-          if [ "$PROFILE" = promotion ]; then
+          if [ "$PROFILE" != default ]; then
+            case "$PROFILE" in promotion|body|motion|gym-map|workout|catalog|planner|recovery) ;; *) exit 1 ;; esac
             test "$GITHUB_EVENT_NAME" = pull_request
-            test "$PROMOTION $FAST $FULL $MYSQL $OPS $MAP" = 'success skipped skipped skipped skipped skipped'
+            test "$TARGETED $FAST $FULL $MYSQL $OPS $MAP" = 'success skipped skipped skipped skipped skipped'
             exit 0
           fi
           test "$PROFILE" = default
-          test "$PROMOTION" = skipped
+          test "$TARGETED" = skipped
           case "$RISK" in
             none) test "$FAST $FULL $MYSQL $OPS $MAP" = 'skipped skipped skipped skipped skipped' ;;
             fast) test "$FAST $FULL $MYSQL $OPS $MAP" = 'success skipped skipped skipped skipped' ;;
