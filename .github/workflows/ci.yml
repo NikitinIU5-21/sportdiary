@@ -104,6 +104,7 @@ jobs:
           node-version: '22'
       - run: CI_CORE_ONLY=1 node scripts/check.mjs
       - run: node scripts/test_motion_gym_pass.mjs
+      - run: node scripts/test_gym_promo_ui.mjs
       - run: node scripts/test_motion_calibration.mjs
       - run: npm install --no-save --package-lock=false playwright@1.58.2 jsqr@1.4.0
       - run: npx playwright install --with-deps chromium
