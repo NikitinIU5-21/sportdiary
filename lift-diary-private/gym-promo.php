@@ -70,3 +70,36 @@ function gymPromoAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body): v
  catch(DomainException $e){fail($e->getMessage(),$e->getCode());}
  catch(Throwable $e){error_log('Club promotion settings unavailable');fail('Настройки рекламы пока недоступны.',503);}
 }
+
+function gymPromoReport(PDO $db,array $user,string $gym,int $days): array {
+ gymPromoAdminRead($db,$user,$gym);
+ $rows=query($db,'SELECT placement,SUM(impressions) AS impressions,SUM(clicks) AS clicks FROM gym_promo_daily WHERE gym_id=? AND day>=DATE_SUB(UTC_DATE(),INTERVAL ? DAY) GROUP BY placement',$gym,$days-1)->fetchAll(PDO::FETCH_ASSOC);
+ $by=array_column($rows,null,'placement');$result=[];
+ foreach(['qr','program','gym'] as $p){
+  $i=(int)($by[$p]['impressions']??0);$c=(int)($by[$p]['clicks']??0);
+  $result[]=['placement'=>$p,'impressions'=>$i,'clicks'=>$c,'ctr'=>$i?round(100*$c/$i,2):null];
+ }
+ return ['days'=>$days,'rows'=>$result];
+}
+function gymPromoEvent(PDO $db,bool $post,stdClass $body,array $user=[]): void {
+ header('Cache-Control: no-store, private');
+ $p=$body->placement??null;$event=$body->event??null;
+ if(!$post||($body->consent??null)!==true||!in_array($p,['qr','program','gym'],true)||!in_array($event,['impression','click'],true)){fail('Некорректное событие.',400);return;}
+ try{
+  require_once __DIR__.'/gym-qr.php';
+  if($p==='qr'){
+   $token=$body->token??null;
+   $row=gymQrToken($token)?gymQrPublicRow($db,$token):false;
+   $gym=$row?$row['promo_gym_id']:null;
+  }else{
+   $gym=$body->gym??null;
+   if(!gymId($gym)||!in_array($gym,gymMemberGymIds($db,$user),true))$gym=null;
+  }
+  if(!$gym){fail('Размещение недоступно.',404);return;}
+  if(gymQrRateLimited($db,(string)($_SERVER['REMOTE_ADDR']??'unknown'))){fail('Слишком много запросов.',429);return;}
+  $column=$event==='click'?'clicks':'impressions';
+  $switch=['qr'=>'show_qr','program'=>'show_program','gym'=>'show_gym'][$p];
+  $n=query($db,"INSERT INTO gym_promo_daily(gym_id,day,placement,$column) SELECT p.gym_id,UTC_DATE(),?,1 FROM gym_promotions p JOIN gym_locations g ON g.id=p.gym_id WHERE p.gym_id=? AND p.enabled=1 AND p.$switch=1 AND g.archived=0 ON DUPLICATE KEY UPDATE $column=$column+1",$p,$gym)->rowCount();
+  respond(['counted'=>$n>0]);
+ }catch(Throwable $e){error_log('Optional club promotion counter unavailable');fail('Статистика пока недоступна.',503);}
+}
