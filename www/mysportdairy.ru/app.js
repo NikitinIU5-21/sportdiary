@@ -8,12 +8,12 @@ import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountM
 import {weeklyPlanComplete,completionEvent} from './motivator-engine.js?v=2.20';
 import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
 import {mountWorkoutLibrary} from './workout-library-ui.js?v=5-anatomy2';
-import {mountWorkoutGymFit} from './gym-workout-fit-ui.js?v=4-promo';
-import {mountGym,mountGymExercise} from './gym.js?v=20-promo';
-import {mountClubAdmin,mountClubStaffAdmin} from './club-admin.js?v=10-promo';
+import {mountWorkoutGymFit} from './gym-workout-fit-ui.js?v=5-promo';
+import {mountGym,mountGymExercise} from './gym.js?v=21-promo';
+import {mountClubAdmin,mountClubStaffAdmin} from './club-admin.js?v=11-promo';
 import {mountClubJoin,activatePendingClub,readPendingClub} from './club-join.js?v=3';
 import {createMotionPass} from './motion-gym-pass.js?v=8-wrist';
-import {parseQrHash,mountQrCard,fetchQrCard,clubJoinReturnQrKey} from './gym-qr.js?v=promo1';
+import {parseQrHash,mountQrCard,fetchQrCard,clubJoinReturnQrKey} from './gym-qr.js?v=promo2';
 import {qrSignupFields,clearQrAnalytics} from './gym-qr-analytics.js?v=1';
 import {qrDraftChoices,qrAppend,qrPrevious} from './gym-qr-workout.js?v=1';
 import {muscles as smartMuscles} from './muscle-classification-data.js?v=20261220-anatomy2';
