@@ -83,8 +83,7 @@ jobs:
           printf 'baseline=%s\n' "$baseline" >> "$GITHUB_OUTPUT"
           expected=false
           if [ "$GITHUB_REF" = refs/heads/main ] && jq -e '.deploy and (.special|not)' "$RUNNER_TEMP/risk.json" >/dev/null; then
-            if [ "$GITHUB_EVENT_NAME" = push ] && jq -e '(.risk=="fast" or .risk=="standard") or (.pipeline_only and (.production_risk=="fast" or .production_risk=="standard"))' "$RUNNER_TEMP/risk.json" >/dev/null; then expected=true
-            elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$PUBLISH" = true ]; then expected=true; fi
+            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$PUBLISH" = true ]; then expected=true; fi
           fi
           printf 'publish_expected=%s\n' "$expected" >> "$GITHUB_OUTPUT"
           echo "Publication expected: $expected" >> "$GITHUB_STEP_SUMMARY"
@@ -228,6 +227,7 @@ jobs:
     needs: [classify, gate]
     if: |
       always() && !cancelled() && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && inputs.publish == true &&
       needs.classify.result == 'success' && needs.gate.result == 'success' &&
       needs.classify.outputs.publish_expected == 'true' &&
       needs.classify.outputs.deploy == 'true' && needs.classify.outputs.special == 'false'
