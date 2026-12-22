@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {clubPromoHTML} from '../www/mysportdairy.ru/gym-qr.js';
+assert.equal(clubPromoHTML(null),'');
+const promo={title:'<script>alert(1)</script>',body:'<img src=x onerror=alert(1)>',cta:'Обратитесь на стойку',contact:'" onclick="alert(1)',link:'javascript:alert(1)'};
+const html=clubPromoHTML(promo);
+assert.ok(html.includes('&lt;script&gt;'));
+assert.ok(html.includes('&lt;img'));
+assert.ok(!html.includes('<script'));
+assert.ok(!html.includes('<img'));
+assert.ok(!html.includes('href='));
+assert.ok(!clubPromoHTML({...promo,link:'https://user:pass@example.org'}).includes('href='));
+assert.ok(clubPromoHTML({...promo,link:'https://example.org/?a=1&b=2'}).includes('href="https://example.org/?a=1&amp;b=2"'));
+console.log('Promotion rendering checks passed');
