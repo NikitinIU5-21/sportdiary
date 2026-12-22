@@ -52,3 +52,6 @@ Shell-client и внешний SSH могут запускать разные в
 2. Только после проверки preview запустить `Club access schema apply REG.RU`, передав тот же baseline, тот же reviewed main SHA и preview run ID. Ввести `APPLY CLUB ACCESS SCHEMA`. Remote guard повторно проверит baseline/state, создаст backup, проверит его контрольные суммы, применит только nullable-колонку и подтвердит `READY`.
 3. После успешной схемы отдельно запустить `REG.RU AEAD club code release`: сначала Preview, затем Apply с точным SHA, успешным preview run ID и фразой `PUBLISH AEAD CLUB CODE`. Этот шаг обновляет только 10 заранее проверенных изменений относительно установленного baseline `5d115c1d1bfe4ff3f2aae37fd1c0869a1c6e888d`: 6 файлов AEAD и 4 накопившихся QR-файла (два JS для QR, `gym.js` и `gym.css`). Дерево приложения привязано к `6cc32aa32fa2e3823418b242beac2181700ade4c`; файлы сверх этого перечня запрещены.
 4. Не запускать общий Deploy вместо этих workflow. Не считать успешный CI или fixture workflow реальным REG.RU Preview/Apply. До явного подтверждения владельца не выполнять production Apply.
+
+## Журнал релизов REG.RU
+См. [постоянный журнал](RELEASE-JOURNAL.md) и [оперативный Issue #188](https://github.com/NikitinIU5-21/sportdiary/issues/188). Перед каждым деплоем сверять фактический DEPLOYED_COMMIT; Apply только после согласования.
