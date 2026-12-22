@@ -56,5 +56,19 @@ assert.deepEqual(feed(relative,verticalHome,500),[]);
 const table=createPassGestureDetector();feed(table,{alpha:0,beta:0,gamma:0},800);
 assert.deepEqual(feed(table,{alpha:180,beta:180,gamma:0},800),[]);
 const fs=await import('node:fs');const cache=fs.readFileSync(new URL('../www/mysportdairy.ru/sw.js',import.meta.url),'utf8');
-for(const asset of ["/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-catalogschedule5-pwacanonical1-acl1-gymqr05b-analyticsgate1-aggregateon1-hms1-library55-stretch-gymfit-hms1-catalog2-covers1-maps1-motionpass1-motionsettings1-motioncalibration1-longaxis1-relativepose1","/motion-gym-pass.js?v=5-relative","/motion-gym-pass-engine.js?v=4-relative","/motion-calibration.js?v=3-relative"])assert(cache.includes(JSON.stringify(asset)));
+for(const asset of ["/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-catalogschedule5-pwacanonical1-acl1-gymqr05b-analyticsgate1-aggregateon1-hms1-library55-stretch-gymfit-hms1-catalog2-covers1-maps1-motionpass1-motionsettings1-motioncalibration1-longaxis1-relativepose1","/motion-gym-pass.js?v=8-wrist","/motion-gym-pass-engine.js?v=5-wrist","/motion-calibration.js?v=5-wrist"])assert(cache.includes(JSON.stringify(asset)));
 console.log('MOTION_RELATIVE_NEAR_VERTICAL_EIGHT_CYCLES_OK');
+
+// Synthetic partial wrist turn, not a customer recording.
+const partial=createLongAxisDetector();
+const home={alpha:0,beta:90,gamma:0},turned={alpha:125,beta:90,gamma:0};
+assert.deepEqual(feed(partial,home,400),[]);
+assert.deepEqual(feed(partial,turned,100),[]);
+assert.deepEqual(feed(partial,home,400),[]);
+for(let i=0;i<5;i++){
+ assert.deepEqual(feed(partial,turned,260),['open']);
+ assert.deepEqual(feed(partial,turned,500),[]);
+ assert.deepEqual(feed(partial,home,260),['overview']);
+}
+assert.deepEqual(feed(partial,{alpha:65,beta:90,gamma:0},600),[]);
+console.log('MOTION_PARTIAL_WRIST_TURN_AND_DEBOUNCE_OK');

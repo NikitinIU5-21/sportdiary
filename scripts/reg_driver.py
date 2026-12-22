@@ -202,7 +202,7 @@ def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
     operation = os.environ["OPERATION"]
-    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","gym_club_access_schema","gym_club_access_release","gym_code_aead_release","account_role_preview","account_role_release","club_admin_audit_release","recovery_schema_preview","recovery_schema_apply","recovery_release","motion_calibration_release"}:
+    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","gym_club_access_schema","gym_club_access_release","gym_code_aead_release","account_role_preview","account_role_release","club_admin_audit_release","recovery_schema_preview","recovery_schema_apply","recovery_release","motion_calibration_release","motion_wrist_release"}:
         raise RuntimeError("Invalid operation")
     # Temporary removal of manual support-confirmation gate; pinned host verification remains mandatory.
     print("NOTICE: external SSH fingerprint not independently confirmed; strict pinned host verification remains enabled", flush=True)
@@ -296,18 +296,20 @@ def main():
         # Always verify the actual installed baseline; never upload application files.
         payload.update(baseline_commit=baseline,baseline=manifest(tree(baseline)),
                        auth_schema_code=Path("scripts/auth-schema-migration.php").read_text(encoding="utf-8"))
-    elif operation == "motion_calibration_release":
+    elif operation in {"motion_calibration_release","motion_wrist_release"}:
+        wrist=operation=="motion_wrist_release"
         baseline=os.environ["BASELINE"]
         target=git("rev-parse","HEAD").decode().strip()
-        if baseline!="9a92334c35a08c9271c7cd6ea4060384e63aeea7" or target!=os.environ["GITHUB_SHA"] or target!=os.environ.get("MOTION_REVIEWED_SHA") or os.environ.get("APPLY") not in {"true","false"}:
+        if baseline!=("9b186b62d9d8e70a27c86a9d86d253d76eb33096" if wrist else "9a92334c35a08c9271c7cd6ea4060384e63aeea7") or target!=os.environ["GITHUB_SHA"] or target!=os.environ.get("MOTION_REVIEWED_SHA") or os.environ.get("APPLY") not in {"true","false"}:
             raise RuntimeError("Exact motion release baseline, target and mode required")
         subprocess.run(["git","merge-base","--is-ancestor",baseline,target],check=True)
         old,new=manifest(tree(baseline)),manifest(tree(target))
         expected={"www/mysportdairy.ru/"+n for n in ("app.js","index.html","motion-calibration.js","motion-gym-pass.js","sw.js")}
-        if set(old)!=set(new) or {n for n in new if old[n]!=new[n]}!=expected or new!=manifest(tree("4ce1194c88226b7d0926a0c6038b78190307e749")):
+        if wrist: expected.add("www/mysportdairy.ru/motion-gym-pass-engine.js")
+        if set(old)!=set(new) or {n for n in new if old[n]!=new[n]}!=expected or new!=manifest(tree("152f7ef30a73d6d93da39b1e4ddefe236ed6133b" if wrist else "4ce1194c88226b7d0926a0c6038b78190307e749")):
             raise RuntimeError("Unexpected motion release package")
         if payload["apply"]:
-            if os.environ.get("MOTION_CONFIRMATION")!="PUBLISH MOTION CALIBRATION" or not re.fullmatch(r"[0-9]+",os.environ.get("MOTION_PREVIEW_ID","")):
+            if os.environ.get("MOTION_CONFIRMATION")!=("PUBLISH MOTION WRIST" if wrist else "PUBLISH MOTION CALIBRATION") or not re.fullmatch(r"[0-9]+",os.environ.get("MOTION_PREVIEW_ID","")):
                 raise RuntimeError("Confirmed preview required")
             payload.update(confirmation=os.environ["MOTION_CONFIRMATION"],preview_id=os.environ["MOTION_PREVIEW_ID"])
         entries=tree(target)

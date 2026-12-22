@@ -1,0 +1,81 @@
+name: REG.RU Motion wrist release
+run-name: REG.RU Motion wrist ${{ inputs.apply && 'APPLY' || 'PREVIEW' }} ${{ inputs.reviewed_sha }}
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_sha:
+        description: Exact current main SHA
+        required: true
+        type: string
+      apply:
+        type: boolean
+        default: false
+      preview_run_id:
+        type: string
+        required: false
+      confirmation:
+        type: string
+        default: NO
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify reviewed main and preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ inputs.reviewed_sha }}
+          APPLY: ${{ inputs.apply }}
+          PREVIEW_ID: ${{ inputs.preview_run_id }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          set -euo pipefail
+          test "$TARGET" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$TARGET"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$TARGET&event=push" | jq -e --arg sha "$TARGET" 'any(.workflow_runs[]; .name=="CI" and .head_sha==$sha and .head_branch=="main" and .conclusion=="success")'
+          if [ "$APPLY" = true ]; then
+            test "$CONFIRMATION" = 'PUBLISH MOTION WRIST'
+            [[ "$PREVIEW_ID" =~ ^[0-9]+$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIEW_ID" | jq -e --arg sha "$TARGET" '.head_sha==$sha and .head_branch=="main" and .event=="workflow_dispatch" and .conclusion=="success" and .path==".github/workflows/reg-motion-wrist-release.yml" and .display_title==("REG.RU Motion wrist PREVIEW "+$sha)'
+          fi
+      - run: python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
+      - run: node scripts/test_motion_calibration.mjs
+      - run: node scripts/test_motion_gym_pass.mjs
+      - name: Preview or apply exact six files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: motion_wrist_release
+          BASELINE: 9b186b62d9d8e70a27c86a9d86d253d76eb33096
+          MOTION_REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+          APPLY: ${{ inputs.apply }}
+          MOTION_PREVIEW_ID: ${{ inputs.preview_run_id }}
+          MOTION_CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/motion.log"
+          grep -Fxq 'CHANGED_FILES=6' "$RUNNER_TEMP/motion.log"
+          grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/motion.log"
+          if [ "$APPLY" = true ]; then
+            grep -Eq '^VERIFIED_BACKUP_ID=.+$' "$RUNNER_TEMP/motion.log"
+            grep -Fxq 'MOTION_WRIST_APPLY_OK' "$RUNNER_TEMP/motion.log"
+            grep -Fxq "DEPLOYED_COMMIT=$GITHUB_SHA" "$RUNNER_TEMP/motion.log"
+          else
+            grep -Fxq 'MOTION_WRIST_PREVIEW_ONLY' "$RUNNER_TEMP/motion.log"
+          fi

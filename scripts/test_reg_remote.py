@@ -108,6 +108,31 @@ class Operations(unittest.TestCase):
                 "baseline":dict.fromkeys(names,h(b"old")),"target":dict.fromkeys(names,h(b"new")),
                 "blobs":dict.fromkeys(names,base64.b64encode(b"new").decode())}
 
+    def test_wrist_preview_exact_six_files(self):
+        p=self.motion_payload()
+        name=r.ROOTS[0]+"/motion-gym-pass-engine.js"
+        (self.home/name).write_bytes(b"old")
+        p["operation"]="motion_wrist_release"
+        p["baseline_commit"]="9b186b62d9d8e70a27c86a9d86d253d76eb33096"
+        p["baseline"][name]=h(b"old")
+        p["target"][name]=h(b"new")
+        p["blobs"][name]=base64.b64encode(b"new").decode()
+        with patch.object(r,"backup") as backup,patch.object(r,"run_onboarding_migration") as migration:
+            r.dispatch(self.home,self.store,p)
+            self.assertTrue(all((self.home/n).read_bytes()==b"old" for n in p["baseline"]))
+            with self.assertRaises(RuntimeError):
+                r.dispatch(self.home,self.store,{**p,"baseline_commit":"a"*40})
+            with self.assertRaises(RuntimeError):
+                r.dispatch(self.home,self.store,{**p,"apply":True,"confirmation":"PUBLISH MOTION CALIBRATION","preview_id":"123"})
+            with self.assertRaises(RuntimeError):
+                r.dispatch(self.home,self.store,{**p,"target":{**p["target"],name:h(b"old")}})
+            backup.assert_not_called()
+            migration.assert_not_called()
+        with patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"),patch.object(r,"run_onboarding_migration") as migration:
+            r.dispatch(self.home,self.store,{**p,"apply":True,"confirmation":"PUBLISH MOTION WRIST","preview_id":"123"})
+            migration.assert_not_called()
+            self.assertTrue(all((self.home/n).read_bytes()==b"new" for n in p["target"]))
+
     def test_motion_preview_no_write_and_exact_package(self):
         p=self.motion_payload()
         with patch.object(r,"backup") as backup,patch.object(r,"run_onboarding_migration") as migration:

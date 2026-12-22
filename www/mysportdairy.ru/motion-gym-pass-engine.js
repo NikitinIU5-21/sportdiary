@@ -59,7 +59,7 @@ export function motionPose(event){
 // Relative screen direction: works with nearly vertical and tilted phones.
 // Require a stable initial pose and an approximately opposite screen normal,
 // while the device top edge remains in nearly the same direction.
-export function createLongAxisDetector({hold=300,maxGap=900,maxTurn=2500}={}){
+export function createLongAxisDetector({hold=200,maxGap=900,maxTurn=4000}={}){
  let state='idle',candidate='',since=0,last=null,reference=null,anchor=null,departure=null;
  const eligible=a=>a.top[2]>=.65|| (a.top[2]>=.15&&Math.abs(a.normal[2])>=.65);
  function clear(){candidate='';since=0;anchor=null;}
@@ -73,7 +73,7 @@ export function createLongAxisDetector({hold=300,maxGap=900,maxTurn=2500}={}){
   last=now;
   const valid=eligible(axes);
   if(state==='armed'){
-   if(!valid||dot(reference.top,axes.top)<.8||dot(reference.normal,axes.normal)<.85){
+   if(!valid||dot(reference.top,axes.top)<.6||dot(reference.normal,axes.normal)<.85){
     if(departure===null)departure=now;
     else if(now-departure>maxTurn){state='idle';reference=null;departure=null;clear();}
    }else departure=null;
@@ -84,9 +84,9 @@ export function createLongAxisDetector({hold=300,maxGap=900,maxTurn=2500}={}){
     // Do not arm from a strongly downward-facing screen. A nearly vertical
     // phone may naturally have a slightly negative vertical normal.
     if(axes.normal[2]>=-.6)pose='home';
-   }else if(dot(reference.top,axes.top)>=.8){
-    if(state==='armed'&&dot(reference.normal,axes.normal)<=-.7)pose='away';
-    else if(state==='pass'&&dot(reference.normal,axes.normal)>=.7)pose='home';
+   }else if(dot(reference.top,axes.top)>=.6){
+    if(state==='armed'&&dot(reference.normal,axes.normal)<=-.5)pose='away';
+    else if(state==='pass'&&dot(reference.normal,axes.normal)>=.66)pose='home';
    }
   }
   if(!pose){clear();return '';}
