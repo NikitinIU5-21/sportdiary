@@ -56,13 +56,13 @@ function accountIdentityValid(array $user): bool
 
 function accountRouteAllowed(string $accountType,string $path): bool
 {
-    $adminOnlyRoutes=['/api/accounts','/api/accounts/club-admin','/api/gym/staff/admin','/api/gym/access/admin',
+    $adminOnlyRoutes=['/api/gym/promo/admin','/api/gym/promo/report','/api/accounts','/api/accounts/club-admin','/api/gym/staff/admin','/api/gym/access/admin',
         '/api/gym/qr/admin','/api/gym/qr/analytics/admin','/api/gym/instances/admin','/api/gym/admin',
         '/api/help/admin','/api/onboarding/report','/api/coach/admin','/api/body/photo-admin',
         '/api/achievements/settings','/api/templates/shared'];
-    $clubAdminRoutes=['/api/state','/api/logout','/api/password','/api/gym/permissions','/api/gym/access/admin',
+    $clubAdminRoutes=['/api/gym/promo/admin','/api/gym/promo/report','/api/state','/api/logout','/api/password','/api/gym/permissions','/api/gym/access/admin',
         '/api/gym/qr/admin','/api/gym/qr/analytics/admin','/api/gym/instances/admin','/api/gym/photo','/api/gym/admin'];
-    $superAdminRoutes=['/api/state','/api/logout','/api/password','/api/accounts','/api/accounts/club-admin',
+    $superAdminRoutes=['/api/gym/promo/admin','/api/gym/promo/report','/api/state','/api/logout','/api/password','/api/accounts','/api/accounts/club-admin',
         '/api/gym/staff/admin','/api/gym/permissions','/api/gym/access/admin','/api/gym/qr/admin',
         '/api/gym/qr/analytics/admin','/api/gym/instances/admin','/api/gym','/api/gym/photo','/api/gym/admin',
         '/api/help','/api/help/admin','/api/onboarding/report','/api/coach/admin','/api/body/photo-admin',
