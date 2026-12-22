@@ -8,12 +8,12 @@ import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountM
 import {weeklyPlanComplete,completionEvent} from './motivator-engine.js?v=2.20';
 import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
 import {mountWorkoutLibrary} from './workout-library-ui.js?v=5-anatomy2';
-import {mountWorkoutGymFit} from './gym-workout-fit-ui.js?v=3-anatomy2';
-import {mountGym,mountGymExercise} from './gym.js?v=19-setup';
-import {mountClubAdmin,mountClubStaffAdmin} from './club-admin.js?v=9-aead1';
+import {mountWorkoutGymFit} from './gym-workout-fit-ui.js?v=4-promo';
+import {mountGym,mountGymExercise} from './gym.js?v=20-promo';
+import {mountClubAdmin,mountClubStaffAdmin} from './club-admin.js?v=10-promo';
 import {mountClubJoin,activatePendingClub,readPendingClub} from './club-join.js?v=3';
 import {createMotionPass} from './motion-gym-pass.js?v=8-wrist';
-import {parseQrHash,mountQrCard,fetchQrCard,clubJoinReturnQrKey} from './gym-qr.js?v=8-setup';
+import {parseQrHash,mountQrCard,fetchQrCard,clubJoinReturnQrKey} from './gym-qr.js?v=promo1';
 import {qrSignupFields,clearQrAnalytics} from './gym-qr-analytics.js?v=1';
 import {qrDraftChoices,qrAppend,qrPrevious} from './gym-qr-workout.js?v=1';
 import {muscles as smartMuscles} from './muscle-classification-data.js?v=20261220-anatomy2';
@@ -35,7 +35,7 @@ import { mountBody } from "./body.js?v=20261214-overview2-privacy1-retention1-ov
 import {settingsRoutes,settingsMenu,mountTimerSettings,mountLearningPreferences} from "./settings-ui.js?v=6-motion";
 import {mountPrivacy} from "./privacy.js?v=3";
 import {winterEnabled,isWinterSeason,winterGarland,winterCard,winterAwards,winterPreferenceRow,mountWinterPreference,mountWinterPortrait,winterFinishGreeting} from "./winter-theme.js?v=2";
-import {mountRecovery} from "./recovery-ui.mjs?v=1";
+import {mountRecovery} from "./recovery-ui.mjs?v=2-beta";
 import {bottomNavigation,moreMenu,progressNavigation,desktopNavigation,defaultBottomLayout,cleanBottomLayout,readBottomPending,saveBottomPending,clearBottomPending} from "./navigation-ui.js?v=6-recovery";
 import {mountBottomBuilder} from "./bottom-navigation-builder.js?v=3-catalog5";
 import {createLayoutAutosave} from "./layout-autosave.js?v=1";
@@ -91,7 +91,7 @@ let restSettings={...restDefaults}, coachInfo={role:false,athletes:[],coaches:[]
 const clubNav={"club-admin":["Кабинет клуба","gymAdmin"]};
 const nav = {
  overview:["Обзор","home"], plan:["Мой план","calendar"], templates:["Каталог тренировок","layers"], generator:["Генератор","wand"],
- achievements:["Достижения","award"], history:["История","clock"], progress:["Прогресс","chart"], catalog:["Каталог упражнений","library"], gym:["Мой зал","gym"], body:["Моё тело","body"],anatomy:["Анатомия","anatomy"], recovery:["Восстановление","chart"], settings:["Настройки","settings"], help:["О приложении","bookOpen"]
+ achievements:["Достижения","award"], history:["История","clock"], progress:["Прогресс","chart"], catalog:["Каталог упражнений","library"], gym:["Мой зал","gym"], body:["Моё тело","body"],anatomy:["Анатомия","anatomy"], recovery:["Восстановление (beta)","chart"], settings:["Настройки","settings"], help:["О приложении","bookOpen"]
 };
 const effort = {easy:"Легко",normal:"Нормально",hard:"Сложно"};
 const metrics = {seconds:"Длительность, с",meters:"Дистанция, м",weight:"Максимальный вес, кг",volume:"Объём нагрузки, кг",reps:"Всего повторений",difficulty:"Сложность, 1–5"};

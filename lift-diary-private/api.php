@@ -56,13 +56,13 @@ function accountIdentityValid(array $user): bool
 
 function accountRouteAllowed(string $accountType,string $path): bool
 {
-    $adminOnlyRoutes=['/api/accounts','/api/accounts/club-admin','/api/gym/staff/admin','/api/gym/access/admin',
+    $adminOnlyRoutes=['/api/gym/promo/admin','/api/gym/promo/report','/api/accounts','/api/accounts/club-admin','/api/gym/staff/admin','/api/gym/access/admin',
         '/api/gym/qr/admin','/api/gym/qr/analytics/admin','/api/gym/instances/admin','/api/gym/admin',
         '/api/help/admin','/api/onboarding/report','/api/coach/admin','/api/body/photo-admin',
         '/api/achievements/settings','/api/templates/shared'];
-    $clubAdminRoutes=['/api/state','/api/logout','/api/password','/api/gym/permissions','/api/gym/access/admin',
+    $clubAdminRoutes=['/api/gym/promo/admin','/api/gym/promo/report','/api/state','/api/logout','/api/password','/api/gym/permissions','/api/gym/access/admin',
         '/api/gym/qr/admin','/api/gym/qr/analytics/admin','/api/gym/instances/admin','/api/gym/photo','/api/gym/admin'];
-    $superAdminRoutes=['/api/state','/api/logout','/api/password','/api/accounts','/api/accounts/club-admin',
+    $superAdminRoutes=['/api/gym/promo/admin','/api/gym/promo/report','/api/state','/api/logout','/api/password','/api/accounts','/api/accounts/club-admin',
         '/api/gym/staff/admin','/api/gym/permissions','/api/gym/access/admin','/api/gym/qr/admin',
         '/api/gym/qr/analytics/admin','/api/gym/instances/admin','/api/gym','/api/gym/photo','/api/gym/admin',
         '/api/help','/api/help/admin','/api/onboarding/report','/api/coach/admin','/api/body/photo-admin',
@@ -525,6 +525,10 @@ function handleRequest(array $config): void
             return;
         }
     }
+    if ($path==='/api/gym/promo/qr-event') {
+        if(($body->placement??null)!=='qr'){fail('Некорректное событие.',400);return;}
+        require_once __DIR__.'/gym-promo.php';gymPromoEvent(connectDatabase($config),$post,$body);return;
+    }
     if ($path==='/api/gym/qr/analytics/event') {
         require_once __DIR__.'/gym-qr-analytics.php';gymQrAnalyticsEndpoint(connectDatabase($config),$path,$post,$body,[],gymQrAnalyticsEnabled($config));return;
     }
@@ -693,6 +697,15 @@ function handleRequest(array $config): void
     }
     if ($path==='/api/gym/qr/activation') {
         require_once __DIR__.'/gym-qr-analytics.php';gymQrActivationEndpoint($db,$user,$post,$body);return;
+    }
+    if ($path==='/api/gym/promo/event') {
+        require_once __DIR__.'/gym-promo.php';gymPromoEvent($db,$post,$body,$user);return;
+    }
+    if ($path==='/api/gym/promo/report') {
+        require_once __DIR__.'/gym-promo.php';gymPromoReportEndpoint($db,$user,$post);return;
+    }
+    if ($path==='/api/gym/promo/admin') {
+        require_once __DIR__.'/gym-promo.php';gymPromoAdminEndpoint($db,$user,$post,$body);return;
     }
     if ($path==='/api/gym/qr/analytics/admin') {
         require_once __DIR__.'/gym-qr-analytics.php';gymQrAnalyticsEndpoint($db,$path,$post,$body,$user,gymQrAnalyticsEnabled($config));return;

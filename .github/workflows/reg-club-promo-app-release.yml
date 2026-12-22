@@ -1,0 +1,124 @@
+name: REG.RU Club promotion app release
+run-name: Club promotion app ${{ inputs.apply && 'apply' || 'preview' }} ${{ inputs.baseline }} / ${{ inputs.reviewed_sha }}
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: Exact verified installed baseline SHA
+        required: true
+        type: string
+      reviewed_sha:
+        description: Exact reviewed current main SHA
+        required: true
+        type: string
+      schema_apply_run_id:
+        description: Matching successful Club promotion schema Apply run
+        required: true
+        type: string
+      apply:
+        description: Apply application files (false is preview only)
+        type: boolean
+        default: false
+      preview_run_id:
+        description: Matching successful app Preview run (required for Apply)
+        type: string
+        required: false
+      confirmation:
+        description: For Apply enter APPLY CLUB PROMO APP
+        type: string
+        default: 'NO'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify reviewed main, CI, schema Apply and optional app Preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASELINE: ${{ inputs.baseline }}
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+          SCHEMA_ID: ${{ inputs.schema_apply_run_id }}
+          APPLY: ${{ inputs.apply }}
+          PREVIEW_ID: ${{ inputs.preview_run_id }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          set -euo pipefail
+          [[ "$SCHEMA_ID" =~ ^[0-9]+$ ]]
+          test "$REVIEWED_SHA" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&status=success" | jq -e --arg sha "$GITHUB_SHA" 'any(.workflow_runs[]; .head_sha==$sha and .head_branch=="main" and .conclusion=="success")'
+          python3 scripts/club_promo_release_plan.py --baseline "$BASELINE" --reviewed-sha "$REVIEWED_SHA" > "$RUNNER_TEMP/club-promo-app-plan.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SCHEMA_ID" | jq -e --arg sha "$REVIEWED_SHA" '.head_sha==$sha and .head_branch=="main" and .event=="workflow_dispatch" and .status=="completed" and .conclusion=="success" and .path==".github/workflows/reg-club-promo-schema-apply.yml" and .display_title==("Club promotion schema APPLY "+$sha)'
+          gh run download "$SCHEMA_ID" -n club-promo-schema-apply -D "$RUNNER_TEMP/verified-club-promo-schema"
+          cmp "$RUNNER_TEMP/club-promo-app-plan.json" "$RUNNER_TEMP/verified-club-promo-schema/expected-club-promo-plan.json"
+          schema_log="$RUNNER_TEMP/verified-club-promo-schema/club-promo-schema-apply.log"
+          grep -Fxq CLUB_PROMO_SCHEMA_STATE=READY "$schema_log"
+          grep -Fxq SSH_REMOTE_OPERATION_OK "$schema_log"
+          if grep -Fxq CLUB_PROMO_SCHEMA_APPLY_OK "$schema_log"; then
+            grep -Eq '^VERIFIED_BACKUP_ID=.+$' "$schema_log"
+          else
+            grep -Fxq CLUB_PROMO_SCHEMA_ALREADY_READY "$schema_log"
+          fi
+          if [ "$APPLY" = true ]; then
+            test "$CONFIRMATION" = 'APPLY CLUB PROMO APP'
+            [[ "$PREVIEW_ID" =~ ^[0-9]+$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIEW_ID" | jq -e --arg sha "$REVIEWED_SHA" --arg baseline "$BASELINE" '.head_sha==$sha and .head_branch=="main" and .event=="workflow_dispatch" and .status=="completed" and .conclusion=="success" and .path==".github/workflows/reg-club-promo-app-release.yml" and .display_title==("Club promotion app preview "+$baseline+" / "+$sha)'
+            gh run download "$PREVIEW_ID" -n club-promo-app-preview -D "$RUNNER_TEMP/verified-club-promo-app"
+            cmp "$RUNNER_TEMP/club-promo-app-plan.json" "$RUNNER_TEMP/verified-club-promo-app/club-promo-app-plan.json"
+            test "$(cat "$RUNNER_TEMP/verified-club-promo-app/club-promo-schema-run-id.txt")" = "$SCHEMA_ID"
+            grep -Fxq CLUB_PROMO_APP_PREVIEW_ONLY "$RUNNER_TEMP/verified-club-promo-app/club-promo-app-release.log"
+            grep -Fxq SSH_REMOTE_OPERATION_OK "$RUNNER_TEMP/verified-club-promo-app/club-promo-app-release.log"
+          else
+            test "$APPLY" = false
+          fi
+          printf '%s\n' "$SCHEMA_ID" > "$RUNNER_TEMP/club-promo-schema-run-id.txt"
+      - name: Validate release guard
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/reg_driver.py scripts/reg_remote.py
+          python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
+      - name: Preview or apply only the exact file package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: club_promo_release
+          BASELINE: ${{ inputs.baseline }}
+          CLUB_PROMO_REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+          CLUB_PROMO_SCHEMA_APPLY_ID: ${{ inputs.schema_apply_run_id }}
+          CLUB_PROMO_APP_PREVIEW_ID: ${{ inputs.preview_run_id }}
+          CLUB_PROMO_APP_CONFIRMATION: ${{ inputs.confirmation }}
+          APPLY: ${{ inputs.apply }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/club-promo-app-release.log"
+          grep -Fxq SSH_REMOTE_OPERATION_OK "$RUNNER_TEMP/club-promo-app-release.log"
+          if [ "$APPLY" = true ]; then
+            grep -Eq '^VERIFIED_BACKUP_ID=.+$' "$RUNNER_TEMP/club-promo-app-release.log"
+            for marker in CLUB_PROMO_APP_APPLY_OK "DEPLOYED_COMMIT=$GITHUB_SHA"; do grep -Fxq "$marker" "$RUNNER_TEMP/club-promo-app-release.log"; done
+          else
+            grep -Fxq CLUB_PROMO_APP_PREVIEW_ONLY "$RUNNER_TEMP/club-promo-app-release.log"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: club-promo-app-${{ inputs.apply && 'apply' || 'preview' }}
+          path: |
+            ${{ runner.temp }}/club-promo-app-release.log
+            ${{ runner.temp }}/club-promo-app-plan.json
+            ${{ runner.temp }}/club-promo-schema-run-id.txt

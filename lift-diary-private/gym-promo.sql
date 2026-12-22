@@ -1,0 +1,26 @@
+CREATE TABLE gym_promotions (
+ gym_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ enabled TINYINT UNSIGNED NOT NULL DEFAULT 0,
+ show_qr TINYINT UNSIGNED NOT NULL DEFAULT 1,
+ show_program TINYINT UNSIGNED NOT NULL DEFAULT 1,
+ show_gym TINYINT UNSIGNED NOT NULL DEFAULT 1,
+ title VARCHAR(160) NOT NULL,
+ body VARCHAR(1000) NOT NULL,
+ cta VARCHAR(160) NOT NULL,
+ contact VARCHAR(255) NOT NULL DEFAULT '',
+ link VARCHAR(512) NOT NULL DEFAULT '',
+ revision BIGINT UNSIGNED NOT NULL DEFAULT 1,
+ updated_at DATETIME(6) NOT NULL,
+ PRIMARY KEY (gym_id),
+ CONSTRAINT gym_promotions_gym_fk FOREIGN KEY (gym_id) REFERENCES gym_locations(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE gym_promo_daily (
+ gym_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ day DATE NOT NULL,
+ placement ENUM('qr','program','gym') CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ impressions BIGINT UNSIGNED NOT NULL DEFAULT 0,
+ clicks BIGINT UNSIGNED NOT NULL DEFAULT 0,
+ PRIMARY KEY (gym_id,day,placement),
+ CONSTRAINT gym_promo_daily_gym_fk FOREIGN KEY (gym_id) REFERENCES gym_locations(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

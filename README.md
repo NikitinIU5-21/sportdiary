@@ -124,3 +124,6 @@ MySportDiary — персональный дневник силовых трен
 Единая политика для всех REG.RU-операций: [Backup lifecycle](docs/BACKUP-LIFECYCLE.md). Три проверенные полные копии, окно 72 ч для операций БД, компактный файловый откат, точный read-only Preview и отдельный Apply по SHA плана. Расписание не активировано; реальные архивы не удалялись.
 
 
+
+### Club promotion (Issue #185)
+Text-only club promotion in QR cards, equipment-based workout selection and My Gym; recovery beta label. See [scope and release gates](docs/CLUB-PROMOTION.md). Feature branch implementation. CI #1516 passed full browser regressions and isolated MySQL promotion fixtures; the promotion-specific rendering check was skipped with the fast job. Full CI now includes it, and QR Chromium/WebKit fixtures cover text rendering and independent analytics opt-in; new CI and full browser acceptance are pending. Manual read-only schema Preview follows reviewed main and green push CI; no Apply or production publication authorized.

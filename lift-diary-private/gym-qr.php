@@ -117,7 +117,7 @@ function gymQrAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body): void
 // Single SQL statement gates every public read by the current permission and archive revisions.
 // No account data, private notes, internal IDs, or unauthorised photos in the public DTO.
 function gymQrPublicRow(PDO $db,string $token,bool $photo=false): array|false {
- return query($db,'SELECT i.inventory_no,i.zone AS instance_zone,e.data,g.name AS gym_name,(mp.photos_allowed=1 AND gp.allowed=1 AND gp.reviewed_revision=g.revision AND mp.reviewed_revision=e.revision AND mp.gym_policy_revision=gp.revision) AS photos_allowed,'.($photo?'e.photos':'JSON_LENGTH(e.photos) AS photo_count').' FROM gym_qr_passports p
+ return query($db,'SELECT i.inventory_no,i.zone AS instance_zone,e.data,g.id AS promo_gym_id,g.name AS gym_name,(mp.photos_allowed=1 AND gp.allowed=1 AND gp.reviewed_revision=g.revision AND mp.reviewed_revision=e.revision AND mp.gym_policy_revision=gp.revision) AS photos_allowed,'.($photo?'e.photos':'JSON_LENGTH(e.photos) AS photo_count').' FROM gym_qr_passports p
  JOIN gym_equipment_instances i ON i.id=p.instance_id
  JOIN gym_equipment e ON e.id=i.equipment_id JOIN gym_locations g ON g.id=e.gym_id
  LEFT JOIN gym_qr_gym_policy gp ON gp.gym_id=g.id
@@ -162,7 +162,7 @@ function gymQrPublicEndpoint(PDO $db,string $path,bool $post,bool $analyticsEnab
  if($post||!gymQrToken($token)||isset($_GET['athlete'])){fail('QR-паспорт недоступен.',404);return;}
  try{if(gymQrState($db)!=='ready'){fail('QR-паспорт недоступен.',404);return;}}catch(RuntimeException $e){fail('QR-паспорт недоступен.',404);return;}
  if(gymQrRateLimited($db,(string)($_SERVER['REMOTE_ADDR']??'unknown'))){fail('Слишком много запросов. Попробуй позже.',429);return;}
- if($path==='/api/gym/qr/public'){$card=gymQrPublicCard($db,$token);if(!$card){if(gymQrTemporarilyUnavailable($db,$token)){fail('Этот тренажёр временно недоступен.',410);return;}fail('QR-паспорт недоступен.',404);return;}respond($card+['analyticsEnabled'=>$analyticsEnabled]);return;}
+ if($path==='/api/gym/qr/public'){$card=gymQrPublicCard($db,$token);if(!$card){if(gymQrTemporarilyUnavailable($db,$token)){fail('Этот тренажёр временно недоступен.',410);return;}fail('QR-паспорт недоступен.',404);return;}$promo=null;try{require_once __DIR__.'/gym-promo.php';$row=gymQrPublicRow($db,$token);if($row)$promo=gymPromoForPlacement($db,$row['promo_gym_id'],'qr');}catch(Throwable $e){error_log('Optional club promotion unavailable');}respond($card+['analyticsEnabled'=>$analyticsEnabled,'promotion'=>$promo]);return;}
  $pos=$_GET['position']??null;if(!is_string($pos)||!preg_match('/^[0-4]$/D',$pos)){fail('QR-паспорт недоступен.',404);return;}
  $r=gymQrPublicRow($db,$token,true);$src=$r&&$r['photos_allowed']?(json_decode($r['photos'],true)[(int)$pos]??null):null;
  if(!gymPhotoValid($src)){fail('QR-паспорт недоступен.',404);return;}

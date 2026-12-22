@@ -1,9 +1,50 @@
+import {clubPromoHTML} from "./gym-qr.js?v=promo1";
 import {request} from "./account.js?v=20261204-video7";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const option=(v,label,selected)=>'<option value="'+esc(v)+'" '+(v===selected?'selected':'')+'>'+esc(label)+'</option>';
 const date=v=>{if(!v)return"—";const raw=String(v).replace(" ","T").replace(/(\.\d{3})\d+/,"$1");const d=new Date(raw.endsWith("Z")?raw:raw+"Z");return Number.isNaN(d.getTime())?String(v):d.toLocaleString("ru-RU",{dateStyle:"short",timeStyle:"short"});};
 const codeStatus={available:"Действует",used:"Использован",expired:"Истёк",revoked:"Отозван"};
 const memberStatus={active:"Активно",suspended:"Приостановлено",revoked:"Закрыто"};
+function mountPromoReport(host,gym){
+ if(!host||!gym||gym.archived)return;
+ host.innerHTML='<h2>Статистика продвижения</h2><label>Период<select data-promo-days><option value="7">7 дней</option><option value="30" selected>30 дней</option><option value="90">90 дней</option></select></label><div data-promo-report role="status"></div><small>Показы и переходы с согласия посетителей. Переходы не означают продажи или уникальных клиентов.</small>';
+ const select=host.querySelector("select"),out=host.querySelector("[data-promo-report]");
+ let generation=0;
+ async function load(){
+  const seq=++generation;out.textContent="Загрузка…";
+  try{
+   const data=await request("gym/promo/report?gym="+encodeURIComponent(gym.id)+"&days="+encodeURIComponent(select.value));
+   if(!host.isConnected||seq!==generation)return;
+   const names={qr:"QR-карточки",program:"Подбор программ",gym:"Мой зал"};
+   const rows=data.rows,impressions=rows.reduce((n,r)=>n+Number(r.impressions),0),clicks=rows.reduce((n,r)=>n+Number(r.clicks),0);
+   const fmt=n=>Number(n).toLocaleString("ru-RU");
+   out.innerHTML='<p><strong>'+fmt(impressions)+'</strong> показов · <strong>'+fmt(clicks)+'</strong> переходов · CTR '+(impressions?fmt(Math.round(clicks/impressions*10000)/100)+"%":"—")+'</p>'+rows.map(r=>'<div class="record stack"><strong>'+esc(names[r.placement]||r.placement)+'</strong><small>'+fmt(r.impressions)+' показов · '+fmt(r.clicks)+' переходов · CTR '+(r.ctr===null?"—":fmt(r.ctr)+"%")+'</small></div>').join("");
+  }catch(err){if(host.isConnected&&seq===generation)out.textContent=err.message||"Статистика недоступна.";}
+ }
+ select.addEventListener("change",load);void load();
+}
+function mountPromoEditor(host,gym){
+ if(!host||!gym||gym.archived)return;
+ const endpoint="gym/promo/admin";
+ let revision=0;
+ const switches={enabled:"Включить рекламу",show_qr:"QR-карточки",show_program:"Подбор программ",show_gym:"Мой зал"};
+ const fields={title:["Заголовок",160],body:["Текст",1000],cta:["Призыв к действию",160],contact:["Контакты",255],link:["HTTPS-ссылка",512]};
+ const draw=v=>{
+  revision=v.revision;
+  host.innerHTML='<form class="stack"><h2>Продвижение услуг</h2>'+Object.entries(switches).map(([k,l])=>'<label class="gym-check"><input type="checkbox" name="'+k+'" '+(v[k]?'checked':'')+'>'+l+'</label>').join("")+Object.entries(fields).map(([k,[l,n]])=>'<label>'+l+'<textarea name="'+k+'" maxlength="'+n+'" '+(['title','body','cta'].includes(k)?'required':'')+'>'+esc(v[k])+'</textarea></label>').join("")+'<h3>Предпросмотр</h3><div data-promo-preview></div><button class="button primary" type="submit">Сохранить рекламу</button><p role="status" data-promo-status></p></form>';
+  const form=host.querySelector("form"),status=form.querySelector("[data-promo-status]");
+  const values=()=>Object.fromEntries([...Object.keys(switches).map(k=>[k,form.elements[k].checked]),...Object.keys(fields).map(k=>[k,form.elements[k].value])]);
+  const preview=()=>{form.querySelector("[data-promo-preview]").innerHTML=clubPromoHTML(values());};
+  form.addEventListener("input",preview);preview();
+  form.addEventListener("submit",async e=>{
+   e.preventDefault();e.stopPropagation();
+   const button=form.querySelector("button");if(button.disabled)return;button.disabled=true;
+   try{const saved=await request(endpoint,{gym:gym.id,revision,settings:values()});if(host.isConnected){draw(saved);host.querySelector("[data-promo-status]").textContent="Настройки сохранены.";}}
+   catch(err){status.textContent=err.message||"Не удалось сохранить.";}finally{button.disabled=false;}
+  });
+ };
+ request(endpoint+"?gym="+encodeURIComponent(gym.id)).then(v=>{if(host.isConnected)draw(v);}).catch(()=>{if(host.isConnected)host.textContent="Настройки продвижения пока недоступны.";});
+}
 function errorText(host,message){const el=host.querySelector("[data-club-error]");if(el)el.textContent=message||"Не удалось выполнить операцию.";}
 export function mountClubAdmin(host){
  if(!host)return;
@@ -18,7 +59,9 @@ export function mountClubAdmin(host){
    '<section class="panel stack"><h2>Коды доступа</h2><p class="muted">Каждый код из 6 символов (русские заглавные буквы и цифры) одноразовый и действует 30 дней. Полный код можно повторно посмотреть в этом защищённом кабинете. Передавайте его участнику безопасным способом.</p><form data-club-issue class="stack"><label>Сколько кодов выпустить<input name="count" type="number" min="1" max="100" step="1" value="1" required></label><button class="button primary" type="submit" '+(busy||gym?.archived?"disabled":"")+'>Выпустить коды</button></form>'+
    (newCodes.length?'<div class="record stack"><h3>Новые коды — сохраните сейчас</h3>'+newCodes.map(c=>'<p><code>'+esc(c.code)+'</code><small> · до '+esc(date(c.expiresAt))+'</small></p>').join("")+'<button type="button" class="button" data-club-copy>Скопировать все коды</button></div>':"")+
    '<div class="stack"><h3>Выданные коды</h3>'+ (codes.length?codes.map(c=>'<div class="coach-entry"><span><strong>'+(c.code?esc(c.code):'Код выдан до обновления · '+esc(c.code_hint))+'</strong><br><small>'+esc(codeStatus[c.status]||c.status)+' · выдан '+esc(date(c.issued_at))+' · до '+esc(date(c.expires_at))+'</small></span>'+(c.status==="available"||c.status==="expired"?'<button type="button" class="button quiet" data-club-revoke="'+esc(c.id)+'">Отозвать</button>':"")+'</div>').join(""):'<p class="muted">Коды ещё не выпускались.</p>')+'</div></section>'+
-   '<section class="panel stack"><h2>Участники клуба · '+members.length+'</h2><p class="muted">Здесь отображаются никнейм, дата подключения и код активации. Личные тренировки, замеры и фотографии участников недоступны.</p>'+ (members.length?members.map(m=>'<div class="coach-entry"><span><strong>'+esc(m.display_login||"Участник")+'</strong><br><small>'+esc(memberStatus[m.status]||m.status)+' · подключён '+esc(date(m.activatedAt))+' · '+esc(m.activationCode||'Код выдан до обновления')+'</small></span></div>').join(""):'<p class="muted">Участников пока нет.</p>')+'</section><p class="error" role="alert" data-club-error></p><p class="muted" role="status" aria-live="polite" data-club-status></p>';
+   '<section class="panel stack"><h2>Участники клуба · '+members.length+'</h2><p class="muted">Здесь отображаются никнейм, дата подключения и код активации. Личные тренировки, замеры и фотографии участников недоступны.</p>'+ (members.length?members.map(m=>'<div class="coach-entry"><span><strong>'+esc(m.display_login||"Участник")+'</strong><br><small>'+esc(memberStatus[m.status]||m.status)+' · подключён '+esc(date(m.activatedAt))+' · '+esc(m.activationCode||'Код выдан до обновления')+'</small></span></div>').join(""):'<p class="muted">Участников пока нет.</p>')+'</section><section class="panel stack" data-club-promo></section><section class="panel stack" data-club-promo-report></section><p class="error" role="alert" data-club-error></p><p class="muted" role="status" aria-live="polite" data-club-status></p>';
+  mountPromoEditor(host.querySelector('[data-club-promo]'),gym);
+  mountPromoReport(host.querySelector('[data-club-promo-report]'),gym);
  }
  async function loadState(){state=await request("gym/access/admin?gym="+encodeURIComponent(selected));}
  async function load(){const data=await request("gym/admin");gyms=Array.isArray(data.gyms)?data.gyms:[];if(!gyms.some(g=>g.id===selected))selected=gyms[0]?.id||"";if(selected)await loadState();draw();}
