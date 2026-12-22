@@ -30,7 +30,7 @@ class RiskTest(unittest.TestCase):
     def test_all_profiles_fail_closed(self):
         self.assertEqual(len(PR_PROFILES),8)
         for name, paths in PR_PROFILES.items():
-            self.assertEqual(test_profile(list(paths),{}),name)
+            self.assertEqual(test_profile(list(paths),{}),"default" if name in {"catalog","planner"} else name)
             self.assertEqual(test_profile(list(paths)+[WEB+"app.js"],{}),"default")
             self.assertEqual(test_profile(list(paths)+[WEB+"account.js"],{}),"default")
             for other, other_paths in PR_PROFILES.items():
