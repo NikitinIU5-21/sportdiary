@@ -382,13 +382,21 @@ def plan(home, payload):
             require(payload.get("confirmation")=="APPLY RECOVERY APP" and isinstance(payload.get("preview_id"),str) and re.fullmatch(r"[0-9]+",payload["preview_id"]),"Recovery release requires confirmed app Preview")
         else:
             require("preview_id" not in payload and "confirmation" not in payload,"Invalid Recovery preview arguments")
+    promo=payload.get("operation")=="club_promo_release"
+    if promo:
+        require(set(changed)==CLUB_PROMO_PREVIEW_FILES and set(new)-set(old)==CLUB_PROMO_PREVIEW_NEW,"Club promotion release requires exact reviewed file set")
+        require(type(payload.get("apply")) is bool and isinstance(payload.get("schema_apply_id"),str) and re.fullmatch(r"[0-9]+",payload["schema_apply_id"]),"Club promotion release requires verified schema Apply")
+        if payload["apply"]:
+            require(payload.get("confirmation")=="APPLY CLUB PROMO APP" and isinstance(payload.get("preview_id"),str) and re.fullmatch(r"[0-9]+",payload["preview_id"]),"Club promotion release requires confirmed app Preview")
+        else:
+            require("preview_id" not in payload and "confirmation" not in payload,"Invalid Club promotion preview arguments")
     for name in changed:
         p = allowed(name)
         wardrobe_fit=name.startswith(ROOTS[0]+"/avatar/wardrobe/fit/") and p.suffix.lower()==".bin"
         reviewed_root_config=name==ROOTS[0]+"/.htaccess"
         gym_exception=(gym and name in GYM_MIGRATION_FILES or qr and name in QR_SCHEMA_FILES or club and name in CLUB_SCHEMA_FILES) and name not in old
-        require((aead and name==ROOTS[1]+"/gym-club-access.sql") or (roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or (qr_upgrade and name in presence_files) or gym_exception or (body_v6 and name in BODY_V6_SQL) or (recovery and name in RECOVERY_PREVIEW_NEW) or reviewed_root_config or wardrobe_fit or p.suffix.lower() in {".php",".js",".css",".html",".json",".webmanifest",".webp",".png",".jpg",".jpeg",".svg",".glb",".txt",".woff2"}, "Manual review required for " + name)
-        require((roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or (qr_upgrade and name in presence_files) or gym_exception or (recovery and name in RECOVERY_PREVIEW_NEW) or not (p.name.startswith("migrate-") or p.name in {"install.php","composer.json","composer.lock"} or p.name.startswith("uninstall")), "Migration/dependency changes require manual release")
+        require((aead and name==ROOTS[1]+"/gym-club-access.sql") or (roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or (qr_upgrade and name in presence_files) or gym_exception or (body_v6 and name in BODY_V6_SQL) or (recovery and name in RECOVERY_PREVIEW_NEW) or (promo and name in CLUB_PROMO_PREVIEW_FILES) or reviewed_root_config or wardrobe_fit or p.suffix.lower() in {".php",".js",".css",".html",".json",".webmanifest",".webp",".png",".jpg",".jpeg",".svg",".glb",".txt",".woff2"}, "Manual review required for " + name)
+        require((roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or (qr_upgrade and name in presence_files) or gym_exception or (recovery and name in RECOVERY_PREVIEW_NEW) or (promo and name in CLUB_PROMO_PREVIEW_FILES) or not (p.name.startswith("migrate-") or p.name in {"install.php","composer.json","composer.lock"} or p.name.startswith("uninstall")), "Migration/dependency changes require manual release")
     drift = [name for name,h in old.items() if current(safe_path(home,name)) != h]
     require(not drift, "Baseline differs: " + ", ".join(drift[:12]) + " (total " + str(len(drift)) + ")")
     require(all(current(safe_path(home,n)) is None for n in new.keys() - old.keys()), "New file conflicts with existing untracked file")
@@ -410,6 +418,8 @@ def plan(home, payload):
         expected=existing.replace(b"(js|css|webmanifest|",b"(js|mjs|css|webmanifest|").replace(b"AddType application/manifest+json .webmanifest",b"AddType application/manifest+json .webmanifest\nAddType text/javascript .mjs")
         require(expected!=existing and blobs[apache]==expected,"Unreviewed Recovery Apache change")
         require(blobs[ROOTS[1]+"/recovery-journal.sql"]==RECOVERY_CREATE_SQL.encode("utf-8"),"Unreviewed Recovery SQL")
+    if promo:
+        require(blobs[ROOTS[1]+"/gym-promo.sql"]==CLUB_PROMO_CREATE_SQL.encode("utf-8"),"Unreviewed promotion SQL")
     return old, new, blobs
 
 def health():
@@ -594,6 +604,13 @@ def recovery_release_schema_ready(home,store,payload,blobs):
     preview.update(operation="recovery_schema_preview",apply=False,schema_code=source)
     require(recovery_schema_preview(home,store,preview,emit=False)=="ready","Recovery schema Apply must be complete")
 
+def club_promo_release_schema_ready(home,store,payload,blobs):
+    schema=ROOTS[1]+"/gym-promo-schema.php"
+    source=blobs[schema].decode("utf-8")
+    preview={k:payload[k] for k in ("baseline_commit","target_commit","baseline","target")}
+    preview.update(operation="club_promo_schema_preview",apply=False,schema_code=source)
+    require(club_promo_schema_preview(home,store,preview,emit=False)=="ready","Club promotion schema Apply must be complete")
+
 def verify_recovery_http(target):
     url="https://mysportdiary.ru"
     for name in sorted(RECOVERY_PREVIEW_NEW):
@@ -628,9 +645,11 @@ def deploy(home,store,payload):
     audit=payload.get("operation")=="club_admin_audit_release"
     regular = payload.get("operation") == "deploy"
     recovery = payload.get("operation") == "recovery_release"
+    promo = payload.get("operation") == "club_promo_release"
     motion = payload.get("operation") in {"motion_calibration_release","motion_wrist_release"}
     wrist = payload.get("operation") == "motion_wrist_release"
     if recovery: recovery_release_schema_ready(home,store,payload,blobs)
+    if promo: club_promo_release_schema_ready(home,store,payload,blobs)
     if regular:run_onboarding_migration(home,store,payload,False)
     if audit:audit_state=run_club_admin_audit_migration(home,store,blobs,False)
     if roles:role_state=run_account_role_additive(home,store,payload,False)
@@ -649,6 +668,7 @@ def deploy(home,store,payload):
     if not payload.get("apply") or not blobs:
         if motion:print("MOTION_WRIST_PREVIEW_ONLY" if wrist else "MOTION_CALIBRATION_PREVIEW_ONLY",flush=True)
         if recovery:print("RECOVERY_APP_PREVIEW_ONLY",flush=True)
+        if promo:print("CLUB_PROMO_APP_PREVIEW_ONLY",flush=True)
         print("PREVIEW_ONLY" if not payload.get("apply") else "NO_CHANGES", flush=True)
         return
     health()
@@ -664,6 +684,10 @@ def deploy(home,store,payload):
         verify_backup(dest)
         print("VERIFIED_BACKUP_ID="+dest.name,flush=True)
         recovery_release_schema_ready(home,store,payload,blobs)
+    if promo:
+        verify_backup(dest)
+        print("VERIFIED_BACKUP_ID="+dest.name,flush=True)
+        club_promo_release_schema_ready(home,store,payload,blobs)
     if club:
         verify_backup(dest)
         print("VERIFIED_BACKUP_ID="+dest.name,flush=True)
@@ -733,6 +757,8 @@ def deploy(home,store,payload):
         if recovery:
             require(recovery_schema_metadata(home,blobs[ROOTS[1]+"/recovery-schema.php"].decode("utf-8"))=="ready","Recovery schema post-release check failed")
             verify_recovery_http(new)
+        if promo:
+            require(club_promo_schema_metadata(home,blobs[ROOTS[1]+"/gym-promo-schema.php"].decode("utf-8"))=="ready","Promotion schema post-release check failed")
         if audit:
             require(run_club_admin_audit_migration(home,store,blobs,False)=="ready","Club audit schema post-release check failed")
             print("CLUB_ADMIN_AUDIT_RELEASE_SCHEMA_READY",flush=True)
@@ -747,6 +773,7 @@ def deploy(home,store,payload):
         write_json(dest / "journal.json",journal)
         if motion:print("MOTION_WRIST_APPLY_OK" if wrist else "MOTION_CALIBRATION_APPLY_OK",flush=True)
         if recovery:print("RECOVERY_APP_APPLY_OK",flush=True)
+        if promo:print("CLUB_PROMO_APP_APPLY_OK",flush=True)
         print("DEPLOYED_COMMIT=" + payload["target_commit"], flush=True)
     except Exception:
         restore(home,dest,journal)
@@ -2390,7 +2417,7 @@ def dispatch(home,store,payload):
     mode = payload["operation"]
     if mode == "backup":
         backup(home,store)
-    elif mode in {"deploy","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release","gym_code_aead_release","account_role_release","club_admin_audit_release","recovery_release","motion_calibration_release","motion_wrist_release"}:
+    elif mode in {"deploy","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release","gym_code_aead_release","account_role_release","club_admin_audit_release","recovery_release","club_promo_release","motion_calibration_release","motion_wrist_release"}:
         deploy(home,store,payload)
     elif mode == "rollback":
         rollback(home,store,payload)
