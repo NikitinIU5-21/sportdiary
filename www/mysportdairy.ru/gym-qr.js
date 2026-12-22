@@ -4,6 +4,11 @@ export const clubJoinReturnQrKey="lift.club.join.return.qr.v1";
 export const parseQrHash=value=>typeof value==="string"?(/^#gym-qr\/([0-9a-f]{32})$/.exec(value)?.[1]??null):null;
 export const qrUrl=token=>typeof token==="string"&&/^[0-9a-f]{32}$/.test(token)?"https://mysportdiary.ru/#gym-qr/"+token:null;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+export function clubPromoHTML(p){
+ if(!p||typeof p.title!=="string"||typeof p.body!=="string"||typeof p.cta!=="string")return "";
+ let link="";try{const u=new URL(p.link);if(u.protocol==="https:"&&!u.username&&!u.password)link=u.href;}catch{}
+ return '<aside class="record stack" aria-label="Персональные тренировки"><small class="muted">Услуги клуба</small><h2>'+esc(p.title)+'</h2><p>'+esc(p.body)+'</p>'+(link?'<a class="button" rel="noopener noreferrer" referrerpolicy="no-referrer" href="'+esc(link)+'">'+esc(p.cta)+'</a>':'<p><strong>'+esc(p.cta)+'</strong></p>')+(p.contact?'<p class="muted">'+esc(p.contact)+'</p>':'')+'</aside>';
+}
 export async function fetchQrCard(token){
  if(!qrUrl(token))throw Error("Некорректный QR.");
  const response=await fetch("./api/gym/qr/public?token="+encodeURIComponent(token),{cache:"no-store",credentials:"same-origin",referrerPolicy:"no-referrer"});
@@ -26,6 +31,7 @@ export async function mountQrCard(host,{token,signedIn=false,onLogin=()=>{},onEx
    '<div class="exercise-gallery">'+Array.from({length:Math.min(5,data.photoCount||0)},(_,i)=>'<img loading="lazy" referrerpolicy="no-referrer" src="./api/gym/qr/photo?token='+token+'&amp;position='+i+'" alt="'+esc(data.name+" · фото "+(i+1))+'">').join("")+'</div>'+
    (data.setup?'<h2>Инструкция клуба по настройке</h2><p>'+esc(data.setup)+'</p>':'')+'<h2>Упражнения</h2>'+target+
    (data.exercises.length?data.exercises.map(exerciseHtml).join(""):'<p class="muted">Подтверждённых упражнений пока нет.</p>')+
+   clubPromoHTML(data.promotion)+
    (!signedIn?'<h2>Следи за своим прогрессом</h2><p>Записывай подходы и рабочие веса бесплатно.</p><button class="button primary" type="button" data-qr-auth="register">Начать вести дневник бесплатно</button><button type="button" class="button" data-qr-auth="login">У меня уже есть аккаунт</button><h2>Подключение к клубу</h2><p class="muted">Есть код приглашения от администратора? Подключи клуб, чтобы он появился в разделе «Мой зал».</p><button type="button" class="button" data-qr-join>Подключить клуб</button>'+(data.analyticsEnabled===true?'<label class="gym-check"><input type="checkbox" data-qr-analytics-consent '+(qrAnalyticsContext(token)?'checked':'')+'><span>Разрешить статистику открытий, переходов к регистрации и новых аккаунтов. Необязательно.</span></label><small>Без согласия карточка и регистрация работают так же. В отчёте только суммы по тренажёрам и дням, без логинов и идентификаторов аккаунтов. QR-контекст в этой вкладке действует до 30 минут. Технический ограничитель запросов использует кратковременный хеш IP-адреса отдельно от отчёта. Отказ прекращает дальнейший учёт, уже добавленные суммы не пересчитываются.</small>':''):'<a class="button" href="#gym">К оборудованию зала</a>')+'<p data-qr-error class="error" role="alert"></p></section>';
   let adding=false;
   if(!signedIn&&data.analyticsEnabled===true&&qrAnalyticsContext(token))void qrAnalyticsEvent(token,"open");
