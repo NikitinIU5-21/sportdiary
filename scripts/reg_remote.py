@@ -1603,6 +1603,119 @@ def recovery_schema_apply(home,store,payload):
     print("RECOVERY_SCHEMA_STATE=READY",flush=True)
     print("RECOVERY_SCHEMA_APPLY_OK",flush=True)
 
+CLUB_PROMO_PREVIEW_FILES = set(["lift-diary-private/api.php","lift-diary-private/gym-promo-schema.php","lift-diary-private/gym-promo.php","lift-diary-private/gym-promo.sql","lift-diary-private/gym-qr.php","lift-diary-private/gym.php","lift-diary-private/migrate-gym-promo.php","www/mysportdairy.ru/app.js","www/mysportdairy.ru/club-admin.js","www/mysportdairy.ru/gym-qr.js","www/mysportdairy.ru/gym-workout-fit-ui.js","www/mysportdairy.ru/gym.js","www/mysportdairy.ru/index.html","www/mysportdairy.ru/recovery-ui.mjs","www/mysportdairy.ru/sw.js"])
+CLUB_PROMO_PREVIEW_NEW = set(["lift-diary-private/gym-promo-schema.php","lift-diary-private/gym-promo.php","lift-diary-private/gym-promo.sql","lift-diary-private/migrate-gym-promo.php"])
+
+def club_promo_schema_preview(home,store,payload,emit=True):
+    # No uploads, backups, Apply or application row reads in this operation.
+    require(set(payload)=={"operation","apply","baseline_commit","target_commit","baseline","target","schema_code"}
+            and payload.get("operation")=="club_promo_schema_preview" and payload.get("apply") is False,
+            "Club promotion operation is strictly read-only")
+    require(COMMIT.fullmatch(payload.get("baseline_commit","")) and COMMIT.fullmatch(payload.get("target_commit","")),"Invalid reviewed commits")
+    old,new=manifest(payload["baseline"]),manifest(payload["target"])
+    require(set(old)<=set(new) and set(new)-set(old)==CLUB_PROMO_PREVIEW_NEW,"Unexpected Club promotion additions or removals")
+    require({n for n in new if old.get(n)!=new[n]}==CLUB_PROMO_PREVIEW_FILES,"Unexpected Club promotion file set")
+    code=payload["schema_code"]
+    require(isinstance(code,str) and code.startswith("<?php\n") and len(code)<16000 and
+            hashlib.sha256(code.encode("utf-8")).hexdigest()==new[ROOTS[1]+"/gym-promo-schema.php"],
+            "Club promotion schema source checksum mismatch")
+    prior=active(store)
+    if prior:
+        require(read_json(prior/"journal.json")["state"] in {"deployed","rolled_back"},"Incomplete deployment")
+    def check_baseline():
+        require(all(current(safe_path(home,n))==value for n,value in old.items()),"Installed Club promotion baseline differs")
+        require(all(current(safe_path(home,n)) is None for n in CLUB_PROMO_PREVIEW_NEW),"Unexpected pre-existing Club promotion files")
+    check_baseline()
+    state=club_promo_schema_metadata(home,code)
+    check_baseline()
+    if emit:
+        print("CLUB_PROMO_SCHEMA_STATE="+state.upper(),flush=True)
+        print("CLUB_PROMO_PREVIEW_ONLY",flush=True)
+        print("PRODUCTION_SCHEMA_NOT_MODIFIED",flush=True)
+    return state
+
+def club_promo_schema_metadata(home,code):
+    config=home/ROOTS[1]/"config.php"
+    require(config.is_file() and not config.is_symlink(),"Missing server config")
+    # Execute reviewed metadata functions without installing any source on the server.
+    php=code[len("<?php\n"):]+'''
+    function query(PDO $db,string $sql,mixed ...$args): PDOStatement {
+      $s=$db->prepare($sql);$s->execute($args);return $s;
+    }
+    $c=require $argv[1];
+    $db=new PDO('mysql:host='.$c['db_host'].';port='.($c['db_port']??3306).';dbname='.$c['db_name'].';charset=utf8mb4',$c['db_user'],$c['db_password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
+    $db->exec('START TRANSACTION READ ONLY');
+    try {
+      $col=query($db,"SELECT COLUMN_TYPE,CHARACTER_SET_NAME,COLLATION_NAME,IS_NULLABLE,COLUMN_KEY FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_locations' AND COLUMN_NAME='id'")->fetch(PDO::FETCH_NUM);
+      if($col!==['varchar(64)','ascii','ascii_bin','NO','PRI'])throw new RuntimeException('Incompatible owner');
+      $engine=query($db,"SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_locations' AND TABLE_TYPE='BASE TABLE'")->fetchColumn();
+      if(strtolower((string)$engine)!=='innodb')throw new RuntimeException('Incompatible owner table');
+      echo json_encode(['schema_state'=>gymPromoSchemaState($db)],JSON_THROW_ON_ERROR),PHP_EOL;
+    }finally{$db->exec('ROLLBACK');}
+    '''
+    try:
+        p=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0","-r",php,str(config)],
+                         stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=90,check=True)
+        result=json.loads(p.stdout)
+    except Exception:
+        raise RuntimeError("Read-only Club promotion schema preview failed; details suppressed") from None
+    require(isinstance(result,dict) and set(result)=={"schema_state"} and result["schema_state"] in {"pending","ready"},
+            "Invalid Club promotion schema preview result")
+    return result["schema_state"]
+
+# Only the reviewed additive statement may be executed by the schema-only Apply.
+CLUB_PROMO_CREATE_SQL = "CREATE TABLE gym_promotions (\n gym_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n enabled TINYINT UNSIGNED NOT NULL DEFAULT 0,\n show_qr TINYINT UNSIGNED NOT NULL DEFAULT 1,\n show_program TINYINT UNSIGNED NOT NULL DEFAULT 1,\n show_gym TINYINT UNSIGNED NOT NULL DEFAULT 1,\n title VARCHAR(160) NOT NULL,\n body VARCHAR(1000) NOT NULL,\n cta VARCHAR(160) NOT NULL,\n contact VARCHAR(255) NOT NULL DEFAULT '',\n link VARCHAR(512) NOT NULL DEFAULT '',\n revision BIGINT UNSIGNED NOT NULL DEFAULT 1,\n updated_at DATETIME(6) NOT NULL,\n PRIMARY KEY (gym_id),\n CONSTRAINT gym_promotions_gym_fk FOREIGN KEY (gym_id) REFERENCES gym_locations(id)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n\nCREATE TABLE gym_promo_daily (\n gym_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n day DATE NOT NULL,\n placement ENUM('qr','program','gym') CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n impressions BIGINT UNSIGNED NOT NULL DEFAULT 0,\n clicks BIGINT UNSIGNED NOT NULL DEFAULT 0,\n PRIMARY KEY (gym_id,day,placement),\n CONSTRAINT gym_promo_daily_gym_fk FOREIGN KEY (gym_id) REFERENCES gym_locations(id)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n"
+
+def club_promo_schema_apply(home,store,payload):
+    require(set(payload)=={"operation","apply","baseline_commit","target_commit","baseline","target","schema_code",
+                           "schema_sql","preview_id","preview_state","confirmation"}
+            and payload.get("operation")=="club_promo_schema_apply" and payload.get("apply") is True
+            and payload.get("confirmation")=="APPLY CLUB PROMO SCHEMA"
+            and isinstance(payload.get("preview_id"),str) and re.fullmatch(r"[0-9]+",payload["preview_id"])
+            and payload.get("preview_state") in {"pending","ready"},
+            "Explicit confirmed Club promotion schema Apply required")
+    sql=payload["schema_sql"]
+    require(sql==CLUB_PROMO_CREATE_SQL and hashlib.sha256(sql.encode("utf-8")).hexdigest()==
+            payload["target"].get(ROOTS[1]+"/gym-promo.sql"),"Club promotion SQL differs from reviewed additive statement")
+    preview={k:v for k,v in payload.items() if k not in {"schema_sql","preview_id","preview_state","confirmation"}}
+    preview.update(operation="club_promo_schema_preview",apply=False)
+    state=club_promo_schema_preview(home,store,preview,emit=False)
+    require(state==payload["preview_state"],"Club promotion schema state changed since reviewed Preview")
+    if state=="ready":
+        print("CLUB_PROMO_SCHEMA_STATE=READY",flush=True)
+        print("CLUB_PROMO_SCHEMA_ALREADY_READY",flush=True)
+        return
+    require(state=="pending","Unexpected Club promotion schema state")
+    health()
+    dest=backup(home,store)
+    verify_backup(dest)
+    print("VERIFIED_BACKUP_ID="+dest.name,flush=True)
+    require(club_promo_schema_preview(home,store,preview,emit=False)==state,"Club promotion schema changed after backup")
+    # Use only the checksum-bound reviewed metadata functions and exact additive DDL.
+    php=payload["schema_code"][len("<?php\n"):]+'''
+    function query(PDO $db,string $sql,mixed ...$args): PDOStatement {
+      $s=$db->prepare($sql);$s->execute($args);return $s;
+    }
+    $c=require $argv[1];
+    $db=new PDO('mysql:host='.$c['db_host'].';port='.($c['db_port']??3306).';dbname='.$c['db_name'].';charset=utf8mb4',$c['db_user'],$c['db_password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
+    if(gymPromoSchemaState($db)!=='pending')throw new RuntimeException('Schema changed before Apply');
+    foreach(explode(';',$argv[2]) as $statement)if(trim($statement)!=='')$db->exec($statement);
+    echo json_encode(['schema_state'=>gymPromoSchemaState($db)],JSON_THROW_ON_ERROR),PHP_EOL;
+    '''
+    config=home/ROOTS[1]/"config.php"
+    require(config.is_file() and not config.is_symlink(),"Missing server config")
+    try:
+        p=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0","-r",php,str(config),sql],
+                         stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=180,check=True)
+        result=json.loads(p.stdout)
+    except Exception:
+        raise RuntimeError("Club promotion schema Apply interrupted; inspect verified backup and schema before retry") from None
+    require(result=={"schema_state":"ready"},"Club promotion schema Apply result invalid")
+    require(club_promo_schema_preview(home,store,preview,emit=False)=="ready","Club promotion schema post-Apply check failed")
+    health()
+    print("CLUB_PROMO_SCHEMA_STATE=READY",flush=True)
+    print("CLUB_PROMO_SCHEMA_APPLY_OK",flush=True)
+
 def schema_inventory(home,payload):
     # Read-only metadata inventory. Never selects application rows or writes schema/data.
     require(payload=={"operation":"schema_inventory","apply":False},"Schema inventory is read-only")
@@ -2305,6 +2418,10 @@ def dispatch(home,store,payload):
         gym_club_access_schema(home,store,payload)
     elif mode == "account_role_preview":
         account_role_preview(home,store,payload)
+    elif mode == "club_promo_schema_preview":
+        club_promo_schema_preview(home,store,payload)
+    elif mode == "club_promo_schema_apply":
+        club_promo_schema_apply(home,store,payload)
     elif mode == "recovery_schema_preview":
         recovery_schema_preview(home,store,payload)
     elif mode == "recovery_schema_apply":
