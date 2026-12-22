@@ -1568,29 +1568,139 @@ class Operations(unittest.TestCase):
                 self.assertEqual([x.args[2]["operation"] for x in send.call_args_list],["stage_status","stage_finish"])
             self.assertEqual(self.path.read_bytes(),b"old")
             self.assertFalse((self.home/self.added).exists())
-class BackupRotation(unittest.TestCase):
-    def test_calendar_and_protection(self):
+class BackupLifecycle(unittest.TestCase):
+    def setUp(self):
         import datetime as dt
-        now=dt.datetime(2026,12,22,12,tzinfo=dt.timezone.utc)
-        def item(i,hours,safe=True,protected=False):
-            return dict(id=str(i),created=now-dt.timedelta(hours=hours),
-                        bytes=100,safe=safe,protected=protected)
-        items=[item(1,1),item(2,2),item(3,3),item(4,4),
-               item(5,48),item(6,49),item(7,240),item(8,241),
-               item(9,800),item(10,801,False),item(11,802,True,True)]
-        self.assertEqual(r.backup_rotation_preview(items,now),
-                         dict(keep_count=8,candidate_count=3,candidate_bytes=300))
-
-    def test_empty_and_minimum_three(self):
-        import datetime as dt
-        now=dt.datetime(2026,12,22,tzinfo=dt.timezone.utc)
-        self.assertEqual(r.backup_rotation_preview([],now),
-                         dict(keep_count=0,candidate_count=0,candidate_bytes=0))
-        items=[dict(id=str(i),created=now-dt.timedelta(days=40+i),
-                    bytes=100,safe=True,protected=False) for i in range(4)]
-        self.assertEqual(r.backup_rotation_preview(items,now),
-                         dict(keep_count=3,candidate_count=1,candidate_bytes=100))
+        self.dt=dt
+        self.now=dt.datetime.now(dt.timezone.utc)
+        self.temp=tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.home=Path(self.temp.name)
+        for root in r.ROOTS:(self.home/root).mkdir(parents=True)
+        self.store=r.private_root(self.home)
+        self.name=r.ROOTS[0]+"/app.js"
+        self.path=self.home/self.name
+        self.path.write_bytes(b"new")
+        self.base={self.name:h(b"new")}
+        self.commit="b"*40
+        self.sql=b"-- MySQL dump\nCREATE TABLE fixture (id INT);\n-- Dump completed on 2026-12-01\n"
+    def full(self,days,serial):
+        with patch.object(r,"db_dump",side_effect=lambda home,out:out.write_bytes(self.sql)):
+            folder=r.backup(self.home,self.store)
+        stamp=(self.now-self.dt.timedelta(days=days,seconds=10)).strftime("%Y%m%dT%H%M%SZ")+"-"+format(serial,"012x")
+        target=self.store/stamp
+        folder.rename(target)
+        return target
+    def journal(self,folder,state="deployed"):
+        r.atomic_write(folder/"previous"/self.name,b"old")
+        r.write_json(folder/"journal.json",{"state":state,"baseline_commit":"a"*40,"target_commit":self.commit,
+                     "files":{self.name:{"before":h(b"old"),"after":h(b"new"),"mode":0o644}}})
+    def active(self):
+        folder=self.full(0,100)
+        self.journal(folder)
+        r.write_json(self.store/"active.json",{"id":folder.name})
+        return folder
+    def plan(self):
+        return r.rotation_plan(self.home,self.store,self.commit,self.base)
+    def test_42_legacy_copies_no_perpetual_journal_hold(self):
+        active=self.active()
+        for i in range(1,42):
+            folder=self.full(i,i)
+            self.journal(folder)
+        plan=self.plan()
+        self.assertEqual(len(plan["items"]),42)
+        self.assertEqual(len(plan["retained_full_ids"]),3)
+        self.assertEqual(plan["candidate_count"],39)
+        self.assertEqual(plan["candidate_bytes"],sum(p.stat().st_size for row in plan["items"] if row["action"]=="candidate"
+                         for p in (self.store/row["id"]).rglob("*") if p.is_file()))
+        self.assertIn("active_rollback",next(row for row in plan["items"] if row["id"]==active.name)["reasons"])
+        self.assertEqual(plan,self.plan())
+    def test_holds_unfinished_corrupt_and_unknown_are_protected(self):
+        self.active()
+        self.full(1,1);self.full(2,2)
+        held=self.full(10,10)
+        r.write_json(self.store/"backup-holds.json",{"ids":[held.name]})
+        unfinished=self.full(11,11);self.journal(unfinished,"applying")
+        broken=self.full(12,12);(broken/"database.sql").write_bytes(b"tampered")
+        unknown=self.full(13,13);(unknown/"unknown").write_bytes(b"keep")
+        badlink=self.full(14,14);(badlink/"link").symlink_to(self.path)
+        good=self.full(15,15);self.journal(good)
+        plan=self.plan()
+        self.assertEqual([x["id"] for x in plan["items"] if x["action"]=="candidate"],[good.name])
+    def test_refuse_stale_plan_and_delete_only_exact_candidate(self):
+        self.active();self.full(1,1);self.full(2,2)
+        old=self.full(20,20)
+        unknown=self.store/"unrecognized";unknown.write_bytes(b"keep")
+        plan=self.plan()
+        with self.assertRaisesRegex(RuntimeError,"changed"):
+            r.rotate_backups(self.home,self.store,self.commit,self.base,"f"*64)
+        self.assertTrue(old.exists())
+        r.rotate_backups(self.home,self.store,self.commit,self.base,plan["plan_sha256"])
+        self.assertFalse(old.exists())
+        self.assertTrue(unknown.exists())
+        self.assertEqual(len([p for p in self.store.iterdir() if r.ID.fullmatch(p.name)]),3)
+        self.assertIn('"event": "deleted"',(self.store/"rotation-audit.jsonl").read_text())
+    def test_active_mismatch_blocks_rotation(self):
+        self.active()
+        self.path.write_bytes(b"drift")
+        with self.assertRaisesRegex(RuntimeError,"baseline differs"):self.plan()
+    def test_minimum_three_verified_full(self):
+        self.active()
+        old=self.full(30,30)
+        self.assertEqual(self.plan()["candidate_count"],0)
+        self.assertTrue(old.exists())
+    def test_compact_deploy_restore_real_files_and_no_db_dump(self):
+        self.path.write_bytes(b"old")
+        added=r.ROOTS[0]+"/new.css"
+        payload={"operation":"deploy","apply":True,"baseline_commit":"a"*40,"target_commit":self.commit,
+                 "baseline":{self.name:h(b"old")},"target":{self.name:h(b"new"),added:h(b"added")},
+                 "blobs":{self.name:base64.b64encode(b"new").decode(),added:base64.b64encode(b"added").decode()}}
+        with patch.object(r,"health"),patch.object(r,"run_onboarding_migration"),patch.object(r,"db_dump") as dump:
+            r.deploy(self.home,self.store,payload)
+            dest=r.active(self.store)
+            dump.assert_not_called()
+            self.assertEqual(r.backup_metadata(dest)["kind"],"files")
+            self.assertFalse((dest/"database.sql").exists())
+            self.assertFalse((dest/"files.tar.gz").exists())
+            r.verify_restore(self.home,self.store,{"backup_id":dest.name,"baseline":payload["baseline"]})
+            r.rollback(self.home,self.store,{"backup_id":dest.name,"apply":True})
+        self.assertEqual(self.path.read_bytes(),b"old")
+        self.assertFalse((self.home/added).exists())
+    def test_scopes_and_database_media(self):
+        self.assertEqual(r.release_backup_kind("deploy",[self.name]),"files")
+        self.assertEqual(r.release_backup_kind("deploy",[r.ROOTS[1]+"/api.php"]),"full")
+        self.assertEqual(r.release_backup_kind("recovery_release",[self.name]),"full")
+        self.assertEqual(r.release_backup_kind("unknown",[self.name]),"full")
+        with patch.object(r,"db_dump",side_effect=lambda home,out:out.write_bytes(self.sql)):
+            dest=r.backup(self.home,self.store,"database")
+        self.assertFalse((dest/"files.tar.gz").exists())
+        self.assertEqual(r.verify_backup(dest)["kind"],"database")
+        r.verify_restore(self.home,self.store,{"backup_id":dest.name,"baseline":self.base})
+    def test_capacity_blocks_before_copy(self):
+        r.write_json(self.store/"backup-policy.json",{"max_store_bytes":1})
+        with patch.object(r,"db_dump") as dump:
+            with self.assertRaisesRegex(RuntimeError,"budget exceeded"):r.backup(self.home,self.store)
+            dump.assert_not_called()
+        self.assertFalse(any(r.ID.fullmatch(p.name) for p in self.store.iterdir()))
+    def test_daily_preview_no_write_and_daily_idempotent(self):
+        self.active()
+        req={"operation":"backup_daily","apply":False,"baseline_commit":self.commit,"baseline":self.base}
+        before=set(self.store.iterdir())
+        with patch.object(r,"db_dump",side_effect=lambda home,out:out.write_bytes(self.sql)) as dump:
+            r.backup_lifecycle(self.home,self.store,req)
+            self.assertEqual(before,set(self.store.iterdir()))
+            dump.assert_not_called()
+            apply={**req,"apply":True,"confirmation":"CREATE DAILY BACKUP"}
+            r.backup_lifecycle(self.home,self.store,apply)
+            r.backup_lifecycle(self.home,self.store,apply)
+            self.assertEqual(dump.call_count,1)
+    def test_preview_and_apply_guards(self):
+        req={"operation":"backup_rotation_preview","apply":True,"baseline_commit":self.commit,"baseline":self.base}
+        with self.assertRaisesRegex(RuntimeError,"read-only"):r.backup_lifecycle(self.home,self.store,req)
+        with self.assertRaisesRegex(RuntimeError,"approval"):r.backup_lifecycle(self.home,self.store,{**req,"operation":"backup_rotation_apply"})
+        with self.assertRaisesRegex(RuntimeError,"approval"):r.backup_lifecycle(self.home,self.store,{**req,"operation":"backup_daily"})
 
 if __name__=="__main__":
     unittest.main()
+
 

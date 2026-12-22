@@ -1,0 +1,72 @@
+name: REG.RU backup lifecycle (manual approval)
+on:
+  # Schedule deliberately NOT enabled. After separate production approval:
+  # schedule:
+  #   - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: Exact installed application SHA
+        required: true
+        type: string
+      reviewed_sha:
+        description: Exact reviewed main SHA
+        required: true
+        type: string
+      operation:
+        description: Approved operation
+        required: true
+        type: choice
+        options:
+          - backup_daily
+          - backup_rotation_apply
+      plan_sha256:
+        description: Rotation Preview SHA256 (required for deletion)
+        required: false
+        type: string
+      confirmation:
+        description: CREATE DAILY BACKUP or DELETE REVIEWED BACKUPS
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  confirmed:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate exact review and operation
+        env:
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+          OPERATION: ${{ inputs.operation }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          set -euo pipefail
+          test "$REVIEWED_SHA" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          case "$OPERATION:$CONFIRMATION" in
+            "backup_daily:CREATE DAILY BACKUP"|"backup_rotation_apply:DELETE REVIEWED BACKUPS") ;;
+            *) echo "Explicit approval required"; exit 1 ;;
+          esac
+          python3 -m unittest discover -s scripts -p test_reg_remote.py
+      - name: Execute explicitly approved backup operation
+        env:
+          BASELINE: ${{ inputs.baseline }}
+          OPERATION: ${{ inputs.operation }}
+          BACKUP_PLAN_SHA256: ${{ inputs.plan_sha256 }}
+          BACKUP_CONFIRMATION: ${{ inputs.confirmation }}
+          APPLY: 'true'
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+        run: python3 scripts/reg_driver.py

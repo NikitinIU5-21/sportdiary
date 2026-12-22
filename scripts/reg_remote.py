@@ -188,34 +188,122 @@ def db_dump(home, out):
     except Exception:
         raise RuntimeError("Database backup failed (credentials and database details suppressed); no deployment performed") from None
 
-def backup(home, store):
+# Shared backup scopes. Unknown/mixed operations always fall back to full.
+BACKUP_RESERVE = 64 * 1024 * 1024
+STATIC_SUFFIXES = {".js",".mjs",".css",".html",".json",".webmanifest",".webp",".png",
+                   ".jpg",".jpeg",".svg",".glb",".bin",".txt",".woff2"}
+
+def release_backup_kind(operation, names):
+    if operation in {"deploy","motion_calibration_release","motion_wrist_release"} and names and all(
+            n.startswith(ROOTS[0]+"/") and PurePosixPath(n).suffix.lower() in STATIC_SUFFIXES
+            for n in names):
+        return "files"
+    return "full"
+
+def backup_capacity(store, needed):
+    fs=os.statvfs(store)
+    policy=store/"backup-policy.json"
+    if os.path.lexists(policy):
+        st=os.lstat(policy)
+        require(stat.S_ISREG(st.st_mode) and st.st_uid==os.getuid() and st.st_nlink==1 and
+                stat.S_IMODE(st.st_mode)==0o600 and st.st_size<=4096,"Unsafe backup capacity policy")
+        obj=read_json(policy)
+        require(isinstance(obj,dict) and set(obj)=={"max_store_bytes"} and type(obj["max_store_bytes"]) is int and
+                obj["max_store_bytes"]>0,"Invalid backup capacity policy")
+        require(tree_bytes(store)+needed<=obj["max_store_bytes"],"Managed backup store budget exceeded")
+    require(fs.f_bavail*fs.f_frsize >= needed+BACKUP_RESERVE and fs.f_favail >= 32,
+            "Insufficient filesystem capacity for verified backup (provider quota may be lower)")
+
+def tree_bytes(root):
+    total=0
+    for base,dirs,files in os.walk(root,followlinks=False):
+        for name in files:
+            st=os.lstat(Path(base)/name)
+            if stat.S_ISREG(st.st_mode):total+=st.st_size
+    return total
+
+def backup(home, store, kind="full", paths=(), purpose="operation"):
+    require(kind in {"full","files","database"} and purpose in {"operation","daily"} and
+            (purpose!="daily" or kind=="full"),"Invalid backup scope")
+    # Conservative uncompressed file estimate and largest existing SQL dump.
+    sql_estimate=max([BACKUP_RESERVE]+[
+        p.stat().st_size for p in store.glob("*/database.sql")
+        if not p.is_symlink() and p.is_file() and not p.parent.is_symlink() and ID.fullmatch(p.parent.name)])
+    needed=(sum(tree_bytes(home/r) for r in ROOTS)+sql_estimate if kind=="full" else
+            sql_estimate if kind=="database" else
+            sum(safe_path(home,n).stat().st_size for n in paths if safe_path(home,n).exists()))
+    backup_capacity(store,needed)
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:12]
     dest = store / stamp
     dest.mkdir(mode=0o700)
     try:
-        with tarfile.open(dest / "files.tar.gz", "w:gz", dereference=False) as t:
-            for name in ROOTS:
-                t.add(home / name, arcname=name)
-        with tarfile.open(dest / "files.tar.gz", "r:gz") as t:
-            names = set(t.getnames())
-            require(all(r in names for r in ROOTS), "Incomplete files archive")
-        with gzip.open(dest / "files.tar.gz", "rb") as f:
-            while f.read(1024 * 1024):
-                pass
-        db_dump(home, dest / "database.sql")
-        sums = {n: digest(dest / n) for n in ("files.tar.gz", "database.sql")}
-        write_json(dest / "checksums.json", sums)
+        sums={}
+        if kind=="full":
+            with tarfile.open(dest / "files.tar.gz", "w:gz", dereference=False) as t:
+                for name in ROOTS:
+                    t.add(home / name, arcname=name)
+            (dest/"files.tar.gz").chmod(0o600)
+            with tarfile.open(dest / "files.tar.gz", "r:gz") as t:
+                names = set(t.getnames())
+                require(all(r in names for r in ROOTS), "Incomplete files archive")
+            with gzip.open(dest / "files.tar.gz", "rb") as f:
+                while f.read(1024 * 1024):
+                    pass
+            sums["files.tar.gz"]=digest(dest/"files.tar.gz")
+        if kind in {"full","database"}:
+            db_dump(home, dest / "database.sql")
+            (dest/"database.sql").chmod(0o600)
+            sums["database.sql"]=digest(dest/"database.sql")
+        if kind=="files":
+            (dest/"previous").mkdir(mode=0o700)
+            for name in sorted(paths):
+                source=safe_path(home,name)
+                if source.exists():
+                    saved=safe_path(dest/"previous",name)
+                    atomic_copy(saved,source)
+                    sums["previous/"+name]=digest(saved)
+        write_json(dest/"backup-meta.json",{"version":1,"kind":kind,"purpose":purpose})
+        write_json(dest/"checksums.json",sums)
         verify_backup(dest)
+        print("BACKUP_KIND="+kind,flush=True)
         print("BACKUP_ID=" + stamp, flush=True)
         return dest
-    except Exception:
+    except Exception as exc:
         shutil.rmtree(dest)
+        if isinstance(exc,OSError):
+            raise RuntimeError("Backup write failed; errno="+str(exc.errno)+"; no deployment performed") from None
         raise
 
+def backup_metadata(dest):
+    path=dest/"backup-meta.json"
+    if not os.path.lexists(path):
+        return {"version":0,"kind":"full","purpose":"legacy"}
+    require(path.is_file() and not path.is_symlink() and path.stat().st_size<=4096,"Unsafe backup metadata")
+    meta=read_json(path)
+    require(isinstance(meta,dict) and set(meta)=={"version","kind","purpose"} and meta["version"]==1 and
+            meta["kind"] in {"full","files","database"} and meta["purpose"] in {"operation","daily"} and
+            (meta["purpose"]!="daily" or meta["kind"]=="full"),"Unknown backup metadata")
+    return meta
+
 def verify_backup(dest):
-    sums = read_json(dest / "checksums.json")
-    require(set(sums) == {"files.tar.gz", "database.sql"}, "Missing backup checksum")
-    require(all(digest(dest / n) == h for n,h in sums.items()), "Backup checksum mismatch")
+    meta=backup_metadata(dest)
+    sumsfile=dest/"checksums.json"
+    require(sumsfile.is_file() and not sumsfile.is_symlink(),"Unsafe backup checksums")
+    sums=read_json(sumsfile)
+    require(isinstance(sums,dict),"Invalid backup checksums")
+    kind=meta["kind"]
+    if kind=="full":
+        require(set(sums)=={"files.tar.gz","database.sql"},"Missing backup checksum")
+    elif kind=="database":
+        require(set(sums)=={"database.sql"},"Missing database checksum")
+    else:
+        require(all(n.startswith("previous/") for n in sums),"Unexpected rollback checksum")
+    for n,h in sums.items():
+        path=safe_path(dest/"previous",n[len("previous/"):]) if kind=="files" else dest/n
+        require(path.is_file() and not path.is_symlink() and isinstance(h,str) and SHA.fullmatch(h) and
+                digest(path)==h,"Backup checksum mismatch")
+    return meta
+
 
 def manifest(obj):
     require(isinstance(obj, dict) and len(obj) > 0, "Empty manifest")
@@ -564,7 +652,8 @@ def deploy(home,store,payload):
         print("PREVIEW_ONLY" if not payload.get("apply") else "NO_CHANGES", flush=True)
         return
     health()
-    dest = backup(home,store)
+    kind=release_backup_kind(payload.get("operation"),blobs)
+    dest = backup(home,store,kind,blobs) if kind=="files" else backup(home,store)
     if motion:
         verify_backup(dest)
         print("VERIFIED_BACKUP_ID="+dest.name,flush=True)
@@ -593,9 +682,16 @@ def deploy(home,store,payload):
         p = safe_path(home,name)
         mode = stat.S_IMODE(p.stat().st_mode) if p.exists() else 0o644
         if p.exists():
-            atomic_copy(safe_path(dest / "previous",name), p)
+            saved=safe_path(dest / "previous",name)
+            if backup_metadata(dest)["kind"]=="files":
+                require(saved.is_file() and digest(saved)==old[name],"Compact rollback snapshot mismatch")
+            else:
+                atomic_copy(saved,p)
         journal["files"][name] = {"before":old.get(name),"after":new[name],"mode":mode}
     write_json(dest / "journal.json",journal)
+    if backup_metadata(dest)["kind"]=="files":
+        verify_backup(dest)
+        verify_journal(dest)
     write_json(store / "active.json",{"id":dest.name})
     try:
         if audit:
@@ -661,6 +757,7 @@ def rollback(home,store,payload):
     dest = active(store)
     require(dest is not None and payload.get("backup_id") == dest.name, "Only latest deployment can be rolled back")
     journal = read_json(dest / "journal.json")
+    if backup_metadata(dest)["kind"]=="files":verify_journal(dest)
     require(journal["state"] in {"applying","deployed"}, "No rollback needed")
     verify_backup(dest)
     print("ROLLBACK_ID=" + dest.name,flush=True)
@@ -679,6 +776,23 @@ def verify_restore(home, store, payload):
     require(isinstance(stamp,str) and ID.fullmatch(stamp), "Invalid backup ID")
     dest = store / stamp
     require(dest.is_dir() and not dest.is_symlink(), "Backup directory unavailable")
+    meta=verify_backup(dest)
+    if meta["kind"]=="database":
+        verify_sql_media(dest)
+        print("SQL_DUMP_CHECKSUM_AND_MARKERS_OK",flush=True)
+        return
+    if meta["kind"]=="files":
+        journal=verify_journal(dest)
+        expected=manifest(payload["baseline"])
+        require(all(expected.get(n)==row["before"] for n,row in journal["files"].items()),"Rollback differs from baseline")
+        with tempfile.TemporaryDirectory(prefix=".restore-check-",dir=store) as tmp:
+            target=Path(tmp)
+            for n,row in journal["files"].items():
+                if row["before"] is not None:
+                    atomic_copy(safe_path(target,n),safe_path(dest/"previous",n))
+                    require(current(safe_path(target,n))==row["before"],"Restored rollback checksum mismatch")
+            print("COMPACT_FILES_RESTORE_VERIFIED",flush=True)
+        return
     for name in ("files.tar.gz","database.sql","checksums.json"):
         p = dest / name
         require(p.is_file() and not p.is_symlink(), "Missing or unsafe backup file")
@@ -1119,7 +1233,7 @@ def gym_links(home,store,payload):
         print("GYM_LINKS_NO_CHANGES" if payload.get("apply") else "PREVIEW_ONLY",flush=True)
         return
     health()
-    dest=backup(home,store)
+    dest=backup(home,store,"database")
     verify_backup(dest)
     require(all(current(safe_path(home,name))==h for name,h in baseline.items()),"Baseline differs after backup")
     # PHP rechecks all four revisions and active IDs under a single DB transaction.
@@ -1576,43 +1690,249 @@ def run_retention_cli(php,script,apply):
             require(int(found[0].split("=")[1])<=10000,"Unexpected retention deletion count")
     for line in lines:print(line,flush=True)
 
-def backup_rotation_preview(items,now):
-    """Pure UTC retention plan; unsafe and rollback-dependent items are protected."""
-    ordered=sorted(items,key=lambda item:item["created"],reverse=True)
-    keep=set()
-    days=set()
-    weeks=set()
-    verified=0
-    for item in ordered:
-        created=item["created"]
-        age=now-created
-        safe=item["safe"]
-        if safe:
-            verified+=1
-        day=created.date()
-        week=day.isocalendar()[:2]
-        daily=age<datetime.timedelta(days=7) and day not in days
-        weekly=age<datetime.timedelta(days=28) and week not in weeks
-        if safe:
-            days.add(day)
-            weeks.add(week)
-        if (not safe or item["protected"] or age<datetime.timedelta(days=1)
-                or verified<=3 or daily or weekly):
-            keep.add(item["id"])
-    candidates=[item for item in ordered if item["id"] not in keep]
-    return {"keep_count":len(keep),"candidate_count":len(candidates),
-            "candidate_bytes":sum(item["bytes"] for item in candidates)}
+def private_backup_tree(folder):
+    """Enumerate regular owned files only; never traverse symlinks or hardlinks."""
+    st=os.lstat(folder)
+    require(stat.S_ISDIR(st.st_mode) and st.st_uid==os.getuid() and stat.S_IMODE(st.st_mode)==0o700,
+            "Unsafe backup directory")
+    result={}
+    for base,dirs,files in os.walk(folder,followlinks=False,onerror=lambda exc: (_ for _ in ()).throw(exc)):
+        for name in sorted(dirs+files):
+            path=Path(base)/name
+            st=os.lstat(path)
+            require(st.st_uid==os.getuid() and not (stat.S_IMODE(st.st_mode)&0o022),"Unsafe backup permissions")
+            if name in dirs:
+                require(stat.S_ISDIR(st.st_mode),"Unsafe backup subtree")
+            else:
+                require(stat.S_ISREG(st.st_mode) and st.st_nlink==1,"Unsafe backup member")
+                result[path.relative_to(folder).as_posix()]=st
+    return result
 
+def verify_journal(dest, members=None):
+    members=private_backup_tree(dest) if members is None else members
+    require("journal.json" in members and members["journal.json"].st_size<=4*1024*1024,"Missing/oversized journal")
+    journal=read_json(dest/"journal.json")
+    require(isinstance(journal,dict) and set(journal)=={"state","baseline_commit","target_commit","files"} and
+            journal["state"] in {"applying","deployed","rolled_back"} and
+            all(isinstance(journal[k],str) and COMMIT.fullmatch(journal[k]) for k in ("baseline_commit","target_commit")) and
+            isinstance(journal["files"],dict) and journal["files"],"Unknown journal format")
+    expected={}
+    for name,row in journal["files"].items():
+        allowed(name)
+        require(isinstance(row,dict) and set(row)=={"before","after","mode"} and
+                isinstance(row["after"],str) and SHA.fullmatch(row["after"]) and
+                type(row["mode"]) is int and 0<=row["mode"]<=0o777 and
+                (row["before"] is None or isinstance(row["before"],str) and SHA.fullmatch(row["before"])),
+                "Invalid rollback journal entry")
+        if row["before"] is not None:
+            expected["previous/"+name]=row["before"]
+    require(set(expected)=={n for n in members if n.startswith("previous/")} and
+            all(digest(dest/n)==h for n,h in expected.items()),"Rollback dependency mismatch")
+    if backup_metadata(dest)["kind"]=="files":
+        require(read_json(dest/"checksums.json")==expected,"Compact rollback manifest mismatch")
+    return journal
 
-def development_retention_preview(items):
-    """Keep three newest verified full backups plus every protected item."""
-    ordered=sorted(items,key=lambda item:(item["created"],item["id"]),reverse=True)
-    newest={item["id"] for item in [x for x in ordered if x["safe"]][:3]}
-    candidates=[item for item in ordered if item["safe"] and not item["protected"] and item["id"] not in newest]
-    return {"keep_count":len(ordered)-len(candidates),"candidate_count":len(candidates),
-            "candidate_bytes":sum(item["bytes"] for item in candidates),
-            "candidate_ids":[item["id"] for item in candidates]}
+def backup_hold_ids(store):
+    path=store/"backup-holds.json"
+    if not os.path.lexists(path):return set()
+    st=os.lstat(path)
+    require(stat.S_ISREG(st.st_mode) and st.st_uid==os.getuid() and st.st_nlink==1 and
+            stat.S_IMODE(st.st_mode)==0o600 and st.st_size<=65536,"Unsafe backup holds")
+    obj=read_json(path)
+    require(isinstance(obj,dict) and set(obj)=={"ids"} and isinstance(obj["ids"],list) and
+            all(isinstance(n,str) and ID.fullmatch(n) for n in obj["ids"]),"Invalid backup holds")
+    return set(obj["ids"])
 
+def rotation_item(folder, active_id, holds, now):
+    row={"id":folder.name,"kind":"unknown","purpose":"unknown","bytes":0,"fingerprint":None,"reasons":[]}
+    try:
+        created=datetime.datetime.strptime(folder.name[:16],"%Y%m%dT%H%M%SZ").replace(tzinfo=datetime.timezone.utc)
+        require(created<=now,"Future backup date")
+        members=private_backup_tree(folder)
+        row["bytes"]=sum(st.st_size for st in members.values())
+        meta=verify_backup(folder)
+        row.update(kind=meta["kind"],purpose=meta["purpose"])
+        if meta["kind"]=="full":verify_full_recovery_media(folder,checksums_verified=True)
+        elif meta["kind"]=="database":verify_sql_media(folder)
+        names=set(members)
+        expected={"checksums.json"}
+        if meta["version"]:expected.add("backup-meta.json")
+        if meta["kind"] in {"full","database"}:expected.add("database.sql")
+        if meta["kind"]=="full":expected.add("files.tar.gz")
+        if "journal.json" in names:
+            require(meta["kind"]!="database","Unexpected database journal")
+            journal=verify_journal(folder,members)
+            expected.add("journal.json")
+            expected.update("previous/"+name for name,r in journal["files"].items() if r["before"] is not None)
+            if journal["state"]=="applying":row["reasons"].append("unfinished")
+        else:
+            require(meta["kind"]!="files" and not (folder/"previous").exists(),"Unfinished rollback snapshot")
+        require(names==expected,"Unrecognized backup contents")
+        # No unexpected empty folders, either.
+        permitted_dirs={str(PurePosixPath(n).parent) for n in names}
+        permitted_dirs|={str(p) for n in list(permitted_dirs) for p in PurePosixPath(n).parents}
+        if "journal.json" in names:permitted_dirs.add("previous")
+        require(all(p.relative_to(folder).as_posix() in permitted_dirs for p in folder.rglob("*") if p.is_dir()),
+                "Unrecognized backup subtree")
+        # The existing checksums bind the archive bodies; metadata and stats bind the plan.
+        row["fingerprint"]=hashlib.sha256(json.dumps({
+            "files":{n:[st.st_size,st.st_mtime_ns,st.st_ino,st.st_mode] for n,st in sorted(members.items())},
+            "checksums":digest(folder/"checksums.json"),
+            "journal":digest(folder/"journal.json") if "journal.json" in names else None,
+            "metadata":digest(folder/"backup-meta.json") if meta["version"] else None
+        },sort_keys=True).encode()).hexdigest()
+        if meta["kind"]!="files" and now-created<datetime.timedelta(hours=72) and meta["purpose"]!="daily":
+            row["reasons"].append("database_window_72h")
+        if meta["kind"]=="files" and active_id and folder.name>=active_id:
+            row["reasons"].append("not_superseded")
+    except (OSError,ValueError,TypeError,KeyError,RuntimeError,tarfile.TarError,EOFError):
+        row["reasons"].append("unsafe_or_unrecognized")
+    if folder.name==active_id:row["reasons"].append("active_rollback")
+    if folder.name in holds:row["reasons"].append("hold")
+    return row
+
+def rotation_plan(home,store,baseline_commit,baseline,now=None):
+    """Read-only plan with explicit IDs, logical bytes, protection reasons and digest."""
+    now=now or datetime.datetime.now(datetime.timezone.utc)
+    require(COMMIT.fullmatch(baseline_commit),"Invalid rotation baseline")
+    require(all(current(safe_path(home,n))==h for n,h in manifest(baseline).items()),"Installed rotation baseline differs")
+    holds=backup_hold_ids(store)
+    pointer=store/"active.json"
+    st=os.lstat(pointer)
+    require(stat.S_ISREG(st.st_mode) and st.st_uid==os.getuid() and st.st_nlink==1 and
+            stat.S_IMODE(st.st_mode)==0o600 and st.st_size<=4096,"Unsafe active pointer")
+    obj=read_json(pointer)
+    require(isinstance(obj,dict) and set(obj)=={"id"} and isinstance(obj["id"],str) and ID.fullmatch(obj["id"]),
+            "Invalid active pointer")
+    active_id=obj["id"]
+    journal=verify_journal(store/active_id)
+    active_commit=journal["target_commit"] if journal["state"]=="deployed" else journal["baseline_commit"]
+    require(journal["state"] in {"deployed","rolled_back"} and active_commit==baseline_commit,
+            "Active release is incomplete or does not match installed baseline")
+    require(all(current(safe_path(home,n))==r["after" if journal["state"]=="deployed" else "before"]
+                for n,r in journal["files"].items()),"Active journal does not match installed files")
+    rows=[rotation_item(p,active_id,holds,now) for p in sorted(store.iterdir(),reverse=True) if ID.fullmatch(p.name)]
+    require(any(r["id"]==active_id and r["fingerprint"] and "unsafe_or_unrecognized" not in r["reasons"] for r in rows),
+            "Active rollback snapshot failed verification")
+    # Prefer newest daily snapshot on each of three distinct UTC dates. If
+    # fewer dates exist, fill the minimum with newest other full snapshots.
+    full=[r for r in rows if r["kind"]=="full" and r["fingerprint"] and "unfinished" not in r["reasons"]]
+    selected=[]
+    dates=set()
+    for r in sorted(full,key=lambda r:(r["id"][:8],r["purpose"]=="daily",r["id"]),reverse=True):
+        day=r["id"][:8]
+        if day not in dates:
+            selected.append(r);dates.add(day)
+        if len(selected)==3:break
+    for r in full:
+        if len(selected)==3:break
+        if r not in selected:selected.append(r)
+    for r in selected:r["reasons"].append("minimum_full_copies")
+    if len(selected)<3:
+        for r in rows:r["reasons"].append("fewer_than_three_verified_full")
+    for r in rows:
+        r["reasons"]=sorted(set(r["reasons"]))
+        r["action"]="keep" if r["reasons"] else "candidate"
+    candidates=[r for r in rows if r["action"]=="candidate"]
+    result={"version":1,"baseline":baseline_commit,"active":active_id,"holds":sorted(holds),
+            "retained_full_ids":[r["id"] for r in selected],"items":rows,
+            "candidate_count":len(candidates),"candidate_bytes":sum(r["bytes"] for r in candidates)}
+    result["plan_sha256"]=hashlib.sha256(json.dumps(result,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    return result
+
+def verify_full_recovery_media(dest,checksums_verified=False):
+    if not checksums_verified:require(verify_backup(dest)["kind"]=="full","Full backup required")
+    with tarfile.open(dest/"files.tar.gz","r:gz") as t:
+        seen=set()
+        for member in t:
+            p=PurePosixPath(member.name)
+            require(not p.is_absolute() and ".." not in p.parts and str(p)==member.name and
+                    (member.name in ROOTS or any(member.name.startswith(r+"/") for r in ROOTS)) and
+                    member.name not in seen and (member.isdir() or member.isfile()),"Unsafe recovery archive")
+            seen.add(member.name)
+        require(set(ROOTS)<=seen,"Incomplete recovery archive")
+    verify_sql_media(dest)
+
+def verify_sql_media(dest):
+    with (dest/"database.sql").open("rb") as f:
+        head=f.read(4096)
+        f.seek(max(0,(dest/"database.sql").stat().st_size-8192))
+        tail=f.read()
+    require(b"MySQL dump" in head and b"Dump completed on" in tail,"Incomplete SQL dump")
+
+def rotation_audit(store,event):
+    path=store/"rotation-audit.jsonl"
+    fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_APPEND|os.O_NOFOLLOW,0o600)
+    with os.fdopen(fd,"a") as out:
+        st=os.fstat(out.fileno())
+        require(stat.S_ISREG(st.st_mode) and st.st_uid==os.getuid() and st.st_nlink==1 and
+                stat.S_IMODE(st.st_mode)==0o600,"Unsafe rotation audit")
+        out.write(json.dumps(event,sort_keys=True)+"\n")
+        out.flush();os.fsync(out.fileno())
+
+def rotate_backups(home,store,baseline_commit,baseline,approved_sha):
+    # Caller must hold main() operation.lock. No delete is exposed by Preview.
+    require(isinstance(approved_sha,str) and SHA.fullmatch(approved_sha),"Exact approved plan required")
+    plan=rotation_plan(home,store,baseline_commit,baseline)
+    require(plan["plan_sha256"]==approved_sha and len(plan["retained_full_ids"])==3,"Rotation plan changed or insufficient copies")
+    for name in plan["retained_full_ids"]:verify_full_recovery_media(store/name)
+    require(rotation_plan(home,store,baseline_commit,baseline)["plan_sha256"]==approved_sha,"Rotation changed during verification")
+    count=0
+    for row in plan["items"]:
+        if row["action"]!="candidate":continue
+        name=row["id"]
+        # Revalidate each exact tree and checksum before moving it out of the managed set.
+        fresh=rotation_item(store/name,plan["active"],set(plan["holds"]),datetime.datetime.now(datetime.timezone.utc))
+        require(fresh["fingerprint"]==row["fingerprint"] and not fresh["reasons"],"Candidate changed")
+        quarantine=store/(".rotation-"+name)
+        require(not os.path.lexists(quarantine),"Prior interrupted rotation requires review")
+        rotation_audit(store,{"event":"delete_intent","id":name,"plan":approved_sha,"bytes":row["bytes"]})
+        os.rename(store/name,quarantine)
+        shutil.rmtree(quarantine)
+        rotation_audit(store,{"event":"deleted","id":name,"plan":approved_sha,"bytes":row["bytes"]})
+        count+=1
+    print("BACKUP_ROTATION_DELETED="+str(count),flush=True)
+
+def backup_lifecycle(home,store,payload):
+    mode=payload["operation"]
+    required={"operation","apply","baseline_commit","baseline"}
+    require(type(payload.get("apply")) is bool,"Explicit backup lifecycle mode required")
+    if mode=="backup_rotation_preview":
+        require(set(payload)==required and payload["apply"] is False,"Rotation Preview is read-only")
+        print("BACKUP_ROTATION_PLAN_JSON="+json.dumps(rotation_plan(home,store,payload["baseline_commit"],payload["baseline"]),sort_keys=True),flush=True)
+        print("BACKUP_ROTATION_PREVIEW_ONLY",flush=True)
+    elif mode=="backup_rotation_apply":
+        require(set(payload)==required|{"plan_sha256","confirmation"} and payload["apply"] is True and
+                payload["confirmation"]=="DELETE REVIEWED BACKUPS","Explicit rotation approval required")
+        rotate_backups(home,store,payload["baseline_commit"],payload["baseline"],payload["plan_sha256"])
+    elif mode=="backup_daily":
+        auto=False
+        if payload["apply"]:
+            auto=payload.get("confirmation")=="CREATE DAILY BACKUP AND ROTATE"
+            require(set(payload)==required|{"confirmation"} and
+                    (auto or payload["confirmation"]=="CREATE DAILY BACKUP"),"Explicit daily backup approval required")
+        else:
+            require(set(payload)==required,"Invalid daily Preview")
+        plan=rotation_plan(home,store,payload["baseline_commit"],payload["baseline"])
+        today=datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d")
+        existing=[r for r in plan["items"] if r["id"].startswith(today) and r["purpose"]=="daily" and
+                  r["kind"]=="full" and r["fingerprint"]]
+        if not payload["apply"]:
+            print("BACKUP_DAILY_PREVIEW_ONLY",flush=True)
+            print("BACKUP_DAILY_ALREADY_PRESENT="+str(int(bool(existing))),flush=True)
+            return
+        if existing:
+            verify_full_recovery_media(store/existing[0]["id"])
+            print("BACKUP_DAILY_ALREADY_PRESENT=1",flush=True)
+        else:
+            dest=backup(home,store,"full",(),"daily")
+            verify_full_recovery_media(dest)
+            print("BACKUP_DAILY_VERIFIED="+dest.name,flush=True)
+        plan=rotation_plan(home,store,payload["baseline_commit"],payload["baseline"])
+        print("BACKUP_ROTATION_PLAN_JSON="+json.dumps(plan,sort_keys=True),flush=True)
+        if auto and plan["candidate_count"]:
+            rotate_backups(home,store,payload["baseline_commit"],payload["baseline"],plan["plan_sha256"])
+    else:raise RuntimeError("Unknown backup lifecycle operation")
 
 def backup_inventory(home,store,payload):
     """Read backup metadata and verify hashes without exporting backup contents."""
@@ -1682,7 +2002,6 @@ def backup_inventory(home,store,payload):
             issues+=1
 
     candidates=[]
-    rotation_items=[]
     root_extras=[]
     with os.scandir(store) as entries:
         for entry in entries:
@@ -1713,6 +2032,18 @@ def backup_inventory(home,store,payload):
                 names={child.name for child in children}
         except OSError:
             names=set()
+        if "backup-meta.json" in names:
+            row=rotation_item(folder,active_id,backup_hold_ids(store),datetime.datetime.now(datetime.timezone.utc))
+            total_bytes+=row["bytes"]
+            if row["fingerprint"]:
+                checksum_ok+=1
+                dates.append(datetime.datetime.strptime(name[:16],"%Y%m%dT%H%M%SZ").replace(tzinfo=datetime.timezone.utc))
+            else:
+                checksum_failed+=1
+                issues+=1
+            print("BACKUP_ITEM_%02d_FORMAT=%s|%d|%s"%(index,row["kind"],row["bytes"],
+                  "VERIFIED" if row["fingerprint"] else "CHECK"),flush=True)
+            continue
         required={"files.tar.gz","database.sql","checksums.json"}
         unknown=names-required-{"journal.json","previous"}
         if unknown:
@@ -1780,11 +2111,6 @@ def backup_inventory(home,store,payload):
         try:
             created=datetime.datetime.strptime(name[:16],"%Y%m%dT%H%M%SZ").replace(tzinfo=datetime.timezone.utc)
             dates.append(created)
-            # Conservatively protect all journal/rollback-bearing copies until
-            # their lifecycle is explicitly reviewed; never infer deletability.
-            rotation_items.append({"id":name,"created":created,"bytes":item_total,
-                "safe":bool(checksums_valid and item_permission_ok and dir_ok and not unknown),
-                "protected":name==active_id or "journal.json" in names or "previous" in names})
             created_text=created.strftime("%Y-%m-%dT%H:%M:%SZ")
             age_days=max(0,int((datetime.datetime.now(datetime.timezone.utc)-created).total_seconds()//86400))
         except ValueError:
@@ -1800,14 +2126,6 @@ def backup_inventory(home,store,payload):
               checksum_mark,permission_mark,pointer_mark,1 if "previous" in names else 0),flush=True)
         if permission_flags:
             print("BACKUP_ITEM_%02d_FLAGS="%index+"|".join(permission_flags),flush=True)
-
-    if active_pointer_safe and active_target==payload["baseline_commit"]:
-        rotation=backup_rotation_preview(rotation_items,datetime.datetime.now(datetime.timezone.utc))
-        print("BACKUP_ROTATION_KEEP_COUNT="+str(len(candidates)-rotation["candidate_count"]),flush=True)
-        print("BACKUP_ROTATION_CANDIDATE_COUNT="+str(rotation["candidate_count"]),flush=True)
-        print("BACKUP_ROTATION_CANDIDATE_BYTES="+str(rotation["candidate_bytes"]),flush=True)
-    else:
-        print("BACKUP_ROTATION_BLOCKED_UNSAFE_ACTIVE_POINTER",flush=True)
 
     gym_count=0
     gym_verified=0
@@ -1907,6 +2225,14 @@ def backup_inventory(home,store,payload):
         print("GYM_PASS_SNAPSHOT_OLDEST_UTC="+min(gym_dates).strftime("%Y-%m-%dT%H:%M:%SZ"),flush=True)
         print("GYM_PASS_SNAPSHOT_NEWEST_UTC="+max(gym_dates).strftime("%Y-%m-%dT%H:%M:%SZ"),flush=True)
     print("BACKUP_INVENTORY_ISSUES="+str(issues),flush=True)
+    try:
+        lifecycle=rotation_plan(home,store,payload["baseline_commit"],expected)
+        print("BACKUP_ROTATION_KEEP_COUNT="+str(len(lifecycle["items"])-lifecycle["candidate_count"]),flush=True)
+        print("BACKUP_ROTATION_CANDIDATE_COUNT="+str(lifecycle["candidate_count"]),flush=True)
+        print("BACKUP_ROTATION_CANDIDATE_BYTES="+str(lifecycle["candidate_bytes"]),flush=True)
+        print("BACKUP_ROTATION_PLAN_SHA256="+lifecycle["plan_sha256"],flush=True)
+    except (OSError,ValueError,RuntimeError,TypeError,KeyError):
+        print("BACKUP_ROTATION_PLAN_BLOCKED",flush=True)
     print("BACKUP_INVENTORY_READ_ONLY",flush=True)
 
 
@@ -1967,6 +2293,8 @@ def dispatch(home,store,payload):
         retention_cron(home,store,payload)
     elif mode == "backup_inventory":
         backup_inventory(home,store,payload)
+    elif mode in {"backup_rotation_preview","backup_rotation_apply","backup_daily"}:
+        backup_lifecycle(home,store,payload)
     elif mode == "gym_inventory":
         gym_inventory(home,store,payload)
     elif mode == "gym_links":
@@ -1991,4 +2319,5 @@ if __name__ == "__main__":
         # Never emit arbitrary subprocess stderr or database credentials.
         print("FAILED: " + (str(e) if isinstance(e,RuntimeError) else type(e).__name__),file=sys.stderr)
         sys.exit(1)
+
 
