@@ -1,4 +1,5 @@
-import {clubPromoHTML} from "./gym-qr.js?v=promo1";
+import {request} from "./account.js?v=20261204-video7";
+import {clubPromoHTML,bindPromoMetrics} from "./gym-qr.js?v=promo1";
 import {fitGyms,workoutFit,adaptedWorkout,readTrainingGym,saveTrainingGym} from './gym-workout-fit.js?v=2-anatomy2';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const labels={all:'Все',fit:'Подходящие',adapt:'С заменами',unknown:'Не проверены'};
@@ -29,6 +30,7 @@ export async function mountWorkoutGymFit(host,{scope,catalog,sources,existing=[]
       return '<li>'+esc(name)+' — '+(row.status==='fit'?'доступно':row.status==='replace'?'предлагаем: '+esc(row.replacement.name):row.status==='duplicate'?'уже добавлено':row.status==='unavailable'?'недоступно в каталоге':'не подтверждено')+(row.machines?.length?' <small>('+esc(row.machines.join(', '))+')</small>':'')+'</li>';
      }).join('')+'</ul>'+(can?'<button type="button" class="button primary" data-fit-apply="'+i+'">'+(fit.status==='adapt'?'Принять замены и ':'')+(mode==='append'?'добавить':'начать')+'</button>':'<small>Выбери другую тренировку или открой исходный каталог без привязки к залу.</small>')+'</details>';
     }).join('')||'<p class="muted">Нет тренировок с таким статусом.</p>')+'</div>':'')+'</section>'+(active&&rows.length?clubPromoHTML(promos.get(gymId)):'');
+  if(active)bindPromoMetrics(host,{placement:'program',gym:gymId},body=>request('gym/promo/event',body));
  }
  async function refresh(){
   status='loading';render();
