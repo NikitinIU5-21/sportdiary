@@ -103,3 +103,13 @@ function gymPromoEvent(PDO $db,bool $post,stdClass $body,array $user=[]): void {
   respond(['counted'=>$n>0]);
  }catch(Throwable $e){error_log('Optional club promotion counter unavailable');fail('Статистика пока недоступна.',503);}
 }
+
+function gymPromoReportEndpoint(PDO $db,array $user,bool $post): void {
+ header('Cache-Control: no-store, private');
+ $gym=$_GET['gym']??null;$days=$_GET['days']??'30';
+ if($post){fail('Метод недоступен.',405);return;}
+ if(!gymId($gym)||!in_array($days,['7','30','90'],true)){fail('Некорректный период или зал.',400);return;}
+ try{respond(gymPromoReport($db,$user,$gym,(int)$days));}
+ catch(DomainException $e){fail($e->getMessage(),$e->getCode());}
+ catch(Throwable $e){error_log('Club promotion report unavailable');fail('Статистика пока недоступна.',503);}
+}
