@@ -1,3 +1,4 @@
+import {clubPromoHTML} from "./gym-qr.js?v=promo1";
 import {confirmedSetupExercises,setupChecklistHTML,setupNotesHTML,bindSetupNotes} from './gym-setup.js?v=1';
 import {matchingEquipment,machineAreaLabels} from './gym-anatomy.js?v=1';
 import {areaOptions,areaLabels,matchesAnatomyFilter} from './muscle-classification.js?v=20261220-anatomy2';
@@ -59,6 +60,7 @@ export async function mountGym(host,{owner,fitScope,admin=false,platformAdmin=ad
    const selected=data.gyms.find(g=>g.id===readTrainingGym(fitScope));
    host.insertAdjacentHTML('beforeend','<section class="panel stack"><h3>Зал для тренировок</h3><p class="muted">'+(selected?'Выбран: '+esc(selected.name):'Зал пока не выбран')+'. Используется в каталоге тренировок на этом устройстве.</p><div class="actions">'+(gymId&&data.gyms.some(g=>g.id===gymId)&&selected?.id!==gymId?btn('fit-gym','Выбрать для тренировок',gymId,'primary'):'')+(selected?btn('fit-clear','Сбросить выбор'):'')+'</div></section>');
   }
+  if(!admin){const chosen=data.gyms.find(g=>g.id===gymId)||(data.gyms.length===1?data.gyms[0]:null);const promo=clubPromoHTML(chosen?.promotion);if(promo)host.insertAdjacentHTML('beforeend',promo);}
   renderList();
  }
  function renderList(){
