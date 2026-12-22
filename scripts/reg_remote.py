@@ -1576,6 +1576,34 @@ def run_retention_cli(php,script,apply):
             require(int(found[0].split("=")[1])<=10000,"Unexpected retention deletion count")
     for line in lines:print(line,flush=True)
 
+def backup_rotation_preview(items,now):
+    """Pure UTC retention plan; unsafe and rollback-dependent items are protected."""
+    ordered=sorted(items,key=lambda item:item["created"],reverse=True)
+    keep=set()
+    days=set()
+    weeks=set()
+    verified=0
+    for item in ordered:
+        created=item["created"]
+        age=now-created
+        safe=item["safe"]
+        if safe:
+            verified+=1
+        day=created.date()
+        week=day.isocalendar()[:2]
+        daily=age<datetime.timedelta(days=7) and day not in days
+        weekly=age<datetime.timedelta(days=28) and week not in weeks
+        if safe:
+            days.add(day)
+            weeks.add(week)
+        if (not safe or item["protected"] or age<datetime.timedelta(days=1)
+                or verified<=3 or daily or weekly):
+            keep.add(item["id"])
+    candidates=[item for item in ordered if item["id"] not in keep]
+    return {"keep_count":len(keep),"candidate_count":len(candidates),
+            "candidate_bytes":sum(item["bytes"] for item in candidates)}
+
+
 def backup_inventory(home,store,payload):
     """Read backup metadata and verify hashes without exporting backup contents."""
     require(set(payload)=={"operation","apply","baseline_commit","baseline","gym_pass_baseline"}
