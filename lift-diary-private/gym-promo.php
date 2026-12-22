@@ -55,3 +55,18 @@ function gymPromoForPlacement(PDO $db,string $gymId,string $placement): ?array {
  if(!$v['enabled']||!$v[$key])return null;
  return array_intersect_key($v,array_flip(['title','body','cta','contact','link','revision']));
 }
+
+function gymPromoAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body): void {
+ header('Cache-Control: no-store, private');
+ header('X-Robots-Tag: noindex, nofollow');
+ $gym=$post?($body->gym??null):($_GET['gym']??null);
+ if(!gymId($gym)||!gymCanManage($db,$user,$gym)){fail('Зал не найден или нет прав.',404);return;}
+ try{
+  if(!$post){respond(gymPromoAdminRead($db,$user,$gym));return;}
+  $settings=$body->settings??null;$revision=$body->revision??null;
+  if(!$settings instanceof stdClass||!is_int($revision)||$revision<0){fail('Некорректные настройки.');return;}
+  respond(gymPromoSave($db,$user,$gym,get_object_vars($settings),$revision));
+ }catch(InvalidArgumentException $e){fail('Некорректные настройки.',400);}
+ catch(DomainException $e){fail($e->getMessage(),$e->getCode());}
+ catch(Throwable $e){error_log('Club promotion settings unavailable');fail('Настройки рекламы пока недоступны.',503);}
+}
