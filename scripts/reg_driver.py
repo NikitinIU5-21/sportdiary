@@ -202,7 +202,7 @@ def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
     operation = os.environ["OPERATION"]
-    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","backup_rotation_preview","backup_rotation_apply","backup_daily","gym_club_access_schema","gym_club_access_release","gym_code_aead_release","account_role_preview","account_role_release","club_admin_audit_release","recovery_schema_preview","recovery_schema_apply","recovery_release","motion_calibration_release","motion_wrist_release"}:
+    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","backup_rotation_preview","backup_rotation_apply","backup_daily","gym_club_access_schema","gym_club_access_release","gym_code_aead_release","account_role_preview","account_role_release","club_admin_audit_release","recovery_schema_preview","recovery_schema_apply","recovery_release","motion_calibration_release","motion_wrist_release","club_promo_schema_preview","club_promo_schema_apply"}:
         raise RuntimeError("Invalid operation")
     # Temporary removal of manual support-confirmation gate; pinned host verification remains mandatory.
     print("NOTICE: external SSH fingerprint not independently confirmed; strict pinned host verification remains enabled", flush=True)
@@ -378,6 +378,29 @@ def main():
         payload.update(baseline_commit=baseline,target_commit=target,baseline=old,target=new,schema_code=source)
         if applying:
             sql=content(tree(target)["lift-diary-private/recovery-journal.sql"]).decode("utf-8")
+            payload.update(schema_sql=sql,preview_id=preview_id,preview_state=preview_state,confirmation=confirmation)
+    elif operation in {"club_promo_schema_preview","club_promo_schema_apply"}:
+        from club_promo_release_plan import build_plan
+        baseline = os.environ["BASELINE"]
+        target = git("rev-parse","HEAD").decode().strip()
+        applying=operation=="club_promo_schema_apply"
+        if os.environ.get("APPLY") != ("true" if applying else "false") or target != os.environ["GITHUB_SHA"] or target != os.environ.get("CLUB_PROMO_REVIEWED_SHA"):
+            raise RuntimeError("Club promotion requires explicit read-only or Apply mode and exact reviewed main SHA")
+        if applying:
+            confirmation=os.environ.get("CLUB_PROMO_CONFIRMATION","")
+            preview_id=os.environ.get("CLUB_PROMO_PREVIEW_ID","")
+            preview_state=os.environ.get("CLUB_PROMO_PREVIEW_STATE","")
+            if confirmation!="APPLY CLUB PROMO SCHEMA" or not re.fullmatch(r"[0-9]+",preview_id) or preview_state not in {"pending","ready"}:
+                raise RuntimeError("Club promotion Apply requires verified Preview metadata and explicit confirmation")
+        package = build_plan(Path("."),baseline,target)
+        old = manifest(tree(baseline))
+        new = dict(old)
+        new.update({f["path"]:f["sha256"] for f in package["files"]})
+        # Verify the source is the reviewed Git blob, never an uncommitted local file.
+        source = content(tree(target)["lift-diary-private/gym-promo-schema.php"]).decode("utf-8")
+        payload.update(baseline_commit=baseline,target_commit=target,baseline=old,target=new,schema_code=source)
+        if applying:
+            sql=content(tree(target)["lift-diary-private/gym-promo.sql"]).decode("utf-8")
             payload.update(schema_sql=sql,preview_id=preview_id,preview_state=preview_state,confirmation=confirmation)
     elif operation == "account_role_preview":
         baseline = os.environ["BASELINE"]
