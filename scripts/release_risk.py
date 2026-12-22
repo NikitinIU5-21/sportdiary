@@ -73,6 +73,8 @@ PROMOTION_PR_PATHS = {
     WEB+"club-admin.js", "scripts/test-gym-promo-browser.cjs",
     "scripts/test_gym_promo_ui.mjs",
 }
+PR_PROFILES = {"promotion": PROMOTION_PR_PATHS}
+
 def test_profile(paths, shell_ok):
     """PR-only optimization; never changes deployment risk."""
     substantive = []
@@ -84,8 +86,10 @@ def test_profile(paths, shell_ok):
                 return "default"
             continue
         substantive.append(p)
-    if substantive and all(p in PROMOTION_PR_PATHS for p in substantive):
-        return "promotion"
+    matches = [name for name, allowed in PR_PROFILES.items()
+               if substantive and set(substantive) <= allowed]
+    if len(matches) == 1:
+        return matches[0]
     return "default"
 
 def analyze(base,head):
