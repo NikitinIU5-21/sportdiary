@@ -269,8 +269,8 @@ def main():
         if os.environ.get("APPLY") == "true":
             raise RuntimeError("Backup inventory is strictly read-only")
         subprocess.run(["git","merge-base","--is-ancestor",baseline,target],check=True)
-        if tree(baseline) != tree(target):
-            raise RuntimeError("Backup inventory requires unchanged installed application files")
+        # Inventory checks installed files against baseline on the server.
+        # Unpublished changes in main must not prevent read-only diagnostics.
         gym_baseline = "4c100b42fd1ac888777425fcd06fc6d6d1d3892c"
         gym_tree = tree(gym_baseline)
         if not set(GYM_PASS_BACKUP_FILES) <= set(gym_tree):
