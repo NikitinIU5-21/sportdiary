@@ -21,13 +21,14 @@ permissions:
   actions: read
 concurrency:
   group: ci-v2-${{ github.event_name == 'push' && 'main-release' || github.event_name == 'workflow_dispatch' && 'main-release' || github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   classify:
     name: Classify change risk
     runs-on: ubuntu-latest
     outputs:
       risk: ${{ steps.risk.outputs.risk }}
+      profile: ${{ steps.risk.outputs.profile }}
       deploy: ${{ steps.risk.outputs.deploy }}
       special: ${{ steps.risk.outputs.special }}
       baseline: ${{ steps.risk.outputs.baseline }}
@@ -75,12 +76,14 @@ jobs:
           python3 -m unittest discover -s scripts -p test_release_risk.py
           python3 -m unittest discover -s scripts -p test_recovery_release_plan.py
           python3 -m unittest discover -s scripts -p test_club_promo_release_plan.py
+          profile=default
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then profile=$(jq -r '.test_profile' "$RUNNER_TEMP/risk.json"); fi
+          printf 'profile=%s\n' "$profile" >> "$GITHUB_OUTPUT"
           for key in risk deploy special; do printf '%s=%s\n' "$key" "$(jq -r ".$key" "$RUNNER_TEMP/risk.json")" >> "$GITHUB_OUTPUT"; done
           printf 'baseline=%s\n' "$baseline" >> "$GITHUB_OUTPUT"
           expected=false
           if [ "$GITHUB_REF" = refs/heads/main ] && jq -e '.deploy and (.special|not)' "$RUNNER_TEMP/risk.json" >/dev/null; then
-            if [ "$GITHUB_EVENT_NAME" = push ] && jq -e '(.risk=="fast" or .risk=="standard") or (.pipeline_only and (.production_risk=="fast" or .production_risk=="standard"))' "$RUNNER_TEMP/risk.json" >/dev/null; then expected=true
-            elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$PUBLISH" = true ]; then expected=true; fi
+            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$PUBLISH" = true ]; then expected=true; fi
           fi
           printf 'publish_expected=%s\n' "$expected" >> "$GITHUB_OUTPUT"
           echo "Publication expected: $expected" >> "$GITHUB_STEP_SUMMARY"
@@ -89,7 +92,7 @@ jobs:
   fast:
     name: Fast / syntax, cache and gesture regression
     needs: classify
-    if: needs.classify.outputs.risk == 'fast'
+    if: needs.classify.outputs.profile == 'default' && needs.classify.outputs.risk == 'fast'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -112,29 +115,88 @@ jobs:
       - run: node scripts/test_workout_history_browser.mjs
       - run: node scripts/test_settings_redesign_browser.mjs
       - run: node scripts/test-recovery-journal-browser.mjs
+  targeted:
+    name: Targeted product regression
+    needs: classify
+    if: needs.classify.outputs.profile != 'default'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: CI_CORE_ONLY=1 node scripts/check.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.58.2 jsqr@1.4.0
+      - run: npx playwright install --with-deps chromium
+      - name: Run selected regression suite
+        env:
+          PROFILE: ${{ needs.classify.outputs.profile }}
+        run: |
+          set -euo pipefail
+          case "$PROFILE" in
+            promotion)
+              node scripts/test_gym_promo_ui.mjs
+              node scripts/test-gym-promo-browser.cjs
+              node scripts/test-gym-qr-decode.mjs
+              node scripts/test-gym-qr-browser.mjs
+              node scripts/test-gym-club-admin-browser.mjs
+              node scripts/test-gym-admin-selection.mjs
+              node scripts/test-gym-club-join-browser.mjs
+              node scripts/test-gym-qr-labels-browser.mjs ;;
+            body)
+              node scripts/test_body_guide.mjs
+              node scripts/test_body_guide_browser.mjs
+              node scripts/test_body_visible_browser.mjs ;;
+            motion)
+              node scripts/test_motion_gym_pass.mjs
+              node scripts/test_motion_calibration.mjs
+              node scripts/test_workout_history_browser.mjs ;;
+            gym-map)
+              node scripts/test_plan_map.mjs ;;
+            workout)
+              node --test scripts/test-workout-set-ui.mjs scripts/test-workout-shared-ui.mjs
+              node scripts/test_workout_history_ux.mjs
+              node scripts/test_workout_history_browser.mjs ;;
+            catalog|planner)
+              node scripts/test_plan_map.mjs
+              node scripts/test-gym-promo-browser.cjs
+              node scripts/test_workout_history_browser.mjs ;;
+            recovery)
+              node scripts/test-recovery-journal-browser.mjs ;;
+            *) exit 1 ;;
+          esac
   full:
     needs: classify
-    if: needs.classify.outputs.risk == 'standard' || needs.classify.outputs.risk == 'major'
+    if: needs.classify.outputs.profile == 'default' && (needs.classify.outputs.risk == 'standard' || needs.classify.outputs.risk == 'major')
     uses: ./.github/workflows/ci-full.yml
   mysql:
     needs: classify
-    if: needs.classify.outputs.risk == 'major'
+    if: needs.classify.outputs.profile == 'default' && needs.classify.outputs.risk == 'major'
     uses: ./.github/workflows/mysql-migration-tests.yml
   operations:
     needs: classify
-    if: needs.classify.outputs.risk == 'major'
+    if: needs.classify.outputs.profile == 'default' && needs.classify.outputs.risk == 'major'
     uses: ./.github/workflows/reg-operations-tests.yml
   map:
     needs: classify
-    if: needs.classify.outputs.risk == 'standard' || needs.classify.outputs.risk == 'major'
+    if: needs.classify.outputs.profile == 'default' && (needs.classify.outputs.risk == 'standard' || needs.classify.outputs.risk == 'major')
     uses: ./.github/workflows/plan-map-tests.yml
   gate:
     name: CI release gate
-    needs: [classify, fast, full, mysql, operations, map]
+    needs: [classify, fast, full, mysql, operations, map, targeted]
     if: always()
     runs-on: ubuntu-latest
     env:
       RISK: ${{ needs.classify.outputs.risk }}
+      PROFILE: ${{ needs.classify.outputs.profile }}
+      TARGETED: ${{ needs.targeted.result }}
       CLASSIFY: ${{ needs.classify.result }}
       FAST: ${{ needs.fast.result }}
       FULL: ${{ needs.full.result }}
@@ -145,6 +207,14 @@ jobs:
       - run: |
           set -euo pipefail
           test "$CLASSIFY" = success
+          if [ "$PROFILE" != default ]; then
+            case "$PROFILE" in promotion|body|motion|gym-map|workout|catalog|planner|recovery) ;; *) exit 1 ;; esac
+            test "$GITHUB_EVENT_NAME" = pull_request
+            test "$TARGETED $FAST $FULL $MYSQL $OPS $MAP" = 'success skipped skipped skipped skipped skipped'
+            exit 0
+          fi
+          test "$PROFILE" = default
+          test "$TARGETED" = skipped
           case "$RISK" in
             none) test "$FAST $FULL $MYSQL $OPS $MAP" = 'skipped skipped skipped skipped skipped' ;;
             fast) test "$FAST $FULL $MYSQL $OPS $MAP" = 'success skipped skipped skipped skipped' ;;
@@ -157,6 +227,7 @@ jobs:
     needs: [classify, gate]
     if: |
       always() && !cancelled() && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && inputs.publish == true &&
       needs.classify.result == 'success' && needs.gate.result == 'success' &&
       needs.classify.outputs.publish_expected == 'true' &&
       needs.classify.outputs.deploy == 'true' && needs.classify.outputs.special == 'false'

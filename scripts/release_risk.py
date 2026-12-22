@@ -68,6 +68,48 @@ def classify(paths, shell_ok):
         if PurePosixPath(rel).suffix.lower() in {".js",".css",".svg",".png",".jpg",".jpeg",".webp",".json",".glb"}:level=max(level,2)
         else:level=max(level,3)
     return ["none","fast","standard","major"][level]
+PROMOTION_PR_PATHS = {
+    WEB+"gym.js", WEB+"gym-qr.js", WEB+"gym-workout-fit-ui.js",
+    WEB+"club-admin.js", "scripts/test-gym-promo-browser.cjs",
+    "scripts/test_gym_promo_ui.mjs",
+}
+PR_PROFILES = {
+    "promotion": PROMOTION_PR_PATHS,
+    "body": {WEB+"body-guide.js", WEB+"body-guide-static.js",
+             "scripts/test_body_guide.mjs", "scripts/test_body_guide_browser.mjs",
+             "scripts/test_body_visible_browser.mjs"},
+    "motion": {WEB+"motion-calibration.js", WEB+"motion-gym-pass-engine.js",
+               WEB+"motion-gym-pass.js", "scripts/test_motion_gym_pass.mjs",
+               "scripts/test_motion_calibration.mjs"},
+    "gym-map": {WEB+"plan-map-engine.js", WEB+"plan-map-art.js",
+                "scripts/test_plan_map.mjs"},
+    "workout": {WEB+"workout-set-ui.js", "scripts/test-workout-set-ui.mjs",
+                "scripts/test-workout-shared-ui.mjs", "scripts/test_workout_history_ux.mjs",
+                "scripts/test_workout_history_browser.mjs"},
+    "catalog": {WEB+"workout-library.css", WEB+"gym-anatomy.js",
+                WEB+"workout-library-map.js"},
+    "planner": {WEB+"workout-generator-engine.js", WEB+"workout-generator.js"},
+    "recovery": {WEB+"recovery.css", "scripts/test-recovery-journal-browser.mjs"},
+}
+
+def test_profile(paths, shell_ok):
+    """PR-only optimization; never changes deployment risk."""
+    substantive = []
+    for p in paths:
+        if p.startswith("docs/") or p in {"README.md", "CHANGELOG.md"}:
+            continue
+        if p.startswith(WEB) and p[len(WEB):] in SHELL:
+            if not shell_ok.get(p[len(WEB):], False):
+                return "default"
+            continue
+        substantive.append(p)
+    matches = [name for name, allowed in PR_PROFILES.items()
+               if substantive and set(substantive) <= allowed]
+    if len(matches) == 1 and matches[0] not in {"catalog", "planner"}:
+        return matches[0]
+    # Catalog and planner need dedicated coverage before targeted execution.
+    return "default"
+
 def analyze(base,head):
     files=changed(base,head)
     safe={}
@@ -75,7 +117,7 @@ def analyze(base,head):
         if WEB+rel not in files:continue
         try:safe[rel]=version_only(rel,git("show",base+":"+WEB+rel).decode(),git("show",head+":"+WEB+rel).decode())
         except (subprocess.CalledProcessError,UnicodeDecodeError):safe[rel]=False
-    return {"risk":classify(files,safe),"deploy":any(deployed(p) for p in files),"special":any(p in SPECIAL or p.endswith(".sql") for p in files),"paths":files}
+    return {"test_profile":test_profile(files,safe),"risk":classify(files,safe),"deploy":any(deployed(p) for p in files),"special":any(p in SPECIAL or p.endswith(".sql") for p in files),"paths":files}
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("base");parser.add_argument("head");parser.add_argument("--production-base");parser.add_argument("--full",action="store_true")
