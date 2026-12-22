@@ -126,9 +126,12 @@ MySportDiary — персональный дневник силовых трен
 
 
 ### Club promotion (Issue #185)
-Text-only club promotion in QR cards, equipment-based workout selection and My Gym; recovery beta label. See [scope and release gates](docs/CLUB-PROMOTION.md). Feature branch implementation. CI #1516 passed full browser regressions and isolated MySQL promotion fixtures; the promotion-specific rendering check was skipped with the fast job. Full CI now includes it, and QR Chromium/WebKit fixtures cover text rendering and independent analytics opt-in; new CI and full browser acceptance are pending. Manual read-only schema Preview follows reviewed main and green push CI; no Apply or production publication authorized.
+Text-only club promotion and recovery beta released in #186; placement corrected in #193. CI #1531 and production Apply #18 (51202016278) successful. See [scope and release gates](docs/CLUB-PROMOTION.md). Production browser acceptance pending; existing analytics consent unchanged.
 
 
 ### CI: целевые проверки (Issue #187)
 
 PR с изменениями только явно разрешённых файлов одного профиля получает целевой регресс: promotion, body, motion, gym-map, workout или recovery. Catalog и planner пока используют прежний CI до подтверждения покрытия. Неизвестные и смешанные изменения, серверный код и изменения логики оболочки сохраняют прежнюю классификацию риска. Ночной и ручной CI остаются полными. Устаревшие PR-проверки отменяются; релизные операции не отменяются автоматически. Общий CI публикует только при ручном запуске с publish=true после проверок; push в main не публикует. Специализированные релизные workflows не изменены. Перед публикацией сверять фактический baseline по журналу [#188](https://github.com/NikitinIU5-21/sportdiary/issues/188). Эффект ускорения подлежит измерению после CI.
+
+## Журнал релизов REG.RU
+См. [постоянный журнал](docs/RELEASE-JOURNAL.md) и [оперативный Issue #188](https://github.com/NikitinIU5-21/sportdiary/issues/188). Перед каждым деплоем сверять фактический DEPLOYED_COMMIT; Apply только после согласования.
