@@ -1,0 +1,32 @@
+name: Club promotion release plan (Git only)
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: Exact installed baseline SHA (verified separately)
+        required: true
+        type: string
+      reviewed_sha:
+        description: Exact reviewed checkout SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate exact release package without production access
+        env:
+          BASELINE: ${{ inputs.baseline }}
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+        run: |
+          python3 scripts/club_promo_release_plan.py --baseline "$BASELINE" --reviewed-sha "$REVIEWED_SHA" > club-promo-release-plan.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: club-promo-release-plan
+          path: club-promo-release-plan.json
