@@ -1,4 +1,4 @@
-import {clubPromoHTML} from "./gym-qr.js?v=promo1";
+import {clubPromoHTML} from "./gym-qr.js?v=promo2";
 import {request} from "./account.js?v=20261204-video7";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const option=(v,label,selected)=>'<option value="'+esc(v)+'" '+(v===selected?'selected':'')+'>'+esc(label)+'</option>';
