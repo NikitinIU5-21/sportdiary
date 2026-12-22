@@ -276,12 +276,16 @@ def plan(home, payload):
                 "Club admin audit release requires exact reviewed additive file set")
         require(set(new)-set(old)==CLUB_ADMIN_AUDIT_NEW and type(payload.get("apply")) is bool,
                 "Club admin audit release cannot install other files")
-    if payload.get("operation")=="motion_calibration_release":
+    if payload.get("operation") in {"motion_calibration_release","motion_wrist_release"}:
+        wrist=payload.get("operation")=="motion_wrist_release"
         expected={ROOTS[0]+"/"+n for n in ("app.js","index.html","motion-calibration.js","motion-gym-pass.js","sw.js")}
-        require(set(changed)==expected and set(old)==set(new),"Motion release requires exact five existing files")
+        if wrist:
+            expected.add(ROOTS[0]+"/motion-gym-pass-engine.js")
+            require(payload.get("baseline_commit")=="9b186b62d9d8e70a27c86a9d86d253d76eb33096","Exact wrist baseline required")
+        require(set(changed)==expected and set(old)==set(new),"Motion release requires exact existing files")
         require(type(payload.get("apply")) is bool,"Explicit motion mode required")
         if payload["apply"]:
-            require(payload.get("confirmation")=="PUBLISH MOTION CALIBRATION" and isinstance(payload.get("preview_id"),str) and re.fullmatch(r"[0-9]+",payload["preview_id"]),"Motion preview confirmation required")
+            require(payload.get("confirmation")==("PUBLISH MOTION WRIST" if wrist else "PUBLISH MOTION CALIBRATION") and isinstance(payload.get("preview_id"),str) and re.fullmatch(r"[0-9]+",payload["preview_id"]),"Motion preview confirmation required")
     recovery=payload.get("operation")=="recovery_release"
     if recovery:
         require(set(changed)==RECOVERY_PREVIEW_FILES and set(new)-set(old)==RECOVERY_PREVIEW_NEW,"Recovery release requires exact reviewed file set")
@@ -536,7 +540,8 @@ def deploy(home,store,payload):
     audit=payload.get("operation")=="club_admin_audit_release"
     regular = payload.get("operation") == "deploy"
     recovery = payload.get("operation") == "recovery_release"
-    motion = payload.get("operation") == "motion_calibration_release"
+    motion = payload.get("operation") in {"motion_calibration_release","motion_wrist_release"}
+    wrist = payload.get("operation") == "motion_wrist_release"
     if recovery: recovery_release_schema_ready(home,store,payload,blobs)
     if regular:run_onboarding_migration(home,store,payload,False)
     if audit:audit_state=run_club_admin_audit_migration(home,store,blobs,False)
@@ -554,7 +559,7 @@ def deploy(home,store,payload):
         run_onboarding_migration(home,store,payload,False)
         run_library_seed(home,store,payload,blobs,False)
     if not payload.get("apply") or not blobs:
-        if motion:print("MOTION_CALIBRATION_PREVIEW_ONLY",flush=True)
+        if motion:print("MOTION_WRIST_PREVIEW_ONLY" if wrist else "MOTION_CALIBRATION_PREVIEW_ONLY",flush=True)
         if recovery:print("RECOVERY_APP_PREVIEW_ONLY",flush=True)
         print("PREVIEW_ONLY" if not payload.get("apply") else "NO_CHANGES", flush=True)
         return
@@ -644,7 +649,7 @@ def deploy(home,store,payload):
             print("CLUB_ACCESS_RELEASE_SCHEMA_READY",flush=True)
         journal["state"] = "deployed"
         write_json(dest / "journal.json",journal)
-        if motion:print("MOTION_CALIBRATION_APPLY_OK",flush=True)
+        if motion:print("MOTION_WRIST_APPLY_OK" if wrist else "MOTION_CALIBRATION_APPLY_OK",flush=True)
         if recovery:print("RECOVERY_APP_APPLY_OK",flush=True)
         print("DEPLOYED_COMMIT=" + payload["target_commit"], flush=True)
     except Exception:
@@ -1890,7 +1895,7 @@ def dispatch(home,store,payload):
     mode = payload["operation"]
     if mode == "backup":
         backup(home,store)
-    elif mode in {"deploy","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release","gym_code_aead_release","account_role_release","club_admin_audit_release","recovery_release","motion_calibration_release"}:
+    elif mode in {"deploy","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release","gym_code_aead_release","account_role_release","club_admin_audit_release","recovery_release","motion_calibration_release","motion_wrist_release"}:
         deploy(home,store,payload)
     elif mode == "rollback":
         rollback(home,store,payload)
