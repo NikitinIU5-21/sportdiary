@@ -62,6 +62,10 @@ jobs:
           docker exec -e MYSQL_PWD=fixture-root-password "$MYSQL_CONTAINER" mysql -uroot -e 'DROP DATABASE lift_fixture'
           docker exec -i -e MYSQL_PWD=fixture-root-password "$MYSQL_CONTAINER" mysql -uroot < "$dump"
           php scripts/test_mysql_migrations.php verify-restored
+      - name: Restore shared backup SQL-only format in isolated MySQL service
+        env:
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+        run: python3 scripts/test_backup_sql_restore_fixture.py
       - name: Onboarding migration and API storage on restored fixture
         run: php scripts/test-onboarding-mysql.php
       - name: Equipment instance registry and publication policy in isolated fixture
@@ -81,3 +85,4 @@ jobs:
 
       - name: Recovery journal isolation and revision conflicts on isolated fixture
         run: php scripts/test-recovery-journal-mysql.php
+

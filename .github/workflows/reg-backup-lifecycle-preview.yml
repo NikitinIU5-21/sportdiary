@@ -1,0 +1,51 @@
+name: REG.RU backup lifecycle Preview
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: Exact installed application SHA
+        required: true
+        type: string
+      operation:
+        description: Read-only operation
+        required: true
+        type: choice
+        default: backup_rotation_preview
+        options:
+          - backup_rotation_preview
+          - backup_daily
+permissions:
+  contents: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 -m unittest discover -s scripts -p test_reg_remote.py
+      - name: Read-only backup plan
+        env:
+          BASELINE: ${{ inputs.baseline }}
+          OPERATION: ${{ inputs.operation }}
+          APPLY: 'false'
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/backup-lifecycle.log"
+          grep -Fxq SSH_REMOTE_OPERATION_OK "$RUNNER_TEMP/backup-lifecycle.log"
+          if [ "$OPERATION" = backup_rotation_preview ]; then
+            grep -Fxq BACKUP_ROTATION_PREVIEW_ONLY "$RUNNER_TEMP/backup-lifecycle.log"
+          else
+            grep -Fxq BACKUP_DAILY_PREVIEW_ONLY "$RUNNER_TEMP/backup-lifecycle.log"
+          fi
