@@ -18,3 +18,6 @@ Voluntary per-render opt-in, visible impression threshold 50%, link clicks, dail
 - Verify deployment and manual acceptance; update Issue #185 and README.
 
 No production migration, Apply or Cron activation is authorized by this document.
+
+## Размещение после PR #193
+Реклама в «Мой зал» перед списком оборудования, при подборе программы перед результатами, в QR-паспорте перед упражнениями. При добавлении упражнения в текущую тренировку реклама не показывается. Согласия и API не изменены. Production Apply 51202016278 успешен; браузерная приёмка ещё не завершена.
