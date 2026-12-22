@@ -1585,6 +1585,10 @@ def backup_inventory(home,store,payload):
     expected=manifest(payload["baseline"])
     require(expected and all(current(safe_path(home,name))==value for name,value in expected.items()),
             "Installed application differs from reviewed baseline")
+    for label,path in (("HOME",home),("BACKUP",store)):
+        fs=os.statvfs(path)
+        print("BACKUP_INVENTORY_"+label+"_AVAILABLE_BYTES="+str(fs.f_bavail*fs.f_frsize),flush=True)
+        print("BACKUP_INVENTORY_"+label+"_AVAILABLE_INODES="+str(fs.f_favail),flush=True)
     gym_expected=payload["gym_pass_baseline"]
     require(isinstance(gym_expected,dict) and set(gym_expected)==set(GYM_PASS_BACKUP_FILES)
             and all(isinstance(v,str) and SHA.fullmatch(v) for v in gym_expected.values()),
