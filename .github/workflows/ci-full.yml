@@ -40,6 +40,7 @@ jobs:
       - run: node scripts/test_workout_history_browser.mjs
       - run: node scripts/test-gym-qr-browser.mjs
       - run: node scripts/test-gym-club-admin-browser.mjs
+      - run: node scripts/test-gym-promo-browser.cjs
       - run: node scripts/test-gym-qr-labels-browser.mjs
       - run: node scripts/test-gym-admin-selection.mjs
       - run: node scripts/test-gym-club-join-browser.mjs
