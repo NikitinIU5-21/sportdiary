@@ -108,6 +108,7 @@ try{
  await promoPage.goto(href);
  const promo=promoPage.locator('aside[aria-label="Персональные тренировки"]');
  await promo.waitFor();
+ assert.equal(await promo.evaluate(el=>{const heading=[...document.querySelectorAll('#public-qr-card h2')].find(h=>h.textContent.trim()==='Упражнения');return !!heading&&!!(el.compareDocumentPosition(heading)&Node.DOCUMENT_POSITION_FOLLOWING);}),true,'Promotion must precede exercises');
  assert.match(await promo.innerText(),/Персональная тренировка <script>/);
  assert.match(await promo.innerText(),/<img src=x onerror=alert\(1\)>/);
  assert.equal(await promo.locator('img,script').count(),0);
