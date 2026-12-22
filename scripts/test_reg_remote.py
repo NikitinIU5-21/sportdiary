@@ -504,6 +504,55 @@ class Operations(unittest.TestCase):
         self.assertTrue(all(r.current(r.safe_path(self.home,n))==value for n,value in p["baseline"].items()))
         self.assertTrue(all(not r.safe_path(self.home,n).exists() for n in r.RECOVERY_PREVIEW_NEW))
 
+    def club_promo_app_payload(self,apply=False):
+        p=self.club_promo_preview_payload()
+        files=dict.fromkeys(r.CLUB_PROMO_PREVIEW_FILES,b"new")
+        files[r.ROOTS[1]+"/gym-promo-schema.php"]=p.pop("schema_code").encode()
+        files[r.ROOTS[1]+"/gym-promo.sql"]=r.CLUB_PROMO_CREATE_SQL.encode()
+        p["target"].update({n:h(data) for n,data in files.items()})
+        p.update(operation="club_promo_release",apply=apply,schema_apply_id="123",
+                 blobs={n:base64.b64encode(data).decode() for n,data in files.items()})
+        if apply:p.update(preview_id="456",confirmation="APPLY CLUB PROMO APP")
+        return p
+
+    def test_club_promo_app_preview_no_writes_and_schema_ready(self):
+        p=self.club_promo_app_payload()
+        with patch.object(r,"club_promo_schema_preview",return_value="ready") as schema,patch.object(r,"backup") as backup,patch.object(r,"atomic_copy") as copy:
+            r.deploy(self.home,self.store,p)
+            schema.assert_called_once()
+            backup.assert_not_called()
+            copy.assert_not_called()
+        self.assertTrue(all(r.current(r.safe_path(self.home,n))==value for n,value in p["baseline"].items()))
+
+    def test_club_promo_app_refuses_pending_schema_and_unreviewed_bundle(self):
+        p=self.club_promo_app_payload(True)
+        with patch.object(r,"club_promo_schema_preview",return_value="pending"),patch.object(r,"backup") as backup:
+            with self.assertRaisesRegex(RuntimeError,"schema Apply"):
+                r.deploy(self.home,self.store,p)
+            backup.assert_not_called()
+        for bad in ({**p,"confirmation":"NO"},{**p,"schema_apply_id":""},
+                    {**p,"target":{**p["target"],r.ROOTS[0]+"/other.js":h(b"new")}}):
+            with self.assertRaises(RuntimeError):
+                r.plan(self.home,bad)
+        self.assertTrue(all(r.current(r.safe_path(self.home,n))==value for n,value in p["baseline"].items()))
+
+    def test_club_promo_app_apply_verified_backup_and_no_ddl(self):
+        p=self.club_promo_app_payload(True)
+        with patch.object(r,"club_promo_schema_preview",return_value="ready") as preflight,patch.object(r,"club_promo_schema_metadata",return_value="ready"),patch.object(r,"backup",side_effect=lambda *a:self.fake_backup()),patch.object(r,"health"),patch.object(r,"verify_avatar_headers"),patch.object(r,"club_promo_schema_apply") as ddl:
+            r.deploy(self.home,self.store,p)
+            self.assertEqual(preflight.call_count,2)
+            ddl.assert_not_called()
+        self.assertTrue(all(r.current(r.safe_path(self.home,n))==value for n,value in p["target"].items()))
+        self.assertEqual(r.read_json(r.active(self.store)/"journal.json")["state"],"deployed")
+
+    def test_club_promo_app_smoke_failure_rolls_files_back(self):
+        p=self.club_promo_app_payload(True)
+        with patch.object(r,"club_promo_schema_preview",return_value="ready"),patch.object(r,"club_promo_schema_metadata",side_effect=RuntimeError("Schema mismatch")),patch.object(r,"backup",side_effect=lambda *a:self.fake_backup()),patch.object(r,"health"),patch.object(r,"verify_avatar_headers"):
+            with self.assertRaisesRegex(RuntimeError,"rollback"):
+                r.deploy(self.home,self.store,p)
+        self.assertTrue(all(r.current(r.safe_path(self.home,n))==value for n,value in p["baseline"].items()))
+        self.assertTrue(all(not r.safe_path(self.home,n).exists() for n in r.CLUB_PROMO_PREVIEW_NEW))
+
     def test_recovery_app_http_smoke_checks_mime_hash_and_guest(self):
         from email.message import Message
         from urllib.error import HTTPError
