@@ -9,6 +9,21 @@ export function clubPromoHTML(p){
  let link="";try{const u=new URL(p.link);if(u.protocol==="https:"&&!u.username&&!u.password)link=u.href;}catch{}
  return '<aside class="record stack" aria-label="Персональные тренировки"><small class="muted">Услуги клуба</small><h2>'+esc(p.title)+'</h2><p>'+esc(p.body)+'</p>'+(link?'<a class="button" rel="noopener noreferrer" referrerpolicy="no-referrer" href="'+esc(link)+'">'+esc(p.cta)+'</a>':'<p><strong>'+esc(p.cta)+'</strong></p>')+(p.contact?'<p class="muted">'+esc(p.contact)+'</p>':'')+'</aside>';
 }
+export function bindPromoMetrics(host,context,send){
+ const card=host.querySelector('aside[aria-label="Персональные тренировки"]');if(!card)return;
+ const label=document.createElement("label");label.className="gym-check";
+ const check=document.createElement("input");check.type="checkbox";
+ label.append(check,document.createTextNode("Разрешить обезличенную статистику рекламы (необязательно)"));card.append(label);
+ let counted=false,visible=false;
+ const emit=event=>{if(check.checked)Promise.resolve(send({...context,event,consent:true})).catch(()=>{});};
+ const impression=()=>{if(check.checked&&visible&&!counted){counted=true;emit("impression");}};
+ check.addEventListener("change",impression);
+ if(typeof IntersectionObserver==="function"){
+  const observer=new IntersectionObserver(entries=>{if(!card.isConnected){observer.disconnect();return;}visible=entries.some(e=>e.isIntersecting&&e.intersectionRatio>=0.5);impression();},{threshold:0.5});
+  observer.observe(card);
+ }else{visible=true;}
+ card.addEventListener("click",e=>{if(e.target.closest("a"))emit("click");});
+}
 export async function fetchQrCard(token){
  if(!qrUrl(token))throw Error("Некорректный QR.");
  const response=await fetch("./api/gym/qr/public?token="+encodeURIComponent(token),{cache:"no-store",credentials:"same-origin",referrerPolicy:"no-referrer"});
@@ -33,6 +48,7 @@ export async function mountQrCard(host,{token,signedIn=false,onLogin=()=>{},onEx
    (data.exercises.length?data.exercises.map(exerciseHtml).join(""):'<p class="muted">Подтверждённых упражнений пока нет.</p>')+
    clubPromoHTML(data.promotion)+
    (!signedIn?'<h2>Следи за своим прогрессом</h2><p>Записывай подходы и рабочие веса бесплатно.</p><button class="button primary" type="button" data-qr-auth="register">Начать вести дневник бесплатно</button><button type="button" class="button" data-qr-auth="login">У меня уже есть аккаунт</button><h2>Подключение к клубу</h2><p class="muted">Есть код приглашения от администратора? Подключи клуб, чтобы он появился в разделе «Мой зал».</p><button type="button" class="button" data-qr-join>Подключить клуб</button>'+(data.analyticsEnabled===true?'<label class="gym-check"><input type="checkbox" data-qr-analytics-consent '+(qrAnalyticsContext(token)?'checked':'')+'><span>Разрешить статистику открытий, переходов к регистрации и новых аккаунтов. Необязательно.</span></label><small>Без согласия карточка и регистрация работают так же. В отчёте только суммы по тренажёрам и дням, без логинов и идентификаторов аккаунтов. QR-контекст в этой вкладке действует до 30 минут. Технический ограничитель запросов использует кратковременный хеш IP-адреса отдельно от отчёта. Отказ прекращает дальнейший учёт, уже добавленные суммы не пересчитываются.</small>':''):'<a class="button" href="#gym">К оборудованию зала</a>')+'<p data-qr-error class="error" role="alert"></p></section>';
+  bindPromoMetrics(host,{placement:"qr",token},body=>fetch("./api/gym/promo/qr-event",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),keepalive:true}));
   let adding=false;
   if(!signedIn&&data.analyticsEnabled===true&&qrAnalyticsContext(token))void qrAnalyticsEvent(token,"open");
   host.addEventListener("change",e=>{if(e.target.matches("[data-qr-analytics-consent]")){if(e.target.checked){acceptQrAnalytics(token);void qrAnalyticsEvent(token,"open");}else clearQrAnalytics();return;}if(e.target.matches("[data-qr-target]")&&!adding)host.querySelectorAll("[data-qr-add]").forEach(b=>b.disabled=!e.target.value);});
