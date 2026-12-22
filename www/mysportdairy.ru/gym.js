@@ -255,3 +255,5 @@ function mountPass(host,owner){
  button.onclick=()=>{if(getAthlete())return;value?show():edit();dialog.showModal();};
  label();
 }
+
+// CI #187 isolated targeted-profile smoke fixture.
