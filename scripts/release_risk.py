@@ -105,8 +105,9 @@ def test_profile(paths, shell_ok):
         substantive.append(p)
     matches = [name for name, allowed in PR_PROFILES.items()
                if substantive and set(substantive) <= allowed]
-    if len(matches) == 1:
+    if len(matches) == 1 and matches[0] not in {"catalog", "planner"}:
         return matches[0]
+    # Catalog and planner need dedicated coverage before targeted execution.
     return "default"
 
 def analyze(base,head):
