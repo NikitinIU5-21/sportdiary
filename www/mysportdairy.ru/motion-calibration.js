@@ -3,7 +3,7 @@ import {createFlipDetector,createPassGestureDetector} from './motion-gym-pass-en
 const finite=v=>Number.isFinite(v)?Math.round(v*10000)/10000:null;
 const vector=v=>({x:finite(v?.x),y:finite(v?.y),z:finite(v?.z)});
 const angles=v=>({alpha:finite(v?.alpha),beta:finite(v?.beta),gamma:finite(v?.gamma)});
-export const CAPTURE_MS=24000,MAX_SAMPLES=12000;
+export const CAPTURE_MS=Infinity,MAX_SAMPLES=120000;
 export function capturePhase(ms){
  if(ms<3000)return 'Исходное положение';
  if(ms<6000)return 'Переворот 1';
@@ -19,7 +19,6 @@ export function createCapture({now,screenAngle=()=>null,flags={}}){
  const append=(kind,e)=>{
   if(finished||samples.length>=MAX_SAMPLES)return false;
   const t=finite(Math.max(0,now()-start));
-  if(t>CAPTURE_MS)return false;
   const common={t_ms:t,kind,screen_angle:finite(screenAngle())};
   if(kind==='orientation'){
    const a=angles(e);
@@ -29,23 +28,23 @@ export function createCapture({now,screenAngle=()=>null,flags={}}){
   return true;
  };
  return {append,count:()=>samples.length,elapsed:()=>Math.max(0,now()-start),finish(reason){
-  if(!finished)finished={format:'mysportdiary-motion-capture',version:1,duration_ms:finite(Math.min(CAPTURE_MS,Math.max(0,now()-start))),reason,flags:{master:flags.master===true,pass_enabled:flags.pass_enabled===true,has_pass:flags.has_pass===true},samples:samples.slice()};
+  if(!finished)finished={format:'mysportdiary-motion-capture',version:1,duration_ms:finite(Math.max(0,now()-start)),reason,flags:{master:flags.master===true,pass_enabled:flags.pass_enabled===true,has_pass:flags.has_pass===true},samples:samples.slice()};
   return finished;
  }};
 }
 export function mountCalibration(host,{win=window,doc=document,valid,flags}){
  if(!host)return ()=>{};
- host.innerHTML='<section class="panel stack"><h2>Калибровка быстрого пропуска</h2><p>Запиши три привычных переворота телефона с возвратом. Держи экран перед собой и следуй подсказкам. Запись длится до 24 секунд.</p><button type="button" class="button primary" data-capture-start>Начать запись движения</button><div class="stack" data-capture-live hidden><strong data-capture-phase></strong><progress max="24" value="0" data-capture-progress></progress><small data-capture-count></small><button type="button" class="button quiet" data-capture-stop>Остановить запись</button></div><p role="status" data-capture-status class="muted"></p><div class="stack" data-capture-export hidden><button type="button" class="button" data-capture-download>Скачать JSON</button><button type="button" class="button quiet" data-capture-share hidden>Поделиться файлом</button><button type="button" class="button quiet" data-capture-clear>Удалить запись</button></div><small class="muted">Запись только по твоей команде. Данные не отправляются на сервер, не содержат номера пропуска или логина и исчезнут при выходе из раздела. Экспорт — только вручную.</small></section>';
+ host.innerHTML='<section class="panel stack"><h2>Калибровка быстрого пропуска</h2><p>Записывай привычные перевороты телефона с возвратом столько, сколько нужно. Заверши запись кнопкой. Защитный предел — 120 000 показаний.</p><button type="button" class="button primary" data-capture-start>Начать запись движения</button><div class="stack" data-capture-live hidden><strong data-capture-phase></strong><small data-capture-count></small><button type="button" class="button quiet" data-capture-stop>Остановить запись</button></div><p role="status" data-capture-status class="muted"></p><div class="stack" data-capture-export hidden><button type="button" class="button" data-capture-download>Скачать JSON</button><button type="button" class="button quiet" data-capture-share hidden>Поделиться файлом</button><button type="button" class="button quiet" data-capture-clear>Удалить запись</button></div><small class="muted">Запись только по твоей команде. Данные не отправляются на сервер, не содержат номера пропуска или логина и исчезнут при выходе из раздела. Экспорт — только вручную.</small></section>';
  const get=s=>host.querySelector('[data-capture-'+s+']');
- const start=get('start'),live=get('live'),phase=get('phase'),progress=get('progress'),count=get('count'),status=get('status'),exportBox=get('export'),share=get('share');
+ const start=get('start'),live=get('live'),phase=get('phase'),count=get('count'),status=get('status'),exportBox=get('export'),share=get('share');
  let capture=null,result=null,timer=null,epoch=0,requesting=false;
  const active=()=>host.isConnected&&valid()&&doc.visibilityState==='visible';
  const readAngle=()=>win.screen?.orientation?.angle??win.orientation??null;
  const orientation=e=>record('orientation',e),movement=e=>record('motion',e);
  function detach(){win.removeEventListener('deviceorientation',orientation);win.removeEventListener('devicemotion',movement);if(timer!==null){win.clearInterval(timer);timer=null;}}
  function record(kind,e){if(!capture)return;if(!active()){cleanup();return;}if(!capture.append(kind,e))finish('limit');}
- function update(){if(!capture)return;if(!active()){cleanup();return;}const elapsed=capture.elapsed();phase.textContent=capturePhase(elapsed);progress.value=Math.min(24,elapsed/1000);count.textContent='Показаний: '+capture.count()+' · '+Math.max(0,Math.ceil((CAPTURE_MS-elapsed)/1000))+' сек';if(elapsed>=CAPTURE_MS)finish('completed');}
- function finish(reason){detach();if(!capture)return;result=capture.finish(reason);capture=null;live.hidden=true;start.disabled=false;exportBox.hidden=!result.samples.length;share.hidden=!(typeof win.navigator?.share==='function'&&typeof win.File==='function');status.textContent=result.samples.length?'Запись готова: '+result.samples.length+' показаний. Скачай JSON и пришли его в чат.':'Показания не поступили. Проверь доступ к датчикам и повтори запись.';}
+ function update(){if(!capture)return;if(!active()){cleanup();return;}const elapsed=capture.elapsed();phase.textContent='Идёт запись';count.textContent='Показаний: '+capture.count()+' · '+Math.floor(elapsed/1000)+' сек';}
+ function finish(reason){detach();if(!capture)return;result=capture.finish(reason);capture=null;live.hidden=true;start.disabled=false;exportBox.hidden=!result.samples.length;share.hidden=!(typeof win.navigator?.share==='function'&&typeof win.File==='function');status.textContent=result.samples.length?(reason==='limit'?'Достигнут защитный предел. ':'')+'Запись готова: '+result.samples.length+' показаний. Скачай JSON и пришли его в чат.':'Показания не поступили. Проверь доступ к датчикам и повтори запись.';}
  function cleanup(){epoch++;requesting=false;detach();capture=null;result=null;live.hidden=true;exportBox.hidden=true;start.disabled=false;status.textContent='';}
  start.onclick=async()=>{
   if(requesting||capture||!active())return;
@@ -61,7 +60,7 @@ export function mountCalibration(host,{win=window,doc=document,valid,flags}){
   capture=createCapture({now:()=>win.performance.now(),screenAngle:readAngle,flags:flags()});
   if(allowed(0))win.addEventListener('deviceorientation',orientation);
   if(allowed(1))win.addEventListener('devicemotion',movement);
-  status.textContent='Идёт запись. Следуй подсказкам, не закрывай страницу.';
+  status.textContent='Идёт запись. Останови её вручную, не закрывай страницу.';
   live.hidden=false;timer=win.setInterval(update,100);update();
  };
  get('stop').onclick=()=>finish('manual');
