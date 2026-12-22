@@ -56,6 +56,10 @@ function gymList(PDO $db,bool $admin,?array $gymIds=null): void {
   if(!$admin)$data['exerciseIds']=!empty($data['verified'])?array_values(array_filter($data['exerciseIds'],fn($id)=>isset($active[$id]))):[];
   $machines[]=$data+['id'=>$r['id'],'gymId'=>$r['gym_id'],'archived'=>(bool)$r['archived'],'revision'=>(int)$r['revision'],'photoCount'=>(int)$r['photo_count']];
  }
+ if(!$admin){
+  try{require_once __DIR__.'/gym-promo.php';foreach($gyms as &$g){$g['promotion']=gymPromoForPlacement($db,$g['id'],'gym');$g['programPromotion']=gymPromoForPlacement($db,$g['id'],'program');}unset($g);}
+  catch(Throwable $e){error_log('Optional club promotion unavailable');}
+ }
  respond(['gyms'=>$gyms,'machines'=>$machines]);
 }
 function gymReadPhoto(PDO $db): void {
