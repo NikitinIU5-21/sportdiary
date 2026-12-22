@@ -1,7 +1,7 @@
 name: CI
 on:
   pull_request:
-    branches: [main, develop, 'ci/187-targeted-checks']
+    branches: [main, develop]
   push:
     branches: [main]
   schedule:
