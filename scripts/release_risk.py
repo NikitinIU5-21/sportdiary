@@ -73,7 +73,17 @@ PROMOTION_PR_PATHS = {
     WEB+"club-admin.js", "scripts/test-gym-promo-browser.cjs",
     "scripts/test_gym_promo_ui.mjs",
 }
-PR_PROFILES = {"promotion": PROMOTION_PR_PATHS}
+PR_PROFILES = {
+    "promotion": PROMOTION_PR_PATHS,
+    "body": {WEB+"body-guide.js", WEB+"body-guide-static.js",
+             "scripts/test_body_guide.mjs", "scripts/test_body_guide_browser.mjs",
+             "scripts/test_body_visible_browser.mjs"},
+    "motion": {WEB+"motion-calibration.js", WEB+"motion-gym-pass-engine.js",
+               WEB+"motion-gym-pass.js", "scripts/test_motion_gym_pass.mjs",
+               "scripts/test_motion_calibration.mjs"},
+    "gym-map": {WEB+"plan-map-engine.js", WEB+"plan-map-art.js",
+                "scripts/test_plan_map.mjs"},
+}
 
 def test_profile(paths, shell_ok):
     """PR-only optimization; never changes deployment risk."""
