@@ -694,6 +694,9 @@ function handleRequest(array $config): void
     if ($path==='/api/gym/qr/activation') {
         require_once __DIR__.'/gym-qr-analytics.php';gymQrActivationEndpoint($db,$user,$post,$body);return;
     }
+    if ($path==='/api/gym/promo/admin') {
+        require_once __DIR__.'/gym-promo.php';gymPromoAdminEndpoint($db,$user,$post,$body);return;
+    }
     if ($path==='/api/gym/qr/analytics/admin') {
         require_once __DIR__.'/gym-qr-analytics.php';gymQrAnalyticsEndpoint($db,$path,$post,$body,$user,gymQrAnalyticsEnabled($config));return;
     }
