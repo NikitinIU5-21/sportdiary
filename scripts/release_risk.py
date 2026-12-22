@@ -68,6 +68,26 @@ def classify(paths, shell_ok):
         if PurePosixPath(rel).suffix.lower() in {".js",".css",".svg",".png",".jpg",".jpeg",".webp",".json",".glb"}:level=max(level,2)
         else:level=max(level,3)
     return ["none","fast","standard","major"][level]
+PROMOTION_PR_PATHS = {
+    WEB+"gym.js", WEB+"gym-qr.js", WEB+"gym-workout-fit-ui.js",
+    WEB+"club-admin.js", "scripts/test-gym-promo-browser.cjs",
+    "scripts/test_gym_promo_ui.mjs",
+}
+def test_profile(paths, shell_ok):
+    """PR-only optimization; never changes deployment risk."""
+    substantive = []
+    for p in paths:
+        if p.startswith("docs/") or p in {"README.md", "CHANGELOG.md"}:
+            continue
+        if p.startswith(WEB) and p[len(WEB):] in SHELL:
+            if not shell_ok.get(p[len(WEB):], False):
+                return "default"
+            continue
+        substantive.append(p)
+    if substantive and all(p in PROMOTION_PR_PATHS for p in substantive):
+        return "promotion"
+    return "default"
+
 def analyze(base,head):
     files=changed(base,head)
     safe={}
@@ -75,7 +95,7 @@ def analyze(base,head):
         if WEB+rel not in files:continue
         try:safe[rel]=version_only(rel,git("show",base+":"+WEB+rel).decode(),git("show",head+":"+WEB+rel).decode())
         except (subprocess.CalledProcessError,UnicodeDecodeError):safe[rel]=False
-    return {"risk":classify(files,safe),"deploy":any(deployed(p) for p in files),"special":any(p in SPECIAL or p.endswith(".sql") for p in files),"paths":files}
+    return {"test_profile":test_profile(files,safe),"risk":classify(files,safe),"deploy":any(deployed(p) for p in files),"special":any(p in SPECIAL or p.endswith(".sql") for p in files),"paths":files}
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("base");parser.add_argument("head");parser.add_argument("--production-base");parser.add_argument("--full",action="store_true")
