@@ -21,7 +21,7 @@ permissions:
   actions: read
 concurrency:
   group: ci-v2-${{ github.event_name == 'push' && 'main-release' || github.event_name == 'workflow_dispatch' && 'main-release' || github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   classify:
     name: Classify change risk
