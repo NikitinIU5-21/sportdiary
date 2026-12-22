@@ -1604,6 +1604,16 @@ def backup_rotation_preview(items,now):
             "candidate_bytes":sum(item["bytes"] for item in candidates)}
 
 
+def development_retention_preview(items):
+    """Keep three newest verified full backups plus every protected item."""
+    ordered=sorted(items,key=lambda item:(item["created"],item["id"]),reverse=True)
+    newest={item["id"] for item in [x for x in ordered if x["safe"]][:3]}
+    candidates=[item for item in ordered if item["safe"] and not item["protected"] and item["id"] not in newest]
+    return {"keep_count":len(ordered)-len(candidates),"candidate_count":len(candidates),
+            "candidate_bytes":sum(item["bytes"] for item in candidates),
+            "candidate_ids":[item["id"] for item in candidates]}
+
+
 def backup_inventory(home,store,payload):
     """Read backup metadata and verify hashes without exporting backup contents."""
     require(set(payload)=={"operation","apply","baseline_commit","baseline","gym_pass_baseline"}
