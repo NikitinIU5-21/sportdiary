@@ -1,9 +1,9 @@
 # Club promotion — Issue #185
 
-Status: implementation in feature branch; CI and production acceptance pending.
+Status: deployed via #186 and #193; CI passed, production browser acceptance pending.
 
 ## Scope
-Text-only promotion of club services after public QR instructions, in equipment-based workout selection, and in My Gym. No photos, popups, or advertising during sets. Existing printed QR codes remain unchanged. Recovery navigation and heading are labeled «Восстановление (beta)».
+Text-only promotion of club services after public QR setup and before exercises, in equipment-based workout selection, and in My Gym. No photos, popups, or advertising during sets. Existing printed QR codes remain unchanged. Recovery navigation and heading are labeled «Восстановление (beta)».
 
 Club administrators edit their assigned club; platform administrator retains existing global privileges. Promotion defaults to disabled. Independent placement switches, title, body, CTA, contacts, optional HTTPS link, live preview and revision conflict protection.
 
