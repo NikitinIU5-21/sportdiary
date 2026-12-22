@@ -256,4 +256,4 @@ function mountPass(host,owner){
  label();
 }
 
-// CI #187 isolated targeted-profile smoke fixture.
+// CI #187 isolated targeted-profile smoke fixture (trigger).
