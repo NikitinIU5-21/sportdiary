@@ -26,6 +26,7 @@ jobs:
           REVIEWED_SHA: ${{ inputs.reviewed_sha }}
         run: |
           python3 scripts/club_promo_release_plan.py --baseline "$BASELINE" --reviewed-sha "$REVIEWED_SHA" > club-promo-release-plan.json
+          python3 -m unittest discover -s scripts -p test_club_promo_release_plan.py
       - uses: actions/upload-artifact@v4
         with:
           name: club-promo-release-plan
