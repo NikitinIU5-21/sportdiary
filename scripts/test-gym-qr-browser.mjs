@@ -9,7 +9,7 @@ const squat={id:'squat',name:'Приседания со штангой',group:'�
 const history={id:'fixture-history',name:'Предыдущий жим',date:'2025-01-02',createdAt:'2025-01-02T10:00:00Z',items:[{id:'bench',tracking:'strength',sets:[{kg:40,reps:10}]}]};
 const state={account:{login:'qa',admin:false,temporary:false},offlineOwner:'qa',exercises:[bench,squat],diary:{workouts:[history],plans:[],templates:[]},restSettings:{enabled:false},characterSettings:{enabled:false},coachInfo:{role:false,athletes:[],coaches:[]}};
 const docs={version:'fixture-v1',revision:'a'.repeat(64),paths:{terms:'/legal/terms.html',privacy:'/legal/privacy.html',consent:'/legal/consent.html'}};
-let signed=false,revoked=false,analyticsEnabled=true,events=[],signups=[],records=[];
+let signed=false,revoked=false,analyticsEnabled=true,events=[],signups=[],records=[],promotion=null,promoEvents=[];
 const card={code:'MSD-000001',gym:'Тестовый зал',name:'Тестовый тренажёр',brand:'Test',model:'A',zone:'Силовая',groups:['Грудь'],resistance:'Блочный',setup:'Настрой сиденье',photoCount:0,exercises:[{id:'bench',name:bench.name,description:bench.description}]};
 const server=http.createServer(async(req,res)=>{try{
  const url=new URL(req.url,'http://localhost'),p=url.pathname;
@@ -19,7 +19,8 @@ const server=http.createServer(async(req,res)=>{try{
   if(p==='/api/state')return signed?json(state):json({error:'Войди в дневник.'},401);
   if(p==='/api/registration'){if(req.method==='GET')return json({enabled:true,documents:docs});signups.push(b);signed=true;return json({account:state.account});}
   if(p==='/api/login'){signed=true;return json({account:state.account});}
-  if(p==='/api/gym/qr/public')return url.searchParams.get('token')!==token||revoked?json({error:'QR-паспорт недоступен.'},404):json({...card,analyticsEnabled});
+  if(p==='/api/gym/qr/public')return url.searchParams.get('token')!==token||revoked?json({error:'QR-паспорт недоступен.'},404):json({...card,analyticsEnabled,promotion});
+  if(p==='/api/gym/promo/qr-event'){promoEvents.push(b);return json({counted:true});}
   if(p==='/api/gym/qr/analytics/event'){events.push(b);return json({counted:true});}
   if(p==='/api/record'){records.push(b);return json({ok:true});}
   if(p==='/api/onboarding')return json({onboarding:{version:1,revision:0,welcome:'legacy',settings:{intro:false,contextual:false,mascot:false},tours:{}}});
@@ -100,5 +101,33 @@ try{
  await disabled.goto(href);await disabled.getByRole('heading',{name:card.name,exact:true}).waitFor();
  assert.equal(await disabled.locator('[data-qr-analytics-consent]').count(),0);
  assert.equal(events.length,before);await disabled.close();
+ // Promotion has a separate, optional consent and must remain plain text.
+ promotion={title:'Персональная тренировка <script>',body:'<img src=x onerror=alert(1)>',cta:'Узнать подробнее',contact:'Ресепшен',link:'https://example.org/'};
+ const promoPage=await browser.newPage({...config,serviceWorkers:'block'});
+ promoPage.setDefaultTimeout(15000);
+ await promoPage.goto(href);
+ const promo=promoPage.locator('aside[aria-label="Персональные тренировки"]');
+ await promo.waitFor();
+ assert.match(await promo.innerText(),/Персональная тренировка <script>/);
+ assert.match(await promo.innerText(),/<img src=x onerror=alert\(1\)>/);
+ assert.equal(await promo.locator('img,script').count(),0);
+ assert.equal(await promo.getByRole('link').getAttribute('href'),'https://example.org/');
+ const consent=promo.getByRole('checkbox');
+ assert.equal(await consent.isChecked(),false);
+ await promo.getByRole('link').evaluate(el=>el.addEventListener('click',e=>e.preventDefault()));
+ await promo.getByRole('link').click();
+ assert.equal(promoEvents.length,0);
+ const impression=promoPage.waitForResponse(r=>r.url().includes('/api/gym/promo/qr-event')&&r.request().postDataJSON().event==='impression');
+ await consent.check();
+ await impression;
+ assert.deepEqual(promoEvents[0],{placement:'qr',token,event:'impression',consent:true});
+ const click=promoPage.waitForResponse(r=>r.url().includes('/api/gym/promo/qr-event')&&r.request().postDataJSON().event==='click');
+ await promo.getByRole('link').click();
+ await click;
+ assert.deepEqual(promoEvents.map(e=>e.event),['impression','click']);
+ await consent.uncheck();
+ await promo.getByRole('link').click();
+ assert.equal(promoEvents.length,2);
+ await promoPage.close();
  console.log('GYM_QR_BROWSER_GUEST_REGISTRATION_DRAFT_REVOCATION_OK '+(process.env.QR_ENGINE||'chromium'));
 }finally{await browser?.close();server.close();}
