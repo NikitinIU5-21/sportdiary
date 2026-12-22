@@ -83,6 +83,13 @@ PR_PROFILES = {
                "scripts/test_motion_calibration.mjs"},
     "gym-map": {WEB+"plan-map-engine.js", WEB+"plan-map-art.js",
                 "scripts/test_plan_map.mjs"},
+    "workout": {WEB+"workout-set-ui.js", "scripts/test-workout-set-ui.mjs",
+                "scripts/test-workout-shared-ui.mjs", "scripts/test_workout_history_ux.mjs",
+                "scripts/test_workout_history_browser.mjs"},
+    "catalog": {WEB+"workout-library.css", WEB+"gym-anatomy.js",
+                WEB+"workout-library-map.js"},
+    "planner": {WEB+"workout-generator-engine.js", WEB+"workout-generator.js"},
+    "recovery": {WEB+"recovery.css", "scripts/test-recovery-journal-browser.mjs"},
 }
 
 def test_profile(paths, shell_ok):
