@@ -1,4 +1,4 @@
-import {clubPromoHTML,bindPromoMetrics} from "./gym-qr.js?v=promo1";
+import {clubPromoHTML,bindPromoMetrics} from "./gym-qr.js?v=promo2";
 import {confirmedSetupExercises,setupChecklistHTML,setupNotesHTML,bindSetupNotes} from './gym-setup.js?v=1';
 import {matchingEquipment,machineAreaLabels} from './gym-anatomy.js?v=1';
 import {areaOptions,areaLabels,matchesAnatomyFilter} from './muscle-classification.js?v=20261220-anatomy2';
