@@ -1,6 +1,6 @@
 import {readGymPass,drawGymPass} from './gym.js?v=11-motion-pass';
 import {motionEnabled,setMotionEnabled,motionMasterEnabled,setMotionMaster,canUseMotionPass,createPassGestureDetector,motionPose} from './motion-gym-pass-engine.js?v=4-relative';
-import {mountCalibration} from './motion-calibration.js?v=3-relative';
+import {mountCalibration} from './motion-calibration.js?v=4-manual';
 export function createMotionPass({context,win=window,doc=document}){
  const detector=createPassGestureDetector();
  let owner='',active=null,listening=false,stopDiagnostic=()=>{},stopCalibration=()=>{};
