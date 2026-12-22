@@ -1,5 +1,5 @@
 import unittest
-from release_risk import classify,version_only,test_profile,WEB
+from release_risk import classify,version_only,test_profile,PR_PROFILES,WEB
 class RiskTest(unittest.TestCase):
     def test_motion(self):
         self.assertEqual(classify([WEB+"motion-gym-pass.js", WEB+"app.js"],{"app.js":True}),"fast")
@@ -27,4 +27,13 @@ class RiskTest(unittest.TestCase):
         for extra in (WEB+"account.js","lift-diary-private/gym.php","scripts/migrations.json",".github/workflows/ci.yml","unknown"):
             self.assertEqual(test_profile(paths+[extra],{"app.js":True}),"default")
         self.assertEqual(test_profile(["README.md"],{}),"default")
+    def test_all_profiles_fail_closed(self):
+        self.assertEqual(len(PR_PROFILES),8)
+        for name, paths in PR_PROFILES.items():
+            self.assertEqual(test_profile(list(paths),{}),name)
+            self.assertEqual(test_profile(list(paths)+[WEB+"app.js"],{}),"default")
+            self.assertEqual(test_profile(list(paths)+[WEB+"account.js"],{}),"default")
+            for other, other_paths in PR_PROFILES.items():
+                if name != other:
+                    self.assertEqual(test_profile(list(paths | other_paths),{}),"default")
 if __name__=="__main__":unittest.main()
