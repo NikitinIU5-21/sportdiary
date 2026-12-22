@@ -91,7 +91,7 @@ let restSettings={...restDefaults}, coachInfo={role:false,athletes:[],coaches:[]
 const clubNav={"club-admin":["Кабинет клуба","gymAdmin"]};
 const nav = {
  overview:["Обзор","home"], plan:["Мой план","calendar"], templates:["Каталог тренировок","layers"], generator:["Генератор","wand"],
- achievements:["Достижения","award"], history:["История","clock"], progress:["Прогресс","chart"], catalog:["Каталог упражнений","library"], gym:["Мой зал","gym"], body:["Моё тело","body"],anatomy:["Анатомия","anatomy"], recovery:["Восстановление","chart"], settings:["Настройки","settings"], help:["О приложении","bookOpen"]
+ achievements:["Достижения","award"], history:["История","clock"], progress:["Прогресс","chart"], catalog:["Каталог упражнений","library"], gym:["Мой зал","gym"], body:["Моё тело","body"],anatomy:["Анатомия","anatomy"], recovery:["Восстановление (beta)","chart"], settings:["Настройки","settings"], help:["О приложении","bookOpen"]
 };
 const effort = {easy:"Легко",normal:"Нормально",hard:"Сложно"};
 const metrics = {seconds:"Длительность, с",meters:"Дистанция, м",weight:"Максимальный вес, кг",volume:"Объём нагрузки, кг",reps:"Всего повторений",difficulty:"Сложность, 1–5"};
