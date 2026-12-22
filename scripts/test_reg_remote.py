@@ -1568,6 +1568,29 @@ class Operations(unittest.TestCase):
                 self.assertEqual([x.args[2]["operation"] for x in send.call_args_list],["stage_status","stage_finish"])
             self.assertEqual(self.path.read_bytes(),b"old")
             self.assertFalse((self.home/self.added).exists())
+class BackupRotation(unittest.TestCase):
+    def test_calendar_and_protection(self):
+        import datetime as dt
+        now=dt.datetime(2026,12,22,12,tzinfo=dt.timezone.utc)
+        def item(i,hours,safe=True,protected=False):
+            return dict(id=str(i),created=now-dt.timedelta(hours=hours),
+                        bytes=100,safe=safe,protected=protected)
+        items=[item(1,1),item(2,2),item(3,3),item(4,4),
+               item(5,48),item(6,49),item(7,240),item(8,241),
+               item(9,800),item(10,801,False),item(11,802,True,True)]
+        self.assertEqual(r.backup_rotation_preview(items,now),
+                         dict(keep_count=8,candidate_count=3,candidate_bytes=300))
+
+    def test_empty_and_minimum_three(self):
+        import datetime as dt
+        now=dt.datetime(2026,12,22,tzinfo=dt.timezone.utc)
+        self.assertEqual(r.backup_rotation_preview([],now),
+                         dict(keep_count=0,candidate_count=0,candidate_bytes=0))
+        items=[dict(id=str(i),created=now-dt.timedelta(days=40+i),
+                    bytes=100,safe=True,protected=False) for i in range(4)]
+        self.assertEqual(r.backup_rotation_preview(items,now),
+                         dict(keep_count=3,candidate_count=1,candidate_bytes=100))
+
 if __name__=="__main__":
     unittest.main()
 

@@ -1576,6 +1576,34 @@ def run_retention_cli(php,script,apply):
             require(int(found[0].split("=")[1])<=10000,"Unexpected retention deletion count")
     for line in lines:print(line,flush=True)
 
+def backup_rotation_preview(items,now):
+    """Pure UTC retention plan; unsafe and rollback-dependent items are protected."""
+    ordered=sorted(items,key=lambda item:item["created"],reverse=True)
+    keep=set()
+    days=set()
+    weeks=set()
+    verified=0
+    for item in ordered:
+        created=item["created"]
+        age=now-created
+        safe=item["safe"]
+        if safe:
+            verified+=1
+        day=created.date()
+        week=day.isocalendar()[:2]
+        daily=age<datetime.timedelta(days=7) and day not in days
+        weekly=age<datetime.timedelta(days=28) and week not in weeks
+        if safe:
+            days.add(day)
+            weeks.add(week)
+        if (not safe or item["protected"] or age<datetime.timedelta(days=1)
+                or verified<=3 or daily or weekly):
+            keep.add(item["id"])
+    candidates=[item for item in ordered if item["id"] not in keep]
+    return {"keep_count":len(keep),"candidate_count":len(candidates),
+            "candidate_bytes":sum(item["bytes"] for item in candidates)}
+
+
 def backup_inventory(home,store,payload):
     """Read backup metadata and verify hashes without exporting backup contents."""
     require(set(payload)=={"operation","apply","baseline_commit","baseline","gym_pass_baseline"}
@@ -1644,6 +1672,7 @@ def backup_inventory(home,store,payload):
             issues+=1
 
     candidates=[]
+    rotation_items=[]
     root_extras=[]
     with os.scandir(store) as entries:
         for entry in entries:
@@ -1741,6 +1770,11 @@ def backup_inventory(home,store,payload):
         try:
             created=datetime.datetime.strptime(name[:16],"%Y%m%dT%H%M%SZ").replace(tzinfo=datetime.timezone.utc)
             dates.append(created)
+            # Conservatively protect all journal/rollback-bearing copies until
+            # their lifecycle is explicitly reviewed; never infer deletability.
+            rotation_items.append({"id":name,"created":created,"bytes":item_total,
+                "safe":bool(checksums_valid and item_permission_ok and dir_ok and not unknown),
+                "protected":name==active_id or "journal.json" in names or "previous" in names})
             created_text=created.strftime("%Y-%m-%dT%H:%M:%SZ")
             age_days=max(0,int((datetime.datetime.now(datetime.timezone.utc)-created).total_seconds()//86400))
         except ValueError:
@@ -1756,6 +1790,14 @@ def backup_inventory(home,store,payload):
               checksum_mark,permission_mark,pointer_mark,1 if "previous" in names else 0),flush=True)
         if permission_flags:
             print("BACKUP_ITEM_%02d_FLAGS="%index+"|".join(permission_flags),flush=True)
+
+    if active_pointer_safe and active_target==payload["baseline_commit"]:
+        rotation=backup_rotation_preview(rotation_items,datetime.datetime.now(datetime.timezone.utc))
+        print("BACKUP_ROTATION_KEEP_COUNT="+str(len(candidates)-rotation["candidate_count"]),flush=True)
+        print("BACKUP_ROTATION_CANDIDATE_COUNT="+str(rotation["candidate_count"]),flush=True)
+        print("BACKUP_ROTATION_CANDIDATE_BYTES="+str(rotation["candidate_bytes"]),flush=True)
+    else:
+        print("BACKUP_ROTATION_BLOCKED_UNSAFE_ACTIVE_POINTER",flush=True)
 
     gym_count=0
     gym_verified=0
