@@ -86,3 +86,6 @@ jobs:
       - name: Recovery journal isolation and revision conflicts on isolated fixture
         run: php scripts/test-recovery-journal-mysql.php
 
+
+      - name: Club promotion validation
+        run: php scripts/test_gym_promo.php
