@@ -100,6 +100,35 @@ class Operations(unittest.TestCase):
             (p/name).write_bytes(b"fixture")
         r.write_json(p/"checksums.json",{n:r.digest(p/n) for n in ("files.tar.gz","database.sql")})
         return p
+    def motion_payload(self):
+        names={r.ROOTS[0]+"/"+n for n in ("app.js","index.html","motion-calibration.js","motion-gym-pass.js","sw.js")}
+        for name in names:
+            (self.home/name).write_bytes(b"old")
+        return {"operation":"motion_calibration_release","apply":False,"baseline_commit":"a"*40,"target_commit":"b"*40,
+                "baseline":dict.fromkeys(names,h(b"old")),"target":dict.fromkeys(names,h(b"new")),
+                "blobs":dict.fromkeys(names,base64.b64encode(b"new").decode())}
+
+    def test_motion_preview_no_write_and_exact_package(self):
+        p=self.motion_payload()
+        with patch.object(r,"backup") as backup,patch.object(r,"run_onboarding_migration") as migration:
+            r.dispatch(self.home,self.store,p)
+            backup.assert_not_called()
+            migration.assert_not_called()
+            self.assertTrue(all((self.home/n).read_bytes()==b"old" for n in p["baseline"]))
+            with self.assertRaises(RuntimeError):
+                r.deploy(self.home,self.store,{**p,"apply":True})
+            with self.assertRaises(RuntimeError):
+                r.deploy(self.home,self.store,{**p,"target":{**p["target"],self.added:h(b"added")}})
+            backup.assert_not_called()
+
+    def test_motion_apply_verified_backup_no_migration(self):
+        p={**self.motion_payload(),"apply":True,"confirmation":"PUBLISH MOTION CALIBRATION","preview_id":"123"}
+        with patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"health"),patch.object(r,"run_onboarding_migration") as migration:
+            r.dispatch(self.home,self.store,p)
+            migration.assert_not_called()
+        self.assertTrue(all((self.home/n).read_bytes()==b"new" for n in p["target"]))
+        self.assertEqual(r.read_json(r.active(self.store)/"journal.json")["state"],"deployed")
+
     def body_v6_payload(self):
         p={**self.payload,"operation":"body_v6_release","baseline":dict(self.payload["baseline"]),"target":dict(self.payload["target"]),"blobs":dict(self.payload["blobs"])}
         for name in sorted(r.BODY_V6_SQL):
