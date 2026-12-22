@@ -525,6 +525,10 @@ function handleRequest(array $config): void
             return;
         }
     }
+    if ($path==='/api/gym/promo/qr-event') {
+        if(($body->placement??null)!=='qr'){fail('Некорректное событие.',400);return;}
+        require_once __DIR__.'/gym-promo.php';gymPromoEvent(connectDatabase($config),$post,$body);return;
+    }
     if ($path==='/api/gym/qr/analytics/event') {
         require_once __DIR__.'/gym-qr-analytics.php';gymQrAnalyticsEndpoint(connectDatabase($config),$path,$post,$body,[],gymQrAnalyticsEnabled($config));return;
     }
@@ -693,6 +697,12 @@ function handleRequest(array $config): void
     }
     if ($path==='/api/gym/qr/activation') {
         require_once __DIR__.'/gym-qr-analytics.php';gymQrActivationEndpoint($db,$user,$post,$body);return;
+    }
+    if ($path==='/api/gym/promo/event') {
+        require_once __DIR__.'/gym-promo.php';gymPromoEvent($db,$post,$body,$user);return;
+    }
+    if ($path==='/api/gym/promo/report') {
+        require_once __DIR__.'/gym-promo.php';gymPromoReportEndpoint($db,$user,$post);return;
     }
     if ($path==='/api/gym/promo/admin') {
         require_once __DIR__.'/gym-promo.php';gymPromoAdminEndpoint($db,$user,$post,$body);return;
