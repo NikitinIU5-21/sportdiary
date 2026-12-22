@@ -22,6 +22,7 @@ export async function mountWorkoutGymFit(host,{scope,catalog,sources,existing=[]
   const count=rows.filter(r=>r.fit.status==='fit').length;
   host.innerHTML='<section class="panel stack"><h3>Тренировка под оборудование зала</h3><label>Где тренируемся?<select data-fit-gym '+(status!=='ready'?'disabled':'')+'><option value="">Без привязки к залу</option>'+gyms.map(g=>'<option value="'+esc(g.id)+'" '+(g.id===gymId?'selected':'')+'>'+esc(g.name)+'</option>').join('')+'</select></label>'+
    (status==='loading'?'<small>Загрузка оборудования…</small>':status==='error'?'<p class="muted">Справочник залов недоступен. Можно выбрать исходную тренировку.</p><button type="button" class="button" data-fit-retry>Повторить</button>':'')+
+   (mode==='start'&&active&&rows.length?clubPromoHTML(promos.get(gymId)):'')+
    (active?'<p class="muted">'+count+' полностью подходящих · '+gym.links.size+' подтверждённых упражнений на оборудовании. Неполные сведения не означают, что оборудования нет.</p><label>Совместимость<select data-fit-filter>'+Object.entries(labels).map(([v,n])=>'<option value="'+v+'" '+(v===filter?'selected':'')+'>'+n+'</option>').join('')+'</select></label><div class="stack">'+
     (rows.map((entry,i)=>({entry,i})).filter(({entry})=>entry.fit.status!=='empty'&&(filter==='all'||entry.fit.status===filter)).sort((a,b)=>['fit','adapt','unknown'].indexOf(a.entry.fit.status)-['fit','adapt','unknown'].indexOf(b.entry.fit.status)).map(({entry,i})=>{
      const {record,fit,origin}=entry,c=fit.counts,can=['fit','adapt'].includes(fit.status);
@@ -29,7 +30,7 @@ export async function mountWorkoutGymFit(host,{scope,catalog,sources,existing=[]
       const name=catalog.find(e=>e.id===row.item.id)?.name||'Недоступное упражнение';
       return '<li>'+esc(name)+' — '+(row.status==='fit'?'доступно':row.status==='replace'?'предлагаем: '+esc(row.replacement.name):row.status==='duplicate'?'уже добавлено':row.status==='unavailable'?'недоступно в каталоге':'не подтверждено')+(row.machines?.length?' <small>('+esc(row.machines.join(', '))+')</small>':'')+'</li>';
      }).join('')+'</ul>'+(can?'<button type="button" class="button primary" data-fit-apply="'+i+'">'+(fit.status==='adapt'?'Принять замены и ':'')+(mode==='append'?'добавить':'начать')+'</button>':'<small>Выбери другую тренировку или открой исходный каталог без привязки к залу.</small>')+'</details>';
-    }).join('')||'<p class="muted">Нет тренировок с таким статусом.</p>')+'</div>':'')+'</section>'+(mode==='start'&&active&&rows.length?clubPromoHTML(promos.get(gymId)):'');
+    }).join('')||'<p class="muted">Нет тренировок с таким статусом.</p>')+'</div>':'')+'</section>';
   if(mode==='start'&&active)bindPromoMetrics(host,{placement:'program',gym:gymId},body=>request('gym/promo/event',body));
  }
  async function refresh(){
