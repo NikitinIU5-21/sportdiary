@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      BASELINE: '9b186b62d9d8e70a27c86a9d86d253d76eb33096'
+      BASELINE: 'e4cd2227adc1db2c5ad02e07c0e656f7215174df'
     steps:
       - uses: actions/checkout@v4
         with:
