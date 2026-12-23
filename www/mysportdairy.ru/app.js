@@ -7,7 +7,7 @@ import {analytics,analyticsContext,analyticsConsentPanel,analyticsOffline} from 
 import {mountMotivator,clearMotivator,mountMotivatorSettings,motivatorSet,mountMotivatorFinish,hydrateMotivatorSettings,loadMotivatorSettings} from './motivator.js?v=5.1.48-breath-tour1';
 import {weeklyPlanComplete,completionEvent} from './motivator-engine.js?v=2.20';
 import {setCompletionMark,hasRecordedMetrics} from './set-completion.js?v=1';
-import {mountWorkoutLibrary} from './workout-library-ui.js?v=5-anatomy2';
+import {mountWorkoutLibrary} from './workout-library-ui.js?v=6-scroll';
 import {mountWorkoutGymFit} from './gym-workout-fit-ui.js?v=5-promo';
 import {mountGym,mountGymExercise} from './gym.js?v=21-promo';
 import {mountClubAdmin,mountClubStaffAdmin} from './club-admin.js?v=11-promo';
