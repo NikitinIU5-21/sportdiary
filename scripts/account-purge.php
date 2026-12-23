@@ -83,10 +83,10 @@ function accountPurgePlan(PDO $db,string $owner): array {
     return $plan;
 }
 
-function accountPurgeFixture(PDO $db,string $owner,string $digest): array {
+function accountPurgeFixture(PDO $db,string $owner,string $digest,?callable $fixtureBeforeAccountDelete=null): array {
     if(PHP_SAPI!=='cli'||query($db,'SELECT DATABASE()')->fetchColumn()!=='lift_fixture')
         throw new DomainException('Fixture-only purge; production execution unavailable');
-    return catalogTransaction($db,function()use($db,$owner,$digest){
+    return catalogTransaction($db,function()use($db,$owner,$digest,$fixtureBeforeAccountDelete){
         query($db,'SELECT login FROM accounts WHERE login=? FOR UPDATE',$owner);
         $plan=accountPurgePlan($db,$owner);
         if($plan['blockers']||!hash_equals($plan['digest'],$digest))throw new DomainException('Plan changed or blocked');
@@ -111,6 +111,8 @@ function accountPurgeFixture(PDO $db,string $owner,string $digest): array {
             query($db,'UPDATE gym_access_challenges SET consumed_by=NULL WHERE consumed_by=?',$owner);
         foreach($inventory as $table=>$column)query($db,"DELETE FROM $table WHERE $column=?",$owner);
         foreach($media as $hash)query($db,'DELETE FROM exercise_media_blobs WHERE hash=? AND NOT EXISTS (SELECT 1 FROM exercise_media_links WHERE hash=?)',$hash,$hash);
+        // Fault injection is available only behind the CLI/lift_fixture guard above.
+        if($fixtureBeforeAccountDelete!==null)$fixtureBeforeAccountDelete();
         if(query($db,'DELETE FROM accounts WHERE login=? AND active=0 AND admin=0',$owner)->rowCount()!==1)
             throw new DomainException('Account purge failed');
         foreach($inventory as $table=>$column)if(query($db,"SELECT 1 FROM $table WHERE $column=? LIMIT 1",$owner)->fetchColumn())
