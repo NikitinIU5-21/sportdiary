@@ -53,6 +53,10 @@ assert(workoutEntry && cached.includes('/'+workoutEntry[1]),'Current workout mod
 assert.equal(workoutEntry[1],'workout-library-ui.js?v=6-scroll');
 assert(appEntry[1].endsWith('-workoutscroll1'));
 assert(fs.readFileSync(web+'/sw.js','utf8').split('\n')[0].includes('-workoutscroll1'));
+// Verify versioned local JS/CSS references in the HTML and main module.
+for(const [source,pattern] of [[entryHtml,/(?:src|href)="\.\/([^"]+\.(?:m?js|css)\?[^"]+)"/g],[appSource,/from\s+['"]\.\/([^'"]+\.(?:m?js|css)\?[^'"]+)['"]/g]]){
+  for(const match of source.matchAll(pattern)) assert(cached.includes('/'+match[1]),'Versioned entry resource missing from precache: '+match[1]);
+}
 console.log('PWA_WORKOUT_SCROLL_VERSION_OK');
 
 if(process.env.CI_CORE_ONLY==='1'){console.log('CI_CORE_SYNTAX_AND_PRECACHE_OK');process.exit(0);}
