@@ -176,6 +176,13 @@ function accountPurgeFixture(PDO $db,string $owner,string $digest,?callable $fix
 // Shared transaction; non-fixture callers must pass the separate server CLI gate.
 function accountPurgeTransaction(PDO $db,string $owner,string $digest,?callable $fixtureBeforeAccountDelete=null): array {
     if(PHP_SAPI!=='cli')throw new DomainException('CLI only');
+    if(query($db,'SELECT DATABASE()')->fetchColumn()!=='lift_fixture'){
+        $path=__DIR__.'/../lift-diary-private/config.php';
+        if(!is_file($path)||is_link($path))throw new DomainException('Production purge disabled');
+        $config=require $path;
+        if(!is_array($config)||($config['account_purge_apply_enabled']??false)!==true)
+            throw new DomainException('Production purge disabled');
+    }
     if($fixtureBeforeAccountDelete!==null&&query($db,'SELECT DATABASE()')->fetchColumn()!=='lift_fixture')
         throw new DomainException('Fixture injection forbidden');
     return catalogTransaction($db,function()use($db,$owner,$digest,$fixtureBeforeAccountDelete){
