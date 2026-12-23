@@ -1879,6 +1879,28 @@ class BackupLifecycle(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,"approval"):r.backup_lifecycle(self.home,self.store,{**req,"operation":"backup_rotation_apply"})
         with self.assertRaisesRegex(RuntimeError,"approval"):r.backup_lifecycle(self.home,self.store,{**req,"operation":"backup_daily"})
 
+class DeletionRequestSchema(unittest.TestCase):
+    def test_targeted_schema_states(self):
+        table="account_deletion_requests"
+        expected={
+            "columns":[[table,"owner","varchar(48)","NO","ascii","ascii_bin",""],
+                       [table,"requested_at","timestamp","NO","","","DEFAULT_GENERATED"]],
+            "indexes":[[table,"PRIMARY","0","1","owner","0","A","BTREE","YES"]],
+            "foreign_keys":[[table,"owner_fk","1","owner","accounts","login","1","NO ACTION","CASCADE"]]}
+        empty={key:[] for key in expected}
+        self.assertEqual(r.deletion_request_schema_state(expected,empty),"PENDING")
+        self.assertEqual(r.deletion_request_schema_state(expected,expected),"READY")
+        for key in expected:
+            changed=json.loads(json.dumps(expected))
+            changed[key].pop()
+            self.assertEqual(r.deletion_request_schema_state(expected,changed),"BLOCKED")
+        changed=json.loads(json.dumps(expected))
+        changed["foreign_keys"][0][-1]="NO ACTION"
+        self.assertEqual(r.deletion_request_schema_state(expected,changed),"BLOCKED")
+        with self.assertRaises(RuntimeError):
+            r.deletion_request_schema_state(empty,empty)
+
+
 if __name__=="__main__":
     unittest.main()
 
