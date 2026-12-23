@@ -202,7 +202,7 @@ def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
     operation = os.environ["OPERATION"]
-    if operation not in {"backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","backup_rotation_preview","backup_rotation_apply","backup_daily","gym_club_access_schema","gym_club_access_release","gym_code_aead_release","account_role_preview","account_role_release","club_admin_audit_release","recovery_schema_preview","recovery_schema_apply","recovery_release","motion_calibration_release","motion_wrist_release","club_promo_schema_preview","club_promo_schema_apply","club_promo_release"}:
+    if operation not in {"deletion_schema","backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","backup_rotation_preview","backup_rotation_apply","backup_daily","gym_club_access_schema","gym_club_access_release","gym_code_aead_release","account_role_preview","account_role_release","club_admin_audit_release","recovery_schema_preview","recovery_schema_apply","recovery_release","motion_calibration_release","motion_wrist_release","club_promo_schema_preview","club_promo_schema_apply","club_promo_release"}:
         raise RuntimeError("Invalid operation")
     # Temporary removal of manual support-confirmation gate; pinned host verification remains mandatory.
     print("NOTICE: external SSH fingerprint not independently confirmed; strict pinned host verification remains enabled", flush=True)
@@ -261,6 +261,19 @@ def main():
             payload["preview_files"] = {name:Path("scripts",name).read_text(encoding="utf-8") for name in ("migration_engine.php","mysql_schema_metadata.php","migration_preview.php","migrations.json")}
             if operation in {"onboarding_release","gym_qr_release","library_release","gym_club_access_release","gym_code_aead_release"}:
                 payload["preview_files"]["onboarding_migration_apply.php"] = Path("scripts/onboarding_migration_apply.php").read_text(encoding="utf-8")
+    elif operation=="deletion_schema":
+        baseline=os.environ["BASELINE"]
+        target=git("rev-parse","HEAD").decode().strip()
+        if not re.fullmatch(r"[0-9a-f]{40}",baseline) or target!=os.environ["GITHUB_SHA"] or target!=os.environ["DELETION_REVIEWED_SHA"] or os.environ.get("APPLY") not in {"true","false"}:
+            raise RuntimeError("Exact reviewed deletion schema mode required")
+        subprocess.run(["git","merge-base","--is-ancestor",baseline,target],check=True)
+        payload.update(baseline_commit=baseline,target_commit=target,baseline=manifest(tree(baseline)),schema_code=Path("scripts/account-deletion-schema.php").read_text(encoding="utf-8"))
+        if payload["apply"]:
+            preview=os.environ.get("DELETION_PREVIEW_ID","")
+            state=os.environ.get("DELETION_PREVIEW_STATE","")
+            if not re.fullmatch(r"[0-9]+",preview) or state not in {"PENDING","READY"} or os.environ.get("DELETION_CONFIRMATION")!="CREATE ACCOUNT DELETION TABLE":
+                raise RuntimeError("Explicit reviewed deletion schema approval required")
+            payload.update(preview_id=preview,preview_state=state,confirmation="CREATE ACCOUNT DELETION TABLE")
     elif operation in {"backup_rotation_preview","backup_rotation_apply","backup_daily"}:
         baseline=os.environ["BASELINE"]
         target=git("rev-parse","HEAD").decode().strip()
