@@ -7,4 +7,9 @@ $db=new PDO('mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4'
 installFixtureSchema($db);
 // Include the reviewed deletion-request migration in the expected schema only.
 $db->exec(file_get_contents(__DIR__.'/account-deletion-requests.sql'));
-echo json_encode(migrationMetadata($db),JSON_THROW_ON_ERROR);
+try {
+    echo json_encode(migrationMetadata($db),JSON_THROW_ON_ERROR);
+} finally {
+    // CI reuses this synthetic database for onboarding migration tests.
+    $db->exec('DROP TABLE account_deletion_requests');
+}
