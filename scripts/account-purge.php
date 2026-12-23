@@ -73,6 +73,10 @@ function accountPurgePlan(PDO $db,string $owner): array {
        ||query($db,'SELECT 1 FROM body_photo_audit WHERE actor=? AND owner<>? LIMIT 1',$owner,$owner)->fetchColumn())
         $blockers[]='Cross-account audit requires a separate retention decision';
     if($counts['sessions']!==0)$blockers[]='Active session rows remain';
+    if(accountPurgeHasTable($db,'gym_equipment_presence_audit'))
+        $counts['gym_equipment_presence_audit']=(int)query($db,'SELECT COUNT(*) FROM gym_equipment_presence_audit WHERE actor_login=?',$owner)->fetchColumn();
+    $counts['coach_audit_actor_other']=(int)query($db,'SELECT COUNT(*) FROM coach_audit WHERE actor=? AND athlete<>?',$owner,$owner)->fetchColumn();
+    $counts['body_photo_audit_actor_other']=(int)query($db,'SELECT COUNT(*) FROM body_photo_audit WHERE actor=? AND owner<>?',$owner,$owner)->fetchColumn();
     // Counts only: never emit training data, login, provider IDs or photos.
     $plan=['requestedAt'=>$request,'generation'=>(int)$a['generation'],'counts'=>$counts,'blockers'=>$blockers];
     $plan['digest']=hash('sha256',encodeJson([$owner,$plan]));
