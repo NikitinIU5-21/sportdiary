@@ -42,6 +42,13 @@ function accountPurgeInventory(PDO $db): array {
     return $required+array_intersect_key($optional,$tables);
 }
 
+// Bind the reviewed plan to column and FK metadata, including cascade rules.
+function accountPurgeSchemaDigest(PDO $db): string {
+    $columns=query($db,"SELECT TABLE_NAME,COLUMN_NAME,ORDINAL_POSITION,COLUMN_TYPE,IS_NULLABLE,EXTRA FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() ORDER BY TABLE_NAME,ORDINAL_POSITION")->fetchAll();
+    $keys=query($db,"SELECT k.TABLE_NAME,k.CONSTRAINT_NAME,k.COLUMN_NAME,k.ORDINAL_POSITION,k.REFERENCED_TABLE_SCHEMA,k.REFERENCED_TABLE_NAME,k.REFERENCED_COLUMN_NAME,r.UPDATE_RULE,r.DELETE_RULE FROM information_schema.KEY_COLUMN_USAGE k JOIN information_schema.REFERENTIAL_CONSTRAINTS r ON r.CONSTRAINT_SCHEMA=k.CONSTRAINT_SCHEMA AND r.TABLE_NAME=k.TABLE_NAME AND r.CONSTRAINT_NAME=k.CONSTRAINT_NAME WHERE k.TABLE_SCHEMA=DATABASE() AND k.REFERENCED_TABLE_NAME IS NOT NULL ORDER BY k.TABLE_NAME,k.CONSTRAINT_NAME,k.ORDINAL_POSITION")->fetchAll();
+    return hash('sha256',encodeJson([$columns,$keys]));
+}
+
 function accountPurgeHasTable(PDO $db,string $table): bool {
     return (bool)query($db,"SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND TABLE_TYPE='BASE TABLE'",$table)->fetchColumn();
 }
@@ -78,7 +85,7 @@ function accountPurgePlan(PDO $db,string $owner): array {
     $counts['coach_audit_actor_other']=(int)query($db,'SELECT COUNT(*) FROM coach_audit WHERE actor=? AND athlete<>?',$owner,$owner)->fetchColumn();
     $counts['body_photo_audit_actor_other']=(int)query($db,'SELECT COUNT(*) FROM body_photo_audit WHERE actor=? AND owner<>?',$owner,$owner)->fetchColumn();
     // Counts only: never emit training data, login, provider IDs or photos.
-    $plan=['requestedAt'=>$request,'generation'=>(int)$a['generation'],'counts'=>$counts,'blockers'=>$blockers];
+    $plan=['requestedAt'=>$request,'generation'=>(int)$a['generation'],'counts'=>$counts,'blockers'=>$blockers,'schemaDigest'=>accountPurgeSchemaDigest($db)];
     $plan['digest']=hash('sha256',encodeJson([$owner,$plan]));
     return $plan;
 }
