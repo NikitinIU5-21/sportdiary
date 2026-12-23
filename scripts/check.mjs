@@ -43,6 +43,22 @@ console.log('PASS: '+catalog.length+' exercises; '+cached.length+' offline entri
 
 for(const p of ["/app.js?v=20261205-body2-extra2&rev=smart21-avatar-csp5-loadmap1-media1-gym1-motivator1-generator2-setstatus1-character5148breath-onboarding26-guide6-workout1-visible1-backup1-settings2-nav2-winter2-analytics3-trainingoverview1-authprivacy1-consent2-oauthpilot1-retention1-pass1-overviewbuilder4-gympass3-bottomnav1-autosave1-conflict1-catalogschedule5-pwacanonical1-acl1-gymqr05b-analyticsgate1-aggregateon1-hms1-library55-stretch-gymfit-hms1-catalog2-covers1-maps1-motionpass1-motionsettings1-motioncalibration1-longaxis1-relativepose1-motionresume1-clubaccess07-workoutcompact1-roles1-assign1-aead1-membership1-restcollapse1","/style.css?v=20261214-trainingoverview1-catalogschedule2-hms1-compact1-restcollapse1-compactcontrols1","/rest-timer.js?v=20261219-collapse1","/rest-ui.js?v=3-collapse"])assert(cached.includes(p),'Missing rest collapse offline resource '+p);
 
+// PWA entry point and versioned workout module must be available offline.
+const entryHtml=fs.readFileSync(web+'/index.html','utf8');
+const appEntry=entryHtml.match(/src="\.\/(app\.js\?[^"]+)"/);
+assert(appEntry && cached.includes('/'+appEntry[1]),'Current app entry missing from precache');
+const appSource=fs.readFileSync(web+'/app.js','utf8');
+const workoutEntry=appSource.match(/from '\.\/(workout-library-ui\.js\?[^']+)'/);
+assert(workoutEntry && cached.includes('/'+workoutEntry[1]),'Current workout module missing from precache');
+assert.equal(workoutEntry[1],'workout-library-ui.js?v=6-scroll');
+assert(appEntry[1].endsWith('-workoutscroll1'));
+assert(fs.readFileSync(web+'/sw.js','utf8').split('\n')[0].includes('-workoutscroll1'));
+// Verify versioned local JS/CSS references in the HTML and main module.
+for(const [source,pattern] of [[entryHtml,/(?:src|href)="\.\/([^"]+\.(?:m?js|css)\?[^"]+)"/g],[appSource,/from\s+['"]\.\/([^'"]+\.(?:m?js|css)\?[^'"]+)['"]/g]]){
+  for(const match of source.matchAll(pattern)) assert(cached.includes('/'+match[1]),'Versioned entry resource missing from precache: '+match[1]);
+}
+console.log('PWA_WORKOUT_SCROLL_VERSION_OK');
+
 if(process.env.CI_CORE_ONLY==='1'){console.log('CI_CORE_SYNTAX_AND_PRECACHE_OK');process.exit(0);}
 
 await import('./test_gym.mjs');
