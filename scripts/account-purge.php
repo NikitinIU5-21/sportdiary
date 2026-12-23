@@ -75,6 +75,43 @@ function accountPurgeHasTable(PDO $db,string $table): bool {
     return (bool)query($db,"SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND TABLE_TYPE='BASE TABLE'",$table)->fetchColumn();
 }
 
+// Fixture-only content binding. Binary-safe serialization, order-independent row hashes.
+// Never expose individual row hashes or contents in the plan.
+function accountPurgeContentDigest(PDO $db,string $owner,array $inventory): string {
+    $filters=[];
+    foreach($inventory as $table=>$column)$filters[$table]=[$column];
+    $filters+=['accounts'=>['login'],'coach_links'=>['coach','athlete'],
+        'coach_audit'=>['actor','athlete'],'body_photo_audit'=>['actor','owner'],
+        'gym_club_staff'=>['account_login','granted_by','revoked_by'],
+        'gym_access_codes'=>['issued_by','redeemed_by','revoked_by'],
+        'gym_access_challenges'=>['consumed_by'],'club_admin_audit'=>['actor_login','target_login'],
+        'gym_equipment_presence_audit'=>['actor_login']];
+    ksort($filters);
+    $ctx=hash_init('sha256');
+    foreach($filters as $table=>$columns){
+        if(!accountPurgeHasTable($db,$table))continue;
+        $where=implode(' OR ',array_map(static fn($c)=>"$c=?",$columns));
+        $stmt=query($db,"SELECT * FROM $table WHERE $where",...array_fill(0,count($columns),$owner));
+        $hashes=[];
+        while($row=$stmt->fetch(PDO::FETCH_NUM))$hashes[]=hash('sha256',serialize($row));
+        $stmt->closeCursor();
+        sort($hashes,SORT_STRING);
+        hash_update($ctx,serialize([$table,$hashes]));
+    }
+    // Include referenced blobs and other owners' links to those blobs, because
+    // orphan cleanup depends on the full reference set.
+    foreach([
+        'SELECT b.* FROM exercise_media_blobs b WHERE EXISTS (SELECT 1 FROM exercise_media_links l WHERE l.hash=b.hash AND l.owner=?)',
+        'SELECT l.* FROM exercise_media_links l WHERE EXISTS (SELECT 1 FROM exercise_media_links own WHERE own.hash=l.hash AND own.owner=?)'
+    ] as $sql){
+        $stmt=query($db,$sql,$owner);$hashes=[];
+        while($row=$stmt->fetch(PDO::FETCH_NUM))$hashes[]=hash('sha256',serialize($row));
+        $stmt->closeCursor();sort($hashes,SORT_STRING);
+        hash_update($ctx,serialize($hashes));
+    }
+    return hash_final($ctx);
+}
+
 function accountPurgePlan(PDO $db,string $owner): array {
     if(!preg_match('/^[a-zA-Z0-9~._-]{1,48}$/D',$owner)||$owner==='admin')
         throw new DomainException('Invalid owner');
@@ -108,7 +145,7 @@ function accountPurgePlan(PDO $db,string $owner): array {
     $counts['body_photo_audit_actor_other']=(int)query($db,'SELECT COUNT(*) FROM body_photo_audit WHERE actor=? AND owner<>?',$owner,$owner)->fetchColumn();
     // Counts only: never emit training data, login, provider IDs or photos.
     $plan=['requestedAt'=>$request,'generation'=>(int)$a['generation'],'counts'=>$counts,'blockers'=>$blockers,'schemaDigest'=>accountPurgeSchemaDigest($db)];
-    $plan['digest']=hash('sha256',encodeJson([$owner,$plan]));
+    $plan['digest']=hash('sha256',encodeJson([$owner,$plan,accountPurgeContentDigest($db,$owner,$inventory)]));
     return $plan;
 }
 
