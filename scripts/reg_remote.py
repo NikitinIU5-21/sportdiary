@@ -1000,6 +1000,67 @@ def deletion_request_schema_state(expected, observed):
     return "READY" if a == b and ag == bg else "BLOCKED"
 
 
+def deletion_schema_run(home,store,payload,apply=False):
+    code=payload["schema_code"]
+    require(isinstance(code,str) and code.startswith("<?php\n") and len(code)<16000,"Invalid deletion schema code")
+    config=home/ROOTS[1]/"config.php"
+    require(config.is_file() and not config.is_symlink(),"Missing server config")
+    php=code[len("<?php\n"):]+'''
+$c=require $argv[1];
+$db=new PDO('mysql:host='.$c['db_host'].';port='.($c['db_port']??3306).';dbname='.$c['db_name'].';charset=utf8mb4',$c['db_user'],$c['db_password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false]);
+if($argv[2]==='preview'){
+    $db->exec('START TRANSACTION READ ONLY');
+    try { echo deletionSchemaState($db); } finally { $db->exec('ROLLBACK'); }
+}else{
+    if(deletionSchemaState($db)!=='PENDING')throw new RuntimeException('Schema changed');
+    $db->exec("CREATE TABLE account_deletion_requests (owner VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, requested_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (owner) REFERENCES accounts(login) ON DELETE CASCADE) ENGINE=InnoDB");
+    echo deletionSchemaState($db);
+}
+'''
+    try:
+        p=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0","-r",php,str(config),"apply" if apply else "preview"],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True,timeout=180)
+        state=p.stdout.decode().strip()
+    except Exception:
+        raise RuntimeError("Deletion schema operation failed; inspect schema and backup before retry") from None
+    require(state in {"PENDING","READY","BLOCKED"},"Invalid deletion schema result")
+    return state
+
+def deletion_schema_operation(home,store,payload):
+    # Schema-only operation: no file deployment or account purge.
+    apply=payload.get("apply")
+    require(type(apply) is bool,"Explicit deletion schema mode required")
+    require(COMMIT.fullmatch(payload.get("baseline_commit","")) and COMMIT.fullmatch(payload.get("target_commit","")),"Invalid reviewed commits")
+    prior=active(store)
+    if prior:
+        require(read_json(prior/"journal.json")["state"] in {"deployed","rolled_back"},"Incomplete deployment")
+    baseline=manifest(payload["baseline"])
+    def check_baseline():
+        require(all(current(safe_path(home,n))==v for n,v in baseline.items()),"Installed baseline differs")
+    check_baseline()
+    state=deletion_schema_run(home,store,payload)
+    print("ACCOUNT_DELETION_SCHEMA="+state,flush=True)
+    require(state!="BLOCKED","Incompatible deletion schema")
+    if not apply:
+        print("DELETION_SCHEMA_PREVIEW_ONLY",flush=True)
+        print("DATABASE_NOT_MODIFIED",flush=True)
+        return
+    require(payload.get("confirmation")=="CREATE ACCOUNT DELETION TABLE" and payload.get("preview_state")==state and re.fullmatch(r"[0-9]+",payload.get("preview_id","")),"Explicit matching Preview approval required")
+    if state=="READY":
+        print("DELETION_SCHEMA_ALREADY_READY",flush=True)
+        return
+    health()
+    dest=backup(home,store)
+    verify_backup(dest)
+    verify_sql_media(dest)
+    print("VERIFIED_BACKUP_ID="+dest.name,flush=True)
+    check_baseline()
+    require(deletion_schema_run(home,store,payload)=="PENDING","Schema changed after backup")
+    require(deletion_schema_run(home,store,payload,True)=="READY","DDL post-check failed; inspect before retry")
+    check_baseline()
+    health()
+    print("ACCOUNT_DELETION_SCHEMA=READY",flush=True)
+    print("DELETION_SCHEMA_APPLY_OK",flush=True)
+
 def migration_preview(home,store,payload):
     require(payload.get("apply") is False,"Production migration apply is disabled")
     old,new,blobs=plan(home,payload)
@@ -2454,6 +2515,8 @@ def dispatch(home,store,payload):
         gym_inventory(home,store,payload)
     elif mode == "gym_links":
         gym_links(home,store,payload)
+    elif mode == "deletion_schema":
+        deletion_schema_operation(home,store,payload)
     elif mode == "migration_preview":
         migration_preview(home,store,payload)
     elif mode == "gym_club_access_schema":
