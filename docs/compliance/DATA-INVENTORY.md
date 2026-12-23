@@ -15,3 +15,20 @@
 | recovery_journal | owner, день, JSON, revision | восстановление | проверить состав JSON, доступ тренера, сроки и ст.10 |
 
 catalog_guard, achievement_settings, help_catalog не имеют явного owner в базовой схеме; проверить содержимое JSON, не считать автоматически обезличенными. Источники: lift-diary-private/schema.sql, recovery-schema.php, scripts/external-registration-consents.sql. Это статический инвентарь, не фактическая схема production. Дополнительные миграции, фото, замеры, push, тренерские связи, клубные журналы, аналитика и локальные данные требуют отдельного прохода. ФИО, телефон, дата рождения, Telegram, email не подтверждены как обязательные поля текущей локальной регистрации; планы Shared Platform не включать в текущий фактический перечень. Спортивные записи не автоматически специальная категория; данные о состоянии здоровья требуют оценки содержания и цели по ст.10, фотографии не автоматически биометрические без использования для установления личности.
+
+## Дополнительные схемы
+| Таблицы | Данные и назначение | Риск / действие |
+|---|---|---|
+| body_profiles, body_measurements | профиль, дата и JSON замеров | оценить ст.10 по содержимому |
+| body_drafts | JSON замеров и photo_data | включить черновики в удаление и экспорт |
+| body_photos | MEDIUMBLOB фото, дата, поза, размер | ограничить доступ; проверить копии |
+| body_photo_access, body_photo_audit | режим доступа, share_coach, actor, owner, причина, время | сроки аудита, свободный текст, отзыв |
+| coach_roles, coach_links, coach_audit | ID тренера и спортсмена, body_consent, действия и записи | проверить ACL, сроки и основания передачи |
+| club_admin_audit, gym_club_staff | логины, клубы, назначения, отзыв, сброс пароля | история и сроки; некаскадные FK staff |
+| gym_access_codes, gym_memberships, gym_access_challenges | хеш/шифротекст кода, участники, клуб, активация, отзыв, challenge | некаскадные FK на accounts, учесть в purge |
+| gym_qr_daily, gym_promo_daily | дневные агрегаты по оборудованию/клубу | проверить отсутствие идентификаторов в обработчиках |
+| gym_qr_activation_pending | owner, оборудование, expiry | персональная связка до агрегации; проверить очистку |
+| gym_promotions | рекламный текст, контакт, ссылка | контакт может быть ПД |
+| push_settings, push_subscriptions, push_events | owner, настройки, JSON подписки, хеш endpoint, события | получатели push, сроки, секреты подписки |
+
+Источники: body.sql, body-photos.sql, body-drafts.sql, coach.sql, club-admin-audit.sql, gym-club-access.sql, gym-qr-analytics.sql, gym-promo.sql, push.sql в lift-diary-private. Схема не доказывает фактические права доступа, наличие таблиц production или выполнение очистки. body_photo_settings.max_days историческое поле, не считать действующим сроком (см. PRIVACY-CONTROLS.md). Проверить новые клубные FK при проектировании purge, не удалять историю других участников без утверждённой политики.
