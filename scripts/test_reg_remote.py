@@ -1901,6 +1901,55 @@ class DeletionRequestSchema(unittest.TestCase):
             r.deletion_request_schema_state(empty,empty)
 
 
+class DeletionSchemaOperation(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.home=Path(self.temp.name)
+        self.store=self.home/"backups"
+        self.store.mkdir()
+        self.name=r.ROOTS[0]+"/index.html"
+        file=self.home/self.name
+        file.parent.mkdir(parents=True)
+        file.write_bytes(b"baseline")
+        self.payload={"operation":"deletion_schema","apply":False,"baseline_commit":"a"*40,"target_commit":"b"*40,"baseline":{self.name:h(b"baseline")}}
+    def apply_payload(self):
+        return {**self.payload,"apply":True,"confirmation":"CREATE ACCOUNT DELETION TABLE","preview_state":"PENDING","preview_id":"123"}
+    def test_preview_no_backup(self):
+        with patch.object(r,"active",return_value=None),patch.object(r,"deletion_schema_run",return_value="PENDING") as run,patch.object(r,"backup") as backup:
+            r.deletion_schema_operation(self.home,self.store,self.payload)
+            backup.assert_not_called()
+            run.assert_called_once_with(self.home,self.store,self.payload)
+    def test_apply_requires_approval(self):
+        with patch.object(r,"active",return_value=None),patch.object(r,"deletion_schema_run",return_value="PENDING"),patch.object(r,"backup") as backup:
+            with self.assertRaises(RuntimeError):
+                r.deletion_schema_operation(self.home,self.store,{**self.payload,"apply":True})
+            backup.assert_not_called()
+    def test_backup_before_ddl(self):
+        p=self.apply_payload()
+        events=[]
+        def run(home,store,payload,apply=False):
+            events.append("ddl" if apply else "inspect")
+            return "READY" if apply else "PENDING"
+        with patch.object(r,"active",return_value=None),patch.object(r,"deletion_schema_run",side_effect=run),patch.object(r,"health"),patch.object(r,"backup",side_effect=lambda *a:events.append("backup") or self.store),patch.object(r,"verify_backup",side_effect=lambda *a:events.append("checksum")),patch.object(r,"verify_sql_media",side_effect=lambda *a:events.append("sql")):
+            r.deletion_schema_operation(self.home,self.store,p)
+        self.assertEqual(events,["inspect","backup","checksum","sql","inspect","ddl"])
+    def test_failed_backup_and_changed_state_prevent_ddl(self):
+        for fail in (True,False):
+            with patch.object(r,"active",return_value=None),patch.object(r,"deletion_schema_run",side_effect=["PENDING","READY"]) as run,patch.object(r,"health"),patch.object(r,"backup",side_effect=RuntimeError("backup failed") if fail else None,return_value=self.store),patch.object(r,"verify_backup"),patch.object(r,"verify_sql_media"):
+                with self.assertRaises(RuntimeError):
+                    r.deletion_schema_operation(self.home,self.store,self.apply_payload())
+                self.assertTrue(all(len(call.args)==3 for call in run.call_args_list))
+    def test_ready_noop_and_blocked(self):
+        for state in ("READY","BLOCKED"):
+            with patch.object(r,"active",return_value=None),patch.object(r,"deletion_schema_run",return_value=state),patch.object(r,"backup") as backup:
+                p={**self.apply_payload(),"preview_state":state}
+                if state=="BLOCKED":
+                    with self.assertRaises(RuntimeError):r.deletion_schema_operation(self.home,self.store,p)
+                else:r.deletion_schema_operation(self.home,self.store,p)
+                backup.assert_not_called()
+
+
 if __name__=="__main__":
     unittest.main()
 
