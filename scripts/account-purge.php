@@ -3,6 +3,23 @@ declare(strict_types=1);
 // Offline fixture library only. Never include from HTTP endpoints.
 require_once __DIR__.'/../lift-diary-private/account-deletion.php';
 
+// Compare complete ordered constraints, not individual FK columns or names.
+function accountPurgeCheckForeignKeys(PDO $db): void {
+    $allowed=json_decode(file_get_contents(__DIR__.'/account-purge-fk-contract.json'),true,512,JSON_THROW_ON_ERROR);
+    $rows=query($db,"SELECT k.TABLE_NAME,k.CONSTRAINT_NAME,k.COLUMN_NAME,k.REFERENCED_TABLE_NAME,k.REFERENCED_COLUMN_NAME,r.UPDATE_RULE,r.DELETE_RULE FROM information_schema.KEY_COLUMN_USAGE k JOIN information_schema.REFERENTIAL_CONSTRAINTS r ON r.CONSTRAINT_SCHEMA=k.CONSTRAINT_SCHEMA AND r.TABLE_NAME=k.TABLE_NAME AND r.CONSTRAINT_NAME=k.CONSTRAINT_NAME WHERE k.TABLE_SCHEMA=DATABASE() AND k.REFERENCED_TABLE_NAME IS NOT NULL ORDER BY k.TABLE_NAME,k.CONSTRAINT_NAME,k.ORDINAL_POSITION")->fetchAll(PDO::FETCH_NUM);
+    $groups=[];
+    foreach($rows as [$table,$name,$column,$parent,$parentColumn,$update,$delete]){
+        $normalize=static fn(string $rule):string=>$rule==='NO ACTION'?'RESTRICT':$rule;
+        $groups[$table.'|'.$name][]=implode('|',[$table,$column,$parent,$parentColumn,$normalize($update),$normalize($delete)]);
+    }
+    foreach($groups as $parts){
+        $signature=implode(';',$parts);
+        $index=array_search($signature,$allowed,true);
+        if($index===false)throw new DomainException('Unreviewed foreign key signature; purge blocked');
+        unset($allowed[$index]);
+    }
+}
+
 function accountPurgeInventory(PDO $db): array {
     $required=[
         'sessions'=>'login','records'=>'owner','achievement_plan_history'=>'owner',
@@ -43,6 +60,7 @@ function accountPurgeInventory(PDO $db): array {
     // No implicit destructive cascades into tables outside the reviewed inventory.
     foreach(query($db,"SELECT TABLE_NAME,REFERENCED_TABLE_NAME,REFERENCED_TABLE_SCHEMA FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL")->fetchAll() as $fk)
         if($fk['REFERENCED_TABLE_SCHEMA']!==query($db,'SELECT DATABASE()')->fetchColumn()||!isset($tables[$fk['REFERENCED_TABLE_NAME']])||$fk['TABLE_NAME']==='club_admin_audit'||$fk['REFERENCED_TABLE_NAME']==='club_admin_audit')throw new DomainException('Unreviewed foreign key');
+    accountPurgeCheckForeignKeys($db);
     return $required+array_intersect_key($optional,$tables);
 }
 
