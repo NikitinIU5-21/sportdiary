@@ -91,6 +91,20 @@ try {
     query($db,'UPDATE gym_access_codes SET code_hint=? WHERE id=?','8K2P',$codeId);
 }
 clubPurgeCheck(accountPurgePlan($db,$owner)['digest']===$plan['digest'],'Content probe cleanup changed plan');
+// Binary content and NULL framing must remain distinguishable in SQL.
+$db->exec('CREATE TEMPORARY TABLE fixture_digest_binary (v LONGBLOB NULL)');
+try {
+    query($db,'INSERT INTO fixture_digest_binary(v) VALUES (?)',str_repeat("\x00\xff",1048576));
+    $first=query($db,'SELECT SHA2(CAST(v AS BINARY),256) FROM fixture_digest_binary')->fetchColumn();
+    clubPurgeCheck($first===hash('sha256',str_repeat("\x00\xff",1048576)),'Binary SQL hash mismatch');
+    $ctx=hash_init('sha256');
+    accountPurgeHashRows($db,$ctx,'binary','SELECT SHA2(CAST(v AS BINARY),256) FROM fixture_digest_binary');
+    $before=hash_final($ctx);
+    query($db,'UPDATE fixture_digest_binary SET v=?',str_repeat("\x00\xfe",1048576));
+    $ctx=hash_init('sha256');
+    accountPurgeHashRows($db,$ctx,'binary','SELECT SHA2(CAST(v AS BINARY),256) FROM fixture_digest_binary');
+    clubPurgeCheck(hash_final($ctx)!==$before,'Large binary mutation not detected');
+} finally {$db->exec('DROP TEMPORARY TABLE fixture_digest_binary');}
 // Inject a failure inside the real fixture purge after dependent rows are changed.
 $injected=false;
 try {
