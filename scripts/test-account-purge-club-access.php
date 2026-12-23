@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__.'/account-purge.php';
+require __DIR__.'/account-purge-preview.php';
 require __DIR__.'/../lift-diary-private/gym-club-access.php';
 require_once __DIR__.'/../lift-diary-private/club-admin-audit.php';
 function clubPurgeCheck(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
@@ -8,6 +8,7 @@ $db=new PDO('mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4'
 gymInstall($db);
 if(gymClubAccessState($db)==='pending')gymClubAccessInstall($db);
 clubAdminAuditInstall($db);
+if(!accountPurgeHasTable($db,'gym_promotions'))$db->exec(file_get_contents(__DIR__.'/../lift-diary-private/gym-promo.sql'));
 if(!accountDeletionTable($db))$db->exec(file_get_contents(__DIR__.'/account-deletion-requests.sql'));
 $owner='club-purge-fixture';$other='club-purge-other';$gym='club-access-purge-fixture';
 foreach([[$owner,0],[$other,0]] as [$login,$active]){
@@ -21,6 +22,8 @@ query($db,'DELETE FROM gym_club_staff WHERE gym_id=?',$gym);
 query($db,'DELETE FROM gym_access_codes WHERE gym_id=?',$gym);
 query($db,'DELETE FROM account_deletion_requests WHERE owner=?',$owner);
 $now=(new DateTimeImmutable('now',new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
+query($db,"INSERT INTO gym_promotions(gym_id,title,body,cta,updated_at) VALUES(?,?,?, ?,?) ON DUPLICATE KEY UPDATE title=VALUES(title)",$gym,'Fixture promotion','Fixture body','Fixture CTA',$now);
+query($db,"INSERT INTO gym_promo_daily(gym_id,day,placement,impressions,clicks) VALUES(?,'2026-01-01','qr',2,1) ON DUPLICATE KEY UPDATE impressions=2,clicks=1",$gym);
 $codeId=bin2hex(random_bytes(16));$hash=hash('sha256',random_bytes(32),true);
 query($db,'INSERT INTO gym_access_codes(id,gym_id,code_hash,code_hint,issued_by,issued_at,expires_at,redeemed_by,redeemed_at,revoked_by,revoked_at)
  VALUES(?,?,?,?,?,?,?,?,?,?,?)',$codeId,$gym,$hash,'8K2P',$owner,$now,'2030-01-01 00:00:00.000000',$owner,$now,$owner,$now);
@@ -43,13 +46,46 @@ clubPurgeCheck(($blocked['counts']['club_admin_audit']??0)===1&&in_array('Club a
 try{accountPurgeFixture($db,$owner,$blocked['digest']);throw new RuntimeException('Blocked purge unexpectedly succeeded');}catch(DomainException $e){}
 clubPurgeCheck((bool)query($db,'SELECT 1 FROM accounts WHERE login=?',$owner)->fetchColumn(),'Blocked purge removed account');
 query($db,'DELETE FROM club_admin_audit WHERE target_login=?',$owner);
-$plan=accountPurgePlan($db,$owner);
+$plan=accountPurgeReadOnlyPreview($db,$owner);
+clubPurgeCheck($plan===accountPurgePlan($db,$owner),'Read-only preview differs from purge plan');
+clubPurgeCheck(!$db->inTransaction(),'Preview left transaction open');
 clubPurgeCheck(($plan['counts']['club_admin_audit']??-1)===0,'Unrelated audit was counted against athlete');
 clubPurgeCheck(!$plan['blockers'],'Unexpected account purge blocker');
 clubPurgeCheck(($plan['counts']['gym_memberships']??0)===1,'Membership missing from purge plan');
 clubPurgeCheck(($plan['counts']['gym_club_staff']??0)===2,'Club staff references missing from purge plan');
 clubPurgeCheck(($plan['counts']['gym_access_codes']??0)===1,'Access code actor references missing from purge plan');
 clubPurgeCheck(($plan['counts']['gym_access_challenges']??0)===1,'Challenge actor reference missing from purge plan');
+try{accountPurgeFixture($db,$owner,str_repeat('0',64));throw new RuntimeException('Invalid digest unexpectedly accepted');}catch(DomainException $e){}
+clubPurgeCheck((bool)query($db,'SELECT 1 FROM accounts WHERE login=?',$owner)->fetchColumn(),'Rejected digest removed account');
+clubPurgeCheck((int)query($db,'SELECT COUNT(*) FROM gym_memberships WHERE account_login=?',$owner)->fetchColumn()===1,'Rejected digest removed membership');
+clubPurgeCheck(accountPurgePlan($db,$owner)['digest']===$plan['digest'],'Rejected digest changed purge plan');
+// A schema change invalidates an already reviewed plan, even when counts stay equal.
+$db->exec('ALTER TABLE gym_memberships ADD COLUMN fixture_purge_schema_probe INT NULL');
+try {
+    $changed=accountPurgePlan($db,$owner);
+    clubPurgeCheck($changed['counts']===$plan['counts'],'Schema probe changed counts');
+    clubPurgeCheck($changed['digest']!==$plan['digest'],'Schema change did not invalidate digest');
+    try{accountPurgeFixture($db,$owner,$plan['digest']);throw new RuntimeException('Stale schema digest accepted');}catch(DomainException $e){}
+    clubPurgeCheck((bool)query($db,'SELECT 1 FROM accounts WHERE login=?',$owner)->fetchColumn(),'Stale schema digest removed account');
+} finally {
+    $db->exec('ALTER TABLE gym_memberships DROP COLUMN fixture_purge_schema_probe');
+}
+clubPurgeCheck(accountPurgePlan($db,$owner)['digest']===$plan['digest'],'Schema probe cleanup changed plan');
+// Inject a failure inside the real fixture purge after dependent rows are changed.
+$injected=false;
+try {
+    accountPurgeFixture($db,$owner,$plan['digest'],function()use($db,$owner,$codeId,&$injected){
+        clubPurgeCheck((int)query($db,'SELECT COUNT(*) FROM gym_memberships WHERE account_login=?',$owner)->fetchColumn()===0,'Failure injection too early');
+        clubPurgeCheck(query($db,'SELECT redeemed_by FROM gym_access_codes WHERE id=?',$codeId)->fetchColumn()===null,'Code actor not cleared before failure');
+        $injected=true;
+        throw new DomainException('Synthetic late purge failure');
+    });
+    throw new RuntimeException('Injected failure unexpectedly succeeded');
+} catch(DomainException $e) {clubPurgeCheck($injected&&$e->getMessage()==='Synthetic late purge failure','Unexpected failure');}
+clubPurgeCheck(accountPurgePlan($db,$owner)['digest']===$plan['digest'],'Failed transaction changed purge plan');
+clubPurgeCheck((int)query($db,'SELECT COUNT(*) FROM gym_memberships WHERE account_login=?',$owner)->fetchColumn()===1,'Rollback lost membership');
+clubPurgeCheck(query($db,'SELECT redeemed_by FROM gym_access_codes WHERE id=?',$codeId)->fetchColumn()===$owner,'Rollback lost code actor');
+
 $result=accountPurgeFixture($db,$owner,$plan['digest']);
 clubPurgeCheck($result['purged']===true,'Account purge did not complete');
 clubPurgeCheck(!query($db,'SELECT 1 FROM accounts WHERE login=?',$owner)->fetchColumn(),'Account row remains after purge');
@@ -64,6 +100,10 @@ clubPurgeCheck($challenge&&$challenge['consumed_by']===null&&$challenge['consume
 query($db,'DELETE FROM gym_access_challenges WHERE access_code_id=?',$codeId);
 query($db,'DELETE FROM gym_club_staff WHERE gym_id=?',$gym);
 query($db,'DELETE FROM gym_access_codes WHERE gym_id=?',$gym);
+clubPurgeCheck((int)query($db,'SELECT impressions FROM gym_promo_daily WHERE gym_id=?',$gym)->fetchColumn()===2,'Club promotion statistics changed');
+clubPurgeCheck(query($db,'SELECT title FROM gym_promotions WHERE gym_id=?',$gym)->fetchColumn()==='Fixture promotion','Club promotion changed');
+query($db,'DELETE FROM gym_promo_daily WHERE gym_id=?',$gym);
+query($db,'DELETE FROM gym_promotions WHERE gym_id=?',$gym);
 query($db,'DELETE FROM gym_locations WHERE id=?',$gym);
 clubPurgeCheck((int)query($db,'SELECT COUNT(*) FROM club_admin_audit WHERE target_login=?',$other)->fetchColumn()===1,'Unrelated administrative history changed during athlete purge');
 query($db,'DELETE FROM club_admin_audit WHERE target_login=?',$other);

@@ -18,7 +18,7 @@ function accountPurgeInventory(PDO $db): array {
     $optionalSpecial=['gym_club_staff','gym_access_codes','gym_access_challenges','club_admin_audit'];
     $global=['catalog_guard','achievement_settings','help_catalog','shared_templates','body_photo_settings',
         'gym_locations','gym_equipment','gym_equipment_instances','gym_qr_gym_policy','gym_qr_model_policy',
-        'gym_qr_passports','gym_qr_daily','gym_equipment_presence_audit','lift_schema_migrations'];
+        'gym_qr_passports','gym_qr_daily','gym_equipment_presence_audit','lift_schema_migrations','gym_promotions','gym_promo_daily'];
     $tables=query($db,"SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'")->fetchAll(PDO::FETCH_KEY_PAIR);
     $known=array_merge(array_keys($required),array_keys($optional),$special,$optionalSpecial,$global);
     if(array_diff(array_keys($tables),$known)||array_diff(array_merge(array_keys($required),$special),array_keys($tables)))
@@ -36,10 +36,21 @@ function accountPurgeInventory(PDO $db): array {
         try{if(clubAdminAuditState($db)!=='ready')throw new RuntimeException('Audit not ready');}
         catch(RuntimeException $e){throw new DomainException('Unreviewed club admin audit schema; purge blocked');}
     }
+    // Triggers can perform writes outside the explicit purge inventory.
+    if(query($db,"SELECT 1 FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE() LIMIT 1")->fetchColumn())throw new DomainException('Unreviewed database trigger; purge blocked');
+    // Reject visible inbound references from other schemas as well as outbound references.
+    if(query($db,"SELECT 1 FROM information_schema.KEY_COLUMN_USAGE WHERE REFERENCED_TABLE_SCHEMA=DATABASE() AND TABLE_SCHEMA<>DATABASE() LIMIT 1")->fetchColumn())throw new DomainException('External inbound foreign key; purge blocked');
     // No implicit destructive cascades into tables outside the reviewed inventory.
-    foreach(query($db,"SELECT TABLE_NAME,REFERENCED_TABLE_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL")->fetchAll() as $fk)
-        if(!isset($tables[$fk['REFERENCED_TABLE_NAME']])||$fk['TABLE_NAME']==='club_admin_audit'||$fk['REFERENCED_TABLE_NAME']==='club_admin_audit')throw new DomainException('Unreviewed foreign key');
+    foreach(query($db,"SELECT TABLE_NAME,REFERENCED_TABLE_NAME,REFERENCED_TABLE_SCHEMA FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL")->fetchAll() as $fk)
+        if($fk['REFERENCED_TABLE_SCHEMA']!==query($db,'SELECT DATABASE()')->fetchColumn()||!isset($tables[$fk['REFERENCED_TABLE_NAME']])||$fk['TABLE_NAME']==='club_admin_audit'||$fk['REFERENCED_TABLE_NAME']==='club_admin_audit')throw new DomainException('Unreviewed foreign key');
     return $required+array_intersect_key($optional,$tables);
+}
+
+// Bind the reviewed plan to column and FK metadata, including cascade rules.
+function accountPurgeSchemaDigest(PDO $db): string {
+    $columns=query($db,"SELECT TABLE_NAME,COLUMN_NAME,ORDINAL_POSITION,COLUMN_TYPE,IS_NULLABLE,EXTRA FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() ORDER BY TABLE_NAME,ORDINAL_POSITION")->fetchAll();
+    $keys=query($db,"SELECT k.TABLE_NAME,k.CONSTRAINT_NAME,k.COLUMN_NAME,k.ORDINAL_POSITION,k.REFERENCED_TABLE_SCHEMA,k.REFERENCED_TABLE_NAME,k.REFERENCED_COLUMN_NAME,r.UPDATE_RULE,r.DELETE_RULE FROM information_schema.KEY_COLUMN_USAGE k JOIN information_schema.REFERENTIAL_CONSTRAINTS r ON r.CONSTRAINT_SCHEMA=k.CONSTRAINT_SCHEMA AND r.TABLE_NAME=k.TABLE_NAME AND r.CONSTRAINT_NAME=k.CONSTRAINT_NAME WHERE k.TABLE_SCHEMA=DATABASE() AND k.REFERENCED_TABLE_NAME IS NOT NULL ORDER BY k.TABLE_NAME,k.CONSTRAINT_NAME,k.ORDINAL_POSITION")->fetchAll();
+    return hash('sha256',encodeJson([$columns,$keys]));
 }
 
 function accountPurgeHasTable(PDO $db,string $table): bool {
@@ -73,16 +84,20 @@ function accountPurgePlan(PDO $db,string $owner): array {
        ||query($db,'SELECT 1 FROM body_photo_audit WHERE actor=? AND owner<>? LIMIT 1',$owner,$owner)->fetchColumn())
         $blockers[]='Cross-account audit requires a separate retention decision';
     if($counts['sessions']!==0)$blockers[]='Active session rows remain';
+    if(accountPurgeHasTable($db,'gym_equipment_presence_audit'))
+        $counts['gym_equipment_presence_audit']=(int)query($db,'SELECT COUNT(*) FROM gym_equipment_presence_audit WHERE actor_login=?',$owner)->fetchColumn();
+    $counts['coach_audit_actor_other']=(int)query($db,'SELECT COUNT(*) FROM coach_audit WHERE actor=? AND athlete<>?',$owner,$owner)->fetchColumn();
+    $counts['body_photo_audit_actor_other']=(int)query($db,'SELECT COUNT(*) FROM body_photo_audit WHERE actor=? AND owner<>?',$owner,$owner)->fetchColumn();
     // Counts only: never emit training data, login, provider IDs or photos.
-    $plan=['requestedAt'=>$request,'generation'=>(int)$a['generation'],'counts'=>$counts,'blockers'=>$blockers];
+    $plan=['requestedAt'=>$request,'generation'=>(int)$a['generation'],'counts'=>$counts,'blockers'=>$blockers,'schemaDigest'=>accountPurgeSchemaDigest($db)];
     $plan['digest']=hash('sha256',encodeJson([$owner,$plan]));
     return $plan;
 }
 
-function accountPurgeFixture(PDO $db,string $owner,string $digest): array {
+function accountPurgeFixture(PDO $db,string $owner,string $digest,?callable $fixtureBeforeAccountDelete=null): array {
     if(PHP_SAPI!=='cli'||query($db,'SELECT DATABASE()')->fetchColumn()!=='lift_fixture')
         throw new DomainException('Fixture-only purge; production execution unavailable');
-    return catalogTransaction($db,function()use($db,$owner,$digest){
+    return catalogTransaction($db,function()use($db,$owner,$digest,$fixtureBeforeAccountDelete){
         query($db,'SELECT login FROM accounts WHERE login=? FOR UPDATE',$owner);
         $plan=accountPurgePlan($db,$owner);
         if($plan['blockers']||!hash_equals($plan['digest'],$digest))throw new DomainException('Plan changed or blocked');
@@ -107,6 +122,8 @@ function accountPurgeFixture(PDO $db,string $owner,string $digest): array {
             query($db,'UPDATE gym_access_challenges SET consumed_by=NULL WHERE consumed_by=?',$owner);
         foreach($inventory as $table=>$column)query($db,"DELETE FROM $table WHERE $column=?",$owner);
         foreach($media as $hash)query($db,'DELETE FROM exercise_media_blobs WHERE hash=? AND NOT EXISTS (SELECT 1 FROM exercise_media_links WHERE hash=?)',$hash,$hash);
+        // Fault injection is available only behind the CLI/lift_fixture guard above.
+        if($fixtureBeforeAccountDelete!==null)$fixtureBeforeAccountDelete();
         if(query($db,'DELETE FROM accounts WHERE login=? AND active=0 AND admin=0',$owner)->rowCount()!==1)
             throw new DomainException('Account purge failed');
         foreach($inventory as $table=>$column)if(query($db,"SELECT 1 FROM $table WHERE $column=? LIMIT 1",$owner)->fetchColumn())

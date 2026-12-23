@@ -1,0 +1,23 @@
+# Регламент окончательного удаления — проект
+
+Связано с #197 и #195. Production пока запрещён; существующий executor работает только в lift_fixture.
+
+1. Подтверждённый запрос владельца аккаунта, блокировка входа, отзыв сессий и доступа.
+2. Оператор проверяет основания и сроки хранения, отсутствие законного запрета на уничтожение. Отдельно решает судьбу журналов с данными других участников.
+3. Preview только для конкретного pending аккаунта: инвентарь схемы, количество строк, blockers, digest. Без вывода содержимого ПД.
+4. Apply только после отдельного подтверждения, проверки актуальности плана и согласованной политики резервных копий. Не создавать бессрочные копии удаляемых данных. При восстановлении старой копии исключить возврат удалённых аккаунтов.
+5. Транзакция с блокировкой, повторной проверкой, очисткой ссылок, проверкой остаточных данных и rollback при ошибке.
+6. Зафиксировать факт уничтожения по применимым требованиям без избыточных ПД; не сообщать о завершении до проверки всех носителей и предусмотренных исключений.
+
+Критерии готовности: зелёные fixture-тесты; проверка актуальной схемы и внешних FK; покрытие всех идентификаторов в журналах, JSON, файлах и внешних получателях; утверждённые сроки и порядок резервирования; отдельный проверенный CLI executor с запретом HTTP; тест rollback и stale digest. Не включать gate и не запускать production Apply без согласования.
+
+## Серверный Preview и допуск Apply
+
+CI 51309784935: success, включая MySQL fixture, rollback и проверку read-only Preview. Команда из корня репозитория: `php scripts/account-purge-preview.php --preview`; внутренний идентификатор передаётся через stdin, не аргументом командной строки. На REG.RU команда ещё не проверена. Preview не разрешает Apply.
+
+Перед реализацией production Apply обязательны: проверка полного инвентаря фактической схемы и внешних ссылок; решение оператора по журналам и срокам архивов; проверка восстановления без возврата удалённых данных; отдельное подтверждение конкретного плана с повторной проверкой digest под блокировкой. Digest количества строк не является доказательством неизменности содержимого; для production нужен дополнительный контроль версии/состояния. Не переносить fixture fault injection в production executor. Не использовать флаг CLI как единственный контроль доступа. До выполнения условий production executor остаётся недоступным.
+
+
+### Server metadata review before production approval
+
+CI 51315390839 passed for commit 030188adefa7bf129effdc7ba02a6dd2c250bfa4. The purge inventory rejects visible cross-schema inbound/outbound foreign keys and unreviewed triggers. An empty information_schema result is not proof of absence when metadata visibility is restricted. Before production approval, have an authorized database administrator verify complete FK and trigger visibility, review the actual schema and retention decisions, and record the evidence without exporting personal data. Until then production purge remains disabled. No new privileges or server software are required by this change.
