@@ -36,6 +36,8 @@ function accountPurgeInventory(PDO $db): array {
         try{if(clubAdminAuditState($db)!=='ready')throw new RuntimeException('Audit not ready');}
         catch(RuntimeException $e){throw new DomainException('Unreviewed club admin audit schema; purge blocked');}
     }
+    // Triggers can perform writes outside the explicit purge inventory.
+    if(query($db,"SELECT 1 FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE() LIMIT 1")->fetchColumn())throw new DomainException('Unreviewed database trigger; purge blocked');
     // Reject visible inbound references from other schemas as well as outbound references.
     if(query($db,"SELECT 1 FROM information_schema.KEY_COLUMN_USAGE WHERE REFERENCED_TABLE_SCHEMA=DATABASE() AND TABLE_SCHEMA<>DATABASE() LIMIT 1")->fetchColumn())throw new DomainException('External inbound foreign key; purge blocked');
     // No implicit destructive cascades into tables outside the reviewed inventory.
