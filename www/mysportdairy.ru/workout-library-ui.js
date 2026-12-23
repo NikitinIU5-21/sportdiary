@@ -109,7 +109,14 @@ export function mountWorkoutLibrary(host,{scope,catalog,sources,load,valid,actio
   if(b.hasAttribute('data-wl-filters')){filtersOpen=!filtersOpen;shell();return;}
   if(b.hasAttribute('data-wl-retry')){void refresh();return;}
   if(b.hasAttribute('data-wl-reset')){Object.assign(f,emptyFilters());shell();return;}
-  if(d.wlCategory){f.category=f.category===d.wlCategory?'':d.wlCategory;shell();return;}
+  if(d.wlCategory){
+   f.category=f.category===d.wlCategory?'':d.wlCategory;shell();
+   requestAnimationFrame(()=>{
+    if(!live())return;
+    host.querySelector('[data-wl-results]')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
+   });
+   return;
+  }
   if(d.wlToggle){f[d.wlToggle]=!f[d.wlToggle];if(d.wlToggle==='recent')f.sort=f.recent?'recent':'fit';shell();return;}
   if(d.wlFavorite){const key=d.wlFavorite;prefs.favorites=prefs.favorites.includes(key)?prefs.favorites.filter(x=>x!==key):[key,...prefs.favorites].slice(0,200);save();results();return;}
   if(d.wlStart){
