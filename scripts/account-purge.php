@@ -18,7 +18,7 @@ function accountPurgeInventory(PDO $db): array {
     $optionalSpecial=['gym_club_staff','gym_access_codes','gym_access_challenges','club_admin_audit'];
     $global=['catalog_guard','achievement_settings','help_catalog','shared_templates','body_photo_settings',
         'gym_locations','gym_equipment','gym_equipment_instances','gym_qr_gym_policy','gym_qr_model_policy',
-        'gym_qr_passports','gym_qr_daily','gym_equipment_presence_audit','lift_schema_migrations'];
+        'gym_qr_passports','gym_qr_daily','gym_equipment_presence_audit','lift_schema_migrations','gym_promotions','gym_promo_daily'];
     $tables=query($db,"SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'")->fetchAll(PDO::FETCH_KEY_PAIR);
     $known=array_merge(array_keys($required),array_keys($optional),$special,$optionalSpecial,$global);
     if(array_diff(array_keys($tables),$known)||array_diff(array_merge(array_keys($required),$special),array_keys($tables)))
