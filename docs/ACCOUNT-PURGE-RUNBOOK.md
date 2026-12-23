@@ -35,3 +35,6 @@ SQL digest optimization: fixed-width SHA-256 column hashes with explicit NULL ma
 ## Controlled manual Apply (pending release approval)
 
 CLI `php scripts/account-purge-apply.php --apply` reads three stdin lines: account identifier, current preview digest, and `PURGE CONFIRMED ACCOUNT`. Private configuration `account_purge_apply_enabled` must be explicitly true; absent or false blocks execution. Keep disabled until the operator verifies backup retention, restore suppression and complete metadata visibility. The approved retention target is 30 calendar days, subject to statutory destruction deadlines. Manual rotation remains in place. Do not log identifiers or approval inputs. Run only during a verified maintenance window with all application writers stopped; the account lock alone does not fence all writers. No production execution is authorized by this PR.
+
+### Production packaging
+The canonical CLI implementation and FK contract reside in `lift-diary-private/`, outside the public web root. Invoke `php lift-diary-private/account-purge-preview.php --preview` or `php lift-diary-private/account-purge-apply.php --apply` from the deployment root with the documented stdin inputs. Repository `scripts/` PHP entry points are compatibility wrappers for tests. The production gate remains disabled; deployment alone does not authorize deletion.
