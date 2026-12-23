@@ -988,6 +988,18 @@ def run_onboarding_migration(home,store,payload,apply):
                 require(not result["pending"],"Onboarding migration must already be installed before regular deploy")
             print("ONBOARDING_MIGRATION_PENDING="+str(len(result["pending"])),flush=True)
 
+def deletion_request_schema_state(expected, observed):
+    """Compare only the reviewed deletion-request table, without changing SQL."""
+    table = "account_deletion_requests"
+    a, ag = metadata_signatures(expected, {table})
+    b, bg = metadata_signatures(observed, {table})
+    require(set(a) == {(table, "owner"), (table, "requested_at")}, "Deletion request fixture contract missing")
+    require(len(ag["indexes"]) == 1 and len(ag["foreign_keys"]) == 1, "Deletion request fixture constraints missing")
+    if not b and not any(bg.values()):
+        return "PENDING"
+    return "READY" if a == b and ag == bg else "BLOCKED"
+
+
 def migration_preview(home,store,payload):
     require(payload.get("apply") is False,"Production migration apply is disabled")
     old,new,blobs=plan(home,payload)
@@ -1010,6 +1022,9 @@ def migration_preview(home,store,payload):
         except Exception:
             raise RuntimeError("Read-only migration preview failed; database details suppressed") from None
         compare_metadata(payload["expected_metadata"],result["metadata"],payload["contract"])
+        state=deletion_request_schema_state(payload["expected_metadata"],result["metadata"])
+        print("ACCOUNT_DELETION_SCHEMA="+state,flush=True)
+        require(state!="BLOCKED","Deletion request schema mismatch")
         pending=result["pending"]
         require(isinstance(pending,list) and all(isinstance(x,str) and re.fullmatch(r"[0-9]{12}_[a-z0-9_]{1,48}",x) for x in pending),"Invalid pending migration result")
         print("PENDING_MIGRATIONS="+str(len(pending)),flush=True)
