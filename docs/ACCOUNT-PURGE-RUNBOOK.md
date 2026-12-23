@@ -29,3 +29,5 @@ Production inventory 51334818130 attempt 2 (after Apply 51340515273) contains 49
 ## Fixture content digest
 
 The plan digest now binds selected account-related row contents, including binary fields, related media blobs and their reference sets. Row hashes are sorted and not exported individually. This is a fixture-stage control, not a production authorization token. PDO buffering and large media memory use require bounded-load testing; concurrent writes require separate transaction/locking design. External data, unreviewed JSON references and backup retention are not covered by this digest. Production purge remains disabled.
+
+SQL digest optimization: fixed-width SHA-256 column hashes with explicit NULL markers, ordered row hashes and a fail-closed 100,000-row cap per selection. PHP receives only row hashes; MySQL still reads and hashes matching data and may sort large result sets. The cap is provisional, not a measured production capacity. Old plan digests are intentionally invalidated by the algorithm change.
