@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__.'/account-purge.php';
+require __DIR__.'/account-purge-preview.php';
 require __DIR__.'/../lift-diary-private/gym-club-access.php';
 require_once __DIR__.'/../lift-diary-private/club-admin-audit.php';
 function clubPurgeCheck(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
@@ -46,7 +46,9 @@ clubPurgeCheck(($blocked['counts']['club_admin_audit']??0)===1&&in_array('Club a
 try{accountPurgeFixture($db,$owner,$blocked['digest']);throw new RuntimeException('Blocked purge unexpectedly succeeded');}catch(DomainException $e){}
 clubPurgeCheck((bool)query($db,'SELECT 1 FROM accounts WHERE login=?',$owner)->fetchColumn(),'Blocked purge removed account');
 query($db,'DELETE FROM club_admin_audit WHERE target_login=?',$owner);
-$plan=accountPurgePlan($db,$owner);
+$plan=accountPurgeReadOnlyPreview($db,$owner);
+clubPurgeCheck($plan===accountPurgePlan($db,$owner),'Read-only preview differs from purge plan');
+clubPurgeCheck(!$db->inTransaction(),'Preview left transaction open');
 clubPurgeCheck(($plan['counts']['club_admin_audit']??-1)===0,'Unrelated audit was counted against athlete');
 clubPurgeCheck(!$plan['blockers'],'Unexpected account purge blocker');
 clubPurgeCheck(($plan['counts']['gym_memberships']??0)===1,'Membership missing from purge plan');
