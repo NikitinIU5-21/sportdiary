@@ -16,14 +16,18 @@ function accountPurgePreviewCli(array $argv): int {
     $config=require $path;
     if(!is_array($config))throw new RuntimeException('Server configuration unavailable');
     $db=connectDatabase($config);
+    $plan=accountPurgeReadOnlyPreview($db,$owner);
+    echo encodeJson(['mode'=>'preview','plan'=>$plan,'applyAvailable'=>false]).PHP_EOL;
+    return 0;
+}
+
+function accountPurgeReadOnlyPreview(PDO $db,string $owner): array {
     $db->exec('START TRANSACTION READ ONLY');
     try {
-        $plan=accountPurgePlan($db,$owner);
-        echo encodeJson(['mode'=>'preview','plan'=>$plan,'applyAvailable'=>false]).PHP_EOL;
+        return accountPurgePlan($db,$owner);
     } finally {
         $db->exec('ROLLBACK');
     }
-    return 0;
 }
 if(realpath($_SERVER['SCRIPT_FILENAME']??'')===__FILE__){
     try{exit(accountPurgePreviewCli($argv));}
