@@ -37,8 +37,8 @@ function accountPurgeInventory(PDO $db): array {
         catch(RuntimeException $e){throw new DomainException('Unreviewed club admin audit schema; purge blocked');}
     }
     // No implicit destructive cascades into tables outside the reviewed inventory.
-    foreach(query($db,"SELECT TABLE_NAME,REFERENCED_TABLE_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL")->fetchAll() as $fk)
-        if(!isset($tables[$fk['REFERENCED_TABLE_NAME']])||$fk['TABLE_NAME']==='club_admin_audit'||$fk['REFERENCED_TABLE_NAME']==='club_admin_audit')throw new DomainException('Unreviewed foreign key');
+    foreach(query($db,"SELECT TABLE_NAME,REFERENCED_TABLE_NAME,REFERENCED_TABLE_SCHEMA FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL")->fetchAll() as $fk)
+        if($fk['REFERENCED_TABLE_SCHEMA']!==query($db,'SELECT DATABASE()')->fetchColumn()||!isset($tables[$fk['REFERENCED_TABLE_NAME']])||$fk['TABLE_NAME']==='club_admin_audit'||$fk['REFERENCED_TABLE_NAME']==='club_admin_audit')throw new DomainException('Unreviewed foreign key');
     return $required+array_intersect_key($optional,$tables);
 }
 
