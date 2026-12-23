@@ -59,6 +59,18 @@ try{accountPurgeFixture($db,$owner,str_repeat('0',64));throw new RuntimeExceptio
 clubPurgeCheck((bool)query($db,'SELECT 1 FROM accounts WHERE login=?',$owner)->fetchColumn(),'Rejected digest removed account');
 clubPurgeCheck((int)query($db,'SELECT COUNT(*) FROM gym_memberships WHERE account_login=?',$owner)->fetchColumn()===1,'Rejected digest removed membership');
 clubPurgeCheck(accountPurgePlan($db,$owner)['digest']===$plan['digest'],'Rejected digest changed purge plan');
+// A schema change invalidates an already reviewed plan, even when counts stay equal.
+$db->exec('ALTER TABLE gym_memberships ADD COLUMN fixture_purge_schema_probe INT NULL');
+try {
+    $changed=accountPurgePlan($db,$owner);
+    clubPurgeCheck($changed['counts']===$plan['counts'],'Schema probe changed counts');
+    clubPurgeCheck($changed['digest']!==$plan['digest'],'Schema change did not invalidate digest');
+    try{accountPurgeFixture($db,$owner,$plan['digest']);throw new RuntimeException('Stale schema digest accepted');}catch(DomainException $e){}
+    clubPurgeCheck((bool)query($db,'SELECT 1 FROM accounts WHERE login=?',$owner)->fetchColumn(),'Stale schema digest removed account');
+} finally {
+    $db->exec('ALTER TABLE gym_memberships DROP COLUMN fixture_purge_schema_probe');
+}
+clubPurgeCheck(accountPurgePlan($db,$owner)['digest']===$plan['digest'],'Schema probe cleanup changed plan');
 // Inject a failure inside the real fixture purge after dependent rows are changed.
 $injected=false;
 try {
