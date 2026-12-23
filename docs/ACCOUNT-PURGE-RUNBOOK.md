@@ -25,3 +25,7 @@ CI 51315390839 passed for commit 030188adefa7bf129effdc7ba02a6dd2c250bfa4. The p
 ## Reviewed foreign key contract
 
 Production inventory 51334818130 attempt 2 (after Apply 51340515273) contains 49 constraints / 52 column rows. The checked-in `scripts/account-purge-fk-contract.json` records ordered column pairs and update/delete rules; NO ACTION and RESTRICT are equivalent for InnoDB. Unknown or duplicate signatures block planning. Missing signatures are permitted for partial fixture schemas; this is not a proof of complete production metadata visibility. Production execution remains disabled.
+
+## Fixture content digest
+
+The plan digest now binds selected account-related row contents, including binary fields, related media blobs and their reference sets. Row hashes are sorted and not exported individually. This is a fixture-stage control, not a production authorization token. PDO buffering and large media memory use require bounded-load testing; concurrent writes require separate transaction/locking design. External data, unreviewed JSON references and backup retention are not covered by this digest. Production purge remains disabled.
