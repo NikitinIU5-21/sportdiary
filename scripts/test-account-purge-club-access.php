@@ -57,6 +57,14 @@ try{accountPurgeFixture($db,$owner,str_repeat('0',64));throw new RuntimeExceptio
 clubPurgeCheck((bool)query($db,'SELECT 1 FROM accounts WHERE login=?',$owner)->fetchColumn(),'Rejected digest removed account');
 clubPurgeCheck((int)query($db,'SELECT COUNT(*) FROM gym_memberships WHERE account_login=?',$owner)->fetchColumn()===1,'Rejected digest removed membership');
 clubPurgeCheck(accountPurgePlan($db,$owner)['digest']===$plan['digest'],'Rejected digest changed purge plan');
+// Force a late SQL failure after dependent rows have been removed.
+$db->exec("CREATE TRIGGER fixture_purge_fail BEFORE DELETE ON accounts FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='fixture purge rollback'");
+try {
+    try{accountPurgeFixture($db,$owner,$plan['digest']);throw new RuntimeException('Forced SQL failure unexpectedly succeeded');}catch(PDOException $e){clubPurgeCheck($e->getCode()==='45000','Unexpected SQL failure');}
+} finally {$db->exec('DROP TRIGGER fixture_purge_fail');}
+clubPurgeCheck(accountPurgePlan($db,$owner)['digest']===$plan['digest'],'Failed transaction changed purge plan');
+clubPurgeCheck((int)query($db,'SELECT COUNT(*) FROM gym_memberships WHERE account_login=?',$owner)->fetchColumn()===1,'Rollback lost membership');
+clubPurgeCheck(query($db,'SELECT redeemed_by FROM gym_access_codes WHERE id=?',$codeId)->fetchColumn()===$owner,'Rollback lost code actor');
 $result=accountPurgeFixture($db,$owner,$plan['digest']);
 clubPurgeCheck($result['purged']===true,'Account purge did not complete');
 clubPurgeCheck(!query($db,'SELECT 1 FROM accounts WHERE login=?',$owner)->fetchColumn(),'Account row remains after purge');
