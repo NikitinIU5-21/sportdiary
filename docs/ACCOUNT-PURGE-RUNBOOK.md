@@ -16,3 +16,8 @@
 CI 51309784935: success, включая MySQL fixture, rollback и проверку read-only Preview. Команда из корня репозитория: `php scripts/account-purge-preview.php --preview`; внутренний идентификатор передаётся через stdin, не аргументом командной строки. На REG.RU команда ещё не проверена. Preview не разрешает Apply.
 
 Перед реализацией production Apply обязательны: проверка полного инвентаря фактической схемы и внешних ссылок; решение оператора по журналам и срокам архивов; проверка восстановления без возврата удалённых данных; отдельное подтверждение конкретного плана с повторной проверкой digest под блокировкой. Digest количества строк не является доказательством неизменности содержимого; для production нужен дополнительный контроль версии/состояния. Не переносить fixture fault injection в production executor. Не использовать флаг CLI как единственный контроль доступа. До выполнения условий production executor остаётся недоступным.
+
+
+### Server metadata review before production approval
+
+CI 51315390839 passed for commit 030188adefa7bf129effdc7ba02a6dd2c250bfa4. The purge inventory rejects visible cross-schema inbound/outbound foreign keys and unreviewed triggers. An empty information_schema result is not proof of absence when metadata visibility is restricted. Before production approval, have an authorized database administrator verify complete FK and trigger visibility, review the actual schema and retention decisions, and record the evidence without exporting personal data. Until then production purge remains disabled. No new privileges or server software are required by this change.
