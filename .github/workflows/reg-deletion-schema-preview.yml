@@ -1,0 +1,63 @@
+name: REG.RU deletion schema Preview
+run-name: Deletion schema preview ${{ inputs.baseline }} / ${{ inputs.reviewed_sha }}
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: Exact installed baseline SHA
+        required: true
+        type: string
+      reviewed_sha:
+        description: Exact reviewed main SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  operation:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check reviewed main and CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+        run: |
+          set -euo pipefail
+          test "$REVIEWED_SHA" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&status=success" | jq -e --arg sha "$GITHUB_SHA" 'any(.workflow_runs[]; .head_sha==$sha and .head_branch=="main" and .conclusion=="success")'
+          python3 -m py_compile scripts/reg_driver.py scripts/reg_remote.py
+          python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
+      - name: Read-only schema inspection
+        env:
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: deletion_schema
+          BASELINE: ${{ inputs.baseline }}
+          DELETION_REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+          APPLY: 'false'
+        run: |
+          set -euo pipefail
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/deletion-preview.log"
+          grep -Fxq DELETION_SCHEMA_PREVIEW_ONLY "$RUNNER_TEMP/deletion-preview.log"
+          grep -Fxq DATABASE_NOT_MODIFIED "$RUNNER_TEMP/deletion-preview.log"
+          grep -Fxq SSH_REMOTE_OPERATION_OK "$RUNNER_TEMP/deletion-preview.log"
+          test "$(grep -Ec '^ACCOUNT_DELETION_SCHEMA=(PENDING|READY)$' "$RUNNER_TEMP/deletion-preview.log")" = 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deletion-schema-preview
+          path: ${{ runner.temp }}/deletion-preview.log

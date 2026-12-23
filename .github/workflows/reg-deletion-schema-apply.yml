@@ -1,0 +1,91 @@
+name: REG.RU deletion schema Apply
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: Exact installed baseline SHA
+        required: true
+        type: string
+      reviewed_sha:
+        description: Exact reviewed main SHA
+        required: true
+        type: string
+      preview_run_id:
+        description: Matching successful deletion schema Preview
+        required: true
+        type: string
+      confirmation:
+        description: Enter CREATE ACCOUNT DELETION TABLE
+        required: true
+        type: string
+        default: 'NO'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  operation:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check reviewed main and CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+        run: |
+          set -euo pipefail
+          test "$REVIEWED_SHA" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&status=success" | jq -e --arg sha "$GITHUB_SHA" 'any(.workflow_runs[]; .head_sha==$sha and .head_branch=="main" and .conclusion=="success")'
+          python3 -m py_compile scripts/reg_driver.py scripts/reg_remote.py
+          python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
+      - name: Verify exact successful Preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASELINE: ${{ inputs.baseline }}
+          PREVIEW_ID: ${{ inputs.preview_run_id }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          set -euo pipefail
+          test "$CONFIRMATION" = 'CREATE ACCOUNT DELETION TABLE'
+          [[ "$PREVIEW_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIEW_ID" | jq -e --arg sha "$GITHUB_SHA" --arg baseline "$BASELINE" '.head_sha==$sha and .head_branch=="main" and .event=="workflow_dispatch" and .status=="completed" and .conclusion=="success" and .path==".github/workflows/reg-deletion-schema-preview.yml" and .display_title==("Deletion schema preview "+$baseline+" / "+$sha)'
+          gh run download "$PREVIEW_ID" -n deletion-schema-preview -D "$RUNNER_TEMP/verified-deletion-preview"
+          log="$RUNNER_TEMP/verified-deletion-preview/deletion-preview.log"
+          for marker in DELETION_SCHEMA_PREVIEW_ONLY DATABASE_NOT_MODIFIED SSH_REMOTE_OPERATION_OK; do grep -Fxq "$marker" "$log"; done
+          test "$(grep -Ec '^ACCOUNT_DELETION_SCHEMA=(PENDING|READY)$' "$log")" = 1
+          state="$(grep -Ex 'ACCOUNT_DELETION_SCHEMA=(PENDING|READY)' "$log" | cut -d= -f2)"
+          printf 'DELETION_PREVIEW_STATE=%s\n' "$state" >> "$GITHUB_ENV"
+      - name: Apply additive schema only
+        env:
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: deletion_schema
+          BASELINE: ${{ inputs.baseline }}
+          DELETION_REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+          GH_TOKEN: ${{ github.token }}
+          DELETION_PREVIEW_ID: ${{ inputs.preview_run_id }}
+          DELETION_CONFIRMATION: ${{ inputs.confirmation }}
+          APPLY: 'true'
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/deletion-apply.log"
+          grep -Fxq ACCOUNT_DELETION_SCHEMA=READY "$RUNNER_TEMP/deletion-apply.log"
+          grep -Fxq SSH_REMOTE_OPERATION_OK "$RUNNER_TEMP/deletion-apply.log"
+          if grep -Fxq DELETION_SCHEMA_APPLY_OK "$RUNNER_TEMP/deletion-apply.log"; then
+            grep -Eq '^VERIFIED_BACKUP_ID=.+$' "$RUNNER_TEMP/deletion-apply.log"
+          else
+            grep -Fxq DELETION_SCHEMA_ALREADY_READY "$RUNNER_TEMP/deletion-apply.log"
+          fi
