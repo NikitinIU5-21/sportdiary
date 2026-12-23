@@ -53,6 +53,10 @@ clubPurgeCheck(($plan['counts']['gym_memberships']??0)===1,'Membership missing f
 clubPurgeCheck(($plan['counts']['gym_club_staff']??0)===2,'Club staff references missing from purge plan');
 clubPurgeCheck(($plan['counts']['gym_access_codes']??0)===1,'Access code actor references missing from purge plan');
 clubPurgeCheck(($plan['counts']['gym_access_challenges']??0)===1,'Challenge actor reference missing from purge plan');
+try{accountPurgeFixture($db,$owner,str_repeat('0',64));throw new RuntimeException('Invalid digest unexpectedly accepted');}catch(DomainException $e){}
+clubPurgeCheck((bool)query($db,'SELECT 1 FROM accounts WHERE login=?',$owner)->fetchColumn(),'Rejected digest removed account');
+clubPurgeCheck((int)query($db,'SELECT COUNT(*) FROM gym_memberships WHERE account_login=?',$owner)->fetchColumn()===1,'Rejected digest removed membership');
+clubPurgeCheck(accountPurgePlan($db,$owner)['digest']===$plan['digest'],'Rejected digest changed purge plan');
 $result=accountPurgeFixture($db,$owner,$plan['digest']);
 clubPurgeCheck($result['purged']===true,'Account purge did not complete');
 clubPurgeCheck(!query($db,'SELECT 1 FROM accounts WHERE login=?',$owner)->fetchColumn(),'Account row remains after purge');
