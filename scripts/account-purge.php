@@ -170,6 +170,14 @@ function accountPurgePlan(PDO $db,string $owner): array {
 function accountPurgeFixture(PDO $db,string $owner,string $digest,?callable $fixtureBeforeAccountDelete=null): array {
     if(PHP_SAPI!=='cli'||query($db,'SELECT DATABASE()')->fetchColumn()!=='lift_fixture')
         throw new DomainException('Fixture-only purge; production execution unavailable');
+    return accountPurgeTransaction($db,$owner,$digest,$fixtureBeforeAccountDelete);
+}
+
+// Shared transaction; non-fixture callers must pass the separate server CLI gate.
+function accountPurgeTransaction(PDO $db,string $owner,string $digest,?callable $fixtureBeforeAccountDelete=null): array {
+    if(PHP_SAPI!=='cli')throw new DomainException('CLI only');
+    if($fixtureBeforeAccountDelete!==null&&query($db,'SELECT DATABASE()')->fetchColumn()!=='lift_fixture')
+        throw new DomainException('Fixture injection forbidden');
     return catalogTransaction($db,function()use($db,$owner,$digest,$fixtureBeforeAccountDelete){
         query($db,'SELECT login FROM accounts WHERE login=? FOR UPDATE',$owner);
         $plan=accountPurgePlan($db,$owner);
