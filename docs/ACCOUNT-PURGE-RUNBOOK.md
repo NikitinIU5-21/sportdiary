@@ -21,3 +21,7 @@ CI 51309784935: success, включая MySQL fixture, rollback и провер�
 ### Server metadata review before production approval
 
 CI 51315390839 passed for commit 030188adefa7bf129effdc7ba02a6dd2c250bfa4. The purge inventory rejects visible cross-schema inbound/outbound foreign keys and unreviewed triggers. An empty information_schema result is not proof of absence when metadata visibility is restricted. Before production approval, have an authorized database administrator verify complete FK and trigger visibility, review the actual schema and retention decisions, and record the evidence without exporting personal data. Until then production purge remains disabled. No new privileges or server software are required by this change.
+
+## Reviewed foreign key contract
+
+Production inventory 51334818130 attempt 2 (after Apply 51340515273) contains 49 constraints / 52 column rows. The checked-in `scripts/account-purge-fk-contract.json` records ordered column pairs and update/delete rules; NO ACTION and RESTRICT are equivalent for InnoDB. Unknown or duplicate signatures block planning. Missing signatures are permitted for partial fixture schemas; this is not a proof of complete production metadata visibility. Production execution remains disabled.
