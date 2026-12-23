@@ -1,0 +1,27 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/account-deletion-schema.php';
+require __DIR__.'/mysql_fixture_schema.php';
+$db=new PDO('mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4','lift_fixture','fixture-only-password',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false]);
+if(PHP_SAPI!=='cli'||$db->query('SELECT DATABASE()')->fetchColumn()!=='lift_fixture')throw new RuntimeException('Fixture only');
+installFixtureSchema($db);
+function expectDeletionState(PDO $db,string $expected):void {
+    $actual=deletionSchemaState($db);
+    if($actual!==$expected)throw new RuntimeException("Expected $expected, got $actual");
+}
+expectDeletionState($db,'PENDING');
+$db->exec(file_get_contents(__DIR__.'/account-deletion-requests.sql'));
+try {
+    expectDeletionState($db,'READY');
+    expectDeletionState($db,'READY');
+    $db->exec('ALTER TABLE account_deletion_requests ADD COLUMN fixture_extra INT NULL');
+    expectDeletionState($db,'BLOCKED');
+    $db->exec('ALTER TABLE account_deletion_requests DROP COLUMN fixture_extra');
+    expectDeletionState($db,'READY');
+    $db->exec("ALTER TABLE account_deletion_requests ALTER COLUMN requested_at SET DEFAULT '2020-01-01 00:00:00'");
+    expectDeletionState($db,'BLOCKED');
+} finally {
+    $db->exec('DROP TABLE account_deletion_requests');
+}
+expectDeletionState($db,'PENDING');
+echo "ACCOUNT_DELETION_SCHEMA_MYSQL_OK\n";
