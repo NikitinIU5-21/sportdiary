@@ -8,6 +8,7 @@ $db=new PDO('mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4'
 gymInstall($db);
 if(gymClubAccessState($db)==='pending')gymClubAccessInstall($db);
 clubAdminAuditInstall($db);
+if(!accountPurgeHasTable($db,'gym_promotions'))$db->exec(file_get_contents(__DIR__.'/../lift-diary-private/gym-promo.sql'));
 if(!accountDeletionTable($db))$db->exec(file_get_contents(__DIR__.'/account-deletion-requests.sql'));
 $owner='club-purge-fixture';$other='club-purge-other';$gym='club-access-purge-fixture';
 foreach([[$owner,0],[$other,0]] as [$login,$active]){
@@ -21,6 +22,8 @@ query($db,'DELETE FROM gym_club_staff WHERE gym_id=?',$gym);
 query($db,'DELETE FROM gym_access_codes WHERE gym_id=?',$gym);
 query($db,'DELETE FROM account_deletion_requests WHERE owner=?',$owner);
 $now=(new DateTimeImmutable('now',new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
+query($db,"INSERT INTO gym_promotions(gym_id,title,body,cta,updated_at) VALUES(?,?,?, ?,?) ON DUPLICATE KEY UPDATE title=VALUES(title)",$gym,'Fixture promotion','Fixture body','Fixture CTA',$now);
+query($db,"INSERT INTO gym_promo_daily(gym_id,day,placement,impressions,clicks) VALUES(?,'2026-01-01','qr',2,1) ON DUPLICATE KEY UPDATE impressions=2,clicks=1",$gym);
 $codeId=bin2hex(random_bytes(16));$hash=hash('sha256',random_bytes(32),true);
 query($db,'INSERT INTO gym_access_codes(id,gym_id,code_hash,code_hint,issued_by,issued_at,expires_at,redeemed_by,redeemed_at,revoked_by,revoked_at)
  VALUES(?,?,?,?,?,?,?,?,?,?,?)',$codeId,$gym,$hash,'8K2P',$owner,$now,'2030-01-01 00:00:00.000000',$owner,$now,$owner,$now);
@@ -64,6 +67,10 @@ clubPurgeCheck($challenge&&$challenge['consumed_by']===null&&$challenge['consume
 query($db,'DELETE FROM gym_access_challenges WHERE access_code_id=?',$codeId);
 query($db,'DELETE FROM gym_club_staff WHERE gym_id=?',$gym);
 query($db,'DELETE FROM gym_access_codes WHERE gym_id=?',$gym);
+clubPurgeCheck((int)query($db,'SELECT impressions FROM gym_promo_daily WHERE gym_id=?',$gym)->fetchColumn()===2,'Club promotion statistics changed');
+clubPurgeCheck(query($db,'SELECT title FROM gym_promotions WHERE gym_id=?',$gym)->fetchColumn()==='Fixture promotion','Club promotion changed');
+query($db,'DELETE FROM gym_promo_daily WHERE gym_id=?',$gym);
+query($db,'DELETE FROM gym_promotions WHERE gym_id=?',$gym);
 query($db,'DELETE FROM gym_locations WHERE id=?',$gym);
 clubPurgeCheck((int)query($db,'SELECT COUNT(*) FROM club_admin_audit WHERE target_login=?',$other)->fetchColumn()===1,'Unrelated administrative history changed during athlete purge');
 query($db,'DELETE FROM club_admin_audit WHERE target_login=?',$other);
