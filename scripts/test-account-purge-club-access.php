@@ -71,6 +71,14 @@ try {
     $db->exec('ALTER TABLE gym_memberships DROP COLUMN fixture_purge_schema_probe');
 }
 clubPurgeCheck(accountPurgePlan($db,$owner)['digest']===$plan['digest'],'Schema probe cleanup changed plan');
+// A new FK between known tables must be rejected even with no affected rows.
+$db->exec('ALTER TABLE gym_memberships ADD COLUMN fixture_fk_probe VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NULL, ADD CONSTRAINT fixture_purge_unknown_fk FOREIGN KEY (fixture_fk_probe) REFERENCES accounts(login) ON DELETE CASCADE');
+try {
+    try{accountPurgePlan($db,$owner);throw new RuntimeException('Unknown FK accepted');}
+    catch(DomainException $e){clubPurgeCheck($e->getMessage()==='Unreviewed foreign key signature; purge blocked','Unexpected FK rejection');}
+} finally {
+    $db->exec('ALTER TABLE gym_memberships DROP FOREIGN KEY fixture_purge_unknown_fk, DROP COLUMN fixture_fk_probe');
+}
 // Inject a failure inside the real fixture purge after dependent rows are changed.
 $injected=false;
 try {
