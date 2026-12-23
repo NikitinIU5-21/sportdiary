@@ -57,16 +57,17 @@ try{accountPurgeFixture($db,$owner,str_repeat('0',64));throw new RuntimeExceptio
 clubPurgeCheck((bool)query($db,'SELECT 1 FROM accounts WHERE login=?',$owner)->fetchColumn(),'Rejected digest removed account');
 clubPurgeCheck((int)query($db,'SELECT COUNT(*) FROM gym_memberships WHERE account_login=?',$owner)->fetchColumn()===1,'Rejected digest removed membership');
 clubPurgeCheck(accountPurgePlan($db,$owner)['digest']===$plan['digest'],'Rejected digest changed purge plan');
-// Verify that changes made before a synthetic failure are rolled back.
-// This does not claim coverage of a failure inside accountPurgeFixture itself.
-$db->beginTransaction();
+// Inject a failure inside the real fixture purge after dependent rows are changed.
+$injected=false;
 try {
-    query($db,'UPDATE gym_access_codes SET redeemed_by=NULL WHERE redeemed_by=?',$owner);
-    query($db,'DELETE FROM gym_memberships WHERE account_login=?',$owner);
-    throw new DomainException('Synthetic abort after partial purge');
-} catch(DomainException $e) {
-    $db->rollBack();
-}
+    accountPurgeFixture($db,$owner,$plan['digest'],function()use($db,$owner,$codeId,&$injected){
+        clubPurgeCheck((int)query($db,'SELECT COUNT(*) FROM gym_memberships WHERE account_login=?',$owner)->fetchColumn()===0,'Failure injection too early');
+        clubPurgeCheck(query($db,'SELECT redeemed_by FROM gym_access_codes WHERE id=?',$codeId)->fetchColumn()===null,'Code actor not cleared before failure');
+        $injected=true;
+        throw new DomainException('Synthetic late purge failure');
+    });
+    throw new RuntimeException('Injected failure unexpectedly succeeded');
+} catch(DomainException $e) {clubPurgeCheck($injected&&$e->getMessage()==='Synthetic late purge failure','Unexpected failure');}
 clubPurgeCheck(accountPurgePlan($db,$owner)['digest']===$plan['digest'],'Failed transaction changed purge plan');
 clubPurgeCheck((int)query($db,'SELECT COUNT(*) FROM gym_memberships WHERE account_login=?',$owner)->fetchColumn()===1,'Rollback lost membership');
 clubPurgeCheck(query($db,'SELECT redeemed_by FROM gym_access_codes WHERE id=?',$codeId)->fetchColumn()===$owner,'Rollback lost code actor');
