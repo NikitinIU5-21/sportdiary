@@ -75,7 +75,34 @@ function accountPurgeHasTable(PDO $db,string $table): bool {
     return (bool)query($db,"SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND TABLE_TYPE='BASE TABLE'",$table)->fetchColumn();
 }
 
-// Fixture-only content binding. Binary-safe serialization, order-independent row hashes.
+// Hash each column in MySQL with explicit NULL framing and fixed-width hashes.
+function accountPurgeRowHashSql(PDO $db,string $table,string $alias): string {
+    $columns=query($db,'SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? ORDER BY ORDINAL_POSITION',$table)->fetchAll(PDO::FETCH_COLUMN);
+    if(!$columns)throw new DomainException('Missing content digest columns');
+    $parts=[];
+    foreach($columns as $column){
+        $field=$alias.'.`'.str_replace('`','``',$column).'`';
+        $parts[]="IF($field IS NULL,'N',CONCAT('V',SHA2(CAST($field AS BINARY),256)))";
+    }
+    return 'SHA2(CONCAT('.implode(',',$parts).'),256)';
+}
+
+function accountPurgeHashRows(PDO $db,$ctx,string $tag,string $sql,string ...$args): void {
+    // Limit buffered result size to fixed-width hashes; fail closed above cap.
+    $stmt=query($db,$sql.' ORDER BY 1 LIMIT 100001',...$args);
+    hash_update($ctx,serialize($tag));
+    $count=0;
+    try{
+        while(($hash=$stmt->fetchColumn())!==false){
+            if(++$count>100000||!is_string($hash)||!preg_match('/^[a-f0-9]{64}$/D',$hash))
+                throw new DomainException('Content digest limit or invalid row hash');
+            hash_update($ctx,$hash);
+        }
+    }finally{$stmt->closeCursor();}
+    hash_update($ctx,serialize($count));
+}
+
+// Fixture-only content binding. Binary-safe SQL column hashes, order-independent row hashes.
 // Never expose individual row hashes or contents in the plan.
 function accountPurgeContentDigest(PDO $db,string $owner,array $inventory): string {
     $filters=[];
@@ -91,24 +118,15 @@ function accountPurgeContentDigest(PDO $db,string $owner,array $inventory): stri
     foreach($filters as $table=>$columns){
         if(!accountPurgeHasTable($db,$table))continue;
         $where=implode(' OR ',array_map(static fn($c)=>"$c=?",$columns));
-        $stmt=query($db,"SELECT * FROM $table WHERE $where",...array_fill(0,count($columns),$owner));
-        $hashes=[];
-        while($row=$stmt->fetch(PDO::FETCH_NUM))$hashes[]=hash('sha256',serialize($row));
-        $stmt->closeCursor();
-        sort($hashes,SORT_STRING);
-        hash_update($ctx,serialize([$table,$hashes]));
+        $expr=accountPurgeRowHashSql($db,$table,'t');
+        accountPurgeHashRows($db,$ctx,$table,"SELECT $expr FROM $table t WHERE $where",...array_fill(0,count($columns),$owner));
     }
     // Include referenced blobs and other owners' links to those blobs, because
     // orphan cleanup depends on the full reference set.
-    foreach([
-        'SELECT b.* FROM exercise_media_blobs b WHERE EXISTS (SELECT 1 FROM exercise_media_links l WHERE l.hash=b.hash AND l.owner=?)',
-        'SELECT l.* FROM exercise_media_links l WHERE EXISTS (SELECT 1 FROM exercise_media_links own WHERE own.hash=l.hash AND own.owner=?)'
-    ] as $sql){
-        $stmt=query($db,$sql,$owner);$hashes=[];
-        while($row=$stmt->fetch(PDO::FETCH_NUM))$hashes[]=hash('sha256',serialize($row));
-        $stmt->closeCursor();sort($hashes,SORT_STRING);
-        hash_update($ctx,serialize($hashes));
-    }
+    $blob=accountPurgeRowHashSql($db,'exercise_media_blobs','b');
+    $link=accountPurgeRowHashSql($db,'exercise_media_links','l');
+    accountPurgeHashRows($db,$ctx,'referenced-blobs',"SELECT $blob FROM exercise_media_blobs b WHERE EXISTS (SELECT 1 FROM exercise_media_links l WHERE l.hash=b.hash AND l.owner=?)",$owner);
+    accountPurgeHashRows($db,$ctx,'all-blob-links',"SELECT $link FROM exercise_media_links l WHERE EXISTS (SELECT 1 FROM exercise_media_links own WHERE own.hash=l.hash AND own.owner=?)",$owner);
     return hash_final($ctx);
 }
 
