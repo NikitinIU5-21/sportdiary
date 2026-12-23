@@ -79,6 +79,18 @@ try {
 } finally {
     $db->exec('ALTER TABLE gym_memberships DROP FOREIGN KEY fixture_purge_unknown_fk, DROP COLUMN fixture_fk_probe');
 }
+// A same-count content change must invalidate the reviewed plan.
+query($db,'UPDATE gym_access_codes SET code_hint=? WHERE id=?','9K2P',$codeId);
+try {
+    $changed=accountPurgeReadOnlyPreview($db,$owner);
+    clubPurgeCheck($changed['counts']===$plan['counts'],'Content probe changed counts');
+    clubPurgeCheck($changed['digest']!==$plan['digest'],'Content change did not invalidate digest');
+    try{accountPurgeFixture($db,$owner,$plan['digest']);throw new RuntimeException('Stale content digest accepted');}catch(DomainException $e){}
+    clubPurgeCheck((bool)query($db,'SELECT 1 FROM accounts WHERE login=?',$owner)->fetchColumn(),'Stale content digest removed account');
+} finally {
+    query($db,'UPDATE gym_access_codes SET code_hint=? WHERE id=?','8K2P',$codeId);
+}
+clubPurgeCheck(accountPurgePlan($db,$owner)['digest']===$plan['digest'],'Content probe cleanup changed plan');
 // Inject a failure inside the real fixture purge after dependent rows are changed.
 $injected=false;
 try {
