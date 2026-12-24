@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+test "${GITHUB_ACTIONS:-}" = true
+test ! -e lift-diary-private/config.php
+tmp=$(mktemp -d)
+pid=''
+trap 'rm -f lift-diary-private/config.php; if [ -n "$pid" ]; then kill "$pid" 2>/dev/null || true; fi; rm -rf "$tmp"' EXIT
+umask 077
+cat > lift-diary-private/config.php <<'PHP'
+<?php return ['db_host'=>'127.0.0.1','db_name'=>'lift_fixture','db_user'=>'lift_fixture','db_password'=>'fixture-only-password','origin'=>'http://localhost:8765','require_https'=>false];
+PHP
+php -S localhost:8765 -t www/mysportdairy.ru scripts/onboarding-http-router.php > "$tmp/server.log" 2>&1 &
+pid=$!
+for i in $(seq 1 50); do
+ if curl -fsS http://localhost:8765/ >/dev/null; then break; fi
+ sleep 0.2
+done
+url=http://localhost:8765/api
+request() {
+ local expected=$1; shift
+ local actual
+ actual=$(curl -sS -o "$tmp/response" -w '%{http_code}' "$@")
+ if [ "$actual" != "$expected" ]; then
+  echo "Expected HTTP $expected, got $actual"; cat "$tmp/response"; cat "$tmp/server.log"; exit 1
+ fi
+}
+request 401 "$url/gym/floor-map?gym=floor-map-fixture"
+request 401 "$url/gym/floor-map/admin?gym=floor-map-fixture"
+request 403 -H 'Origin: https://invalid.example' -H 'Content-Type: application/json' -d '{}' "$url/gym/floor-map/admin"
+echo GYM_FLOOR_MAP_HTTP_ANONYMOUS_AND_ORIGIN_OK
