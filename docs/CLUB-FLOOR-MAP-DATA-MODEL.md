@@ -374,3 +374,6 @@ Existing exercise-tools technique button opens exerciseDescription and mountGymE
 
 ## 61. Exercise component browser regression
 Dedicated Chromium/WebKit journey now mounts real mountGymExercise with workoutContext and two authorized clubs, asserts selected-club filtering and clicks actual navigation button. Full app workout screen still not exercised. CI 1685 and browser 9 were pending before this change.
+
+## 62. Release preparation
+CI 1686 and browser 10 passed at 67ce2a7. Architecture consolidated in 411f4d1. Generic REG.RU deploy rejects new migration SQL; preserve this guard. Git-only floor_map_release_plan.py enumerates 18 exact files (12 additions, 6 modifications) relative to branch base 0d149f4; actual installed baseline must be independently verified. Added fixture tests for exact package, extra/deleted files, wrong checkout and Apache injection. Dedicated remote migration and release workflow remain pending; no production contact.
