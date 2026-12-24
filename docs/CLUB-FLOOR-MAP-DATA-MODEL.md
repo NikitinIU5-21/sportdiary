@@ -371,3 +371,6 @@ Bump shell cache floor-map1; include four floor-map modules and refresh .mjs as 
 
 ## 60. Workout context
 Existing exercise-tools technique button opens exerciseDescription and mountGymExercise. Pass explicit workoutContext from that button; filter equipment by readTrainingGym(scope) only in workout context. No club preference means all authorized clubs. Preference is account-scoped, not persisted per workout; no claim of historical club binding. Browser acceptance of actual workout entry pending.
+
+## 61. Exercise component browser regression
+Dedicated Chromium/WebKit journey now mounts real mountGymExercise with workoutContext and two authorized clubs, asserts selected-club filtering and clicks actual navigation button. Full app workout screen still not exercised. CI 1685 and browser 9 were pending before this change.
