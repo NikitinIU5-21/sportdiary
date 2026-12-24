@@ -58,6 +58,7 @@ $db=new PDO("mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4"
 $db->beginTransaction();
 $logins=["floor-map-manager-fixture","floor-map-foreign-fixture"];
 $db->prepare("DELETE FROM gym_club_staff WHERE account_login IN (?,?)")->execute($logins);
+$db->prepare("DELETE FROM sessions WHERE login IN (?,?)")->execute($logins);
 $db->prepare("DELETE FROM accounts WHERE login IN (?,?)")->execute($logins);
 $db->prepare("UPDATE gym_memberships SET status=? WHERE gym_id=? AND account_login=?")->execute(["suspended","floor-map-fixture","floor-map-member-fixture"]);
 $db->commit();
