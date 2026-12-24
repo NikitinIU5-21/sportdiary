@@ -130,3 +130,37 @@ function gymFloorMapRemoveEquipment(PDO $db,array $user,string $gymId,int $expec
         return ['instanceId'=>$instanceId];
     });
 }
+
+// Restore only existing structural identities; never recreate deleted inventory.
+// Historical rooms moved to another floor require explicit reconciliation.
+function gymFloorMapRestoreDraft(PDO $db,array $user,string $gymId,int $expected,int $sourceRevision): array {
+    return gymFloorMapDraftEdit($db,$user,$gymId,$expected,function()use($db,$user,$gymId,$sourceRevision){
+        $preview=gymFloorMapRestorePreview($db,$user,$gymId,$sourceRevision);
+        if(!$preview['inventoryCompatible'])throw new DomainException('Historical inventory unavailable',409);
+        $map=$preview['map'];
+        foreach($map['plans'] as $p)gymFloorMapGeometry($p['layout']);
+        // Reject unsupported historical structure before mutating anything.
+        foreach($map['floors'] as $f)if(!query($db,'SELECT id FROM gym_floor_levels WHERE id=? AND gym_id=? FOR UPDATE',$f['id'],$gymId)->fetchColumn())throw new DomainException('Historical floor unavailable',409);
+        foreach($map['rooms'] as $r)if(!query($db,'SELECT id FROM gym_floor_rooms WHERE id=? AND gym_id=? AND floor_id=? FOR UPDATE',$r['id'],$gymId,$r['floor_id'])->fetchColumn())throw new DomainException('Historical room unavailable',409);
+        foreach($map['placements'] as $p){
+            if(!query($db,'SELECT i.id FROM gym_equipment_instances i JOIN gym_equipment e ON e.id=i.equipment_id WHERE i.id=? AND e.gym_id=? AND e.archived=0 AND i.archived=0 AND i.presence_confirmed=1 FOR UPDATE',$p['instance_id'],$gymId)->fetchColumn())throw new DomainException('Historical equipment unavailable',409);
+            $owner=query($db,'SELECT gym_id FROM gym_equipment_placements WHERE instance_id=? FOR UPDATE',$p['instance_id'])->fetchColumn();
+            if($owner!==false&&$owner!==$gymId)throw new DomainException('Historical placement ownership conflict',409);
+            if((float)$p['width_m']<=0||(float)$p['depth_m']<=0)throw new DomainException('Invalid historical dimensions',409);
+        }
+        query($db,'UPDATE gym_floor_rooms SET archived_at=UTC_TIMESTAMP(6),revision=revision+1,updated_at=UTC_TIMESTAMP(6) WHERE gym_id=? AND archived_at IS NULL',$gymId);
+        query($db,'UPDATE gym_floor_levels SET archived_at=UTC_TIMESTAMP(6),revision=revision+1,updated_at=UTC_TIMESTAMP(6) WHERE gym_id=? AND archived_at IS NULL',$gymId);
+        foreach($map['floors'] as $f)query($db,'UPDATE gym_floor_levels SET name=?,sort_order=?,archived_at=NULL,revision=revision+1,updated_at=UTC_TIMESTAMP(6) WHERE id=? AND gym_id=?',gymFloorMapName($f['name'],100),$f['sort_order'],$f['id'],$gymId);
+        foreach($map['rooms'] as $r)query($db,'UPDATE gym_floor_rooms SET name=?,sort_order=?,origin_x_m=?,origin_y_m=?,rotation_deg=?,archived_at=NULL,revision=revision+1,updated_at=UTC_TIMESTAMP(6) WHERE id=? AND gym_id=?',gymFloorMapName($r['name'],120),$r['sort_order'],$r['origin_x_m'],$r['origin_y_m'],$r['rotation_deg'],$r['id'],$gymId);
+        // Keep plan identities and history. Clear geometry of restored rooms absent from snapshot.
+        foreach($map['rooms'] as $r)query($db,'UPDATE gym_floor_plans SET layout_json=?,revision=revision+1,updated_by=?,updated_at=UTC_TIMESTAMP(6) WHERE room_id=? AND gym_id=?',json_encode(['version'=>1,'walls'=>[],'objects'=>[]],JSON_THROW_ON_ERROR),$user['login'],$r['id'],$gymId);
+        foreach($map['plans'] as $p){
+            $plan=query($db,'SELECT id FROM gym_floor_plans WHERE room_id=? AND gym_id=? FOR UPDATE',$p['room_id'],$gymId)->fetchColumn();
+            if(!$plan)throw new DomainException('Historical plan unavailable',409);
+            query($db,'UPDATE gym_floor_plans SET layout_json=?,revision=revision+1,updated_by=?,updated_at=UTC_TIMESTAMP(6) WHERE id=? AND gym_id=?',json_encode(gymFloorMapGeometry($p['layout']),JSON_THROW_ON_ERROR),$user['login'],$plan,$gymId);
+        }
+        query($db,'DELETE FROM gym_equipment_placements WHERE gym_id=?',$gymId);
+        foreach($map['placements'] as $p)query($db,'INSERT INTO gym_equipment_placements(instance_id,gym_id,floor_id,room_id,x_m,y_m,width_m,depth_m,rotation_deg,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',$p['instance_id'],$gymId,$p['floor_id'],$p['room_id'],$p['x_m'],$p['y_m'],$p['width_m'],$p['depth_m'],$p['rotation_deg'],$user['login']);
+        return ['sourceRevision'=>$sourceRevision];
+    });
+}
