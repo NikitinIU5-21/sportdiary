@@ -77,6 +77,8 @@ jobs:
         run: php scripts/test-gym-instances-mysql.php
       - name: Floor map schema, ownership constraints and guarded installer
         run: php scripts/test-gym-floor-map-mysql.php
+      - name: Floor map real HTTP entrypoint and origin guard
+        run: bash scripts/test-gym-floor-map-http.sh
       - name: Club access schema, constraints and repeatable installer
         run: php scripts/test-gym-club-access-mysql.php
       - name: Club access code lifecycle, activation and admin API
