@@ -14,3 +14,40 @@ function gymFloorMapReadEndpoint(PDO $db,array $user,string $path,bool $post):vo
  }catch(DomainException $e){fail($e->getMessage(),$e->getCode());}
  catch(RuntimeException $e){fail('Карта клуба недоступна.',503);}
 }
+
+function gymFloorMapAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body):void {
+ require_once __DIR__.'/gym-floor-map-draft.php';
+ if(!empty($user['temporary'])||isset($_GET['athlete'])||empty($user['login'])){fail('Недостаточно прав.',403);return;}
+ $gym=$post?($body->gym??null):($_GET['gym']??null);
+ if(!gymId($gym)){fail('Некорректный клуб.',422);return;}
+ try {
+  if(!gymCanManage($db,$user,$gym))throw new DomainException('Club access denied',403);
+  if(gymFloorMapState($db)!=='ready')throw new DomainException('Floor map unavailable',503);
+  if(!$post){
+   $action=$_GET['action']??'draft';
+   if($action==='history'){respond(['history'=>gymFloorMapHistory($db,$user,$gym)]);return;}
+   if($action!=='draft')throw new DomainException('Invalid action',422);
+   $db->beginTransaction();
+   try{
+    $state=query($db,'SELECT draft_revision,published_revision FROM gym_floor_map_state WHERE gym_id=?',$gym)->fetch();
+    $map=gymFloorMapSnapshot($db,$gym);
+    $db->commit();
+   }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+   respond(['draftRevision'=>(int)($state['draft_revision']??1),'publishedRevision'=>isset($state['published_revision'])?(int)$state['published_revision']:null,'map'=>$map]);return;
+  }
+  $expected=$body->expectedRevision??null;
+  if(!is_int($expected)||$expected<1||$expected>4294967295)throw new DomainException('Invalid revision',422);
+  $str=static function(string $k)use($body):string{if(!is_string($body->$k??null))throw new DomainException('Invalid field: '.$k,422);return $body->$k;};
+  $order=$body->order??0;
+  if(!is_int($order)||$order< -2147483648||$order>2147483647)throw new DomainException('Invalid order',422);
+  $result=match($body->action??null){
+   'createFloor'=>gymFloorMapCreateFloor($db,$user,$gym,$expected,$str('name'),$order),
+   'createRoom'=>gymFloorMapCreateRoom($db,$user,$gym,$expected,$str('floorId'),$str('name'),$order),
+   'editNode'=>gymFloorMapEditNode($db,$user,$gym,$expected,$str('kind'),$str('id'),$str('name'),$order),
+   'archiveNode'=>gymFloorMapArchiveNode($db,$user,$gym,$expected,$str('kind'),$str('id')),
+   default=>throw new DomainException('Invalid action',422)
+  };
+  respond($result);
+ }catch(DomainException $e){fail($e->getMessage(),$e->getCode());}
+ catch(RuntimeException $e){fail('Карта клуба недоступна.',503);}
+}
