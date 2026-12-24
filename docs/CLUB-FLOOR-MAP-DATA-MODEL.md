@@ -353,3 +353,6 @@ CI 1672 / 51654454539 completed successfully for 3a9d7cc; deployment skipped. Ed
 
 ## 54. Selection and club context
 CI 1673 (51655119536) succeeded for 8125b5a. Restore floor selection on rejected dirty navigation, restore room selector on decode failure, clear selection when empty, lock concurrent admin actions, remove Boomerang-specific catalog loading and export metadata. Dedicated browser acceptance remains pending.
+
+## 55. Editor session regression
+Added Node test for inline HTML script syntax, empty room, dirty navigation and publish guards, atomic save roundtrip, publication separation, conflict invalidation without retry, and discard. Wired into MySQL workflow. This is not a real browser UI test. CI 1674 was running at inspection; new test result pending.
