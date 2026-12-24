@@ -290,3 +290,6 @@ CI #1643 fully green. Network test preparation identified missing floor-map rout
 
 ## 33. Real HTTP transport smoke
 CI #1645 green after retry, without test changes. Added CI-only loopback PHP server using existing public entrypoint router, temporary fixture config, cleanup trap, anonymous 401 and foreign-origin POST 403 checks. Authenticated network sessions are not covered yet. New CI pending.
+
+## 34. Authenticated HTTP administrator session
+CI #1647 green with anonymous/origin marker. Corrected synthetic admin identity to super_admin and used application password hashing. Added actual login cookie, admin draft and published reads, stale write 409, logout and revoked-session 401. Club administrator and athlete network sessions remain pending. New CI pending.
