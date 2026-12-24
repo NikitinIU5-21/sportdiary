@@ -315,6 +315,9 @@ def manifest(obj):
 def current(p):
     return digest(p) if p.exists() else None
 
+FLOOR_MAP_FILES = set(["lift-diary-private/account-purge-fk-contract.json","lift-diary-private/account-purge.php","lift-diary-private/api.php","lift-diary-private/gym-floor-map-draft.php","lift-diary-private/gym-floor-map-endpoint.php","lift-diary-private/gym-floor-map-geometry.php","lift-diary-private/gym-floor-map-publication.php","lift-diary-private/gym-floor-map.php","lift-diary-private/gym-floor-map.sql","lift-diary-private/migrate-gym-floor-map.php","www/mysportdairy.ru/app.js","www/mysportdairy.ru/boomerang-floor-plan-v8-5-club-equipment-photos.html","www/mysportdairy.ru/gym-floor-map-adapter.mjs","www/mysportdairy.ru/gym-floor-map-client.mjs","www/mysportdairy.ru/gym-floor-map-editor-session.mjs","www/mysportdairy.ru/gym-floor-map-view.mjs","www/mysportdairy.ru/gym.js","www/mysportdairy.ru/sw.js"])
+FLOOR_MAP_NEW = set(["lift-diary-private/gym-floor-map-draft.php","lift-diary-private/gym-floor-map-endpoint.php","lift-diary-private/gym-floor-map-geometry.php","lift-diary-private/gym-floor-map-publication.php","lift-diary-private/gym-floor-map.php","lift-diary-private/gym-floor-map.sql","lift-diary-private/migrate-gym-floor-map.php","www/mysportdairy.ru/boomerang-floor-plan-v8-5-club-equipment-photos.html","www/mysportdairy.ru/gym-floor-map-adapter.mjs","www/mysportdairy.ru/gym-floor-map-client.mjs","www/mysportdairy.ru/gym-floor-map-editor-session.mjs","www/mysportdairy.ru/gym-floor-map-view.mjs"])
+
 def plan(home, payload):
     old, new = manifest(payload["baseline"]), manifest(payload["target"])
     require(COMMIT.fullmatch(payload["baseline_commit"]) and COMMIT.fullmatch(payload["target_commit"]), "Invalid commit")
@@ -390,13 +393,19 @@ def plan(home, payload):
             require(payload.get("confirmation")=="APPLY CLUB PROMO APP" and isinstance(payload.get("preview_id"),str) and re.fullmatch(r"[0-9]+",payload["preview_id"]),"Club promotion release requires confirmed app Preview")
         else:
             require("preview_id" not in payload and "confirmation" not in payload,"Invalid Club promotion preview arguments")
+    floor_map=payload.get("operation")=="floor_map_release"
+    if floor_map:
+        require(set(changed)==FLOOR_MAP_FILES and set(new)-set(old)==FLOOR_MAP_NEW,"Floor map release requires exact reviewed files")
+        require(type(payload.get("apply")) is bool,"Explicit floor map mode required")
+        if payload["apply"]:
+            require(payload.get("confirmation")=="APPLY FLOOR MAP" and isinstance(payload.get("preview_id"),str) and re.fullmatch(r"[0-9]+",payload["preview_id"]) and payload.get("preview_state") in {"pending","ready"},"Confirmed floor map Preview required")
     for name in changed:
         p = allowed(name)
         wardrobe_fit=name.startswith(ROOTS[0]+"/avatar/wardrobe/fit/") and p.suffix.lower()==".bin"
         reviewed_root_config=name==ROOTS[0]+"/.htaccess"
         gym_exception=(gym and name in GYM_MIGRATION_FILES or qr and name in QR_SCHEMA_FILES or club and name in CLUB_SCHEMA_FILES) and name not in old
-        require((aead and name==ROOTS[1]+"/gym-club-access.sql") or (roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or (qr_upgrade and name in presence_files) or gym_exception or (body_v6 and name in BODY_V6_SQL) or (recovery and name in RECOVERY_PREVIEW_NEW) or (promo and name in CLUB_PROMO_PREVIEW_FILES) or reviewed_root_config or wardrobe_fit or p.suffix.lower() in {".php",".js",".css",".html",".json",".webmanifest",".webp",".png",".jpg",".jpeg",".svg",".glb",".txt",".woff2"}, "Manual review required for " + name)
-        require((roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or (qr_upgrade and name in presence_files) or gym_exception or (recovery and name in RECOVERY_PREVIEW_NEW) or (promo and name in CLUB_PROMO_PREVIEW_FILES) or not (p.name.startswith("migrate-") or p.name in {"install.php","composer.json","composer.lock"} or p.name.startswith("uninstall")), "Migration/dependency changes require manual release")
+        require((aead and name==ROOTS[1]+"/gym-club-access.sql") or (roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or (qr_upgrade and name in presence_files) or gym_exception or (body_v6 and name in BODY_V6_SQL) or (recovery and name in RECOVERY_PREVIEW_NEW) or (promo and name in CLUB_PROMO_PREVIEW_FILES) or (floor_map and name in FLOOR_MAP_NEW) or reviewed_root_config or wardrobe_fit or p.suffix.lower() in {".php",".js",".css",".html",".json",".webmanifest",".webp",".png",".jpg",".jpeg",".svg",".glb",".txt",".woff2"}, "Manual review required for " + name)
+        require((roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or (qr_upgrade and name in presence_files) or gym_exception or (recovery and name in RECOVERY_PREVIEW_NEW) or (promo and name in CLUB_PROMO_PREVIEW_FILES) or (floor_map and name in FLOOR_MAP_NEW) or not (p.name.startswith("migrate-") or p.name in {"install.php","composer.json","composer.lock"} or p.name.startswith("uninstall")), "Migration/dependency changes require manual release")
     drift = [name for name,h in old.items() if current(safe_path(home,name)) != h]
     require(not drift, "Baseline differs: " + ", ".join(drift[:12]) + " (total " + str(len(drift)) + ")")
     require(all(current(safe_path(home,n)) is None for n in new.keys() - old.keys()), "New file conflicts with existing untracked file")
@@ -669,6 +678,11 @@ def deploy(home,store,payload):
     promo = payload.get("operation") == "club_promo_release"
     motion = payload.get("operation") in {"motion_calibration_release","motion_wrist_release"}
     wrist = payload.get("operation") == "motion_wrist_release"
+    floor_map=payload.get("operation")=="floor_map_release"
+    if floor_map:
+        floor_state=run_floor_map_migration(home,store,blobs,False)
+        print("FLOOR_MAP_SCHEMA_STATE="+floor_state.upper(),flush=True)
+        if payload["apply"]:require(floor_state==payload["preview_state"],"Floor map schema changed since Preview")
     if recovery: recovery_release_schema_ready(home,store,payload,blobs)
     if promo: club_promo_release_schema_ready(home,store,payload,blobs)
     if regular:run_onboarding_migration(home,store,payload,False)
@@ -696,6 +710,9 @@ def deploy(home,store,payload):
     kind=release_backup_kind(payload.get("operation"),blobs)
     dest = backup(home,store,kind,blobs) if kind=="files" else backup(home,store)
     if motion:
+        verify_backup(dest)
+        print("VERIFIED_BACKUP_ID="+dest.name,flush=True)
+    if floor_map:
         verify_backup(dest)
         print("VERIFIED_BACKUP_ID="+dest.name,flush=True)
     # Recheck after backup, before changing anything.
@@ -739,6 +756,11 @@ def deploy(home,store,payload):
         verify_journal(dest)
     write_json(store / "active.json",{"id":dest.name})
     try:
+        if floor_map:
+            require(run_floor_map_migration(home,store,blobs,False)==floor_state,"Floor map schema changed after backup")
+            require(run_floor_map_migration(home,store,blobs,True)=="ready","Floor map migration failed")
+            require(run_floor_map_migration(home,store,blobs,False)=="ready","Floor map postcondition failed")
+            print("FLOOR_MAP_SCHEMA_READY",flush=True)
         if audit:
             require(run_club_admin_audit_migration(home,store,blobs,True)=="ready","Club admin audit migration postcondition failed")
         if roles:
@@ -2514,7 +2536,7 @@ def dispatch(home,store,payload):
     mode = payload["operation"]
     if mode == "backup":
         backup(home,store)
-    elif mode in {"deploy","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release","gym_code_aead_release","account_role_release","club_admin_audit_release","recovery_release","club_promo_release","motion_calibration_release","motion_wrist_release"}:
+    elif mode in {"deploy","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release","gym_code_aead_release","account_role_release","club_admin_audit_release","recovery_release","club_promo_release","motion_calibration_release","motion_wrist_release","floor_map_release"}:
         deploy(home,store,payload)
     elif mode == "rollback":
         rollback(home,store,payload)
