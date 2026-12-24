@@ -235,7 +235,7 @@ const session=new FloorMapEditorSession(gym);let physicalCatalog=[];let baseline
 const $=id=>document.getElementById(id);
 function parseFlexibleNumber(value){
  if(typeof value==='number')return value;
- const normalized=String(value??'').trim().replace(/[\\s\\u00a0\\u202f]/g,'').replace(',', '.');
+ const normalized=String(value??'').trim().replace(/[\s\u00a0\u202f]/g,'').replace(',', '.');
  if(!normalized)return NaN;
  return Number(normalized);
 }
@@ -890,7 +890,7 @@ $('plan').addEventListener('pointerdown',e=>{
 });
 
 $('undo').onclick=()=>{const s=history.pop();if(!s)return;const d=JSON.parse(s);room=d.room;if(!Array.isArray(room.polygon))room.polygon=[{x:0,y:0},{x:room.w,y:0},{x:room.w,y:room.h},{x:0,y:room.h}];items=d.items;selected=null;$('roomW').value=room.w;$('roomH').value=room.h;render();setStatus('Последнее действие отменено')};
-$('duplicate').onclick=()=>{const o=items.find(a=>a.id===selected);if(!o)return;snapshot();const n={...o,id:crypto.randomUUID(),x:o.x+o.w+.2,y:o.y+o.d+.2};items.push(n);selected=n.id;render()};
+$('duplicate').onclick=()=>{const o=items.find(a=>a.id===selected);if(!o)return;if(o.kind==='machine')return setStatus('Физический экземпляр нельзя дублировать');snapshot();const n={...o,id:crypto.randomUUID(),x:o.x+o.w+.2,y:o.y+o.d+.2};items.push(n);selected=n.id;render()};
 function deleteSelected(){
  const ids=selectedIds.size?new Set(selectedIds):(selected?new Set([selected]):new Set());
  if(!ids.size){setStatus('Сначала выберите объект или группу объектов на плане.');return false}
@@ -930,17 +930,19 @@ $('deleteAll').addEventListener('click',e=>{
  setStatus('Текущая планировка полностью очищена. Размеры помещения сохранены; можно нарисовать новый контур.');
 });
 document.addEventListener('keydown',e=>{
+ if(document.body.inert)return;
  const tag=(e.target&&e.target.tagName||'').toLowerCase();
  if((e.key==='Delete'||e.key==='Backspace')&&!['input','textarea','select'].includes(tag)){
   if(selectedIds.size||selected){e.preventDefault();deleteSelected()}
  }
 });
 function checks(){let collisions=[];for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){const a=items[i],b=items[j];if(Math.abs(a.x-b.x)<(a.w+b.w)/2&&Math.abs(a.y-b.y)<(a.d+b.d)/2)collisions.push([a.name,b.name])}
- $('checks').innerHTML=collisions.length?`<span class="danger-text">Обнаружено возможных пересечений: ${collisions.length}</span><br>`+collisions.slice(0,5).map(p=>p.join(' ↔ ')).join('<br>'):`<span class="good">Явных пересечений по прямоугольным габаритам не найдено.</span><br><span class="muted">Проверка предварительная: рабочие зоны и повёрнутые контуры требуют отдельной инженерной проверки.</span>`}
+ $('checks').innerHTML=collisions.length?`<span class="danger-text">Обнаружено возможных пересечений: ${collisions.length}</span><br>`+collisions.slice(0,5).map(p=>p.join(' ↔ ').replace(/[&<>]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]))).join('<br>'):`<span class="good">Явных пересечений по прямоугольным габаритам не найдено.</span><br><span class="muted">Проверка предварительная: рабочие зоны и повёрнутые контуры требуют отдельной инженерной проверки.</span>`}
 function data(){return {version:8.5,club:'Бумеранг',room,items,updatedAt:new Date().toISOString(),note:'Прототип. Размеры помещения необходимо подтвердить фактическими замерами.'}}
 const signature=()=>JSON.stringify({room,items});
 const changed=()=>signature()!==baseline;
-$('save').onclick=async()=>{if(!session.roomId)return;try{session.markDirty();await session.save(room,items);baseline=signature();setStatus('Черновик сохранён на сервере');await renderCatalog();}catch(e){setStatus(e.message);}};
+window.addEventListener('beforeunload',e=>{if(changed()||session.dirty){e.preventDefault();e.returnValue='';}});
+$('save').onclick=async()=>{if(!session.roomId||document.body.inert)return;document.body.inert=true;try{session.markDirty();await session.save(room,items);baseline=signature();setStatus('Черновик сохранён на сервере');await renderCatalog();}catch(e){setStatus(e.message);}finally{document.body.inert=false;}};
 $('export').onclick=()=>{const blob=new Blob([JSON.stringify(data(),null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='boomerang-floor-plan-v3.json';a.click();URL.revokeObjectURL(a.href);setStatus('JSON-файл подготовлен')};
 $('import').onclick=()=>$('file').click();$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items)||!d.room)throw Error();snapshot();room=d.room;if(!Array.isArray(room.polygon))room.polygon=[{x:0,y:0},{x:room.w,y:0},{x:room.w,y:room.h},{x:0,y:room.h}];items=d.items;selected=null;$('roomW').value=room.w;$('roomH').value=room.h;render();setStatus('Планировка импортирована')}catch{setStatus('Не удалось прочитать файл планировки')}e.target.value=''};
 $('print').onclick=()=>window.print();
