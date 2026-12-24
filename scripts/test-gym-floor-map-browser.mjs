@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import {chromium,webkit} from 'playwright';
+import fs from 'node:fs/promises';
+import http from 'node:http';
+const root='www/mysportdairy.ru/';
+const editor='boomerang-floor-plan-v8-5-club-equipment-photos.html';
+const instanceId='a'.repeat(32);
+let revision=1,published=null,layout=null,placements=[];
+const floors=[{id:'f',name:'Первый этаж'}],rooms=[{id:'r',floor_id:'f',name:'Основной зал'}];
+const map=()=>({floors,rooms,plans:layout?[{room_id:'r',layout}]:[],placements});
+const server=http.createServer(async(req,res)=>{try{
+ const u=new URL(req.url,'http://localhost'),p=u.pathname;
+ const json=(data,status=200)=>{res.statusCode=status;res.setHeader('content-type','application/json');res.end(JSON.stringify(data));};
+ if(p==='/api/gym/floor-map/admin'){
+  if(req.method==='POST'){
+   const chunks=[];for await(const chunk of req)chunks.push(chunk);const b=JSON.parse(Buffer.concat(chunks));
+   assert.equal(b.gym,'club');assert.equal(b.expectedRevision,revision);
+   if(b.action==='saveRoom'){assert.equal(b.roomId,'r');layout=b.layout;placements=b.placements.map(x=>({instance_id:x.instanceId,room_id:'r',floor_id:'f',x_m:x.x,y_m:x.y,width_m:x.width,depth_m:x.depth,rotation_deg:x.rotation}));revision++;}
+   else if(b.action==='publish')published={revision,map:structuredClone(map())};
+   else return json({error:'Unexpected action'},422);
+   return json({revision});
+  }
+  if(u.searchParams.get('action')==='catalog')return json({catalog:[{instanceId,equipmentId:'model',inventoryNo:1,roomId:null,name:'Тестовый тренажёр',photoCount:0}]});
+  return json({draftRevision:revision,publishedRevision:published?.revision??null,map:map()});
+ }
+ if(p==='/api/gym/floor-map')return json({publication:published});
+ if(p==='/api/gym/equipment-location')return json({revision:published?.revision??null,locations:published?.map.placements??[]});
+ if(p==='/viewer'){res.setHeader('content-type','text/html');return res.end('<button id="open">Open</button><script type="module">import {showEquipmentMap} from "./gym-floor-map-view.mjs";document.querySelector("#open").onclick=()=>showEquipmentMap("club","model");</script>');}
+ if(p.includes('..'))throw Error('Invalid path');
+ res.setHeader('content-type',p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.mjs')||p.endsWith('.js')?'text/javascript':'text/plain');res.end(await fs.readFile(root+p.slice(1)));
+ }catch(e){res.statusCode=500;res.end(String(e));}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+try{
+ for(const engine of [chromium,webkit]){
+  revision=1;published=null;layout=null;placements=[];
+  const browser=await engine.launch();
+  try{
+   const page=await browser.newPage({serviceWorkers:'block'}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+   await page.goto('http://127.0.0.1:'+server.address().port+'/'+editor+'?gym=club');
+   await page.getByLabel('Этаж',{exact:true}).selectOption('f');
+   await page.getByLabel('Помещение',{exact:true}).selectOption('r');
+   await page.locator('#catalog .gym-catalog-item button').first().click();
+   await page.locator('#save').click();
+   await page.locator('#status').filter({hasText:'Черновик сохранён'}).waitFor();
+   assert.equal(placements.length,1);assert.equal(placements[0].instance_id,instanceId);assert.equal(published,null);
+   await page.getByRole('button',{name:'Опубликовать карту',exact:true}).click();
+   await page.locator('#status').filter({hasText:'Карта опубликована'}).waitFor();
+   assert.equal(published.revision,revision);
+   await page.goto('http://127.0.0.1:'+server.address().port+'/viewer');
+   await page.locator('#open').click();
+   await page.getByRole('img',{name:'План помещения с подсвеченными тренажёрами'}).waitFor();
+   assert.equal(await page.locator('dialog svg rect[fill="#f59e0b"]').count(),1);
+   assert.deepEqual(errors,[]);
+  }finally{await browser.close();}
+ }
+ console.log('GYM_FLOOR_MAP_BROWSER_OK');
+}finally{server.close();}
