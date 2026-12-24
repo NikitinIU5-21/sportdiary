@@ -75,6 +75,8 @@ jobs:
         run: php scripts/test-onboarding-mysql.php
       - name: Equipment instance registry and publication policy in isolated fixture
         run: php scripts/test-gym-instances-mysql.php
+      - name: Floor map editor adapter round trip
+        run: node scripts/test-gym-floor-map-adapter.mjs
       - name: Floor map schema, ownership constraints and guarded installer
         run: php scripts/test-gym-floor-map-mysql.php
       - name: Floor map real HTTP entrypoint and origin guard
