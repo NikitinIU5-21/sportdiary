@@ -83,3 +83,33 @@ query($db,'INSERT INTO gym_floor_map_state(gym_id,draft_revision,published_revis
 floorMapMustReject(fn()=>query($db,'UPDATE gym_floor_map_state SET published_revision=999 WHERE gym_id=?',$gym),'Unknown published revision accepted');
 floorMapMustReject(fn()=>query($db,'INSERT INTO gym_floor_map_state(gym_id,draft_revision,published_revision) VALUES(?,2,1)',$otherGym),'Cross-club published revision accepted');
 echo "GYM_FLOOR_MAP_PUBLICATION_FK_OK\n";
+
+require_once __DIR__.'/../lift-diary-private/gym-floor-map-draft.php';
+$adminLogin='floor-map-admin-fixture';
+query($db,'INSERT INTO accounts(login,hash,admin,account_type,active,temporary,generation) VALUES(?,?,1,"athlete",1,0,0)',$adminLogin,password_hash('fixture-password',PASSWORD_DEFAULT));
+$admin=['login'=>$adminLogin,'admin'=>true];
+$layout=['version'=>1,'walls'=>[['x1'=>0,'y1'=>0,'x2'=>5,'y2'=>0]],'objects'=>[]];
+$rejectCode=static function(callable $fn,int $code):void{
+ try{$fn();}catch(DomainException $e){floorMapCheck($e->getCode()===$code,'Unexpected domain status');return;}
+ throw new RuntimeException('Expected domain rejection');
+};
+$rejectCode(fn()=>gymFloorMapGeometry(['version'=>1,'walls'=>[],'objects'=>[],'private'=>'forbidden']),422);
+$rejectCode(fn()=>gymFloorMapCreateFloor($db,['login'=>'not-admin'],$gym,2,'Denied'),403);
+$save=gymFloorMapSaveGeometry($db,$admin,$gym,2,$room,$layout);
+floorMapCheck($save['revision']===3,'Draft revision not incremented');
+$rejectCode(fn()=>gymFloorMapCreateFloor($db,$admin,$gym,2,'Stale'),409);
+floorMapCheck(gymFloorMapPublish($db,$admin,$gym,3)===3,'Publication failed');
+$old=gymFloorMapPublished($db,$admin,$gym);
+floorMapCheck($old['revision']===3&&count($old['map']['placements'])===1,'Published placement missing');
+$new=gymFloorMapCreateRoom($db,$admin,$gym,3,$level,'Second room');
+$move=gymFloorMapPlaceEquipment($db,$admin,$gym,4,$placementInstance,$new['result']['id'],2,3,1,1,90);
+floorMapCheck($move['revision']===5,'Move revision wrong');
+floorMapCheck(gymFloorMapPublished($db,$admin,$gym)['map']['placements'][0]['room_id']===$room,'Draft leaked into publication');
+floorMapCheck(gymFloorMapPublish($db,$admin,$gym,5)===5,'Second publication failed');
+floorMapCheck(gymFloorMapEquipmentLocations($db,$admin,$gym,$placementInstance,null)['locations'][0]['room_id']===$new['result']['id'],'Published move missing');
+$restore=gymFloorMapRestoreDraft($db,$admin,$gym,5,3);
+floorMapCheck($restore['revision']===6,'Restore revision wrong');
+floorMapCheck(gymFloorMapPublished($db,$admin,$gym)['revision']===5,'Restore changed publication');
+floorMapCheck(gymFloorMapPublish($db,$admin,$gym,6)===6,'Restored publication failed');
+floorMapCheck(gymFloorMapEquipmentLocations($db,$admin,$gym,$placementInstance,null)['locations'][0]['room_id']===$room,'Restored location wrong');
+echo "GYM_FLOOR_MAP_DOMAIN_PUBLICATION_RESTORE_OK\n";
