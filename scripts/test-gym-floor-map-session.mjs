@@ -3,7 +3,8 @@ import {FloorMapEditorSession} from '../www/mysportdairy.ru/gym-floor-map-editor
 import {readFileSync} from 'node:fs';
 import {Script} from 'node:vm';
 const html=readFileSync(new URL('../www/mysportdairy.ru/boomerang-floor-plan-v8-5-club-equipment-photos.html',import.meta.url),'utf8');
-for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new Script(m[1]);
+assert.match(html, /<script src="\.\/gym-floor-map-editor\.js"><\/script>/);
+new Script(readFileSync(new URL('../www/mysportdairy.ru/gym-floor-map-editor.js',import.meta.url),'utf8'));
 let revision=1,publication=null,layout=null,placements=[],conflict=false;
 const calls=[];
 const fetcher=async(url,opts)=>{
