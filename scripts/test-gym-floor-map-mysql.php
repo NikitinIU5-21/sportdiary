@@ -51,7 +51,7 @@ query($db,'INSERT INTO gym_floor_rooms(id,gym_id,floor_id,name,sort_order,create
 $plan=bin2hex(random_bytes(16));
 query($db,'INSERT INTO gym_floor_plans(id,gym_id,floor_id,room_id,name,layout_json,created_at,updated_at) VALUES(?,?,?,?,?,JSON_OBJECT(),UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',$plan,$gym,$level,$room,'Main plan');
 $actor='floor-map-actor-fixture';
-query($db,'INSERT INTO accounts(login,hash,admin,account_type,active,temporary,generation) VALUES(?,?,0,"athlete",1,0,0) ON DUPLICATE KEY UPDATE login=login',$actor,password_hash('fixture-password',PASSWORD_DEFAULT));
+query($db,'INSERT INTO accounts(login,hash,admin,account_type,active,temporary,generation) VALUES(?,?,0,"athlete",1,0,0) ON DUPLICATE KEY UPDATE login=login',$actor,makePasswordHash('fixture-password'));
 $revision=bin2hex(random_bytes(16));
 query($db,'INSERT INTO gym_floor_plan_revisions(id,plan_id,revision,layout_json,created_by,created_at) VALUES(?,?,1,JSON_OBJECT(),?,UTC_TIMESTAMP(6))',$revision,$plan,$actor);
 floorMapMustReject(fn()=>query($db,'INSERT INTO gym_floor_plan_revisions(id,plan_id,revision,layout_json,created_by,created_at) VALUES(?,?,1,JSON_OBJECT(),?,UTC_TIMESTAMP(6))',bin2hex(random_bytes(16)),$plan,$actor),'Duplicate plan revision was accepted');
@@ -88,7 +88,7 @@ echo "GYM_FLOOR_MAP_PUBLICATION_FK_OK\n";
 
 require_once __DIR__.'/../lift-diary-private/gym-floor-map-draft.php';
 $adminLogin='floor-map-admin-fixture';
-query($db,'INSERT INTO accounts(login,hash,admin,account_type,active,temporary,generation) VALUES(?,?,1,"athlete",1,0,0)',$adminLogin,password_hash('fixture-password',PASSWORD_DEFAULT));
+query($db,'INSERT INTO accounts(login,hash,admin,account_type,active,temporary,generation) VALUES(?,?,1,"super_admin",1,0,0)',$adminLogin,makePasswordHash('fixture-password'));
 $admin=['login'=>$adminLogin,'admin'=>true];
 $layout=['version'=>1,'walls'=>[['x1'=>0,'y1'=>0,'x2'=>5,'y2'=>0]],'objects'=>[]];
 $rejectCode=static function(callable $fn,int $code):void{
@@ -189,7 +189,7 @@ echo "GYM_FLOOR_MAP_ENDPOINT_STATUS_AND_REVISION_OK\n";
 if(gymClubAccessState($db)==='pending')gymClubAccessInstall($db);
 $member='floor-map-member-fixture';$manager='floor-map-manager-fixture';$foreign='floor-map-foreign-fixture';
 foreach([[$member,'athlete'],[$manager,'club_admin'],[$foreign,'club_admin']] as [$login,$type]){
- query($db,'INSERT INTO accounts(login,display_login,login_key,hash,admin,account_type,active,temporary,generation) VALUES(?,?,?,?,0,?,1,0,0)',$login,$login,$login,password_hash('fixture-password',PASSWORD_DEFAULT),$type);
+ query($db,'INSERT INTO accounts(login,display_login,login_key,hash,admin,account_type,active,temporary,generation) VALUES(?,?,?,?,0,?,1,0,0)',$login,$login,$login,makePasswordHash('fixture-password'),$type);
 }
 gymClubStaffInsert($db,$gym,$manager,$adminLogin);
 gymClubStaffInsert($db,$otherGym,$foreign,$adminLogin);
