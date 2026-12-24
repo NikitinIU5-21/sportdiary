@@ -255,3 +255,6 @@ Commit e85ab4a adds published-only location lookup by exactly one physical insta
 
 ## 22. Domain validation and integration fixture
 Shared geometry validator extracted; publication revalidates persisted geometry. Fixture exercises invalid geometry, ACL rejection, stale revision, publication, equipment move draft isolation, location lookup and historical restore/republication. CI not yet verified. True concurrent transactions, forced rollback, topology and HTTP ACL remain outstanding.
+
+## 23. Verified domain fixture
+CI #1627, run 51614401681, tested SHA 4a80d12135064cd3592bdd7209e3632323a4f8b1. MySQL job 159534818960 succeeded; logs confirm GYM_FLOOR_MAP_DOMAIN_PUBLICATION_RESTORE_OK, schema, purge and publication FK markers. Overall CI still running at observation. No deployment. Concurrent transactions, rollback and HTTP checks remain.
