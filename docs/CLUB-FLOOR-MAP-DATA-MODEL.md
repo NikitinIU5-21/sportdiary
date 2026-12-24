@@ -362,3 +362,6 @@ CI 1676 passed all four floor-map fixture steps. Added isolated Playwright Chrom
 
 ## 57. Browser initialization failure
 CI 1678 passed; browser run 51657593904 failed because floor selector remained empty. Native fetch was stored as a method without binding its browser receiver; bind to globalThis and use object query defaults. Added initialization status diagnostics to browser test. Root cause hypothesis requires rerun confirmation. No release until dedicated acceptance succeeds.
+
+## 58. Browser acceptance passed
+Commit 0cffdb6: CI 1680 (51658306334) and dedicated browser acceptance 4 (51658306281) passed. Chromium and WebKit mock API journey covers room selection, physical placement, draft save, publication and athlete highlight. Actual workout entry and deployment remain pending.
