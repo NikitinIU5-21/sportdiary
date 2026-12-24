@@ -326,3 +326,6 @@ Added saveRoom admin action: complete room geometry and placement set in one dra
 
 ## 45. Atomic save regression
 Added fixture assertions for unknown and duplicate instances, stale revision, unchanged draft on rejection, successful single revision increment and unchanged publication. Fixture-only revision reset preserves downstream HTTP test assumptions. CI pending.
+
+## 46. Editor session integration
+Added FloorMapEditorSession joining transport and adapter: load draft, select room, decode saved layout, block unsaved room switch, encode and atomically save, reload, explicit publication. Empty room supported; malformed geometry and unsupported objects fail closed. UI mounting and tests pending.
