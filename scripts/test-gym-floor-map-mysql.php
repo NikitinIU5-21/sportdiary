@@ -90,13 +90,18 @@ require_once __DIR__.'/../lift-diary-private/gym-floor-map-draft.php';
 $adminLogin='floor-map-admin-fixture';
 query($db,'INSERT INTO accounts(login,hash,admin,account_type,active,temporary,generation) VALUES(?,?,1,"super_admin",1,0,0)',$adminLogin,makePasswordHash('fixture-password'));
 $admin=['login'=>$adminLogin,'admin'=>true];
-$layout=['version'=>1,'walls'=>[['x1'=>0,'y1'=>0,'x2'=>5,'y2'=>0]],'objects'=>[]];
+$custom=['type'=>'custom','x'=>2,'y'=>1,'width'=>0.5,'depth'=>0.6,'rotation'=>45,'name'=>'Колонна','color'=>'#abcdef','work'=>0];
+$layout=['version'=>1,'walls'=>[['x1'=>0,'y1'=>0,'x2'=>5,'y2'=>0],['x1'=>5,'y1'=>0,'x2'=>5,'y2'=>4],['x1'=>5,'y1'=>4,'x2'=>0,'y2'=>4],['x1'=>0,'y1'=>4,'x2'=>0,'y2'=>0]],'objects'=>[$custom]];
 $rejectCode=static function(callable $fn,int $code):void{
  try{$fn();}catch(DomainException $e){floorMapCheck($e->getCode()===$code,'Unexpected domain status');return;}
  throw new RuntimeException('Expected domain rejection');
 };
 $rejectCode(fn()=>gymFloorMapGeometry(['version'=>1,'walls'=>[],'objects'=>[],'private'=>'forbidden']),422);
 $rejectCode(fn()=>gymFloorMapCreateFloor($db,['login'=>'not-admin'],$gym,2,'Denied'),403);
+foreach([['color'=>'red'],['work'=>-1],['name'=>str_repeat('x',121)]] as $invalid){
+ $bad=$layout;$bad['objects'][0]=array_replace($custom,$invalid);
+ $rejectCode(fn()=>gymFloorMapGeometry($bad),422);
+}
 $save=gymFloorMapSaveGeometry($db,$admin,$gym,2,$room,$layout);
 floorMapCheck($save['revision']===3,'Draft revision not incremented');
 $rejectCode(fn()=>gymFloorMapCreateFloor($db,$admin,$gym,2,'Stale'),409);
@@ -182,6 +187,11 @@ $endpointCall(fn()=>$adminPost($admin,['gym'=>$gym,'action'=>'createFloor','expe
 $created=$endpointCall(fn()=>$adminPost($admin,['gym'=>$gym,'action'=>'createFloor','expectedRevision'=>8,'name'=>'HTTP floor']));
 floorMapCheck($created['revision']===9,'HTTP write revision mismatch');
 floorMapCheck($endpointCall(fn()=>$read($admin))['publication']['revision']===6,'HTTP draft leaked into publication');
+$published=$endpointCall(fn()=>$read($admin))['publication']['map'];
+$roomPlans=array_values(array_filter($published['plans'],fn($p)=>$p['room_id']===$room));
+floorMapCheck(count($roomPlans)===1,'Restored room plan missing');
+floorMapCheck($roomPlans[0]['layout']==gymFloorMapGeometry($layout),'Custom metadata lost after save, publish, restore and API read');
+echo "GYM_FLOOR_MAP_CUSTOM_METADATA_PERSISTENCE_OK\n";
 $_GET=[];
 echo "GYM_FLOOR_MAP_ENDPOINT_STATUS_AND_REVISION_OK\n";
 
