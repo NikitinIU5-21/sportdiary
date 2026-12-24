@@ -296,3 +296,6 @@ CI #1647 green with anonymous/origin marker. Corrected synthetic admin identity 
 
 ## 35. Network club role isolation
 CI #1648 fully green including admin session marker. Added actual login sessions for active athlete, assigned club admin and foreign club admin. Assert published-only athlete access, athlete write denial, assigned admin draft access, foreign club denial. Synthetic staff retained in disposable fixture for following HTTP step. New CI pending; no production change.
+
+## 36. Shared fixture cleanup
+CI #1649: all 13 floor map markers passed, downstream club ACL cleanup classification failed because synthetic staff remained. Added explicit transactional cleanup of the two synthetic staff identities and restoration of suspended member status after HTTP checks. Product logic unchanged; CI pending.
