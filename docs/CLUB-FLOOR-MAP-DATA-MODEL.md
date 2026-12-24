@@ -350,3 +350,6 @@ Removed artificial draft revision rollback after successful atomic room save. HT
 
 ## 53. CI and editor hardening
 CI 1672 / 51654454539 completed successfully for 3a9d7cc; deployment skipped. Editor hardening prevents physical duplication, blocks interaction and keyboard editing during save, warns on unsaved navigation, escapes collision labels and fixes flexible numeric whitespace parsing. New changes require CI and dedicated editor browser acceptance; existing map browser jobs do not establish floor editor acceptance.
+
+## 54. Selection and club context
+CI 1673 (51655119536) succeeded for 8125b5a. Restore floor selection on rejected dirty navigation, restore room selector on decode failure, clear selection when empty, lock concurrent admin actions, remove Boomerang-specific catalog loading and export metadata. Dedicated browser acceptance remains pending.
