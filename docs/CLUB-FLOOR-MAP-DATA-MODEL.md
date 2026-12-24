@@ -228,3 +228,6 @@ Seven tables now include club snapshot revisions and state; room origin and rota
 
 ## 13. Publication domain service
 CI #1606 passed on 51e2385 including publication FK and account purge tests. Added gym-floor-map-publication.php: published-only read with existing club membership ACL and live equipment visibility filter; explicit snapshot projection and placement ownership/dimension validation. Not HTTP-routed. Transactional state locking, draft writers, geometry JSON validation (including excluding personal data), snapshot publication and tests still required. No production changes.
+
+## 14. Transactional publication primitive
+Added gymFloorMapLockDraft and gymFloorMapPublish: transaction, existing management ACL, active club lock, state row lock, expected draft revision conflict, complete snapshot insert and pointer update, rollback on exceptions, idempotent same-revision publish. All draft writers must share this lock and increment draft_revision. Not exposed over HTTP. Geometry validation, draft writers and concurrency/rollback tests remain blockers. Commit 5216c2f.
