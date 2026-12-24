@@ -77,3 +77,9 @@ floorMapCheck((int)query($db,'SELECT COUNT(*) FROM gym_floor_plans WHERE id=? AN
 floorMapCheck((int)query($db,'SELECT COUNT(*) FROM gym_floor_plan_revisions WHERE id=? AND created_by IS NULL AND published_by IS NULL',$revision)->fetchColumn()===1,'Revision not preserved');
 floorMapCheck((int)query($db,'SELECT COUNT(*) FROM gym_equipment_placements WHERE instance_id=? AND updated_by IS NULL',$placementInstance)->fetchColumn()===1,'Placement not preserved');
 echo "GYM_FLOOR_MAP_ACCOUNT_PURGE_OK\n";
+
+query($db,'INSERT INTO gym_floor_map_revisions(gym_id,revision,snapshot_json,created_at) VALUES(?,1,JSON_OBJECT(),UTC_TIMESTAMP(6))',$gym);
+query($db,'INSERT INTO gym_floor_map_state(gym_id,draft_revision,published_revision) VALUES(?,2,1)',$gym);
+floorMapMustReject(fn()=>query($db,'UPDATE gym_floor_map_state SET published_revision=999 WHERE gym_id=?',$gym),'Unknown published revision accepted');
+floorMapMustReject(fn()=>query($db,'INSERT INTO gym_floor_map_state(gym_id,draft_revision,published_revision) VALUES(?,2,1)',$otherGym),'Cross-club published revision accepted');
+echo "GYM_FLOOR_MAP_PUBLICATION_FK_OK\n";
