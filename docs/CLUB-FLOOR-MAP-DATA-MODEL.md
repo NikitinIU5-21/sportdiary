@@ -231,3 +231,6 @@ CI #1606 passed on 51e2385 including publication FK and account purge tests. Add
 
 ## 14. Transactional publication primitive
 Added gymFloorMapLockDraft and gymFloorMapPublish: transaction, existing management ACL, active club lock, state row lock, expected draft revision conflict, complete snapshot insert and pointer update, rollback on exceptions, idempotent same-revision publish. All draft writers must share this lock and increment draft_revision. Not exposed over HTTP. Geometry validation, draft writers and concurrency/rollback tests remain blockers. Commit 5216c2f.
+
+## 15. Draft writer foundation
+Added gym-floor-map-draft.php with shared transaction wrapper, revision increment and rollback, name validation, creation of floors and rooms with server-generated IDs and active parent ownership check. No HTTP exposure. Rename/archive, transforms, geometry and placements remain to implement; functional tests pending. Commit be0d887.
