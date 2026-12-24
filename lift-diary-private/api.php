@@ -713,6 +713,9 @@ function handleRequest(array $config): void
     if ($path==='/api/gym/qr/admin') {
         require_once __DIR__.'/gym-qr.php';gymQrAdminEndpoint($db,$user,$post,$body);return;
     }
+    if ($path==='/api/gym/floor-map/admin') {
+        require_once __DIR__.'/gym-floor-map-endpoint.php';gymFloorMapAdminEndpoint($db,$user,$post,$body);return;
+    }
     if (in_array($path,['/api/gym/floor-map','/api/gym/equipment-location'],true)) {
         require_once __DIR__.'/gym-floor-map-endpoint.php';gymFloorMapReadEndpoint($db,$user,$path,$post);return;
     }
