@@ -1,7 +1,7 @@
 // Same-origin authenticated transport. Never retry a conflicting write automatically.
 export class FloorMapClient {
- constructor(gym,fetcher=globalThis.fetch){if(typeof gym!=='string'||!gym)throw new Error('Club required');this.gym=gym;this.fetcher=fetcher;this.revision=null;this.busy=false;}
- async request(query='',body=null){
+ constructor(gym,fetcher=globalThis.fetch.bind(globalThis)){if(typeof gym!=='string'||!gym)throw new Error('Club required');this.gym=gym;this.fetcher=fetcher;this.revision=null;this.busy=false;}
+ async request(query={},body=null){
   const url='./api/gym/floor-map/admin?'+new URLSearchParams({gym:this.gym,...query});
   const response=await this.fetcher(url,{credentials:'same-origin',cache:'no-store',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
   const data=await response.json();
@@ -12,7 +12,7 @@ export class FloorMapClient {
  async write(action,fields={}){
   if(this.busy||!Number.isInteger(this.revision))throw new Error('Сначала загрузите черновик');
   this.busy=true;
-  try{const data=await this.request('',{...fields,gym:this.gym,action,expectedRevision:this.revision});if(Number.isInteger(data.revision))this.revision=data.revision;return data;}
+  try{const data=await this.request({},{...fields,gym:this.gym,action,expectedRevision:this.revision});if(Number.isInteger(data.revision))this.revision=data.revision;return data;}
   catch(error){this.revision=null;throw error;}finally{this.busy=false;}
  }
 }
