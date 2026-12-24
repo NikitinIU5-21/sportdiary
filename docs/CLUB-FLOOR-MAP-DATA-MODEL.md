@@ -314,3 +314,6 @@ V8.5 source inspected: custom objects use name, color, work, x/y/w/d/rot. Geomet
 
 ## 41. Adapter regression
 Added Node regression for concave contour, custom/exit metadata, physical instance catalog mapping, encode/decode/encode equality, duplicate or missing instance, invalid dimensions/coordinates, unsupported topology and object reporting. Wired into required MySQL fixture workflow. CI pending; this does not test the actual editor DOM or PHP round trip.
+
+## 42. Custom metadata persistence regression
+CI #1657 green, 15 markers. Extended MySQL domain fixture with closed contour and custom object; validates rejection of invalid color, negative work and oversized name; compares restored published room layout via direct API handler with normalized input. Existing fixture revision numbers unchanged. CI pending. Actual browser editor and network metadata write not covered by this test.
