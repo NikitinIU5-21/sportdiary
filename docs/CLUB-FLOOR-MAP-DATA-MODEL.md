@@ -279,3 +279,5 @@ CI #1636 on c87687d passed all required jobs and release gate; MySQL logs confir
 
 ## 30. Endpoint contract regression
 CI #1640 green on b933922 including diagnostic marker. Added direct endpoint fixture checks for HTTP status, JSON envelopes, denied access, temporary session, stale and invalid revision, successful write and publication isolation. These invoke handlers directly, not network dispatcher/session authentication; full HTTP transport and real club membership cases remain pending. New CI pending.
+
+CI #1641 failed in endpoint fixture because earlier progress output sent headers before http_response_code. Buffer fixture output from start; assertions unchanged. All seven prior floor map markers passed. Recheck pending.
