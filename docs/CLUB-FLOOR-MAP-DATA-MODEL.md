@@ -359,3 +359,6 @@ Added Node test for inline HTML script syntax, empty room, dirty navigation and 
 
 ## 56. Dedicated browser acceptance
 CI 1676 passed all four floor-map fixture steps. Added isolated Playwright Chromium/WebKit test with mocked API for room selection, physical placement, draft save, publication and athlete SVG highlight. Separate workflow; results pending. Actual workout entry and real HTTP browser integration not covered by this test.
+
+## 57. Browser initialization failure
+CI 1678 passed; browser run 51657593904 failed because floor selector remained empty. Native fetch was stored as a method without binding its browser receiver; bind to globalThis and use object query defaults. Added initialization status diagnostics to browser test. Root cause hypothesis requires rerun confirmation. No release until dedicated acceptance succeeds.
