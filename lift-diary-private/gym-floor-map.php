@@ -22,7 +22,7 @@ function gymFloorMapState(PDO $db): string {
   'gym_floor_levels'=>['archived_at'],
   'gym_floor_rooms'=>['archived_at'],
   'gym_floor_plans'=>['published_revision','updated_by'],
-  'gym_floor_plan_revisions'=>['published_at','published_by'],
+  'gym_floor_plan_revisions'=>['created_by','published_at','published_by'],
   'gym_equipment_placements'=>['updated_by']
  ];
  $ascii=[
