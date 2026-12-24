@@ -23,7 +23,7 @@
    </div>
    <div id="wallSectionContent">
     <div id="wallSchedule" class="wall-schedule"></div>
-    <button id="applyWallSchedule" class="primary" type="button" style="width:100%;margin-top:8px">Применить все изменения</button><div id="wallApplyMessage" class="wall-apply-message" role="status" aria-live="polite" hidden></div>
+    <button id="applyWallSchedule" class="primary" type="button">Применить все изменения</button><div id="wallApplyMessage" class="wall-apply-message" role="status" aria-live="polite" hidden></div>
     <div class="hint">Укажите длину каждой стены в метрах. Изменения применяются только если контур можно замкнуть без изменения углов и длин остальных стен.</div>
     <input id="roomW" type="hidden" value="12"><input id="roomH" type="hidden" value="18">
    </div>
@@ -44,8 +44,8 @@
     <div class="field"><label>Ширина, м</label><input id="customW" type="text" inputmode="decimal" value="1"></div>
     <div class="field"><label>Глубина, м</label><input id="customD" type="text" inputmode="decimal" value="0.7"></div>
    </div>
-   <button class="primary" id="addCustom" style="width:100%">＋ Добавить объект</button>
-   <div class="muted" style="margin-top:6px">Для колонн, шкафов, стоек, перегородок, дверных зон и любых объектов, которых нет в каталоге.</div>
+   <button class="primary" id="addCustom">＋ Добавить объект</button>
+   <div class="muted custom-object-hint">Для колонн, шкафов, стоек, перегородок, дверных зон и любых объектов, которых нет в каталоге.</div>
   </div>
  </aside>
  <main class="workspace">
@@ -100,7 +100,7 @@
      <div class="field"><label>Позиция Y, м</label><input id="pY" type="text" inputmode="decimal" step="0.05"></div>
     </div>
     <div class="field"><label>Поворот</label><input id="pRot" type="text" inputmode="decimal" step="15" min="0" max="359"></div>
-    <div class="field"><label>Цвет объекта</label><input id="pColor" type="color" value="#83c7b1" style="height:38px;padding:3px"></div>
+    <div class="field"><label>Цвет объекта</label><input id="pColor" type="color" value="#83c7b1"></div>
     <div class="field"><label>Рабочая зона, м</label><input id="pWork" type="text" inputmode="decimal" min="0" step="0.05"></div>
     <label class="dimension-visibility-control"><input id="pShowDimensions" type="checkbox" checked> Показывать размеры объекта на плане</label>
     <div class="field" id="stepsField"><label>Количество ступеней (для лестницы)</label><input id="pSteps" type="text" inputmode="decimal" min="3" max="30" step="1" value="12"></div>
@@ -111,7 +111,7 @@
   <div class="section">
    <h3>Варианты планировки</h3>
    <div class="field"><label>Название текущего варианта</label><input id="planName" value="Основной вариант"></div>
-   <button id="saveVariant" style="width:100%">Сохранить вариант</button>
+   <button id="saveVariant">Сохранить вариант</button>
    <div class="field"><label>Сохранённые варианты</label><select id="variants"><option value="">Нет сохранённых вариантов</option></select></div>
    <div class="two"><button id="loadVariant">Загрузить</button><button id="deleteVariant" class="danger">Удалить</button></div>
   </div>
