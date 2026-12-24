@@ -299,3 +299,6 @@ CI #1648 fully green including admin session marker. Added actual login sessions
 
 ## 36. Shared fixture cleanup
 CI #1649: all 13 floor map markers passed, downstream club ACL cleanup classification failed because synthetic staff remained. Added explicit transactional cleanup of the two synthetic staff identities and restoration of suspended member status after HTTP checks. Product logic unchanged; CI pending.
+
+## 37. HTTP fixture session cleanup
+CI #1650: 13 map markers passed; cleanup failed on sessions_ibfk_1. Delete sessions of the two synthetic staff accounts before deleting those accounts, in the existing transaction. No FK bypass or product changes. CI pending.
