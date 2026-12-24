@@ -368,3 +368,6 @@ Commit 0cffdb6: CI 1680 (51658306334) and dedicated browser acceptance 4 (516583
 
 ## 59. PWA cache integration
 Bump shell cache floor-map1; include four floor-map modules and refresh .mjs as executable assets with no-store. API remains excluded from service worker caching. Existing app openDialog mounts gym exercise equipment; actual workout entry and selected club semantics still require verification. PWA regression pending.
+
+## 60. Workout context
+Existing exercise-tools technique button opens exerciseDescription and mountGymExercise. Pass explicit workoutContext from that button; filter equipment by readTrainingGym(scope) only in workout context. No club preference means all authorized clubs. Preference is account-scoped, not persisted per workout; no claim of historical club binding. Browser acceptance of actual workout entry pending.
