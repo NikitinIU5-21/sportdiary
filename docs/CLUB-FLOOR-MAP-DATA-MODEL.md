@@ -273,3 +273,6 @@ CI #1627, run 51614401681, tested SHA 4a80d12135064cd3592bdd7209e3632323a4f8b1. 
 
 ## 28. Admin geometry, placements and publication HTTP
 CI #1636 on c87687d passed all required jobs and release gate; MySQL logs confirm rollback and concurrent writer markers. Publish skipped. Commit 066adf4 adds POST transformRoom, saveGeometry, placeEquipment, removeEquipment, publish, restoreDraft and GET restorePreview with revision. Numeric and layout input checks reuse domain validation. HTTP tests and tolerant draft reader remain pending; new commit not yet verified by CI.
+
+## 29. Diagnostic draft reader
+3d2227f enables admin-only diagnostic snapshot mode: invalid geometry becomes null with room issue, unavailable/invalid placements remain visible with issue codes. Strict publication unchanged. Fixture covers unavailable placement, blocked publish, unchanged published revision and correction. CI pending. UI must handle null geometry explicitly; HTTP tests remain.
