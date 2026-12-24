@@ -32,6 +32,9 @@ jobs:
           coverage: none
       - run: php -l scripts/migration_engine.php
       - run: php -l lift-diary-private/migrate-account-types.php
+      - run: php -l lift-diary-private/gym-floor-map.php
+      - run: php -l lift-diary-private/migrate-gym-floor-map.php
+      - run: php -l scripts/test-gym-floor-map-mysql.php
       - name: Validate metadata fixture
         run: |
           php scripts/export_fixture_schema.php > "$RUNNER_TEMP/lift-expected-schema.json"
@@ -72,6 +75,8 @@ jobs:
         run: php scripts/test-onboarding-mysql.php
       - name: Equipment instance registry and publication policy in isolated fixture
         run: php scripts/test-gym-instances-mysql.php
+      - name: Floor map schema, ownership constraints and guarded installer
+        run: php scripts/test-gym-floor-map-mysql.php
       - name: Club access schema, constraints and repeatable installer
         run: php scripts/test-gym-club-access-mysql.php
       - name: Club access code lifecycle, activation and admin API
