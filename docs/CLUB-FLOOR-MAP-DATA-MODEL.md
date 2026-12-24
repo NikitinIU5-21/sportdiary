@@ -252,3 +252,6 @@ Commit e85ab4a adds published-only location lookup by exactly one physical insta
 
 ## 21. Restore draft primitive
 740f73e adds transactional restore of historical snapshot into new draft revision. Existing floor/room/plan identities required; unavailable inventory or cross-club placement blocks restore. Soft archive current structure, reactivate historical nodes, restore geometry and replace draft placements only. Published pointer unchanged. Missing historical identities fail closed; rooms without historical plan may retain an empty plan. Full snapshot structural validation and restore/concurrency tests required before HTTP exposure.
+
+## 22. Domain validation and integration fixture
+Shared geometry validator extracted; publication revalidates persisted geometry. Fixture exercises invalid geometry, ACL rejection, stale revision, publication, equipment move draft isolation, location lookup and historical restore/republication. CI not yet verified. True concurrent transactions, forced rollback, topology and HTTP ACL remain outstanding.
