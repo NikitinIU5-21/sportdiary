@@ -317,3 +317,6 @@ Added Node regression for concave contour, custom/exit metadata, physical instan
 
 ## 42. Custom metadata persistence regression
 CI #1657 green, 15 markers. Extended MySQL domain fixture with closed contour and custom object; validates rejection of invalid color, negative work and oversized name; compares restored published room layout via direct API handler with normalized input. Existing fixture revision numbers unchanged. CI pending. Actual browser editor and network metadata write not covered by this test.
+
+## 43. Editor transport
+CI #1658 green (16 markers). Added same-origin FloorMapClient for draft load and revision-aware writes; concurrent calls blocked, write failure invalidates local revision, no automatic retry. Original V8.5 source remains available locally; not yet mounted. Atomic whole-room save and actual transport tests pending.
