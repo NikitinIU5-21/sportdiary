@@ -386,3 +386,6 @@ Remote exact allowlist, full verified backup, schema pre/post checks and driver 
 
 ## 65. Production CSP compatibility
 Editor JS/CSS extracted to same-origin files; exact release manifest now 20 files (14 new, 6 modified). Browser fixture serves editor with production CSP and correct CSS MIME; session syntax test targets external JS. Inline style attributes still need review; no CSP relaxation. CI pending.
+
+## 66. Static inline styles removed
+All five static style attributes moved to external CSS, retaining original dimensions and spacing. CI 1699 and browser 22 were still running at previous head 2992db2; final head requires fresh verification. No production changes.
