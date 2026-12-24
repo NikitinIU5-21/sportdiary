@@ -293,3 +293,6 @@ CI #1645 green after retry, without test changes. Added CI-only loopback PHP ser
 
 ## 34. Authenticated HTTP administrator session
 CI #1647 green with anonymous/origin marker. Corrected synthetic admin identity to super_admin and used application password hashing. Added actual login cookie, admin draft and published reads, stale write 409, logout and revoked-session 401. Club administrator and athlete network sessions remain pending. New CI pending.
+
+## 35. Network club role isolation
+CI #1648 fully green including admin session marker. Added actual login sessions for active athlete, assigned club admin and foreign club admin. Assert published-only athlete access, athlete write denial, assigned admin draft access, foreign club denial. Synthetic staff retained in disposable fixture for following HTTP step. New CI pending; no production change.
