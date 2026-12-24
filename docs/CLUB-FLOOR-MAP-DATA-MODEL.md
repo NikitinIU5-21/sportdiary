@@ -365,3 +365,6 @@ CI 1678 passed; browser run 51657593904 failed because floor selector remained e
 
 ## 58. Browser acceptance passed
 Commit 0cffdb6: CI 1680 (51658306334) and dedicated browser acceptance 4 (51658306281) passed. Chromium and WebKit mock API journey covers room selection, physical placement, draft save, publication and athlete highlight. Actual workout entry and deployment remain pending.
+
+## 59. PWA cache integration
+Bump shell cache floor-map1; include four floor-map modules and refresh .mjs as executable assets with no-store. API remains excluded from service worker caching. Existing app openDialog mounts gym exercise equipment; actual workout entry and selected club semantics still require verification. PWA regression pending.
