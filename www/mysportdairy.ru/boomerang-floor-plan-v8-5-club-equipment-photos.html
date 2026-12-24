@@ -262,7 +262,7 @@ function addItem(src){
 }
 const gymPhotoUrl=(id,position=0)=>`./api/gym/photo?id=${encodeURIComponent(id)}&position=${position}`;
 async function renderCatalog(){
- const host=$('catalog');host.innerHTML='<div class="hint">Загружаем оборудование клуба «Бумеранг»…</div>';
+ const host=$('catalog');host.innerHTML='<div class="hint">Загружаем оборудование выбранного клуба…</div>';
  try{
   const payload=await session.client.request({action:'catalog'});
   physicalCatalog=payload.catalog;
@@ -938,25 +938,25 @@ document.addEventListener('keydown',e=>{
 });
 function checks(){let collisions=[];for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){const a=items[i],b=items[j];if(Math.abs(a.x-b.x)<(a.w+b.w)/2&&Math.abs(a.y-b.y)<(a.d+b.d)/2)collisions.push([a.name,b.name])}
  $('checks').innerHTML=collisions.length?`<span class="danger-text">Обнаружено возможных пересечений: ${collisions.length}</span><br>`+collisions.slice(0,5).map(p=>p.join(' ↔ ').replace(/[&<>]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]))).join('<br>'):`<span class="good">Явных пересечений по прямоугольным габаритам не найдено.</span><br><span class="muted">Проверка предварительная: рабочие зоны и повёрнутые контуры требуют отдельной инженерной проверки.</span>`}
-function data(){return {version:8.5,club:'Бумеранг',room,items,updatedAt:new Date().toISOString(),note:'Прототип. Размеры помещения необходимо подтвердить фактическими замерами.'}}
+function data(){return {version:8.5,club:session.client.gym,roomId:session.roomId,room,items,updatedAt:new Date().toISOString(),note:'Прототип. Размеры помещения необходимо подтвердить фактическими замерами.'}}
 const signature=()=>JSON.stringify({room,items});
 const changed=()=>signature()!==baseline;
 window.addEventListener('beforeunload',e=>{if(changed()||session.dirty){e.preventDefault();e.returnValue='';}});
 $('save').onclick=async()=>{if(!session.roomId||document.body.inert)return;document.body.inert=true;try{session.markDirty();await session.save(room,items);baseline=signature();setStatus('Черновик сохранён на сервере');await renderCatalog();}catch(e){setStatus(e.message);}finally{document.body.inert=false;}};
-$('export').onclick=()=>{const blob=new Blob([JSON.stringify(data(),null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='boomerang-floor-plan-v3.json';a.click();URL.revokeObjectURL(a.href);setStatus('JSON-файл подготовлен')};
+$('export').onclick=()=>{const blob=new Blob([JSON.stringify(data(),null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='club-floor-plan.json';a.click();URL.revokeObjectURL(a.href);setStatus('JSON-файл подготовлен')};
 $('import').onclick=()=>$('file').click();$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items)||!d.room)throw Error();snapshot();room=d.room;if(!Array.isArray(room.polygon))room.polygon=[{x:0,y:0},{x:room.w,y:0},{x:room.w,y:room.h},{x:0,y:room.h}];items=d.items;selected=null;$('roomW').value=room.w;$('roomH').value=room.h;render();setStatus('Планировка импортирована')}catch{setStatus('Не удалось прочитать файл планировки')}e.target.value=''};
 $('print').onclick=()=>window.print();
 const controls=document.createElement('div');controls.style.cssText='display:flex;gap:8px;flex-wrap:wrap;padding:10px';
 const floorSelect=document.createElement('select'),roomSelect=document.createElement('select');
 floorSelect.setAttribute('aria-label','Этаж');roomSelect.setAttribute('aria-label','Помещение');
-const button=(name,fn)=>{const b=document.createElement('button');b.textContent=name;b.onclick=async()=>{try{await fn()}catch(e){setStatus(e.message)}};controls.append(b);return b;};
+const button=(name,fn)=>{const b=document.createElement('button');b.textContent=name;b.onclick=async()=>{if(document.body.inert)return;document.body.inert=true;try{await fn()}catch(e){setStatus(e.message)}finally{document.body.inert=false}};controls.append(b);return b;};
 controls.append(floorSelect,roomSelect);document.body.prepend(controls);
 function options(el,rows,selectedId){el.replaceChildren(new Option('Выберите…',''));for(const r of rows)el.add(new Option(r.name,r.id));el.value=selectedId||'';}
 function sync(){options(floorSelect,session.draft.map.floors,floorSelect.value);options(roomSelect,session.draft.map.rooms.filter(r=>r.floor_id===floorSelect.value),session.roomId);}
 function openRoom(id){const state=session.selectRoom(id,physicalCatalog);room={wallHeight:3,wallHeights:[],...state.room};if(!room.polygon.length){room.w=12;room.h=18;room.polygon=[{x:0,y:0},{x:12,y:0},{x:12,y:18},{x:0,y:18}];}items=state.items;selected=null;selectedIds.clear();history=[];$('roomW').value=room.w;$('roomH').value=room.h;baseline=signature();render();void renderCatalog();}
 function allowSwitch(){if(!changed()&&!session.dirty)return true;setStatus('Сначала сохраните изменения или перезагрузите страницу для отмены');return false;}
-floorSelect.onchange=()=>{if(!allowSwitch()){sync();return;}session.roomId=null;options(roomSelect,session.draft.map.rooms.filter(r=>r.floor_id===floorSelect.value));};
-roomSelect.onchange=()=>{if(!allowSwitch()){roomSelect.value=session.roomId||'';return;}if(roomSelect.value)try{openRoom(roomSelect.value)}catch(e){setStatus(e.message)}};
+floorSelect.onchange=()=>{if(!allowSwitch()){floorSelect.value=session.draft.map.rooms.find(r=>r.id===session.roomId)?.floor_id||'';sync();return;}session.roomId=null;options(roomSelect,session.draft.map.rooms.filter(r=>r.floor_id===floorSelect.value));};
+roomSelect.onchange=()=>{if(!allowSwitch()){roomSelect.value=session.roomId||'';return;}if(roomSelect.value)try{openRoom(roomSelect.value)}catch(e){roomSelect.value=session.roomId||'';setStatus(e.message)}else session.roomId=null;};
 button('Добавить этаж',async()=>{if(!allowSwitch())return;const name=prompt('Название этажа');if(!name)return;const r=await session.client.write('createFloor',{name});await session.load();floorSelect.value='';sync();floorSelect.value=r.result.id;options(roomSelect,session.draft.map.rooms.filter(x=>x.floor_id===floorSelect.value));});
 button('Добавить помещение',async()=>{if(!allowSwitch()||!floorSelect.value)return;const name=prompt('Название помещения');if(!name)return;const r=await session.client.write('createRoom',{floorId:floorSelect.value,name});await session.load();sync();roomSelect.value=r.result.id;openRoom(r.result.id);});
 button('Опубликовать карту',async()=>{if(!allowSwitch()||!confirm('Опубликовать карту всего клуба?'))return;await session.publish();setStatus('Карта опубликована');});
