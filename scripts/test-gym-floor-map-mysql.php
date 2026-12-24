@@ -214,4 +214,13 @@ query($db,'DELETE FROM gym_club_staff WHERE account_login IN (?,?)',$manager,$fo
 query($db,'DELETE FROM accounts WHERE login IN (?,?)',$manager,$foreign);
 echo "GYM_FLOOR_MAP_ENDPOINT_CLUB_ROLES_OK\n";
 
+
+foreach(['super_admin','club_admin'] as $type){
+ foreach(['/api/gym/floor-map/admin','/api/gym/floor-map','/api/gym/equipment-location'] as $route)
+  floorMapCheck(accountRouteAllowed($type,$route),'Central role policy blocked floor map route');
+}
+floorMapCheck(!accountRouteAllowed('athlete','/api/gym/floor-map/admin'),'Central policy allowed athlete admin route');
+floorMapCheck(accountRouteAllowed('athlete','/api/gym/floor-map')&&accountRouteAllowed('athlete','/api/gym/equipment-location'),'Central policy blocked athlete map reads');
+echo "GYM_FLOOR_MAP_CENTRAL_ROUTE_POLICY_OK\n";
+
 ob_end_flush();
