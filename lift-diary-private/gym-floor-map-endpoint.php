@@ -26,6 +26,11 @@ function gymFloorMapAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body)
   if(!$post){
    $action=$_GET['action']??'draft';
    if($action==='history'){respond(['history'=>gymFloorMapHistory($db,$user,$gym)]);return;}
+   if($action==='restorePreview'){
+    $source=filter_var($_GET['revision']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>4294967295]]);
+    if($source===false)throw new DomainException('Invalid source revision',422);
+    respond(gymFloorMapRestorePreview($db,$user,$gym,$source));return;
+   }
    if($action!=='draft')throw new DomainException('Invalid action',422);
    $db->beginTransaction();
    try{
@@ -40,11 +45,20 @@ function gymFloorMapAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body)
   $str=static function(string $k)use($body):string{if(!is_string($body->$k??null))throw new DomainException('Invalid field: '.$k,422);return $body->$k;};
   $order=$body->order??0;
   if(!is_int($order)||$order< -2147483648||$order>2147483647)throw new DomainException('Invalid order',422);
+  $num=static function(string $k)use($body):float{ $v=$body->$k??null;if((!is_int($v)&&!is_float($v))||!is_finite((float)$v))throw new DomainException('Invalid field: '.$k,422);return (float)$v;};
+  $layout=static function()use($body):array{if(!($body->layout??null) instanceof stdClass)throw new DomainException('Invalid layout',422);return json_decode(json_encode($body->layout,JSON_THROW_ON_ERROR),true,512,JSON_THROW_ON_ERROR);};
+  $source=static function()use($body):int{$v=$body->sourceRevision??null;if(!is_int($v)||$v<1||$v>4294967295)throw new DomainException('Invalid source revision',422);return $v;};
   $result=match($body->action??null){
    'createFloor'=>gymFloorMapCreateFloor($db,$user,$gym,$expected,$str('name'),$order),
    'createRoom'=>gymFloorMapCreateRoom($db,$user,$gym,$expected,$str('floorId'),$str('name'),$order),
    'editNode'=>gymFloorMapEditNode($db,$user,$gym,$expected,$str('kind'),$str('id'),$str('name'),$order),
    'archiveNode'=>gymFloorMapArchiveNode($db,$user,$gym,$expected,$str('kind'),$str('id')),
+   'transformRoom'=>gymFloorMapTransformRoom($db,$user,$gym,$expected,$str('id'),$num('x'),$num('y'),$num('rotation')),
+   'saveGeometry'=>gymFloorMapSaveGeometry($db,$user,$gym,$expected,$str('roomId'),$layout()),
+   'placeEquipment'=>gymFloorMapPlaceEquipment($db,$user,$gym,$expected,$str('instanceId'),$str('roomId'),$num('x'),$num('y'),$num('width'),$num('depth'),$num('rotation')),
+   'removeEquipment'=>gymFloorMapRemoveEquipment($db,$user,$gym,$expected,$str('instanceId')),
+   'publish'=>['publishedRevision'=>gymFloorMapPublish($db,$user,$gym,$expected)],
+   'restoreDraft'=>gymFloorMapRestoreDraft($db,$user,$gym,$expected,$source()),
    default=>throw new DomainException('Invalid action',422)
   };
   respond($result);
