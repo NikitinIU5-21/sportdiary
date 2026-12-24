@@ -129,3 +129,22 @@ floorMapCheck(gymFloorMapPublished($db,$admin,$gym)['revision']===6,'Failed edit
 $rejectCode(fn()=>gymFloorMapArchiveNode($db,$admin,$gym,6,'room',$room),409);
 $rejectCode(fn()=>gymFloorMapCreateRoom($db,$admin,$gym,6,$otherLevel,'Cross-club'),404);
 echo "GYM_FLOOR_MAP_ROLLBACK_AND_OWNERSHIP_OK\n";
+
+$second=new PDO('mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4','lift_fixture','fixture-only-password',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
+$second->exec('SET SESSION innodb_lock_wait_timeout=1');
+$db->beginTransaction();
+try {
+ gymFloorMapLockDraft($db,$admin,$gym,6);
+ try {
+  gymFloorMapCreateFloor($second,$admin,$gym,6,'Concurrent blocked');
+  throw new RuntimeException('Concurrent writer bypassed lock');
+ }catch(PDOException $e){floorMapCheck((int)($e->errorInfo[1]??0)===1205,'Expected lock timeout');}
+ floorMapCheck(!$second->inTransaction(),'Concurrent failure left transaction open');
+}finally{if($db->inTransaction())$db->rollBack();}
+$first=gymFloorMapCreateFloor($db,$admin,$gym,6,'First writer');
+floorMapCheck($first['revision']===7,'First writer revision mismatch');
+$rejectCode(fn()=>gymFloorMapCreateFloor($second,$admin,$gym,6,'Stale second writer'),409);
+$retry=gymFloorMapCreateFloor($second,$admin,$gym,7,'Retried second writer');
+floorMapCheck($retry['revision']===8,'Retry revision mismatch');
+floorMapCheck(gymFloorMapPublished($db,$admin,$gym)['revision']===6,'Concurrent edits changed publication');
+echo "GYM_FLOOR_MAP_CONCURRENT_WRITERS_OK\n";
