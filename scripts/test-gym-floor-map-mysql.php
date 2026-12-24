@@ -157,3 +157,28 @@ floorMapCheck(gymFloorMapPublished($db,$admin,$gym)['revision']===6,'Invalid dra
 query($db,'UPDATE gym_equipment_instances SET presence_confirmed=1 WHERE id=?',$placementInstance);
 floorMapCheck(gymFloorMapSnapshot($db,$gym,true)['issues']===[],'Diagnostic persisted after correction');
 echo "GYM_FLOOR_MAP_DRAFT_DIAGNOSTICS_OK\n";
+
+require_once __DIR__.'/../lift-diary-private/gym-floor-map-endpoint.php';
+$endpointCall=static function(callable $fn,int $status=200):array{
+ http_response_code(200);ob_start();
+ try{$fn();$raw=ob_get_clean();}catch(Throwable $e){ob_end_clean();throw $e;}
+ floorMapCheck(http_response_code()===$status,'Unexpected floor map HTTP status '.http_response_code().' expected '.$status);
+ return json_decode($raw,true,512,JSON_THROW_ON_ERROR);
+};
+$_GET=['gym'=>$gym];
+$read=fn($user,$post=false)=>gymFloorMapReadEndpoint($db,$user,'/api/gym/floor-map',$post);
+$adminRead=fn($user)=>gymFloorMapAdminEndpoint($db,$user,false,new stdClass);
+$adminPost=fn($user,$body)=>gymFloorMapAdminEndpoint($db,$user,true,(object)$body);
+floorMapCheck($endpointCall(fn()=>$read($admin))['publication']['revision']===6,'Published HTTP revision mismatch');
+floorMapCheck($endpointCall(fn()=>$adminRead($admin))['draftRevision']===8,'Draft HTTP revision mismatch');
+$endpointCall(fn()=>$read($admin,true),405);
+$endpointCall(fn()=>$read(['login'=>'unknown','admin'=>0]),403);
+$endpointCall(fn()=>$adminRead(['login'=>'unknown','admin'=>0]),403);
+$endpointCall(fn()=>$read(array_merge($admin,['temporary'=>1])),403);
+$endpointCall(fn()=>$adminPost($admin,['gym'=>$gym,'action'=>'createFloor','expectedRevision'=>7,'name'=>'Stale HTTP']),409);
+$endpointCall(fn()=>$adminPost($admin,['gym'=>$gym,'action'=>'createFloor','expectedRevision'=>'8','name'=>'Invalid HTTP']),422);
+$created=$endpointCall(fn()=>$adminPost($admin,['gym'=>$gym,'action'=>'createFloor','expectedRevision'=>8,'name'=>'HTTP floor']));
+floorMapCheck($created['revision']===9,'HTTP write revision mismatch');
+floorMapCheck($endpointCall(fn()=>$read($admin))['publication']['revision']===6,'HTTP draft leaked into publication');
+$_GET=[];
+echo "GYM_FLOOR_MAP_ENDPOINT_STATUS_AND_REVISION_OK\n";
