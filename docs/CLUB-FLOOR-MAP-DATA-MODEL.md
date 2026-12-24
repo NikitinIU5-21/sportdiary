@@ -284,3 +284,6 @@ CI #1641 failed in endpoint fixture because earlier progress output sent headers
 
 ## 31. Club role endpoint regression
 CI #1642 fully green including endpoint status marker and release gate. Added actual membership via access-code activation, assigned and foreign club administrators, athlete write denial and suspended membership denial. Direct handlers only; network/session dispatcher test still pending. New CI pending.
+
+## 32. Central account route policy
+CI #1643 fully green. Network test preparation identified missing floor-map routes in accountRouteAllowed. Added admin route to admin-only policy and all three map routes to club/super admin allowlists; scoped handler authorization retained. Added central policy assertions. Full network test still pending; CI pending.
