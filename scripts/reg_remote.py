@@ -484,6 +484,27 @@ def active(store):
     require(dest.is_dir() and not dest.is_symlink(), "Active deployment missing")
     return dest
 
+def run_floor_map_migration(home,store,blobs,apply=False):
+    """Stage only the reviewed additive floor-map bundle outside the web root."""
+    config=home/ROOTS[1]/"config.php"
+    require(config.is_file() and not config.is_symlink(),"Missing server config")
+    with tempfile.TemporaryDirectory(prefix=".floor-map-install-",dir=store) as tmp:
+        folder=Path(tmp)
+        for name in ("gym-floor-map.php","gym-floor-map.sql","migrate-gym-floor-map.php"):
+            atomic_copy(folder/name,blobs[ROOTS[1]+"/"+name],0o600)
+        for name in ("storage.php","validation.php","gym.php"):
+            atomic_copy(folder/name,safe_path(home,ROOTS[1]+"/"+name),0o600)
+        try:
+            result=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0",str(folder/"migrate-gym-floor-map.php"),"--apply" if apply else "--preview",str(config)],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=180,check=True)
+        except (subprocess.SubprocessError,OSError):
+            raise RuntimeError("Floor map migration refused; inspect schema before retry") from None
+        lines=result.stdout.decode("utf-8","replace").splitlines()
+        if apply:
+            require(lines==["GYM_FLOOR_MAP_SCHEMA_READY"],"Invalid floor map Apply result")
+            return "ready"
+        require(len(lines)==2 and lines[0] in {"GYM_FLOOR_MAP_SCHEMA_STATE=PENDING","GYM_FLOOR_MAP_SCHEMA_STATE=READY"} and lines[1]=="GYM_FLOOR_MAP_PREVIEW_OK","Invalid floor map Preview result")
+        return lines[0].split("=")[1].lower()
+
 def run_gym_migration(home,store,blobs,apply=False):
     """Run only the reviewed first-install bundle; DB credentials remain on host."""
     config=home/ROOTS[1]/"config.php"
