@@ -311,3 +311,6 @@ Added decodeEditorRoom for ordered closed contours, architectural objects and ph
 
 ## 40. Custom object persistence
 V8.5 source inspected: custom objects use name, color, work, x/y/w/d/rot. Geometry v1 now accepts custom and optional bounded name, six-digit hex color and nonnegative work for architecture objects; adapter encodes and decodes these fields. Existing payloads remain valid. No SQL change. Machine metadata, wall heights, UI preferences, tests and mounting remain pending.
+
+## 41. Adapter regression
+Added Node regression for concave contour, custom/exit metadata, physical instance catalog mapping, encode/decode/encode equality, duplicate or missing instance, invalid dimensions/coordinates, unsupported topology and object reporting. Wired into required MySQL fixture workflow. CI pending; this does not test the actual editor DOM or PHP round trip.
