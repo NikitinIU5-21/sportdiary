@@ -341,3 +341,6 @@ Commit 57951be: original editor now uses selected gym query parameter, server dr
 
 ## 50. Admin entry point
 Added Планировка зала next to QR passports for a selected nonarchived club in gym administration. Navigates same-origin with encoded gym ID; server ACL remains authoritative. CI run 51654031739 was pending at inspection; browser acceptance and PWA cache revision review pending.
+
+## 51. Athlete map
+Published-only SVG room viewer with floor/room selectors, highlighted model matches, multiple-instance chooser, empty/error state and revision consistency check. Buttons added to athlete equipment detail and shared exercise equipment panel; QR unchanged. Exact workout-specific integration and selected club filtering require verification; browser and CI pending. No route guidance.
