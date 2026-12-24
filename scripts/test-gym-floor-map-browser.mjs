@@ -28,8 +28,9 @@ const server=http.createServer(async(req,res)=>{try{
  if(p==='/api/gym')return json({gyms:[{id:'club',name:'Основной клуб'},{id:'other',name:'Другой клуб'}],machines:[{id:'model',gymId:'club',name:'Тестовый тренажёр',verified:true,exerciseIds:['ex'],groups:[],quantity:1},{id:'other-model',gymId:'other',name:'Чужой тренажёр',verified:true,exerciseIds:['ex'],groups:[],quantity:1}]});
  if(p==='/exercise'){res.setHeader('content-type','text/html');return res.end('<div id="exercise"></div><script type="module">import {mountGymExercise} from "./gym.js?v=21-promo";localStorage.setItem("lift.workout-gym-fit:fixture","club");mountGymExercise(document.querySelector("#exercise"),"ex",{scope:"fixture",workoutContext:true});</script>');}
  if(p==='/viewer'){res.setHeader('content-type','text/html');return res.end('<button id="open">Open</button><script type="module">import {showEquipmentMap} from "./gym-floor-map-view.mjs";document.querySelector("#open").onclick=()=>showEquipmentMap("club","model");</script>');}
+ if(p==='/'+editor)res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; frame-src 'self' https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'");
  if(p.includes('..'))throw Error('Invalid path');
- res.setHeader('content-type',p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.mjs')||p.endsWith('.js')?'text/javascript':'text/plain');res.end(await fs.readFile(root+p.slice(1)));
+ res.setHeader('content-type',p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.mjs')||p.endsWith('.js')?'text/javascript':p.endsWith('.css')?'text/css':'text/plain');res.end(await fs.readFile(root+p.slice(1)));
  }catch(e){res.statusCode=500;res.end(String(e));}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 try{
