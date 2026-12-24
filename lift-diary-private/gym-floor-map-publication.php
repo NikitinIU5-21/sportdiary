@@ -18,18 +18,29 @@ function gymFloorMapPublished(PDO $db,array $user,string $gymId): ?array {
 }
 
 // Must be called under the club state lock. Explicit projection excludes actor identifiers.
-function gymFloorMapSnapshot(PDO $db,string $gymId): array {
+function gymFloorMapSnapshot(PDO $db,string $gymId,bool $draft=false): array {
+    $issues=[];
     $floors=query($db,'SELECT id,name,sort_order FROM gym_floor_levels WHERE gym_id=? AND archived_at IS NULL ORDER BY sort_order,id',$gymId)->fetchAll();
     $rooms=query($db,'SELECT r.id,r.floor_id,r.name,r.sort_order,r.origin_x_m,r.origin_y_m,r.rotation_deg FROM gym_floor_rooms r JOIN gym_floor_levels f ON f.id=r.floor_id AND f.gym_id=r.gym_id WHERE r.gym_id=? AND r.archived_at IS NULL AND f.archived_at IS NULL ORDER BY r.sort_order,r.id',$gymId)->fetchAll();
     $plans=query($db,'SELECT p.room_id,p.layout_json FROM gym_floor_plans p JOIN gym_floor_rooms r ON r.id=p.room_id JOIN gym_floor_levels f ON f.id=r.floor_id WHERE p.gym_id=? AND r.archived_at IS NULL AND f.archived_at IS NULL ORDER BY p.room_id',$gymId)->fetchAll();
-    foreach($plans as &$p){$p['layout']=gymFloorMapGeometry(json_decode($p['layout_json'],true,512,JSON_THROW_ON_ERROR));unset($p['layout_json']);}unset($p);
+    foreach($plans as &$p){
+        try{$p['layout']=gymFloorMapGeometry(json_decode($p['layout_json'],true,512,JSON_THROW_ON_ERROR));}
+        catch(DomainException|JsonException $e){if(!$draft)throw $e;$issues[]=['code'=>'invalid_geometry','roomId'=>$p['room_id']];$p['layout']=null;}
+        unset($p['layout_json']);
+    }unset($p);
     $placements=query($db,'SELECT p.instance_id,p.room_id,p.floor_id,p.x_m,p.y_m,p.width_m,p.depth_m,p.rotation_deg,e.gym_id AS equipment_gym,e.archived AS model_archived,i.archived AS instance_archived,i.presence_confirmed FROM gym_equipment_placements p JOIN gym_equipment_instances i ON i.id=p.instance_id JOIN gym_equipment e ON e.id=i.equipment_id JOIN gym_floor_rooms r ON r.id=p.room_id JOIN gym_floor_levels f ON f.id=r.floor_id WHERE p.gym_id=? AND r.archived_at IS NULL AND f.archived_at IS NULL ORDER BY p.instance_id',$gymId)->fetchAll();
     foreach($placements as &$p){
-        if($p['equipment_gym']!==$gymId||(float)$p['width_m']<=0||(float)$p['depth_m']<=0)throw new DomainException('Invalid equipment placement',409);
-        if($p['model_archived']||$p['instance_archived']||!$p['presence_confirmed'])throw new DomainException('Unavailable equipment placement',409);
+        $invalid=$p['equipment_gym']!==$gymId||(float)$p['width_m']<=0||(float)$p['depth_m']<=0;
+        $unavailable=$p['model_archived']||$p['instance_archived']||!$p['presence_confirmed'];
+        if($invalid||$unavailable){
+            if(!$draft)throw new DomainException($invalid?'Invalid equipment placement':'Unavailable equipment placement',409);
+            $issues[]=['code'=>$invalid?'invalid_placement':'unavailable_placement','instanceId'=>$p['instance_id'],'roomId'=>$p['room_id']];
+        }
         unset($p['equipment_gym'],$p['model_archived'],$p['instance_archived'],$p['presence_confirmed']);
     }unset($p);
-    return compact('floors','rooms','plans','placements');
+    $map=compact('floors','rooms','plans','placements');
+    if($draft)$map['issues']=$issues;
+    return $map;
 }
 
 // All future draft writers must acquire this same lock before changing draft rows.
