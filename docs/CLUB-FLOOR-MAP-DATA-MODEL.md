@@ -240,3 +240,6 @@ Commit 16459b0 adds rename/reorder, room floor-relative translation/rotation and
 
 ## 17. Geometry draft contract v1
 Commit 13d9c0e adds strict geometry allowlist: version=1, walls [{x1,y1,x2,y2}], objects [{type,x,y,width,depth,rotation}], types window/door/stairs/emergency_exit. Numeric metres rounded to 0.001, bounded coordinates, positive dimensions, nonzero walls, max 2000 each. No arbitrary metadata. Save uses shared draft lock and active room ownership. Editor adapter, publish-time revalidation, topology rules, placement operations and tests pending. No HTTP or production changes.
+
+## 18. Physical equipment draft placement
+77d674e adds placement upsert and removal under shared draft lock. Validates active room/floor, equipment model and instance ownership, presence, finite bounded coordinates and positive rounded dimensions. Instance PK ensures one placement; move updates existing row across floors. Removal deletes placement only, not registry. Published map unaffected until publication. Boundary/collision rules, HTTP and functional tests pending.
