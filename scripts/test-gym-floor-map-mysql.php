@@ -1,0 +1,61 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/../lift-diary-private/api.php';
+require __DIR__.'/../lift-diary-private/gym-floor-map.php';
+
+function floorMapCheck(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
+function floorMapMustReject(callable $work,string $message):void{
+ try{$work();}catch(RuntimeException $e){return;}
+ throw new RuntimeException($message);
+}
+function floorMapCli(string $mode):string{
+ $config=tempnam(sys_get_temp_dir(),'floor-map-config-');
+ if($config===false)throw new RuntimeException('Unable to create fixture config');
+ $settings=['db_host'=>'127.0.0.1','db_port'=>3306,'db_name'=>'lift_fixture','db_user'=>'lift_fixture','db_password'=>'fixture-only-password'];
+ file_put_contents($config,'<?php return '.var_export($settings,true).';');chmod($config,0600);
+ try{
+  $pipes=[];$proc=proc_open([PHP_BINARY,__DIR__.'/../lift-diary-private/migrate-gym-floor-map.php',$mode,$config],[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes);
+  if(!is_resource($proc))throw new RuntimeException('Unable to start floor map migration CLI');
+  fclose($pipes[0]);$stdout=stream_get_contents($pipes[1]);fclose($pipes[1]);stream_get_contents($pipes[2]);fclose($pipes[2]);$status=proc_close($proc);
+  if($status!==0)throw new RuntimeException('Floor map migration CLI failed in fixture');
+  return $stdout;
+ }finally{if(is_file($config))unlink($config);}
+}
+$db=new PDO('mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4','lift_fixture','fixture-only-password',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
+gymInstall($db);
+$initial=gymFloorMapState($db);
+floorMapCheck(in_array($initial,['pending','ready'],true),'Unexpected initial floor map state');
+$preview=floorMapCli('--preview');
+floorMapCheck(str_contains($preview,'GYM_FLOOR_MAP_SCHEMA_STATE='.strtoupper($initial))&&str_contains($preview,'GYM_FLOOR_MAP_PREVIEW_OK'),'Read-only preview failed');
+if($initial==='pending'){
+ $count=(int)query($db,'SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('.GYM_FLOOR_MAP_TABLES.')')->fetchColumn();
+ floorMapCheck($count===0,'Preview created floor map tables');
+}
+if($initial==='pending')floorMapCheck(str_contains(floorMapCli('--apply'),'GYM_FLOOR_MAP_SCHEMA_READY'),'Apply did not report ready');
+floorMapCheck(gymFloorMapState($db)==='ready','Floor map schema not ready after installation');
+gymFloorMapInstall($db);
+floorMapCheck(gymFloorMapState($db)==='ready','Repeated installation changed schema state');
+$gym='floor-map-fixture';
+query($db,'INSERT INTO gym_locations(id,name,location) VALUES(?,?,?) ON DUPLICATE KEY UPDATE name=VALUES(name)',$gym,'Floor map fixture','');
+$level=bin2hex(random_bytes(16));$otherLevel=bin2hex(random_bytes(16));$room=bin2hex(random_bytes(16));
+query($db,'INSERT INTO gym_floor_levels(id,gym_id,name,sort_order,created_at,updated_at) VALUES(?,?,?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',$level,$gym,'Ground floor',0);
+query($db,'INSERT INTO gym_floor_levels(id,gym_id,name,sort_order,created_at,updated_at) VALUES(?,?,?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',$otherLevel,'club-not-this-one','Other floor',0);
+floorMapMustReject(fn()=>query($db,'INSERT INTO gym_floor_rooms(id,gym_id,floor_id,name,sort_order,created_at,updated_at) VALUES(?,?,?,?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',bin2hex(random_bytes(16)),$gym,$otherLevel,'Invalid cross-club room',0),'Cross-club floor reference was accepted');
+query($db,'INSERT INTO gym_floor_rooms(id,gym_id,floor_id,name,sort_order,created_at,updated_at) VALUES(?,?,?,?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',$room,$gym,$level,'Main room',0);
+$plan=bin2hex(random_bytes(16));
+query($db,'INSERT INTO gym_floor_plans(id,gym_id,floor_id,room_id,name,layout_json,created_at,updated_at) VALUES(?,?,?,?,?,JSON_OBJECT(),UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',$plan,$gym,$level,$room,'Main plan');
+$actor='floor-map-actor-fixture';
+query($db,'INSERT INTO accounts(login,hash,admin,account_type,active,temporary,generation) VALUES(?,?,0,"athlete",1,0,0) ON DUPLICATE KEY UPDATE login=login',$actor,password_hash('fixture-password',PASSWORD_DEFAULT));
+$revision=bin2hex(random_bytes(16));
+query($db,'INSERT INTO gym_floor_plan_revisions(id,plan_id,revision,layout_json,created_by,created_at) VALUES(?,?,1,JSON_OBJECT(),?,UTC_TIMESTAMP(6))',$revision,$plan,$actor);
+floorMapMustReject(fn()=>query($db,'INSERT INTO gym_floor_plan_revisions(id,plan_id,revision,layout_json,created_by,created_at) VALUES(?,?,1,JSON_OBJECT(),?,UTC_TIMESTAMP(6))',bin2hex(random_bytes(16)),$plan,$actor),'Duplicate plan revision was accepted');
+$placementInstance=bin2hex(random_bytes(16));
+query($db,'INSERT INTO gym_equipment(id,gym_id,data,photos,archived,revision) VALUES(?,?,JSON_OBJECT("quantity",1),JSON_ARRAY(),0,1) ON DUPLICATE KEY UPDATE id=id','floor-map-equipment-fixture',$gym);
+query($db,'INSERT INTO gym_equipment_instances(id,equipment_id,batch_key,batch_pos,zone) VALUES(?,?,?,?,?)',$placementInstance,'floor-map-equipment-fixture',bin2hex(random_bytes(16)),1,'Room');
+query($db,'INSERT INTO gym_equipment_placements(instance_id,gym_id,floor_id,room_id,x_m,y_m,width_m,depth_m,rotation_deg,created_at,updated_at) VALUES(?,?,?,?,1.000,2.000,0.800,1.200,0,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',$placementInstance,$gym,$level,$room);
+floorMapMustReject(fn()=>query($db,'INSERT INTO gym_equipment_placements(instance_id,gym_id,floor_id,room_id,x_m,y_m,width_m,depth_m,rotation_deg,created_at,updated_at) VALUES(?,?,?,?,1,2,1,1,0,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',bin2hex(random_bytes(16)),$gym,$level,$room),'Unknown physical instance placement was accepted');
+$db->exec('ALTER TABLE gym_floor_rooms MODIFY COLUMN name VARCHAR(121) NOT NULL');
+floorMapMustReject(fn()=>gymFloorMapState($db),'Malformed floor map schema was accepted');
+$db->exec('ALTER TABLE gym_floor_rooms MODIFY COLUMN name VARCHAR(120) NOT NULL');
+floorMapCheck(gymFloorMapState($db)==='ready','Fixture schema was not restored after contract test');
+echo "GYM_FLOOR_MAP_SCHEMA_INSTALL_IDEMPOTENCE_FKS_AND_CONTRACT_OK\n";
