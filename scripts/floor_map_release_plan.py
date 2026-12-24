@@ -23,6 +23,8 @@ EXPECTED = [
     "www/mysportdairy.ru/gym-floor-map-adapter.mjs",
     "www/mysportdairy.ru/gym-floor-map-client.mjs",
     "www/mysportdairy.ru/gym-floor-map-editor-session.mjs",
+    "www/mysportdairy.ru/gym-floor-map-editor.js",
+    "www/mysportdairy.ru/gym-floor-map-editor.css",
     "www/mysportdairy.ru/gym-floor-map-view.mjs",
     "www/mysportdairy.ru/gym.js",
     "www/mysportdairy.ru/sw.js"
@@ -39,6 +41,8 @@ NEW = set([
     "www/mysportdairy.ru/gym-floor-map-adapter.mjs",
     "www/mysportdairy.ru/gym-floor-map-client.mjs",
     "www/mysportdairy.ru/gym-floor-map-editor-session.mjs",
+    "www/mysportdairy.ru/gym-floor-map-editor.js",
+    "www/mysportdairy.ru/gym-floor-map-editor.css",
     "www/mysportdairy.ru/gym-floor-map-view.mjs"
 ])
 SHA = re.compile(r"[0-9a-f]{40}")
