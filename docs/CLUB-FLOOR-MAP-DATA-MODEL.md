@@ -356,3 +356,6 @@ CI 1673 (51655119536) succeeded for 8125b5a. Restore floor selection on rejected
 
 ## 55. Editor session regression
 Added Node test for inline HTML script syntax, empty room, dirty navigation and publish guards, atomic save roundtrip, publication separation, conflict invalidation without retry, and discard. Wired into MySQL workflow. This is not a real browser UI test. CI 1674 was running at inspection; new test result pending.
+
+## 56. Dedicated browser acceptance
+CI 1676 passed all four floor-map fixture steps. Added isolated Playwright Chromium/WebKit test with mocked API for room selection, physical placement, draft save, publication and athlete SVG highlight. Separate workflow; results pending. Actual workout entry and real HTTP browser integration not covered by this test.
