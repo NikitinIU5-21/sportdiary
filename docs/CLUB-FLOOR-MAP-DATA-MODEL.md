@@ -308,3 +308,6 @@ CI #1651 green (14 markers). Original HTML recovered, 72003 bytes, SHA256 019f06
 
 ## 39. Reverse editor adapter
 Added decodeEditorRoom for ordered closed contours, architectural objects and physical placements. Non-contour wall topology is rejected explicitly. Catalog metadata is resolved by instance ID. This is not yet a lossless editor round trip: custom objects, names/colors, wall height and display preferences require an explicit persistence contract; editor mounting and tests pending.
+
+## 40. Custom object persistence
+V8.5 source inspected: custom objects use name, color, work, x/y/w/d/rot. Geometry v1 now accepts custom and optional bounded name, six-digit hex color and nonnegative work for architecture objects; adapter encodes and decodes these fields. Existing payloads remain valid. No SQL change. Machine metadata, wall heights, UI preferences, tests and mounting remain pending.
