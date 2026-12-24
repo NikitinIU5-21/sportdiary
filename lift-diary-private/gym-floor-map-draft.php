@@ -37,3 +37,32 @@ function gymFloorMapCreateRoom(PDO $db,array $user,string $gymId,int $expected,s
         return ['id'=>$id];
     });
 }
+
+function gymFloorMapEditNode(PDO $db,array $user,string $gymId,int $expected,string $kind,string $id,string $name,int $order): array {
+    $table=match($kind){'floor'=>'gym_floor_levels','room'=>'gym_floor_rooms',default=>throw new DomainException('Invalid node type',422)};
+    $name=gymFloorMapName($name,$kind==='floor'?100:120);
+    return gymFloorMapDraftEdit($db,$user,$gymId,$expected,function()use($db,$gymId,$table,$id,$name,$order){
+        if(!query($db,"SELECT id FROM $table WHERE id=? AND gym_id=? AND archived_at IS NULL FOR UPDATE",$id,$gymId)->fetchColumn())throw new DomainException('Node unavailable',404);
+        query($db,"UPDATE $table SET name=?,sort_order=?,revision=revision+1,updated_at=UTC_TIMESTAMP(6) WHERE id=? AND gym_id=?",$name,$order,$id,$gymId);
+        return ['id'=>$id];
+    });
+}
+function gymFloorMapArchiveNode(PDO $db,array $user,string $gymId,int $expected,string $kind,string $id): array {
+    $table=match($kind){'floor'=>'gym_floor_levels','room'=>'gym_floor_rooms',default=>throw new DomainException('Invalid node type',422)};
+    return gymFloorMapDraftEdit($db,$user,$gymId,$expected,function()use($db,$gymId,$kind,$table,$id){
+        if(!query($db,"SELECT id FROM $table WHERE id=? AND gym_id=? AND archived_at IS NULL FOR UPDATE",$id,$gymId)->fetchColumn())throw new DomainException('Node unavailable',404);
+        if($kind==='floor'&&query($db,'SELECT id FROM gym_floor_rooms WHERE gym_id=? AND floor_id=? AND archived_at IS NULL LIMIT 1 FOR UPDATE',$gymId,$id)->fetchColumn())throw new DomainException('Archive rooms first',409);
+        if($kind==='room'&&query($db,'SELECT instance_id FROM gym_equipment_placements WHERE gym_id=? AND room_id=? LIMIT 1 FOR UPDATE',$gymId,$id)->fetchColumn())throw new DomainException('Remove placements first',409);
+        query($db,"UPDATE $table SET archived_at=UTC_TIMESTAMP(6),updated_at=UTC_TIMESTAMP(6),revision=revision+1 WHERE id=? AND gym_id=?",$id,$gymId);
+        return ['id'=>$id];
+    });
+}
+function gymFloorMapTransformRoom(PDO $db,array $user,string $gymId,int $expected,string $id,float $x,float $y,float $rotation): array {
+    if(!is_finite($x)||!is_finite($y)||!is_finite($rotation)||abs($x)>9999999.999||abs($y)>9999999.999)throw new DomainException('Invalid room transform',422);
+    $rotation=fmod(fmod($rotation,360.0)+360.0,360.0);
+    return gymFloorMapDraftEdit($db,$user,$gymId,$expected,function()use($db,$gymId,$id,$x,$y,$rotation){
+        if(!query($db,'SELECT r.id FROM gym_floor_rooms r JOIN gym_floor_levels f ON f.id=r.floor_id AND f.gym_id=r.gym_id WHERE r.id=? AND r.gym_id=? AND r.archived_at IS NULL AND f.archived_at IS NULL FOR UPDATE',$id,$gymId)->fetchColumn())throw new DomainException('Room unavailable',404);
+        query($db,'UPDATE gym_floor_rooms SET origin_x_m=?,origin_y_m=?,rotation_deg=?,revision=revision+1,updated_at=UTC_TIMESTAMP(6) WHERE id=? AND gym_id=?',$x,$y,$rotation,$id,$gymId);
+        return ['id'=>$id];
+    });
+}
