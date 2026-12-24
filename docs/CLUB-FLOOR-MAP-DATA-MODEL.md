@@ -389,3 +389,12 @@ Editor JS/CSS extracted to same-origin files; exact release manifest now 20 file
 
 ## 66. Static inline styles removed
 All five static style attributes moved to external CSS, retaining original dimensions and spacing. CI 1699 and browser 22 were still running at previous head 2992db2; final head requires fresh verification. No production changes.
+
+
+## 67. Production deployment and acceptance (2026-12-24)
+
+- Issue #214; merged PR #216. Production SHA `6b409b0569a4b24627a7cb21fb4821b0d88cd04c`.
+- Preview #1 (51665758525) rejected an outdated baseline because index.html was outside the reviewed manifest. Corrected baseline `5f145d4ce799ddd7a84d1d6f5354efbcdf4ac81d`; no guard bypass.
+- Preview #2 (51666818152) succeeded: 20 files, 167 remote tests, schema PENDING.
+- Authorized Apply (51667184160) succeeded. Actual remote log confirms verified backup, FLOOR_MAP_SCHEMA_READY, DEPLOYED_COMMIT matching reviewed SHA and SSH_REMOTE_OPERATION_OK. Backup identifier partially masked in log.
+- Manual production acceptance remains pending: admin editor, floor/room creation, geometry and physical equipment persistence after reload, publication, athlete navigation from My Gym and workout, duplicate equipment selection, mobile UI and access isolation. Do not mark accepted until verified. No additional production changes authorized by this documentation update.
