@@ -17,10 +17,22 @@ function gymFloorMapGeometry(array $layout): array {
         $out['walls'][]=$a;
     }
     foreach($objects as $o){
-        if(!is_array($o)||array_diff(array_keys($o),['type','x','y','width','depth','rotation'])||!in_array($o['type']??null,['window','door','stairs','emergency_exit'],true))throw new DomainException('Invalid object',422);
+        if(!is_array($o)||array_diff(array_keys($o),['type','x','y','width','depth','rotation','name','color','work'])||!in_array($o['type']??null,['window','door','stairs','emergency_exit','custom'],true))throw new DomainException('Invalid object',422);
         $a=['type'=>$o['type']];foreach(['x','y','width','depth','rotation'] as $k)$a[$k]=$number($o[$k]??null);
         if($a['width']<=0||$a['depth']<=0)throw new DomainException('Invalid object dimensions',422);
         $a['rotation']=fmod(fmod($a['rotation'],360.0)+360.0,360.0);
+        if(array_key_exists('name',$o)){
+            if(!is_string($o['name'])||mb_strlen($o['name'])>120||preg_match('/[\x00-\x1f\x7f]/u',$o['name']))throw new DomainException('Invalid object name',422);
+            $a['name']=$o['name'];
+        }
+        if(array_key_exists('color',$o)){
+            if(!is_string($o['color'])||!preg_match('/^#[0-9a-fA-F]{6}$/D',$o['color']))throw new DomainException('Invalid object color',422);
+            $a['color']=$o['color'];
+        }
+        if(array_key_exists('work',$o)){
+            $a['work']=$number($o['work']);
+            if($a['work']<0)throw new DomainException('Invalid work zone',422);
+        }
         $out['objects'][]=$a;
     }
     return $out;
