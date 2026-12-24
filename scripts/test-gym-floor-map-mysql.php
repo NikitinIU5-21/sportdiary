@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__.'/../lift-diary-private/api.php';
 require __DIR__.'/../lift-diary-private/gym-floor-map.php';
+require_once __DIR__.'/../lift-diary-private/gym-instances.php';
 
 function floorMapCheck(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
 function floorMapMustReject(callable $work,string $message):void{
@@ -23,6 +24,7 @@ function floorMapCli(string $mode):string{
 }
 $db=new PDO('mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4','lift_fixture','fixture-only-password',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
 gymInstall($db);
+gymRegistryInstall($db);
 $initial=gymFloorMapState($db);
 floorMapCheck(in_array($initial,['pending','ready'],true),'Unexpected initial floor map state');
 $preview=floorMapCli('--preview');
@@ -37,9 +39,11 @@ gymFloorMapInstall($db);
 floorMapCheck(gymFloorMapState($db)==='ready','Repeated installation changed schema state');
 $gym='floor-map-fixture';
 query($db,'INSERT INTO gym_locations(id,name,location) VALUES(?,?,?) ON DUPLICATE KEY UPDATE name=VALUES(name)',$gym,'Floor map fixture','');
+$otherGym='floor-map-other-fixture';
+query($db,'INSERT INTO gym_locations(id,name,location) VALUES(?,?,?) ON DUPLICATE KEY UPDATE name=VALUES(name)',$otherGym,'Other floor map fixture','');
 $level=bin2hex(random_bytes(16));$otherLevel=bin2hex(random_bytes(16));$room=bin2hex(random_bytes(16));
 query($db,'INSERT INTO gym_floor_levels(id,gym_id,name,sort_order,created_at,updated_at) VALUES(?,?,?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',$level,$gym,'Ground floor',0);
-query($db,'INSERT INTO gym_floor_levels(id,gym_id,name,sort_order,created_at,updated_at) VALUES(?,?,?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',$otherLevel,'club-not-this-one','Other floor',0);
+query($db,'INSERT INTO gym_floor_levels(id,gym_id,name,sort_order,created_at,updated_at) VALUES(?,?,?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',$otherLevel,$otherGym,'Other floor',0);
 floorMapMustReject(fn()=>query($db,'INSERT INTO gym_floor_rooms(id,gym_id,floor_id,name,sort_order,created_at,updated_at) VALUES(?,?,?,?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',bin2hex(random_bytes(16)),$gym,$otherLevel,'Invalid cross-club room',0),'Cross-club floor reference was accepted');
 query($db,'INSERT INTO gym_floor_rooms(id,gym_id,floor_id,name,sort_order,created_at,updated_at) VALUES(?,?,?,?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',$room,$gym,$level,'Main room',0);
 $plan=bin2hex(random_bytes(16));
