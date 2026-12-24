@@ -17,3 +17,25 @@ export function encodeEditorRoom(room,items){
  }
  return {layout:{version:1,walls,objects},placements,unsupported};
 }
+
+/** Decode a single ordered closed contour; refuse unsupported topology rather than lose walls. */
+export function decodeEditorRoom(layout,placements=[],catalog=[]){
+ if(layout?.version!==1||!Array.isArray(layout.walls)||layout.walls.length<3||!Array.isArray(layout.objects))throw new Error('Invalid room layout');
+ const polygon=layout.walls.map((w,i)=>{
+  const next=layout.walls[(i+1)%layout.walls.length];
+  if(number(w.x2)!==number(next.x1)||number(w.y2)!==number(next.y1))throw new Error('Unsupported wall topology');
+  return {x:number(w.x1),y:number(w.y1)};
+ });
+ const names={window:'Окно',stairs:'Лестница',emergency_exit:'Эвакуационный выход',door:'Дверь'};
+ const items=layout.objects.map((o,i)=>{
+  const kind=Object.keys(kinds).find(k=>kinds[k]===o.type);
+  if(!kind)throw new Error('Unsupported architecture object');
+  return {id:'object-'+i,kind,name:names[o.type],x:number(o.x),y:number(o.y),w:number(o.width),d:number(o.depth),rot:number(o.rotation),work:0};
+ });
+ for(const p of placements){
+  const instanceId=p.instance_id??p.instanceId;
+  const model=catalog.find(c=>c.instanceId===instanceId);
+  items.push({id:instanceId,instanceId,kind:'machine',name:model?.name??'Тренажёр',gymMachineId:model?.equipmentId??null,x:number(Number(p.x_m??p.x)),y:number(Number(p.y_m??p.y)),w:number(Number(p.width_m??p.width)),d:number(Number(p.depth_m??p.depth)),rot:number(Number(p.rotation_deg??p.rotation)),work:0,photoCount:model?.photoCount??0});
+ }
+ return {room:{polygon,w:Math.max(...polygon.map(p=>p.x))-Math.min(...polygon.map(p=>p.x)),h:Math.max(...polygon.map(p=>p.y))-Math.min(...polygon.map(p=>p.y))},items};
+}
