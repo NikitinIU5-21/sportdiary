@@ -261,3 +261,6 @@ CI #1627, run 51614401681, tested SHA 4a80d12135064cd3592bdd7209e3632323a4f8b1. 
 
 ## 24. Rollback and ownership regression
 305eea3 adds forced exception after draft mutation, checks rollback of room name, draft revision, published pointer and transaction closure. Also tests archive rejection for occupied room and cross-club room creation. Execution pending; true concurrent connections still outstanding.
+
+## 25. Concurrent writer regression
+1dcb365 adds two independent PDO connections, held draft lock and expected MySQL lock timeout, transaction closure, stale revision rejection and successful retry with refreshed revision. Published pointer must remain unchanged. Uses same fixture admin identity for both sessions; distinct administrator ACL coverage remains separate. CI execution pending.
