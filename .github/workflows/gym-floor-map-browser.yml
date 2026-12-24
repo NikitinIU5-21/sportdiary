@@ -1,0 +1,25 @@
+name: Floor map browser acceptance
+on:
+  pull_request:
+    paths:
+      - 'www/mysportdairy.ru/gym-floor-map*'
+      - 'www/mysportdairy.ru/boomerang-floor-plan*'
+      - 'scripts/test-gym-floor-map-browser.mjs'
+      - '.github/workflows/gym-floor-map-browser.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts playwright@1.51.1
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node scripts/test-gym-floor-map-browser.mjs
