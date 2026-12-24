@@ -234,3 +234,6 @@ Added gymFloorMapLockDraft and gymFloorMapPublish: transaction, existing managem
 
 ## 15. Draft writer foundation
 Added gym-floor-map-draft.php with shared transaction wrapper, revision increment and rollback, name validation, creation of floors and rooms with server-generated IDs and active parent ownership check. No HTTP exposure. Rename/archive, transforms, geometry and placements remain to implement; functional tests pending. Commit be0d887.
+
+## 16. Draft node editing
+Commit 16459b0 adds rename/reorder, room floor-relative translation/rotation and soft archive. Archive rejects active child rooms or existing placements; no cascade deletion. All operations share draft revision lock. Published snapshot unchanged. Geometry, placement editing, HTTP and functional tests pending.
