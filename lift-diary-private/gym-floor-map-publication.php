@@ -1,0 +1,32 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/gym-floor-map.php';
+require_once __DIR__.'/gym-club-access.php';
+
+// Domain service only; HTTP routing and draft writers are not enabled yet.
+function gymFloorMapPublished(PDO $db,array $user,string $gymId): ?array {
+    if(!in_array($gymId,gymMemberGymIds($db,$user),true))throw new DomainException('Club access denied',403);
+    if(gymFloorMapState($db)!=='ready')throw new DomainException('Floor map unavailable',503);
+    $row=query($db,'SELECT r.revision,r.snapshot_json FROM gym_floor_map_state s JOIN gym_floor_map_revisions r ON r.gym_id=s.gym_id AND r.revision=s.published_revision JOIN gym_locations g ON g.id=s.gym_id WHERE s.gym_id=? AND g.archived=0',$gymId)->fetch();
+    if(!$row)return null;
+    $snapshot=json_decode($row['snapshot_json'],true,512,JSON_THROW_ON_ERROR);
+    $visible=query($db,'SELECT i.id FROM gym_equipment_instances i JOIN gym_equipment e ON e.id=i.equipment_id WHERE e.gym_id=? AND e.archived=0 AND i.archived=0 AND i.presence_confirmed=1',$gymId)->fetchAll(PDO::FETCH_COLUMN);
+    $allowed=array_fill_keys($visible,true);
+    $snapshot['placements']=array_values(array_filter($snapshot['placements']??[],static fn($p)=>isset($allowed[$p['instance_id']])));
+    return ['revision'=>(int)$row['revision'],'map'=>$snapshot];
+}
+
+// Must be called under the club state lock. Explicit projection excludes actor identifiers.
+function gymFloorMapSnapshot(PDO $db,string $gymId): array {
+    $floors=query($db,'SELECT id,name,sort_order FROM gym_floor_levels WHERE gym_id=? AND archived_at IS NULL ORDER BY sort_order,id',$gymId)->fetchAll();
+    $rooms=query($db,'SELECT r.id,r.floor_id,r.name,r.sort_order,r.origin_x_m,r.origin_y_m,r.rotation_deg FROM gym_floor_rooms r JOIN gym_floor_levels f ON f.id=r.floor_id AND f.gym_id=r.gym_id WHERE r.gym_id=? AND r.archived_at IS NULL AND f.archived_at IS NULL ORDER BY r.sort_order,r.id',$gymId)->fetchAll();
+    $plans=query($db,'SELECT p.room_id,p.layout_json FROM gym_floor_plans p JOIN gym_floor_rooms r ON r.id=p.room_id JOIN gym_floor_levels f ON f.id=r.floor_id WHERE p.gym_id=? AND r.archived_at IS NULL AND f.archived_at IS NULL ORDER BY p.room_id',$gymId)->fetchAll();
+    foreach($plans as &$p){$p['layout']=json_decode($p['layout_json'],true,512,JSON_THROW_ON_ERROR);unset($p['layout_json']);}unset($p);
+    $placements=query($db,'SELECT p.instance_id,p.room_id,p.floor_id,p.x_m,p.y_m,p.width_m,p.depth_m,p.rotation_deg,e.gym_id AS equipment_gym,e.archived AS model_archived,i.archived AS instance_archived,i.presence_confirmed FROM gym_equipment_placements p JOIN gym_equipment_instances i ON i.id=p.instance_id JOIN gym_equipment e ON e.id=i.equipment_id JOIN gym_floor_rooms r ON r.id=p.room_id JOIN gym_floor_levels f ON f.id=r.floor_id WHERE p.gym_id=? AND r.archived_at IS NULL AND f.archived_at IS NULL ORDER BY p.instance_id',$gymId)->fetchAll();
+    foreach($placements as &$p){
+        if($p['equipment_gym']!==$gymId||(float)$p['width_m']<=0||(float)$p['depth_m']<=0)throw new DomainException('Invalid equipment placement',409);
+        if($p['model_archived']||$p['instance_archived']||!$p['presence_confirmed'])throw new DomainException('Unavailable equipment placement',409);
+        unset($p['equipment_gym'],$p['model_archived'],$p['instance_archived'],$p['presence_confirmed']);
+    }unset($p);
+    return compact('floors','rooms','plans','placements');
+}
