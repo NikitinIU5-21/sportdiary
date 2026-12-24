@@ -276,3 +276,6 @@ CI #1636 on c87687d passed all required jobs and release gate; MySQL logs confir
 
 ## 29. Diagnostic draft reader
 3d2227f enables admin-only diagnostic snapshot mode: invalid geometry becomes null with room issue, unavailable/invalid placements remain visible with issue codes. Strict publication unchanged. Fixture covers unavailable placement, blocked publish, unchanged published revision and correction. CI pending. UI must handle null geometry explicitly; HTTP tests remain.
+
+## 30. Endpoint contract regression
+CI #1640 green on b933922 including diagnostic marker. Added direct endpoint fixture checks for HTTP status, JSON envelopes, denied access, temporary session, stale and invalid revision, successful write and publication isolation. These invoke handlers directly, not network dispatcher/session authentication; full HTTP transport and real club membership cases remain pending. New CI pending.
