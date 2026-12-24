@@ -332,3 +332,6 @@ Added FloorMapEditorSession joining transport and adapter: load draft, select ro
 
 ## 47. Accepted V8.5 source imported
 Exact accepted HTML imported at `www/mysportdairy.ru/boomerang-floor-plan-v8-5-club-equipment-photos.html` in commit `6ca6e532431330fcc9f71e439593facf08f8225a`. Source bytes: 72003; SHA-256 `019f061f96cc7329efe32dfb637667808d1aae10447ab58793722e52425a57da`; fetched GitHub text matches the original source exactly. Original prototype still has browser-local saves/variants, hardcoded club-name lookup and model-level catalog (not physical instances). It is not production-ready or linked from the PWA yet. Integration must use the authenticated selected gym ID, actual confirmed physical instances from the registry, FloorMapEditorSession for server draft load/room switching/save/publish, and safe handling of user-provided names in the prototype DOM. Do not deploy the raw prototype. CI and UI verification pending.
+
+## 48. Physical inventory catalog
+Admin GET action=catalog returns confirmed active physical instances of the selected managed gym, model ID, inventory number, current draft room, name and photo count. No actor identities or raw photos returned. Existing permission gate applies. UI and CI verification pending; default dimensions remain editable estimates.
