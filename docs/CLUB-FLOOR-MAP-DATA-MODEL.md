@@ -1,0 +1,218 @@
+# Floor-map data model and API contract
+
+**Status:** design refinement completed; implementation not started.  
+**Related:** [Issue #214](https://github.com/NikitinIU5-21/sportdiary/issues/214), [PR #215](https://github.com/NikitinIU5-21/sportdiary/pull/215)  
+**Branch:** `docs/club-floor-map-navigation`  
+**Scope:** documentation and read-only schema inspection only. No migration or production changes.
+
+## 1. Verified existing schema
+
+Source files inspected on `main`:
+
+- `lift-diary-private/gym-instances.sql` — `gym_equipment_instances`
+- `lift-diary-private/gym-club-access.sql` — staff and membership tables
+- `lift-diary-private/gym-instances.php` — runtime schema contract
+- `lift-diary-private/gym-club-access.php` — runtime schema contract
+- `lift-diary-private/gym.php` — catalogue and member access rules
+
+Confirmed contracts:
+
+| Existing table | Relevant contract | Design consequence |
+|---|---|---|
+| `gym_locations` | referenced by club-access and equipment FKs as club parent; ID is VARCHAR(64) ASCII/ASCII_BIN | New club FK must use the same type/collation |
+| `gym_equipment` | model ID VARCHAR(64) ASCII/ASCII_BIN; has `gym_id`; equipment data/photos are stored here | Use as authoritative model and club owner |
+| `gym_equipment_instances` | ID CHAR(32) ASCII/ASCII_BIN; `equipment_id` VARCHAR(64) ASCII/ASCII_BIN; inventory_no BIGINT UNSIGNED AUTO_INCREMENT; zone VARCHAR(100); archived/presence_confirmed/revision | Placement identifies one physical instance; derive club through equipment_id |
+| `gym_club_staff` | staff row links `gym_id` and `account_login`; active status represented by nullable `revoked_at` | Reuse existing club-admin authorization; never trust client role |
+| `gym_memberships` | `gym_id` + `account_login`, status active/suspended | Member read access must follow current membership/club policy |
+| workout fit | exercise-to-model compatibility produces `row.machines`; it does not select a physical instance | Add a second resolution step from model to active instances and published placements |
+
+Important constraints:
+
+- `gym_equipment_instances` does **not** contain `gym_id`. Do not add a duplicated ownership field unless a later measured query/performance need justifies it.
+- `zone` is free text. It cannot safely represent normalized floor/room IDs.
+- The model ID and instance ID are different identifiers.
+- A model can have multiple physical instances; every placement must reference an instance ID.
+- `plan-map.js` and `plan-map-engine.js` are the muscle-load map, not the physical room planner. New floor-map modules must have distinct names.
+
+## 2. Proposed normalized model
+
+All geometry is stored in metres. Coordinates are local to the room, not global to the club.
+
+### `gym_floor_levels`
+
+- `id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY`
+- `gym_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL`
+- `name VARCHAR(100) NOT NULL`
+- `sort_order INT NOT NULL DEFAULT 0`
+- `revision INT UNSIGNED NOT NULL DEFAULT 1`
+- `archived_at DATETIME(6) NULL`
+- `created_at DATETIME(6) NOT NULL`, `updated_at DATETIME(6) NOT NULL`
+- FK `gym_id -> gym_locations(id)`
+- index `(gym_id, archived_at, sort_order)`
+- unique parent key `(id, gym_id)` for tenant-safe child FKs
+
+### `gym_floor_rooms`
+
+- `id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY`
+- `gym_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL`
+- `floor_id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL`
+- `name VARCHAR(120) NOT NULL`
+- `sort_order INT NOT NULL DEFAULT 0`
+- `revision INT UNSIGNED NOT NULL DEFAULT 1`
+- `archived_at DATETIME(6) NULL`
+- timestamps
+- FK `gym_id -> gym_locations(id)`
+- composite FK `(floor_id, gym_id) -> gym_floor_levels(id, gym_id)`
+- unique parent key `(id, gym_id, floor_id)`
+- index `(gym_id, floor_id, archived_at, sort_order)`
+
+### `gym_floor_plans`
+
+One plan per room in the first version; revision history is immutable and separately stored.
+
+- `id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY`
+- `gym_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL`
+- `floor_id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL`
+- `room_id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL`
+- `name VARCHAR(120) NOT NULL`
+- `layout_json JSON NOT NULL` — walls/room contour, windows, doors, stairs, emergency exits, scale metadata and architectural objects
+- `revision INT UNSIGNED NOT NULL DEFAULT 1`
+- `published_revision INT UNSIGNED NULL`
+- `updated_by VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NULL`
+- timestamps
+- unique `(room_id)` and composite FK `(room_id, gym_id, floor_id) -> gym_floor_rooms(id, gym_id, floor_id)`
+- FK `updated_by -> accounts(login)` if nullability and account lifecycle permit; otherwise audit actor stored according to existing audit convention
+
+### `gym_floor_plan_revisions`
+
+Immutable snapshots; separates administrator draft from athlete-visible publication.
+
+- `id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY`
+- `plan_id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL`
+- `revision INT UNSIGNED NOT NULL`
+- `layout_json JSON NOT NULL`
+- `created_by VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL`
+- `created_at DATETIME(6) NOT NULL`
+- `published_at DATETIME(6) NULL`
+- `published_by VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NULL`
+- unique `(plan_id, revision)`, FK to plan and account audit fields
+- published revision pointer is advanced transactionally; athlete endpoints only read the published snapshot
+
+### `gym_equipment_placements`
+
+One active placement per physical instance in the initial release.
+
+- `instance_id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY`
+- `gym_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL`
+- `floor_id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL`
+- `room_id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL`
+- `x_m DECIMAL(10,3) NOT NULL`, `y_m DECIMAL(10,3) NOT NULL`
+- `width_m DECIMAL(10,3) NOT NULL`, `depth_m DECIMAL(10,3) NOT NULL`
+- `rotation_deg DECIMAL(7,3) NOT NULL DEFAULT 0`
+- `revision INT UNSIGNED NOT NULL DEFAULT 1`
+- `updated_by VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NULL`
+- timestamps
+- FK `instance_id -> gym_equipment_instances(id)`
+- composite FK `(room_id, gym_id, floor_id) -> gym_floor_rooms(id, gym_id, floor_id)`
+- index `(gym_id, floor_id, room_id)`
+
+**Ownership enforcement:** Because the instance table lacks `gym_id`, a composite SQL FK cannot directly prove that `instance_id` belongs to `gym_id`. Every write transaction must join instance -> equipment -> location and assert the derived `gym_equipment.gym_id` equals placement `gym_id`. Athlete reads must use the same join and current visibility predicates. Do not rely on client-provided IDs.
+
+## 3. API contract (logical routes; adapt to existing router conventions)
+
+### Member reads
+
+- `GET gym/floor-map?gym_id={id}` — visible floors/rooms and published revision metadata.
+- `GET gym/floor-map/room?room_id={id}` — published room layout and visible equipment placements.
+- `GET gym/equipment-location?instance_id={id}` — resolves a member-visible physical instance to its published room/coordinates.
+
+Responses must include stable IDs, display names, floor/room names, metre-based geometry and published revision. Do not return drafts or internal permission metadata.
+
+### Club-admin writes
+
+- floor create/update/archive;
+- room create/update/archive;
+- plan draft save with `expected_revision`;
+- placement create/update/remove with `expected_revision`;
+- publish revision;
+- list and restore prior revisions.
+
+All writes require authenticated server-side club-admin/super-admin authorization. Validate club ownership through parent records and equipment join. Use transactions and optimistic concurrency; return conflict (HTTP 409) on stale revisions.
+
+## 4. Equipment resolution rules
+
+1. My Gym entry from a selected equipment model resolves active, presence-confirmed physical instances in the selected club.
+2. Workout entry first resolves compatible equipment models using the existing `row.machines` contract, then resolves active physical instances and published placements.
+3. No model match: do not show navigation action.
+4. No placed instance: show a clear not-mapped state; never fabricate coordinates.
+5. One placed instance: open map directly.
+6. Multiple placed instances: ask athlete to choose by inventory label and room/zone.
+7. QR passport remains unchanged; no navigation button is added there in this release.
+
+## 5. Migration safeguards
+
+- Migration must be additive, idempotent/guarded and reversible where safe.
+- Do not rewrite or backfill current equipment records automatically.
+- Create empty floor/room/plan/placement tables; initial data entry is an explicit club-admin action.
+- Validate exact live schema keys/collations and table names before final SQL.
+- Add schema contract tests modelled on `gymRegistryState()` and `gymClubAccessState()`.
+- Do not execute migration on production before CI, Preview, backup verification and separate explicit Apply approval.
+
+## 6. Implementation status
+
+| Work item | Status |
+|---|---|
+| Product scenario and entry points | Accepted |
+| Read-only inspection of equipment, instance, access and workout-fit contracts | Completed from repository source |
+| Normalized schema proposal | Drafted in this document |
+| Final SQL migration | Not started |
+| Schema contract tests | Not started |
+| Server read/write API | Not started |
+| Constructor floor/room integration | Not started |
+| My Gym navigation button | Not started |
+| Workout exercise navigation button | Not started |
+| Browser/API/regression tests | Not started |
+| Production deployment | Not started; no production changes |
+
+## 7. Next implementation step
+
+Before writing migration SQL, inspect exact `gym_locations` and `gym_equipment` CREATE TABLE definitions, key/index names, account-login nullability, and the repository's migration runner conventions. Then author migration + schema contract tests in the feature branch only.
+
+
+## 8. Exact parent DDL and migration-runner findings (24.12.2026)
+
+Additional source inspection completed:
+
+- `lift-diary-private/gym.sql`: `gym_locations.id` is `VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY`; `gym_equipment.id` has the same type; `gym_equipment.gym_id` has the same type and FK to `gym_locations(id)`.
+- `lift-diary-private/schema.sql`: `accounts.login` is `VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY`.
+- `scripts/migration_engine.php` + `scripts/migrations.json`: the generic migration engine currently supports only adding nullable columns to existing tables. It does not create normalized tables, indexes, or foreign keys. Do not force this migration through the generic JSON manifest.
+- Existing domain-specific installers (`gymRegistryInstall()`, `gymClubAccessInstall()`) use information_schema state checks, strict schema contracts, guarded installation and explicit CLI `--preview|--apply`. The floor-map module should follow this pattern with its own `gymFloorMapState()` and `gymFloorMapInstall()`.
+- Existing test conventions use isolated MySQL fixture databases and assert pending -> install -> ready, idempotent install, endpoint permission failures, concurrency/revision checks, and invalid ownership.
+
+### Refined DDL decisions
+
+- Use the exact parent types above for `gym_id`, `updated_by`, and `created_by` references.
+- Child tables should carry `gym_id` for tenant-scoped queries and composite FK enforcement to their floor/room parents.
+- Because MySQL requires an indexed unique parent key for composite FKs, add explicit unique keys on `(id,gym_id)` for floors and `(id,gym_id,floor_id)` for rooms.
+- Keep instance ownership derived by joining `gym_equipment_instances.equipment_id` to `gym_equipment.id`; placement writes must lock and validate this chain in one transaction.
+- The migration must be a purpose-built domain installer (not `scripts/migration_engine.php`) because it creates several tables, unique/index keys, and foreign keys.
+- Use InnoDB, explicit ASCII binary ID collations, UTC timestamps, and a schema-state validator that checks engines, column types/nullability/collations, required indexes and exact FK targets before returning `ready`.
+- Installation must refuse partial/incompatible states; it must not silently repair schema drift.
+
+### Current implementation gate
+
+The exact parent DDL and installer pattern are now confirmed from repository source. The next coding step can be a feature-branch-only domain installer + schema-state validator + MySQL fixture test. It must not be executed against production.
+
+## 9. Schema installer implementation status (24.12.2026)
+
+Implemented in feature branch `feature/gym-floor-map-schema-release`:
+
+- `lift-diary-private/gym-floor-map.sql`: five normalized InnoDB tables for floors, rooms, plans, immutable plan revisions and physical equipment placements.
+- `lift-diary-private/gym-floor-map.php`: strict `information_schema` schema contract, exact column/index/FK validation, guarded idempotent installer. Partial or incompatible states are rejected.
+- `lift-diary-private/migrate-gym-floor-map.php`: CLI-only `--preview|--apply`; Preview uses a read-only transaction and Apply runs only when explicitly invoked.
+- `scripts/test-gym-floor-map-mysql.php`: isolated MySQL fixture coverage for pending/ready state, read-only Preview, repeatable installation, cross-club floor rejection, immutable revision uniqueness, physical-instance FK and schema drift.
+- `.github/workflows/mysql-migration-tests.yml`: PHP lint and the new MySQL fixture test added to CI.
+
+**Not yet implemented:** map read/write API, role checks for floor-map actions, constructor UI, athlete navigation, placement ownership validation in application transactions, browser tests and deployment.
+
+The migration CLI has not been executed against production. The schema fixture has not yet been run in CI at the time of this document update.
