@@ -305,3 +305,6 @@ CI #1650: 13 map markers passed; cleanup failed on sessions_ibfk_1. Delete sessi
 
 ## 38. V8.5 editor integration
 CI #1651 green (14 markers). Original HTML recovered, 72003 bytes, SHA256 019f061f96cc7329efe32dfb637667808d1aae10447ab58793722e52425a57da. Source uses room.polygon and items x/y/w/d/rot, model gymMachineId, kinds window/stairs/exit/custom/machine. Added pure forward adapter converting closed contour to walls, architectural types and explicit physical instance placements. Custom objects are reported unsupported, not silently discarded; persistence schema for these and reverse conversion, coordinate convention verification, atomic save and editor mounting remain pending. Adapter not wired or tested yet.
+
+## 39. Reverse editor adapter
+Added decodeEditorRoom for ordered closed contours, architectural objects and physical placements. Non-contour wall topology is rejected explicitly. Catalog metadata is resolved by instance ID. This is not yet a lossless editor round trip: custom objects, names/colors, wall height and display preferences require an explicit persistence contract; editor mounting and tests pending.
