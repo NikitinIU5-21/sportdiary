@@ -38,3 +38,16 @@ request 409 -b "$tmp/admin.cookies" -H 'Origin: http://localhost:8765' -H 'Conte
 request 200 -b "$tmp/admin.cookies" -H 'Origin: http://localhost:8765' -H 'Content-Type: application/json' -d '{}' "$url/logout"
 request 401 -b "$tmp/admin.cookies" "$url/gym/floor-map/admin?gym=floor-map-fixture"
 echo GYM_FLOOR_MAP_HTTP_ADMIN_SESSION_OK
+
+for role in member manager foreign; do
+ request 200 -c "$tmp/$role.cookies" -H 'Origin: http://localhost:8765' -H 'Content-Type: application/json' -d "{\"login\":\"floor-map-$role-fixture\",\"password\":\"fixture-password\"}" "$url/login"
+done
+request 200 -b "$tmp/member.cookies" "$url/gym/floor-map?gym=floor-map-fixture"
+python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["publication"]["revision"] == 6' "$tmp/response"
+request 403 -b "$tmp/member.cookies" "$url/gym/floor-map/admin?gym=floor-map-fixture"
+request 403 -b "$tmp/member.cookies" -H 'Origin: http://localhost:8765' -H 'Content-Type: application/json' -d '{"gym":"floor-map-fixture","action":"createFloor","expectedRevision":9,"name":"Denied"}' "$url/gym/floor-map/admin"
+request 200 -b "$tmp/manager.cookies" "$url/gym/floor-map/admin?gym=floor-map-fixture"
+python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["draftRevision"] == 9' "$tmp/response"
+request 403 -b "$tmp/foreign.cookies" "$url/gym/floor-map/admin?gym=floor-map-fixture"
+request 403 -b "$tmp/foreign.cookies" "$url/gym/floor-map?gym=floor-map-fixture"
+echo GYM_FLOOR_MAP_HTTP_CLUB_ROLES_OK
