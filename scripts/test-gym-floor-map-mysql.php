@@ -63,3 +63,17 @@ floorMapMustReject(fn()=>gymFloorMapState($db),'Malformed floor map schema was a
 $db->exec('ALTER TABLE gym_floor_rooms MODIFY COLUMN name VARCHAR(120) NOT NULL');
 floorMapCheck(gymFloorMapState($db)==='ready','Fixture schema was not restored after contract test');
 echo "GYM_FLOOR_MAP_SCHEMA_INSTALL_IDEMPOTENCE_FKS_AND_CONTRACT_OK\n";
+
+require_once __DIR__.'/../lift-diary-private/account-purge.php';
+query($db,'UPDATE gym_floor_plans SET updated_by=? WHERE id=?',$actor,$plan);
+query($db,'UPDATE gym_floor_plan_revisions SET published_by=? WHERE id=?',$actor,$revision);
+query($db,'UPDATE gym_equipment_placements SET updated_by=? WHERE instance_id=?',$actor,$placementInstance);
+query($db,'UPDATE accounts SET active=0 WHERE login=?',$actor);
+query($db,'INSERT INTO account_deletion_requests(owner,requested_at) VALUES(?,UTC_TIMESTAMP())',$actor);
+$purge=accountPurgePlan($db,$actor);
+floorMapCheck(!$purge['blockers'],'Floor map actor purge blocked');
+accountPurgeFixture($db,$actor,$purge['digest']);
+floorMapCheck((int)query($db,'SELECT COUNT(*) FROM gym_floor_plans WHERE id=? AND updated_by IS NULL',$plan)->fetchColumn()===1,'Plan not preserved');
+floorMapCheck((int)query($db,'SELECT COUNT(*) FROM gym_floor_plan_revisions WHERE id=? AND created_by IS NULL AND published_by IS NULL',$revision)->fetchColumn()===1,'Revision not preserved');
+floorMapCheck((int)query($db,'SELECT COUNT(*) FROM gym_equipment_placements WHERE instance_id=? AND updated_by IS NULL',$placementInstance)->fetchColumn()===1,'Placement not preserved');
+echo "GYM_FLOOR_MAP_ACCOUNT_PURGE_OK\n";
