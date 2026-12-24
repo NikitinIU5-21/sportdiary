@@ -258,3 +258,6 @@ Shared geometry validator extracted; publication revalidates persisted geometry.
 
 ## 23. Verified domain fixture
 CI #1627, run 51614401681, tested SHA 4a80d12135064cd3592bdd7209e3632323a4f8b1. MySQL job 159534818960 succeeded; logs confirm GYM_FLOOR_MAP_DOMAIN_PUBLICATION_RESTORE_OK, schema, purge and publication FK markers. Overall CI still running at observation. No deployment. Concurrent transactions, rollback and HTTP checks remain.
+
+## 24. Rollback and ownership regression
+305eea3 adds forced exception after draft mutation, checks rollback of room name, draft revision, published pointer and transaction closure. Also tests archive rejection for occupied room and cross-club room creation. Execution pending; true concurrent connections still outstanding.
