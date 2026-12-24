@@ -51,3 +51,15 @@ python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["draftRevision"
 request 403 -b "$tmp/foreign.cookies" "$url/gym/floor-map/admin?gym=floor-map-fixture"
 request 403 -b "$tmp/foreign.cookies" "$url/gym/floor-map?gym=floor-map-fixture"
 echo GYM_FLOOR_MAP_HTTP_CLUB_ROLES_OK
+
+# Restore the shared fixture's pre-HTTP role state before downstream ACL tests.
+php -r '
+$db=new PDO("mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4","lift_fixture","fixture-only-password",[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+$db->beginTransaction();
+$logins=["floor-map-manager-fixture","floor-map-foreign-fixture"];
+$db->prepare("DELETE FROM gym_club_staff WHERE account_login IN (?,?)")->execute($logins);
+$db->prepare("DELETE FROM accounts WHERE login IN (?,?)")->execute($logins);
+$db->prepare("UPDATE gym_memberships SET status=? WHERE gym_id=? AND account_login=?")->execute(["suspended","floor-map-fixture","floor-map-member-fixture"]);
+$db->commit();
+'
+echo GYM_FLOOR_MAP_HTTP_FIXTURE_CLEANUP_OK
