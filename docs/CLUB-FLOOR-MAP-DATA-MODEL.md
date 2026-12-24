@@ -287,3 +287,6 @@ CI #1642 fully green including endpoint status marker and release gate. Added ac
 
 ## 32. Central account route policy
 CI #1643 fully green. Network test preparation identified missing floor-map routes in accountRouteAllowed. Added admin route to admin-only policy and all three map routes to club/super admin allowlists; scoped handler authorization retained. Added central policy assertions. Full network test still pending; CI pending.
+
+## 33. Real HTTP transport smoke
+CI #1645 green after retry, without test changes. Added CI-only loopback PHP server using existing public entrypoint router, temporary fixture config, cleanup trap, anonymous 401 and foreign-origin POST 403 checks. Authenticated network sessions are not covered yet. New CI pending.
