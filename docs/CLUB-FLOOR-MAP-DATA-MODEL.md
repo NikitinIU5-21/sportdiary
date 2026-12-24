@@ -338,3 +338,6 @@ Admin GET action=catalog returns confirmed active physical instances of the sele
 
 ## 49. V8.5 UI wiring
 Commit 57951be: original editor now uses selected gym query parameter, server draft, floor/room selectors and creation, physical catalog with duplicate instance prevention, atomic save and explicit publication. LocalStorage and local variant operations removed/disabled; import disabled pending validation. Empty rooms use editable 12×18 m starting rectangle, equipment default 1.2×0.8 m estimates, not measured dimensions. Not linked from PWA; browser/CI verification pending. Review unsaved switching, error recovery, DOM safety and default geometry before release.
+
+## 50. Admin entry point
+Added Планировка зала next to QR passports for a selected nonarchived club in gym administration. Navigates same-origin with encoded gym ID; server ACL remains authoritative. CI run 51654031739 was pending at inspection; browser acceptance and PWA cache revision review pending.
