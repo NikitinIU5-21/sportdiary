@@ -106,3 +106,27 @@ function gymFloorMapSaveGeometry(PDO $db,array $user,string $gymId,int $expected
         return ['id'=>$plan];
     });
 }
+
+function gymFloorMapPlaceEquipment(PDO $db,array $user,string $gymId,int $expected,string $instanceId,string $roomId,float $x,float $y,float $width,float $depth,float $rotation): array {
+    foreach([$x,$y,$width,$depth,$rotation] as $v)if(!is_finite($v)||abs($v)>100000)throw new DomainException('Invalid placement coordinate',422);
+    if(round($width,3)<=0||round($depth,3)<=0)throw new DomainException('Invalid placement dimensions',422);
+    $rotation=fmod(fmod($rotation,360.0)+360.0,360.0);
+    return gymFloorMapDraftEdit($db,$user,$gymId,$expected,function()use($db,$user,$gymId,$instanceId,$roomId,$x,$y,$width,$depth,$rotation){
+        $room=query($db,'SELECT r.floor_id FROM gym_floor_rooms r JOIN gym_floor_levels f ON f.id=r.floor_id AND f.gym_id=r.gym_id WHERE r.id=? AND r.gym_id=? AND r.archived_at IS NULL AND f.archived_at IS NULL FOR UPDATE',$roomId,$gymId)->fetch();
+        if(!$room)throw new DomainException('Room unavailable',404);
+        $instance=query($db,'SELECT i.id FROM gym_equipment_instances i JOIN gym_equipment e ON e.id=i.equipment_id WHERE i.id=? AND e.gym_id=? AND e.archived=0 AND i.archived=0 AND i.presence_confirmed=1 FOR UPDATE',$instanceId,$gymId)->fetchColumn();
+        if(!$instance)throw new DomainException('Equipment unavailable',404);
+        $existing=query($db,'SELECT gym_id FROM gym_equipment_placements WHERE instance_id=? FOR UPDATE',$instanceId)->fetchColumn();
+        if($existing!==false&&$existing!==$gymId)throw new DomainException('Placement ownership conflict',409);
+        if($existing!==false)query($db,'UPDATE gym_equipment_placements SET floor_id=?,room_id=?,x_m=?,y_m=?,width_m=?,depth_m=?,rotation_deg=?,updated_by=?,revision=revision+1,updated_at=UTC_TIMESTAMP(6) WHERE instance_id=? AND gym_id=?',$room['floor_id'],$roomId,$x,$y,$width,$depth,$rotation,$user['login'],$instanceId,$gymId);
+        else query($db,'INSERT INTO gym_equipment_placements(instance_id,gym_id,floor_id,room_id,x_m,y_m,width_m,depth_m,rotation_deg,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',$instanceId,$gymId,$room['floor_id'],$roomId,$x,$y,$width,$depth,$rotation,$user['login']);
+        return ['instanceId'=>$instanceId,'roomId'=>$roomId];
+    });
+}
+function gymFloorMapRemoveEquipment(PDO $db,array $user,string $gymId,int $expected,string $instanceId): array {
+    return gymFloorMapDraftEdit($db,$user,$gymId,$expected,function()use($db,$gymId,$instanceId){
+        $row=query($db,'DELETE FROM gym_equipment_placements WHERE instance_id=? AND gym_id=?',$instanceId,$gymId);
+        if($row->rowCount()!==1)throw new DomainException('Placement unavailable',404);
+        return ['instanceId'=>$instanceId];
+    });
+}
