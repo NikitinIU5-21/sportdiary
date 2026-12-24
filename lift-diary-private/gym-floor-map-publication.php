@@ -62,3 +62,22 @@ function gymFloorMapPublish(PDO $db,array $user,string $gymId,int $expected): in
         throw $e;
     }
 }
+
+function gymFloorMapEquipmentLocations(PDO $db,array $user,string $gymId,?string $instanceId,?string $equipmentId): array {
+    if(($instanceId===null)===($equipmentId===null))throw new DomainException('Specify one equipment selector',422);
+    $published=gymFloorMapPublished($db,$user,$gymId);
+    if($published===null)return ['revision'=>null,'locations'=>[]];
+    $selector=$instanceId!==null?'i.id':'e.id';
+    $ids=query($db,"SELECT i.id FROM gym_equipment_instances i JOIN gym_equipment e ON e.id=i.equipment_id WHERE e.gym_id=? AND e.archived=0 AND i.archived=0 AND i.presence_confirmed=1 AND $selector=?",$gymId,$instanceId??$equipmentId)->fetchAll(PDO::FETCH_COLUMN);
+    $allowed=array_fill_keys($ids,true);
+    $locations=array_values(array_filter($published['map']['placements'],static fn($p)=>isset($allowed[$p['instance_id']])));
+    return ['revision'=>$published['revision'],'locations'=>$locations];
+}
+function gymFloorMapHistory(PDO $db,array $user,string $gymId,int $limit=50,int $before=4294967295): array {
+    if(!gymCanManage($db,$user,$gymId))throw new DomainException('Club access denied',403);
+    if(gymFloorMapState($db)!=='ready')throw new DomainException('Floor map unavailable',503);
+    if($limit<1||$limit>100||$before<1)throw new DomainException('Invalid history pagination',422);
+    $rows=query($db,"SELECT r.revision,r.created_at,(r.revision=s.published_revision) AS is_published FROM gym_floor_map_revisions r JOIN gym_floor_map_state s ON s.gym_id=r.gym_id WHERE r.gym_id=? AND r.revision<? ORDER BY r.revision DESC LIMIT $limit",$gymId,$before)->fetchAll();
+    foreach($rows as &$row){$row['revision']=(int)$row['revision'];$row['is_published']=(bool)$row['is_published'];}unset($row);
+    return $rows;
+}
