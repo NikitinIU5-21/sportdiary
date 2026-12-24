@@ -81,3 +81,18 @@ function gymFloorMapHistory(PDO $db,array $user,string $gymId,int $limit=50,int 
     foreach($rows as &$row){$row['revision']=(int)$row['revision'];$row['is_published']=(bool)$row['is_published'];}unset($row);
     return $rows;
 }
+
+// Read-only restore preview. Actual restore must revalidate inside the draft transaction.
+function gymFloorMapRestorePreview(PDO $db,array $user,string $gymId,int $revision): array {
+    if(!gymCanManage($db,$user,$gymId))throw new DomainException('Club access denied',403);
+    if(gymFloorMapState($db)!=='ready')throw new DomainException('Floor map unavailable',503);
+    if($revision<1)throw new DomainException('Invalid revision',422);
+    $row=query($db,'SELECT r.snapshot_json,s.draft_revision FROM gym_floor_map_revisions r JOIN gym_floor_map_state s ON s.gym_id=r.gym_id JOIN gym_locations g ON g.id=r.gym_id WHERE r.gym_id=? AND r.revision=? AND g.archived=0',$gymId,$revision)->fetch();
+    if(!$row)throw new DomainException('Revision unavailable',404);
+    $snapshot=json_decode($row['snapshot_json'],true,512,JSON_THROW_ON_ERROR);
+    $ids=query($db,'SELECT i.id FROM gym_equipment_instances i JOIN gym_equipment e ON e.id=i.equipment_id WHERE e.gym_id=? AND e.archived=0 AND i.archived=0 AND i.presence_confirmed=1',$gymId)->fetchAll(PDO::FETCH_COLUMN);
+    $allowed=array_fill_keys($ids,true);
+    $unavailable=[];
+    foreach($snapshot['placements']??[] as $p)if(!isset($allowed[$p['instance_id']]))$unavailable[]=$p['instance_id'];
+    return ['sourceRevision'=>$revision,'expectedDraftRevision'=>(int)$row['draft_revision'],'map'=>$snapshot,'unavailableInstances'=>$unavailable,'inventoryCompatible'=>count($unavailable)===0];
+}
