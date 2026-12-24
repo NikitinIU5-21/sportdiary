@@ -35,7 +35,7 @@ function gymFloorMapAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body)
    $db->beginTransaction();
    try{
     $state=query($db,'SELECT draft_revision,published_revision FROM gym_floor_map_state WHERE gym_id=?',$gym)->fetch();
-    $map=gymFloorMapSnapshot($db,$gym);
+    $map=gymFloorMapSnapshot($db,$gym,true);
     $db->commit();
    }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
    respond(['draftRevision'=>(int)($state['draft_revision']??1),'publishedRevision'=>isset($state['published_revision'])?(int)$state['published_revision']:null,'map'=>$map]);return;
