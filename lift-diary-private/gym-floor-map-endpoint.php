@@ -25,6 +25,11 @@ function gymFloorMapAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body)
   if(gymFloorMapState($db)!=='ready')throw new DomainException('Floor map unavailable',503);
   if(!$post){
    $action=$_GET['action']??'draft';
+   if($action==='catalog'){
+    $rows=query($db,'SELECT i.id AS instanceId,i.inventory_no AS inventoryNo,e.id AS equipmentId,e.data,e.photos,p.room_id AS roomId FROM gym_equipment_instances i JOIN gym_equipment e ON e.id=i.equipment_id LEFT JOIN gym_equipment_placements p ON p.instance_id=i.id AND p.gym_id=e.gym_id WHERE e.gym_id=? AND e.archived=0 AND i.archived=0 AND i.presence_confirmed=1 ORDER BY i.inventory_no',$gym)->fetchAll();
+    $catalog=array_map(static function($r){$d=json_decode($r['data'],true,512,JSON_THROW_ON_ERROR);$photos=json_decode($r['photos']??'[]',true,512,JSON_THROW_ON_ERROR);return ['instanceId'=>$r['instanceId'],'equipmentId'=>$r['equipmentId'],'inventoryNo'=>$r['inventoryNo'],'roomId'=>$r['roomId'],'name'=>(string)($d['name']??'Тренажёр'),'photoCount'=>is_array($photos)?count($photos):0];},$rows);
+    respond(['catalog'=>$catalog]);return;
+   }
    if($action==='history'){respond(['history'=>gymFloorMapHistory($db,$user,$gym)]);return;}
    if($action==='restorePreview'){
     $source=filter_var($_GET['revision']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>4294967295]]);
