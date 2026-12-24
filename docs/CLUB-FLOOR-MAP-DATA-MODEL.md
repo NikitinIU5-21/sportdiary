@@ -323,3 +323,6 @@ CI #1658 green (16 markers). Added same-origin FloorMapClient for draft load and
 
 ## 44. Atomic room save
 Added saveRoom admin action: complete room geometry and placement set in one draft transaction and revision. Validates unique physical IDs, finite coordinates, active inventory and ownership. Omitted placements removed only from selected room; cross-room existing placement rejected (explicit move required). Published snapshot unchanged. Tests and editor wiring pending.
+
+## 45. Atomic save regression
+Added fixture assertions for unknown and duplicate instances, stale revision, unchanged draft on rejection, successful single revision increment and unchanged publication. Fixture-only revision reset preserves downstream HTTP test assumptions. CI pending.
