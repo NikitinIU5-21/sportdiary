@@ -380,3 +380,6 @@ CI 1686 and browser 10 passed at 67ce2a7. Architecture consolidated in 411f4d1. 
 
 ## 63. Remote migration helper
 Added run_floor_map_migration to reg_remote.py: private temporary bundle, existing live helpers, explicit Preview/Apply, strict result markers and suppressed credentials/errors. Not yet reachable from dispatch; exact release guard, backup orchestration and workflow still required. No production execution.
+
+## 64. Guarded release workflow
+Remote exact allowlist, full verified backup, schema pre/post checks and driver implemented. Manual reg-floor-map-release workflow requires current main, green push CI, exact baseline and matching successful Preview artifact for explicit APPLY FLOOR MAP. Schema DDL is additive and is not automatically undone by file rollback. Workflow not yet exercised; verify remote regression tests, HTTP CSP/editor compatibility and actual installed baseline before release.
