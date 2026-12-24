@@ -25,6 +25,8 @@ const server=http.createServer(async(req,res)=>{try{
  }
  if(p==='/api/gym/floor-map')return json({publication:published});
  if(p==='/api/gym/equipment-location')return json({revision:published?.revision??null,locations:published?.map.placements??[]});
+ if(p==='/api/gym')return json({gyms:[{id:'club',name:'Основной клуб'},{id:'other',name:'Другой клуб'}],machines:[{id:'model',gymId:'club',name:'Тестовый тренажёр',verified:true,exerciseIds:['ex'],groups:[],quantity:1},{id:'other-model',gymId:'other',name:'Чужой тренажёр',verified:true,exerciseIds:['ex'],groups:[],quantity:1}]});
+ if(p==='/exercise'){res.setHeader('content-type','text/html');return res.end('<div id="exercise"></div><script type="module">import {mountGymExercise} from "./gym.js?v=21-promo";localStorage.setItem("lift.workout-gym-fit:fixture","club");mountGymExercise(document.querySelector("#exercise"),"ex",{scope:"fixture",workoutContext:true});</script>');}
  if(p==='/viewer'){res.setHeader('content-type','text/html');return res.end('<button id="open">Open</button><script type="module">import {showEquipmentMap} from "./gym-floor-map-view.mjs";document.querySelector("#open").onclick=()=>showEquipmentMap("club","model");</script>');}
  if(p.includes('..'))throw Error('Invalid path');
  res.setHeader('content-type',p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.mjs')||p.endsWith('.js')?'text/javascript':'text/plain');res.end(await fs.readFile(root+p.slice(1)));
@@ -47,8 +49,10 @@ try{
    await page.getByRole('button',{name:'Опубликовать карту',exact:true}).click();
    await page.locator('#status').filter({hasText:'Карта опубликована'}).waitFor();
    assert.equal(published.revision,revision);
-   await page.goto('http://127.0.0.1:'+server.address().port+'/viewer');
-   await page.locator('#open').click();
+   await page.goto('http://127.0.0.1:'+server.address().port+'/exercise');
+   await page.getByText('Тестовый тренажёр',{exact:true}).waitFor();
+   assert.equal(await page.getByText('Чужой тренажёр',{exact:true}).count(),0);
+   await page.getByRole('button',{name:'Где находится?',exact:true}).click();
    await page.getByRole('img',{name:'План помещения с подсвеченными тренажёрами'}).waitFor();
    assert.equal(await page.locator('dialog svg rect[fill="#f59e0b"]').count(),1);
    assert.deepEqual(errors,[]);
