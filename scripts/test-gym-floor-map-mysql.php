@@ -1,5 +1,7 @@
 <?php
 declare(strict_types=1);
+// Keep fixture progress output buffered until HTTP status assertions finish.
+ob_start();
 require __DIR__.'/../lift-diary-private/api.php';
 require __DIR__.'/../lift-diary-private/gym-floor-map.php';
 require_once __DIR__.'/../lift-diary-private/gym-instances.php';
@@ -182,3 +184,5 @@ floorMapCheck($created['revision']===9,'HTTP write revision mismatch');
 floorMapCheck($endpointCall(fn()=>$read($admin))['publication']['revision']===6,'HTTP draft leaked into publication');
 $_GET=[];
 echo "GYM_FLOOR_MAP_ENDPOINT_STATUS_AND_REVISION_OK\n";
+
+ob_end_flush();
