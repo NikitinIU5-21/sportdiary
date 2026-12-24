@@ -225,3 +225,6 @@ CI #1601 passed on e1fa08a1f07c4d44f60d085e866b494c55b3f927. The per-room public
 
 ## 12. Publication schema implementation
 Seven tables now include club snapshot revisions and state; room origin and rotation added; room publication pointer removed. Room revision history remains for editing only. Account purge contract updated and pointer FK tests added. Snapshot creation, transactional publication, validation and draft isolation API tests remain outstanding. New CI not yet verified.
+
+## 13. Publication domain service
+CI #1606 passed on 51e2385 including publication FK and account purge tests. Added gym-floor-map-publication.php: published-only read with existing club membership ACL and live equipment visibility filter; explicit snapshot projection and placement ownership/dimension validation. Not HTTP-routed. Transactional state locking, draft writers, geometry JSON validation (including excluding personal data), snapshot publication and tests still required. No production changes.
