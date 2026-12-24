@@ -320,3 +320,6 @@ CI #1657 green, 15 markers. Extended MySQL domain fixture with closed contour an
 
 ## 43. Editor transport
 CI #1658 green (16 markers). Added same-origin FloorMapClient for draft load and revision-aware writes; concurrent calls blocked, write failure invalidates local revision, no automatic retry. Original V8.5 source remains available locally; not yet mounted. Atomic whole-room save and actual transport tests pending.
+
+## 44. Atomic room save
+Added saveRoom admin action: complete room geometry and placement set in one draft transaction and revision. Validates unique physical IDs, finite coordinates, active inventory and ownership. Omitted placements removed only from selected room; cross-room existing placement rejected (explicit move required). Published snapshot unchanged. Tests and editor wiring pending.
