@@ -30,3 +30,35 @@ function gymFloorMapSnapshot(PDO $db,string $gymId): array {
     }unset($p);
     return compact('floors','rooms','plans','placements');
 }
+
+// All future draft writers must acquire this same lock before changing draft rows.
+function gymFloorMapLockDraft(PDO $db,array $user,string $gymId,int $expected): array {
+    if(!$db->inTransaction())throw new LogicException('Transaction required');
+    if(!gymCanManage($db,$user,$gymId,true))throw new DomainException('Club access denied',403);
+    if(!query($db,'SELECT id FROM gym_locations WHERE id=? AND archived=0 FOR UPDATE',$gymId)->fetchColumn())throw new DomainException('Club unavailable',404);
+    query($db,'INSERT INTO gym_floor_map_state(gym_id,draft_revision) VALUES(?,1) ON DUPLICATE KEY UPDATE gym_id=gym_id',$gymId);
+    $state=query($db,'SELECT draft_revision,published_revision FROM gym_floor_map_state WHERE gym_id=? FOR UPDATE',$gymId)->fetch();
+    if((int)$state['draft_revision']!==$expected)throw new DomainException('Draft revision conflict',409);
+    return $state;
+}
+
+// Internal publication primitive. Do not expose until geometry validation and draft writers are ready.
+function gymFloorMapPublish(PDO $db,array $user,string $gymId,int $expected): int {
+    if($db->inTransaction())throw new LogicException('Nested publication transaction');
+    if(gymFloorMapState($db)!=='ready')throw new DomainException('Floor map unavailable',503);
+    $db->beginTransaction();
+    try {
+        $state=gymFloorMapLockDraft($db,$user,$gymId,$expected);
+        if($state['published_revision']!==null&&(int)$state['published_revision']===$expected){
+            $db->commit();return $expected;
+        }
+        $snapshot=gymFloorMapSnapshot($db,$gymId);
+        $json=json_encode($snapshot,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+        query($db,'INSERT INTO gym_floor_map_revisions(gym_id,revision,snapshot_json,created_at) VALUES(?,?,?,UTC_TIMESTAMP(6))',$gymId,$expected,$json);
+        query($db,'UPDATE gym_floor_map_state SET published_revision=? WHERE gym_id=?',$expected,$gymId);
+        $db->commit();return $expected;
+    } catch(Throwable $e) {
+        if($db->inTransaction())$db->rollBack();
+        throw $e;
+    }
+}
