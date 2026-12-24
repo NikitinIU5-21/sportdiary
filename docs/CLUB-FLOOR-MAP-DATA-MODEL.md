@@ -347,3 +347,6 @@ Published-only SVG room viewer with floor/room selectors, highlighted model matc
 
 ## 52. Fixture revision integrity
 Removed artificial draft revision rollback after successful atomic room save. HTTP fixture now expects revision 10 while publication remains 6. CI verification pending.
+
+## 53. CI and editor hardening
+CI 1672 / 51654454539 completed successfully for 3a9d7cc; deployment skipped. Editor hardening prevents physical duplication, blocks interaction and keyboard editing during save, warns on unsaved navigation, escapes collision labels and fixes flexible numeric whitespace parsing. New changes require CI and dedicated editor browser acceptance; existing map browser jobs do not establish floor editor acceptance.
