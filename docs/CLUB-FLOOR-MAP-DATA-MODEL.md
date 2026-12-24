@@ -237,3 +237,6 @@ Added gym-floor-map-draft.php with shared transaction wrapper, revision incremen
 
 ## 16. Draft node editing
 Commit 16459b0 adds rename/reorder, room floor-relative translation/rotation and soft archive. Archive rejects active child rooms or existing placements; no cascade deletion. All operations share draft revision lock. Published snapshot unchanged. Geometry, placement editing, HTTP and functional tests pending.
+
+## 17. Geometry draft contract v1
+Commit 13d9c0e adds strict geometry allowlist: version=1, walls [{x1,y1,x2,y2}], objects [{type,x,y,width,depth,rotation}], types window/door/stairs/emergency_exit. Numeric metres rounded to 0.001, bounded coordinates, positive dimensions, nonzero walls, max 2000 each. No arbitrary metadata. Save uses shared draft lock and active room ownership. Editor adapter, publish-time revalidation, topology rules, placement operations and tests pending. No HTTP or production changes.
