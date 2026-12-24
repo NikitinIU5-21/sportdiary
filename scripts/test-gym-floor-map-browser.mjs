@@ -37,6 +37,7 @@ try{
   try{
    const page=await browser.newPage({serviceWorkers:'block'}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
    await page.goto('http://127.0.0.1:'+server.address().port+'/'+editor+'?gym=club');
+   await page.locator('#status').filter({hasText:'Выберите этаж и помещение'}).waitFor({timeout:10000}).catch(async e=>{throw Error('Editor initialization: '+await page.locator('#status').innerText()+'; page errors: '+errors.join('; '),{cause:e});});
    await page.getByLabel('Этаж',{exact:true}).selectOption('f');
    await page.getByLabel('Помещение',{exact:true}).selectOption('r');
    await page.locator('#catalog .gym-catalog-item button').first().click();
