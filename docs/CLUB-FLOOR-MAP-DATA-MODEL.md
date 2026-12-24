@@ -249,3 +249,6 @@ Commit e85ab4a adds published-only location lookup by exactly one physical insta
 
 ## 20. Restore preview
 83d9559 adds read-only admin preview of a historical club snapshot, current draft revision token and unavailable physical instance IDs. Inventory compatibility is not full restore validation. Actual restore must revalidate geometry and ownership under draft lock, reconstruct draft rows, increment revision and leave published pointer unchanged. No restore apply or HTTP yet.
+
+## 21. Restore draft primitive
+740f73e adds transactional restore of historical snapshot into new draft revision. Existing floor/room/plan identities required; unavailable inventory or cross-club placement blocks restore. Soft archive current structure, reactivate historical nodes, restore geometry and replace draft placements only. Published pointer unchanged. Missing historical identities fail closed; rooms without historical plan may retain an empty plan. Full snapshot structural validation and restore/concurrency tests required before HTTP exposure.
