@@ -1,5 +1,5 @@
 // V8.5 editor coordinates are metres; equipment requires a physical instance.
-const kinds={window:'window',stairs:'stairs',exit:'emergency_exit',door:'door'};
+const kinds={window:'window',stairs:'stairs',exit:'emergency_exit',door:'door',custom:'custom'};
 const number=v=>{if(typeof v!=='number'||!Number.isFinite(v)||Math.abs(v)>100000)throw new Error('Invalid map coordinate');return Math.round(v*1000)/1000;};
 export function encodeEditorRoom(room,items){
  if(!Array.isArray(room?.polygon)||room.polygon.length<3||!Array.isArray(items))throw new Error('Invalid editor room');
@@ -12,7 +12,7 @@ export function encodeEditorRoom(room,items){
   if(item.kind==='machine'){
    if(!/^[a-f0-9]{32}$/.test(item.instanceId??'')||seen.has(item.instanceId))throw new Error('Select a unique physical equipment instance');
    seen.add(item.instanceId);placements.push({instanceId:item.instanceId,...shape});
-  }else if(Object.hasOwn(kinds,item.kind))objects.push({type:kinds[item.kind],...shape});
+  }else if(Object.hasOwn(kinds,item.kind))objects.push({type:kinds[item.kind],...shape,...(typeof item.name==='string'?{name:item.name}:{}),...(typeof item.color==='string'?{color:item.color}:{}),work:number(item.work??0)});
   else unsupported.push({id:item.id,kind:item.kind});
  }
  return {layout:{version:1,walls,objects},placements,unsupported};
@@ -26,11 +26,11 @@ export function decodeEditorRoom(layout,placements=[],catalog=[]){
   if(number(w.x2)!==number(next.x1)||number(w.y2)!==number(next.y1))throw new Error('Unsupported wall topology');
   return {x:number(w.x1),y:number(w.y1)};
  });
- const names={window:'Окно',stairs:'Лестница',emergency_exit:'Эвакуационный выход',door:'Дверь'};
+ const names={window:'Окно',stairs:'Лестница',emergency_exit:'Эвакуационный выход',door:'Дверь',custom:'Объект помещения'};
  const items=layout.objects.map((o,i)=>{
   const kind=Object.keys(kinds).find(k=>kinds[k]===o.type);
   if(!kind)throw new Error('Unsupported architecture object');
-  return {id:'object-'+i,kind,name:names[o.type],x:number(o.x),y:number(o.y),w:number(o.width),d:number(o.depth),rot:number(o.rotation),work:0};
+  return {id:'object-'+i,kind,name:o.name??names[o.type],color:o.color??'#a7bdc9',x:number(o.x),y:number(o.y),w:number(o.width),d:number(o.depth),rot:number(o.rotation),work:number(o.work??0)};
  });
  for(const p of placements){
   const instanceId=p.instance_id??p.instanceId;
