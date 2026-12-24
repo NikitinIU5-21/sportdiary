@@ -55,7 +55,7 @@ CREATE TABLE gym_floor_plan_revisions (
  plan_id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
  revision INT UNSIGNED NOT NULL,
  layout_json JSON NOT NULL,
- created_by VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ created_by VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NULL,
  created_at DATETIME(6) NOT NULL,
  published_at DATETIME(6) NULL,
  published_by VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NULL,
