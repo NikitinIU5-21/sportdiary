@@ -233,9 +233,7 @@ floorMapCheck(!accountRouteAllowed('athlete','/api/gym/floor-map/admin'),'Centra
 floorMapCheck(accountRouteAllowed('athlete','/api/gym/floor-map')&&accountRouteAllowed('athlete','/api/gym/equipment-location'),'Central policy blocked athlete map reads');
 echo "GYM_FLOOR_MAP_CENTRAL_ROUTE_POLICY_OK\n";
 
-// Isolate new mutation tests from the HTTP fixture's expected revision 9.
-$db->beginTransaction();
-$db->rollBack();
+// Verify atomic save and retain the monotonic revision for the HTTP fixture.
 $placement=['instanceId'=>$placementInstance,'x'=>2,'y'=>3,'width'=>1,'depth'=>1,'rotation'=>90];
 $before=gymFloorMapSnapshot($db,$gym,true);
 $bad=$placement;$bad['instanceId']=bin2hex(random_bytes(16));
@@ -244,10 +242,9 @@ floorMapCheck(gymFloorMapSnapshot($db,$gym,true)===$before,'Failed atomic room s
 floorMapCheck((int)query($db,'SELECT draft_revision FROM gym_floor_map_state WHERE gym_id=?',$gym)->fetchColumn()===9,'Failed atomic room save changed revision');
 $rejectCode(fn()=>gymFloorMapSaveRoom($db,$admin,$gym,9,$room,$layout,[$placement,$placement]),422);
 $rejectCode(fn()=>gymFloorMapSaveRoom($db,$admin,$gym,8,$room,$layout,[$placement]),409);
-// Exercise successful save, then restore fixture state for subsequent network tests.
+// Exercise successful save; subsequent HTTP tests expect revision 10.
 $saved=gymFloorMapSaveRoom($db,$admin,$gym,9,$room,$layout,[$placement]);
 floorMapCheck($saved['revision']===10&&$saved['result']['placementCount']===1,'Atomic save result incorrect');
 floorMapCheck(gymFloorMapPublished($db,$admin,$gym)['revision']===6,'Atomic save changed publication');
-query($db,'UPDATE gym_floor_map_state SET draft_revision=9 WHERE gym_id=?',$gym);
 echo "GYM_FLOOR_MAP_ATOMIC_ROOM_SAVE_OK\n";
 ob_end_flush();
