@@ -210,8 +210,8 @@ $endpointCall(fn()=>$read($foreignUser),403);
 query($db,"UPDATE gym_memberships SET status='suspended' WHERE gym_id=? AND account_login=?",$gym,$member);
 $endpointCall(fn()=>$read($memberUser),403);
 $_GET=[];
-query($db,'DELETE FROM gym_club_staff WHERE account_login IN (?,?)',$manager,$foreign);
-query($db,'DELETE FROM accounts WHERE login IN (?,?)',$manager,$foreign);
+// Preserve synthetic staff for the immediately following isolated HTTP fixture.
+query($db,"UPDATE gym_memberships SET status='active' WHERE gym_id=? AND account_login=?",$gym,$member);
 echo "GYM_FLOOR_MAP_ENDPOINT_CLUB_ROLES_OK\n";
 
 
