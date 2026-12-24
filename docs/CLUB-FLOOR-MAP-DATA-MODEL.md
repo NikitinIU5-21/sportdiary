@@ -216,3 +216,6 @@ Implemented in feature branch `feature/gym-floor-map-schema-release`:
 **Not yet implemented:** map read/write API, role checks for floor-map actions, constructor UI, athlete navigation, placement ownership validation in application transactions, browser tests and deployment.
 
 The migration CLI has not been executed against production. The schema fixture has not yet been run in CI at the time of this document update.
+
+## 10. Account deletion integration
+CI 51580246620 passed floor-map schema tests but blocked account purge on unreviewed tables. The five club-owned tables and exact FK signatures are now reviewed. Actor references are explicitly cleared during purge, including nullable created_by; geometry, placements and revision content remain intact. Preview counts and content digest include affected rows; residual references block commit. Regression test added. New CI pending; no production migration.
