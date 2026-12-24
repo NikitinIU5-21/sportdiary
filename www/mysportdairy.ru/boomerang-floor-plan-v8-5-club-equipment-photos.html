@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MySportDiary — Конструктор планировки зала V7.0.1</title>
+<link rel="stylesheet" href="./gym-floor-map-editor.css">
+</head>
+<body>
+<header class="top">
+ <div class="brand">▦ MySportDiary · Конструктор зала <small>«Бумеранг» · V7.1 · сворачиваемая панель инструментов</small></div>
+ <div class="actions">
+  <button id="save">Сохранить</button><button id="export">Экспорт JSON</button><button id="import">Импорт JSON</button><button id="print">Печать</button>
+  <input id="file" type="file" accept=".json,application/json" hidden>
+ </div>
+</header>
+<div class="app">
+ <aside class="panel side left">
+  <div class="section wall-section" id="wallSection">
+   <div class="section-heading">
+    <h3>Стены помещения</h3>
+    <button id="toggleWallSection" type="button" aria-expanded="true" aria-controls="wallSectionContent">Свернуть −</button>
+   </div>
+   <div id="wallSectionContent">
+    <div id="wallSchedule" class="wall-schedule"></div>
+    <button id="applyWallSchedule" class="primary" type="button">Применить все изменения</button><div id="wallApplyMessage" class="wall-apply-message" role="status" aria-live="polite" hidden></div>
+    <div class="hint">Укажите длину каждой стены в метрах. Изменения применяются только если контур можно замкнуть без изменения углов и длин остальных стен.</div>
+    <input id="roomW" type="hidden" value="12"><input id="roomH" type="hidden" value="18">
+   </div>
+  </div>
+  <div class="section">
+   <h3>Каталог оборудования</h3>
+   <div class="catalog" id="catalog"></div>
+  </div>
+  <div class="section">
+   <h3>Архитектура помещения</h3>
+   <div class="catalog" id="architectureCatalog"></div>
+   <div class="hint">Окна, лестницы и эвакуационные выходы имеют специальные обозначения. Размещайте их вдоль стен и настраивайте размеры справа.</div>
+  </div>
+  <div class="section">
+   <h3>Произвольный объект</h3>
+   <div class="field"><label>Название</label><input id="customName" value="Объект помещения"></div>
+   <div class="two">
+    <div class="field"><label>Ширина, м</label><input id="customW" type="text" inputmode="decimal" value="1"></div>
+    <div class="field"><label>Глубина, м</label><input id="customD" type="text" inputmode="decimal" value="0.7"></div>
+   </div>
+   <button class="primary" id="addCustom">＋ Добавить объект</button>
+   <div class="muted custom-object-hint">Для колонн, шкафов, стоек, перегородок, дверных зон и любых объектов, которых нет в каталоге.</div>
+  </div>
+ </aside>
+ <main class="workspace">
+  <div class="toolbar" id="mainToolbar">
+   <div class="toolbar-heading">
+    <strong>Инструменты планировки</strong>
+    <button id="toggleToolbar" type="button" aria-expanded="true" aria-controls="toolbarContent">Свернуть панель ⌃</button>
+   </div>
+   <div class="toolbar-content" id="toolbarContent">
+   <button id="selectMode" class="primary">↖ Выбор</button><button id="drawWalls">✎ Рисовать стены</button><span class="pill">Угол стены:</span>
+   <div class="angle-options" role="group" aria-label="Режим угла стены">
+    <button type="button" class="angle-option primary" data-angle="90" aria-pressed="true">90° · Прямой</button>
+    <button type="button" class="angle-option" data-angle="45" aria-pressed="false">45° · Диагональ</button>
+    <button type="button" class="angle-option" data-angle="free" aria-pressed="false">Свободный</button>
+   </div><button id="finishWalls" disabled>Замкнуть контур</button><button id="undoWallPoint" disabled>Убрать точку</button><button id="gridToggle">▦ Сетка</button><button id="zonesToggle">Рабочие зоны</button><span class="pill">Размеры на плане: двойной щелчок по подписи стены или объекта для изменения</span>
+   <span class="spacer"></span><button id="undo">↶ Отменить</button><button id="duplicate">▢ Дублировать</button><button id="deleteTrainer" class="danger" type="button" title="Удалить выбранный тренажёр">⌫ Удалить тренажёр</button><button id="deleteAll" class="danger" type="button" title="Очистить текущую планировку">Очистить всё</button>
+   </div>
+  </div>
+  <div class="canvas" id="canvas">
+   <div class="map-zoom" role="group" aria-label="Масштаб карты">
+    <button id="zoomOut" type="button" title="Уменьшить масштаб" aria-label="Уменьшить масштаб">−</button>
+    <span id="zoomValue">100%</span>
+    <button id="zoomIn" type="button" title="Увеличить масштаб" aria-label="Увеличить масштаб">+</button>
+    <button id="zoomReset" type="button" title="Вернуть исходный масштаб">Сброс</button><button id="panMode" type="button" aria-pressed="false" title="Включить перемещение карты">✋ Рука</button>
+   </div>
+   <svg id="plan" viewBox="0 0 760 1040" role="img" aria-label="План помещения">
+    <defs>
+     <pattern id="gridSmall" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#c6d1d6" stroke-width="1"/></pattern>
+     <pattern id="gridBig" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#gridSmall)"/><path d="M100 0H0V100" fill="none" stroke="#aab9c1" stroke-width="1.5"/></pattern>
+    </defs>
+    <rect id="background" x="0" y="0" width="760" height="1040" fill="url(#gridBig)"/>
+    <g id="roomLayer"><polygon id="room" points="80,70 680,70 680,970 80,970" fill="#f8fafb" stroke="#263b49" stroke-width="8" stroke-linejoin="round"/><g id="wallHandles"></g><polyline id="drawPreview" points="" fill="none" stroke="#1678d5" stroke-width="4" stroke-dasharray="9 6" stroke-linecap="round" stroke-linejoin="round"/><g id="drawPoints"></g><g id="alignmentGuides"></g></g>
+    <g id="itemsLayer"></g>
+    <g id="wallHighlightLayer"></g><g id="selectionLayer" pointer-events="none"></g>
+    <g id="labelsLayer"></g>
+   </svg>
+  </div>
+  <div class="status"><span id="status">Готово · выберите объект или добавьте оборудование</span><span id="scaleLabel">Масштаб условный</span></div>
+ </main>
+ <aside class="panel side right">
+  <div class="section">
+   <h3>Выбранный объект</h3>
+   <div id="nothing" class="empty">Выберите тренажёр или объект на плане, чтобы изменить его свойства.</div>
+   <div id="props" hidden>
+    <div class="field"><label>Название</label><input id="pName"></div>
+    <div class="two">
+     <div class="field"><label>Ширина, м</label><input id="pW" type="text" inputmode="decimal" min="0.1" step="0.05"></div>
+     <div class="field"><label>Глубина, м</label><input id="pD" type="text" inputmode="decimal" min="0.1" step="0.05"></div>
+    </div>
+    <div class="two">
+     <div class="field"><label>Позиция X, м</label><input id="pX" type="text" inputmode="decimal" step="0.05"></div>
+     <div class="field"><label>Позиция Y, м</label><input id="pY" type="text" inputmode="decimal" step="0.05"></div>
+    </div>
+    <div class="field"><label>Поворот</label><input id="pRot" type="text" inputmode="decimal" step="15" min="0" max="359"></div>
+    <div class="field"><label>Цвет объекта</label><input id="pColor" type="color" value="#83c7b1"></div>
+    <div class="field"><label>Рабочая зона, м</label><input id="pWork" type="text" inputmode="decimal" min="0" step="0.05"></div>
+    <label class="dimension-visibility-control"><input id="pShowDimensions" type="checkbox" checked> Показывать размеры объекта на плане</label>
+    <div class="field" id="stepsField"><label>Количество ступеней (для лестницы)</label><input id="pSteps" type="text" inputmode="decimal" min="3" max="30" step="1" value="12"></div>
+    <div class="two"><button id="rotate">Повернуть 90°</button></div>
+    <p class="muted">X/Y — координаты центра объекта относительно верхнего левого угла помещения.</p>
+   </div>
+  </div>
+  <div class="section">
+   <h3>Варианты планировки</h3>
+   <div class="field"><label>Название текущего варианта</label><input id="planName" value="Основной вариант"></div>
+   <button id="saveVariant">Сохранить вариант</button>
+   <div class="field"><label>Сохранённые варианты</label><select id="variants"><option value="">Нет сохранённых вариантов</option></select></div>
+   <div class="two"><button id="loadVariant">Загрузить</button><button id="deleteVariant" class="danger">Удалить</button></div>
+  </div>
+  <div class="section">
+   <h3>Проверки</h3>
+   <div id="checks" class="hint">Проверка пересечений появится после размещения объектов.</div>
+  </div>
+ </aside>
+</div>
+<script src="./gym-floor-map-editor.js"></script>
+</body></html>

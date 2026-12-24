@@ -1,0 +1,102 @@
+name: REG.RU Floor map release
+run-name: Floor map ${{ inputs.apply && 'apply' || 'preview' }} ${{ inputs.baseline }} / ${{ inputs.reviewed_sha }}
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: Exact installed baseline SHA
+        required: true
+        type: string
+      reviewed_sha:
+        description: Reviewed current main SHA
+        required: true
+        type: string
+      apply:
+        description: Publish (false = Preview)
+        type: boolean
+        default: false
+      preview_run_id:
+        description: Successful matching Preview run
+        type: string
+      confirmation:
+        description: For Apply enter APPLY FLOOR MAP
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify reviewed release and Preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASELINE: ${{ inputs.baseline }}
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+          APPLY: ${{ inputs.apply }}
+          PREVIEW_ID: ${{ inputs.preview_run_id }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          set -euo pipefail
+          test "$REVIEWED_SHA" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&status=success" | jq -e --arg sha "$GITHUB_SHA" 'any(.workflow_runs[]; .head_sha==$sha and .head_branch=="main" and .conclusion=="success")'
+          python3 scripts/floor_map_release_plan.py --baseline "$BASELINE" --reviewed-sha "$REVIEWED_SHA" > "$RUNNER_TEMP/floor-map-plan.json"
+          python3 -m unittest discover -s scripts -p 'test_floor_map_release_plan.py'
+          python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
+          if [ "$APPLY" = true ]; then
+            test "$CONFIRMATION" = 'APPLY FLOOR MAP'
+            [[ "$PREVIEW_ID" =~ ^[0-9]+$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIEW_ID" | jq -e --arg sha "$REVIEWED_SHA" --arg baseline "$BASELINE" '.head_sha==$sha and .head_branch=="main" and .event=="workflow_dispatch" and .conclusion=="success" and .path==".github/workflows/reg-floor-map-release.yml" and .display_title==("Floor map preview "+$baseline+" / "+$sha)'
+            gh run download "$PREVIEW_ID" -n floor-map-preview -D "$RUNNER_TEMP/verified-floor-map"
+            cmp "$RUNNER_TEMP/floor-map-plan.json" "$RUNNER_TEMP/verified-floor-map/floor-map-plan.json"
+            log="$RUNNER_TEMP/verified-floor-map/floor-map-release.log"
+            grep -Fxq PREVIEW_ONLY "$log"
+            grep -Fxq SSH_REMOTE_OPERATION_OK "$log"
+            state="$(sed -n 's/^FLOOR_MAP_SCHEMA_STATE=//p' "$log" | tr '[:upper:]' '[:lower:]')"
+            [[ "$state" = pending || "$state" = ready ]]
+            echo "FLOOR_MAP_PREVIEW_STATE=$state" >> "$GITHUB_ENV"
+          else
+            test "$APPLY" = false
+          fi
+      - name: Run guarded release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: floor_map_release
+          BASELINE: ${{ inputs.baseline }}
+          FLOOR_MAP_REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+          FLOOR_MAP_PREVIEW_ID: ${{ inputs.preview_run_id }}
+          FLOOR_MAP_CONFIRMATION: ${{ inputs.confirmation }}
+          APPLY: ${{ inputs.apply }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/floor-map-release.log"
+          grep -Fxq SSH_REMOTE_OPERATION_OK "$RUNNER_TEMP/floor-map-release.log"
+          if [ "$APPLY" = true ]; then
+            grep -Eq '^VERIFIED_BACKUP_ID=.+$' "$RUNNER_TEMP/floor-map-release.log"
+            grep -Fxq FLOOR_MAP_SCHEMA_READY "$RUNNER_TEMP/floor-map-release.log"
+            grep -Fxq "DEPLOYED_COMMIT=$GITHUB_SHA" "$RUNNER_TEMP/floor-map-release.log"
+          else
+            grep -Fxq PREVIEW_ONLY "$RUNNER_TEMP/floor-map-release.log"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: floor-map-${{ inputs.apply && 'apply' || 'preview' }}
+          path: |
+            ${{ runner.temp }}/floor-map-plan.json
+            ${{ runner.temp }}/floor-map-release.log

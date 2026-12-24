@@ -767,10 +767,10 @@ function returnToReplacement(){
  const saved=replacementPreview;if(!saved)return false;replacementPreview=null;
  const body=dialog.querySelector(".dialog-body");resetVideoPlayers(body);body.replaceChildren(...saved.nodes);dialog.scrollTop=saved.scroll;body.scrollTop=saved.bodyScroll;saved.focus?.focus({preventScroll:true});return true;
 }
-function openDialog(title,content) {
+function openDialog(title,content,{workoutContext=false}={}) {
  dialog.querySelector(".dialog-body").innerHTML=`<div class="section-head dialog-head"><h2 id="dialog-title">${title}</h2>${button("close-dialog","Закрыть")}</div>${content}`;
  if(!dialog.open)dialog.showModal();
- const gymLink=dialog.querySelector("[data-gym-exercise]");if(gymLink)mountGymExercise(gymLink,gymLink.dataset.gymExercise,{exercise:getExercise(gymLink.dataset.gymExercise),scope:account&&!account.admin&&!clubAdmin&&!account.temporary&&!getAthlete()?currentScope():null});
+ const gymLink=dialog.querySelector("[data-gym-exercise]");if(gymLink)mountGymExercise(gymLink,gymLink.dataset.gymExercise,{workoutContext,exercise:getExercise(gymLink.dataset.gymExercise),scope:account&&!account.admin&&!clubAdmin&&!account.temporary&&!getAthlete()?currentScope():null});
 }
 const pickerFilters={search:"",group:"",scope:"",sort:"name",equipment:"",area:"",role:"",activity:""};
 function pickerCandidates(){
@@ -1372,7 +1372,7 @@ async function onClick(event) {
   if(action==="tech-tab"){const parent=control.closest(".exercise-technique");if(parent){parent.querySelectorAll("[data-tech-panel]").forEach(x=>x.hidden=x.dataset.techPanel!==value);parent.querySelectorAll("[data-action=tech-tab]").forEach(x=>x.setAttribute("aria-pressed",String(x===control)));}return;}
   if(action==="exercise-info"){
    const exercise=getExercise(value);if(!exercise)return;
-   openDialog(esc(exercise.name),exerciseDescription(exercise));
+   openDialog(esc(exercise.name),exerciseDescription(exercise),{workoutContext:!!control.closest(".exercise-tools")});
   }
   if(action==="exercise-gallery"){const exercise=getExercise(value);if(exercise)await openExerciseGallery(exercise);return;}
   if(action==="workout-catalog-tab"&&["all","mine","ready"].includes(value)){workoutCatalogTab=value;render();return;}

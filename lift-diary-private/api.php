@@ -56,13 +56,13 @@ function accountIdentityValid(array $user): bool
 
 function accountRouteAllowed(string $accountType,string $path): bool
 {
-    $adminOnlyRoutes=['/api/gym/promo/admin','/api/gym/promo/report','/api/accounts','/api/accounts/club-admin','/api/gym/staff/admin','/api/gym/access/admin',
+    $adminOnlyRoutes=['/api/gym/floor-map/admin','/api/gym/promo/admin','/api/gym/promo/report','/api/accounts','/api/accounts/club-admin','/api/gym/staff/admin','/api/gym/access/admin',
         '/api/gym/qr/admin','/api/gym/qr/analytics/admin','/api/gym/instances/admin','/api/gym/admin',
         '/api/help/admin','/api/onboarding/report','/api/coach/admin','/api/body/photo-admin',
         '/api/achievements/settings','/api/templates/shared'];
-    $clubAdminRoutes=['/api/gym/promo/admin','/api/gym/promo/report','/api/state','/api/logout','/api/password','/api/gym/permissions','/api/gym/access/admin',
+    $clubAdminRoutes=['/api/gym/floor-map/admin','/api/gym/floor-map','/api/gym/equipment-location','/api/gym/promo/admin','/api/gym/promo/report','/api/state','/api/logout','/api/password','/api/gym/permissions','/api/gym/access/admin',
         '/api/gym/qr/admin','/api/gym/qr/analytics/admin','/api/gym/instances/admin','/api/gym/photo','/api/gym/admin'];
-    $superAdminRoutes=['/api/gym/promo/admin','/api/gym/promo/report','/api/state','/api/logout','/api/password','/api/accounts','/api/accounts/club-admin',
+    $superAdminRoutes=['/api/gym/floor-map/admin','/api/gym/floor-map','/api/gym/equipment-location','/api/gym/promo/admin','/api/gym/promo/report','/api/state','/api/logout','/api/password','/api/accounts','/api/accounts/club-admin',
         '/api/gym/staff/admin','/api/gym/permissions','/api/gym/access/admin','/api/gym/qr/admin',
         '/api/gym/qr/analytics/admin','/api/gym/instances/admin','/api/gym','/api/gym/photo','/api/gym/admin',
         '/api/help','/api/help/admin','/api/onboarding/report','/api/coach/admin','/api/body/photo-admin',
@@ -712,6 +712,12 @@ function handleRequest(array $config): void
     }
     if ($path==='/api/gym/qr/admin') {
         require_once __DIR__.'/gym-qr.php';gymQrAdminEndpoint($db,$user,$post,$body);return;
+    }
+    if ($path==='/api/gym/floor-map/admin') {
+        require_once __DIR__.'/gym-floor-map-endpoint.php';gymFloorMapAdminEndpoint($db,$user,$post,$body);return;
+    }
+    if (in_array($path,['/api/gym/floor-map','/api/gym/equipment-location'],true)) {
+        require_once __DIR__.'/gym-floor-map-endpoint.php';gymFloorMapReadEndpoint($db,$user,$path,$post);return;
     }
     if ($path==='/api/gym/instances/admin') {
         require_once __DIR__.'/gym-instances.php';gymRegistryEndpoint($db,$user,$post,$body);return;

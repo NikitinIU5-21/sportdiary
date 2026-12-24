@@ -55,7 +55,7 @@ export async function mountGym(host,{owner,fitScope,admin=false,platformAdmin=ad
    host.insertAdjacentHTML("beforeend",'<section class="panel stack"><h2>Оборудование клуба недоступно</h2><p class="muted">Для просмотра тренажёров и подбора упражнений и программ по оборудованию необходимо активное членство в клубе. Получи код у администратора зала.</p>'+(!showMemberships?btn("join-club","Подключить клуб","","primary"):"")+'</section>');
    return;
   }
-  host.insertAdjacentHTML("beforeend",'<section class="panel stack"><div class="section-head"><h2>Оборудование залов</h2>'+(platformAdmin?btn("new-gym","Добавить зал","","primary"):"")+'</div><label>Зал<select data-gym-filter="gymId">'+opt("","Все залы",gymId)+data.gyms.map(g=>opt(g.id,g.name+(g.archived?" (архив)":""),gymId)).join("")+'</select></label><div class="filters"><label>Поиск<input type="search" data-gym-filter="search" value="'+esc(search)+'" placeholder="Название, модель, зона"></label><label>Категория оборудования<select data-gym-filter="group">'+opt("","Все группы",group)+groups.map(g=>opt(g,g,group)).join("")+'</select></label><label>Целевая область мышц<select data-gym-filter="area">'+opt("","Все области",muscleArea)+areaOptions.map(([k,v])=>opt(k,v,muscleArea)).join("")+'</select></label></div>'+(admin?'<div class="actions">'+btn("new-machine","Добавить тренажёр","","primary")+(gymId?(platformAdmin?btn("edit-gym","Редактировать зал",gymId):"")+btn("qr-center","QR-паспорта",gymId,"primary"):"")+'</div>':'')+'<p class="muted" data-gym-count></p><div class="cards" data-gym-list></div></section>');
+  host.insertAdjacentHTML("beforeend",'<section class="panel stack"><div class="section-head"><h2>Оборудование залов</h2>'+(platformAdmin?btn("new-gym","Добавить зал","","primary"):"")+'</div><label>Зал<select data-gym-filter="gymId">'+opt("","Все залы",gymId)+data.gyms.map(g=>opt(g.id,g.name+(g.archived?" (архив)":""),gymId)).join("")+'</select></label><div class="filters"><label>Поиск<input type="search" data-gym-filter="search" value="'+esc(search)+'" placeholder="Название, модель, зона"></label><label>Категория оборудования<select data-gym-filter="group">'+opt("","Все группы",group)+groups.map(g=>opt(g,g,group)).join("")+'</select></label><label>Целевая область мышц<select data-gym-filter="area">'+opt("","Все области",muscleArea)+areaOptions.map(([k,v])=>opt(k,v,muscleArea)).join("")+'</select></label></div>'+(admin?'<div class="actions">'+btn("new-machine","Добавить тренажёр","","primary")+(gymId?(platformAdmin?btn("edit-gym","Редактировать зал",gymId):"")+btn("qr-center","QR-паспорта",gymId,"primary")+(!data.gyms.find(g=>g.id===gymId)?.archived?btn("floor-map","Планировка зала",gymId):""):"")+'</div>':'')+'<p class="muted" data-gym-count></p><div class="cards" data-gym-list></div></section>');
   if(!admin&&fitScope){
    const selected=data.gyms.find(g=>g.id===readTrainingGym(fitScope));
    host.insertAdjacentHTML('beforeend','<section class="panel stack"><h3>Зал для тренировок</h3><p class="muted">'+(selected?'Выбран: '+esc(selected.name):'Зал пока не выбран')+'. Используется в каталоге тренировок на этом устройстве.</p><div class="actions">'+(gymId&&data.gyms.some(g=>g.id===gymId)&&selected?.id!==gymId?btn('fit-gym','Выбрать для тренировок',gymId,'primary'):'')+(selected?btn('fit-clear','Сбросить выбор'):'')+'</div></section>');
@@ -71,6 +71,7 @@ export async function mountGym(host,{owner,fitScope,admin=false,platformAdmin=ad
  function renderDetail(m){
   const linked=confirmedSetupExercises(m,exercises),scope=admin?null:fitScope;
   host.insertAdjacentHTML("beforeend",'<section class="panel stack">'+btn("back","К списку")+'<h2>'+esc(m.name)+'</h2><p class="muted">'+esc(m.brand+" "+m.model)+'</p><p class="pill">'+esc(m.verified?"Подтверждён":"Требует уточнения")+'</p>'+(m.photoCount?'<div class="exercise-gallery">'+Array.from({length:m.photoCount},(_,i)=>photoHTML(m,i)).join("")+'</div>':'<p class="muted">Фотографии ещё не добавлены.</p>')+'<p>'+esc(m.zone)+' · '+esc(m.resistance)+' · '+m.quantity+' шт.</p><p>Категория: '+esc(m.groups.join(", "))+'</p><p>Целевые области: '+esc(machineAreaLabels(m,exercises)||"Не уточнены")+'</p>'+ (m.setup?'<h3>Инструкция клуба по настройке</h3><p>'+esc(m.setup)+'</p>':'')+(m.notes?'<h3>Примечание</h3><p>'+esc(m.notes)+'</p>':'')+'<h3>Связанные упражнения</h3>'+linked.map(e=>'<details class="record stack"><summary>'+esc(e.name)+'</summary>'+setupChecklistHTML(e)+setupNotesHTML(m,e,scope)+btn("exercise","Открыть упражнение",e.id)+'</details>').join("")+(!linked.length?'<p class="muted">Подтверждённых упражнений пока нет.</p>':'')+(scope&&m.quantity!==1&&linked.length?'<small>Личные положения доступны для записей с одним экземпляром тренажёра; иначе экземпляр необходимо уточнить.</small>':'')+(admin?btn("edit-machine","Редактировать",m.id,"primary"):"")+'</section>');
+  if(!admin){const b=document.createElement('button');b.className='button';b.textContent='Где находится тренажёр?';b.onclick=()=>import('./gym-floor-map-view.mjs').then(x=>x.showEquipmentMap(m.gymId,m.id));host.querySelector('section.panel:last-of-type')?.append(b);}
   bindSetupNotes(host,[m],exercises,scope);
   if(admin){const section=document.createElement("div");host.append(section);void mountGymInstances(section,m.id);}
  }
@@ -109,6 +110,7 @@ export async function mountGym(host,{owner,fitScope,admin=false,platformAdmin=ad
     if(!saveTrainingGym(fitScope,a==='fit-gym'?id:''))throw Error('Не удалось сохранить выбор зала.');
     render();return;
    }
+   if(a==="floor-map"&&admin&&data.gyms.some(g=>g.id===id&&!g.archived)){window.location.assign('./boomerang-floor-plan-v8-5-club-equipment-photos.html?gym='+encodeURIComponent(id));return;}
    if(a==="qr-center"&&admin&&data.gyms.some(g=>g.id===id)){gymId=id;qrMode=true;render();}
     if(a==="join-club"){location.hash="#club-join";return;}
     if(a==="member-gym"&&data.gyms.some(g=>g.id===id)){gymId=id;detail="";render();}
@@ -134,12 +136,14 @@ export async function mountGym(host,{owner,fitScope,admin=false,platformAdmin=ad
  });
  try{await load();}catch(err){displayError(host,err);host.querySelector('[role="status"]')?.remove();}
 }
-export async function mountGymExercise(host,exerciseId,{exercise,scope}={}){
+export async function mountGymExercise(host,exerciseId,{exercise,scope,workoutContext=false}={}){
  if(!host||getAthlete())return;
  try{const data=await request("gym");if(!host.isConnected)return;
-  const matches=matchingEquipment(data.machines,{exerciseId});
+  const preferredGym=workoutContext?readTrainingGym(scope):'';
+  const matches=matchingEquipment(data.machines,{exerciseId}).filter(m=>!preferredGym||m.gymId===preferredGym);
   if(!matches.length)return;
   host.innerHTML='<section class="panel stack"><h3>На чём выполнять</h3>'+matches.map(m=>'<div class="gym-link">'+(m.photoCount?photoHTML(m,0):'')+'<div><strong>'+esc(m.name)+'</strong><p class="muted">'+esc(data.gyms.find(g=>g.id===m.gymId)?.name)+' · '+esc(m.model)+'</p></div></div>'+(m.setup?'<p><strong>Инструкция клуба:</strong> '+esc(m.setup)+'</p>':'')+(exercise?.id===exerciseId&&confirmedSetupExercises(m,[exercise]).length?'<details><summary>Настройка тренажёра</summary>'+setupChecklistHTML(exercise)+setupNotesHTML(m,exercise,scope)+(scope&&m.quantity!==1?'<small>Для личных положений необходимо уточнить конкретный экземпляр.</small>':'')+'</details>':'')).join("")+'</section>';
+  host.querySelectorAll('.gym-link').forEach((el,i)=>{const m=matches[i];if(!m)return;const b=document.createElement('button');b.className='button';b.textContent='Где находится?';b.onclick=()=>import('./gym-floor-map-view.mjs').then(x=>x.showEquipmentMap(m.gymId,m.id));el.append(b);});
   if(exercise?.id===exerciseId)bindSetupNotes(host,matches,[exercise],scope);
  }catch{/* The gym is optional; offline exercise technique remains available. */}
 }

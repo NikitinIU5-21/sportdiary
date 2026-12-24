@@ -202,7 +202,7 @@ def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
     operation = os.environ["OPERATION"]
-    if operation not in {"deletion_schema","backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","backup_rotation_preview","backup_rotation_apply","backup_daily","gym_club_access_schema","gym_club_access_release","gym_code_aead_release","account_role_preview","account_role_release","club_admin_audit_release","recovery_schema_preview","recovery_schema_apply","recovery_release","motion_calibration_release","motion_wrist_release","club_promo_schema_preview","club_promo_schema_apply","club_promo_release"}:
+    if operation not in {"deletion_schema","backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","backup_rotation_preview","backup_rotation_apply","backup_daily","gym_club_access_schema","gym_club_access_release","gym_code_aead_release","account_role_preview","account_role_release","club_admin_audit_release","recovery_schema_preview","recovery_schema_apply","recovery_release","motion_calibration_release","motion_wrist_release","club_promo_schema_preview","club_promo_schema_apply","club_promo_release","floor_map_release"}:
         raise RuntimeError("Invalid operation")
     # Temporary removal of manual support-confirmation gate; pinned host verification remains mandatory.
     print("NOTICE: external SSH fingerprint not independently confirmed; strict pinned host verification remains enabled", flush=True)
@@ -348,6 +348,28 @@ def main():
             payload.update(confirmation=os.environ["MOTION_CONFIRMATION"],preview_id=os.environ["MOTION_PREVIEW_ID"])
         entries=tree(target)
         payload.update(baseline_commit=baseline,target_commit=target,baseline=old,target=new,blobs={n:base64.b64encode(content(entries[n])).decode("ascii") for n in expected})
+    elif operation == "floor_map_release":
+        from floor_map_release_plan import build_plan
+        baseline=os.environ["BASELINE"]
+        target=git("rev-parse","HEAD").decode().strip()
+        mode=os.environ.get("APPLY")
+        if mode not in {"true","false"} or target!=os.environ["GITHUB_SHA"] or target!=os.environ.get("FLOOR_MAP_REVIEWED_SHA"):
+            raise RuntimeError("Floor map release requires explicit mode, exact reviewed main")
+        if mode=="true":
+            preview_id=os.environ.get("FLOOR_MAP_PREVIEW_ID","")
+            confirmation=os.environ.get("FLOOR_MAP_CONFIRMATION","")
+            if not re.fullmatch(r"[0-9]+",preview_id) or confirmation!="APPLY FLOOR MAP":
+                raise RuntimeError("Floor map release requires explicit confirmation and matching app Preview")
+            preview_state=os.environ.get("FLOOR_MAP_PREVIEW_STATE","")
+            if preview_state not in {"pending","ready"}:raise RuntimeError("Invalid Preview state")
+            payload.update(preview_id=preview_id,confirmation=confirmation,preview_state=preview_state)
+        package=build_plan(Path("."),baseline,target)
+        old,new=manifest(tree(baseline)),manifest(tree(target))
+        entries=tree(target)
+        files={f["path"]:base64.b64encode(content(entries[f["path"]])).decode("ascii") for f in package["files"]}
+        payload.update(baseline_commit=baseline,target_commit=target,baseline=old,target=new,blobs=files)
+        if len(json.dumps(payload).encode("utf-8"))>3*1024*1024:
+            raise RuntimeError("Floor map package exceeds bounded direct preview size")
     elif operation == "recovery_release":
         from recovery_release_plan import build_plan
         baseline=os.environ["BASELINE"]
