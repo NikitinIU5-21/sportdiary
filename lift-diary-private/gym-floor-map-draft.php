@@ -139,3 +139,38 @@ function gymFloorMapRestoreDraft(PDO $db,array $user,string $gymId,int $expected
         return ['sourceRevision'=>$sourceRevision];
     });
 }
+
+/** Replace one room's complete geometry and placement set in one draft revision. */
+function gymFloorMapSaveRoom(PDO $db,array $user,string $gymId,int $expected,string $roomId,array $layout,array $placements):array {
+ $json=json_encode(gymFloorMapGeometry($layout),JSON_THROW_ON_ERROR);
+ if(!array_is_list($placements)||count($placements)>2000)throw new DomainException('Invalid placements',422);
+ $normalized=[];
+ foreach($placements as $p){
+  if(!is_array($p)||array_diff(array_keys($p),['instanceId','x','y','width','depth','rotation']))throw new DomainException('Invalid placement',422);
+  $id=$p['instanceId']??null;
+  if(!is_string($id)||!preg_match('/^[a-f0-9]{32}$/D',$id)||isset($normalized[$id]))throw new DomainException('Invalid or duplicate instance',422);
+  $v=[];foreach(['x','y','width','depth','rotation'] as $k){$n=$p[$k]??null;if((!is_int($n)&&!is_float($n))||!is_finite((float)$n)||abs($n)>100000)throw new DomainException('Invalid placement coordinate',422);$v[$k]=round((float)$n,3);}
+  if($v['width']<=0||$v['depth']<=0)throw new DomainException('Invalid placement dimensions',422);
+  $v['rotation']=fmod(fmod($v['rotation'],360.0)+360.0,360.0);$normalized[$id]=$v;
+ }
+ ksort($normalized);
+ return gymFloorMapDraftEdit($db,$user,$gymId,$expected,function()use($db,$user,$gymId,$roomId,$json,$normalized){
+  $room=query($db,'SELECT r.floor_id,r.name FROM gym_floor_rooms r JOIN gym_floor_levels f ON f.id=r.floor_id AND f.gym_id=r.gym_id WHERE r.id=? AND r.gym_id=? AND r.archived_at IS NULL AND f.archived_at IS NULL FOR UPDATE',$roomId,$gymId)->fetch();
+  if(!$room)throw new DomainException('Room unavailable',404);
+  foreach($normalized as $id=>$v){
+   if(!query($db,'SELECT i.id FROM gym_equipment_instances i JOIN gym_equipment e ON e.id=i.equipment_id WHERE i.id=? AND e.gym_id=? AND e.archived=0 AND i.archived=0 AND i.presence_confirmed=1 FOR UPDATE',$id,$gymId)->fetchColumn())throw new DomainException('Equipment unavailable',404);
+   $existing=query($db,'SELECT gym_id,room_id FROM gym_equipment_placements WHERE instance_id=? FOR UPDATE',$id)->fetch();
+   if($existing&&($existing['gym_id']!==$gymId||$existing['room_id']!==$roomId))throw new DomainException('Equipment already placed in another room',409);
+  }
+  $plan=query($db,'SELECT id FROM gym_floor_plans WHERE room_id=? AND gym_id=? FOR UPDATE',$roomId,$gymId)->fetchColumn();
+  if($plan)query($db,'UPDATE gym_floor_plans SET layout_json=?,revision=revision+1,updated_by=?,updated_at=UTC_TIMESTAMP(6) WHERE id=? AND gym_id=?',$json,$user['login'],$plan,$gymId);
+  else{$plan=bin2hex(random_bytes(16));query($db,'INSERT INTO gym_floor_plans(id,gym_id,floor_id,room_id,name,layout_json,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',$plan,$gymId,$room['floor_id'],$roomId,$room['name'],$json,$user['login']);}
+  $existing=query($db,'SELECT instance_id FROM gym_equipment_placements WHERE gym_id=? AND room_id=? FOR UPDATE',$gymId,$roomId)->fetchAll(PDO::FETCH_COLUMN);
+  foreach($existing as $id)if(!isset($normalized[$id]))query($db,'DELETE FROM gym_equipment_placements WHERE instance_id=? AND gym_id=? AND room_id=?',$id,$gymId,$roomId);
+  foreach($normalized as $id=>$v){
+   if(in_array($id,$existing,true))query($db,'UPDATE gym_equipment_placements SET x_m=?,y_m=?,width_m=?,depth_m=?,rotation_deg=?,updated_by=?,revision=revision+1,updated_at=UTC_TIMESTAMP(6) WHERE instance_id=? AND gym_id=? AND room_id=?',$v['x'],$v['y'],$v['width'],$v['depth'],$v['rotation'],$user['login'],$id,$gymId,$roomId);
+   else query($db,'INSERT INTO gym_equipment_placements(instance_id,gym_id,floor_id,room_id,x_m,y_m,width_m,depth_m,rotation_deg,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',$id,$gymId,$room['floor_id'],$roomId,$v['x'],$v['y'],$v['width'],$v['depth'],$v['rotation'],$user['login']);
+  }
+  return ['id'=>$plan,'placementCount'=>count($normalized)];
+ });
+}
