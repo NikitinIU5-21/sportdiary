@@ -243,3 +243,6 @@ Commit 13d9c0e adds strict geometry allowlist: version=1, walls [{x1,y1,x2,y2}],
 
 ## 18. Physical equipment draft placement
 77d674e adds placement upsert and removal under shared draft lock. Validates active room/floor, equipment model and instance ownership, presence, finite bounded coordinates and positive rounded dimensions. Instance PK ensures one placement; move updates existing row across floors. Removal deletes placement only, not registry. Published map unaffected until publication. Boundary/collision rules, HTTP and functional tests pending.
+
+## 19. Published location lookup and history
+Commit e85ab4a adds published-only location lookup by exactly one physical instance ID or equipment model ID, filtered by current club access and equipment visibility. Multiple matching placements returned, missing placement yields empty array. Admin-only revision history with bounded pagination. Restore not yet implemented; requires revalidation of historical geometry, ownership and current inventory. HTTP and tests pending.
