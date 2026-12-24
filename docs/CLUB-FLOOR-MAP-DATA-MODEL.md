@@ -270,3 +270,6 @@ CI #1627, run 51614401681, tested SHA 4a80d12135064cd3592bdd7209e3632323a4f8b1. 
 
 ## 27. Admin structure HTTP API
 649d012 routes /api/gym/floor-map/admin. GET action=draft or history; POST action=createFloor/createRoom/editNode/archiveNode with gym and expectedRevision. Existing ACL and domain lock reused. Draft read currently uses snapshot builder; invalid/unavailable placements can block draft retrieval, requiring separate tolerant admin draft reader before UI integration. HTTP tests, geometry, placement and publication routes pending.
+
+## 28. Admin geometry, placements and publication HTTP
+CI #1636 on c87687d passed all required jobs and release gate; MySQL logs confirm rollback and concurrent writer markers. Publish skipped. Commit 066adf4 adds POST transformRoom, saveGeometry, placeEquipment, removeEquipment, publish, restoreDraft and GET restorePreview with revision. Numeric and layout input checks reuse domain validation. HTTP tests and tolerant draft reader remain pending; new commit not yet verified by CI.
