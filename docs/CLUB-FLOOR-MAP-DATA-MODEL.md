@@ -344,3 +344,6 @@ Added Планировка зала next to QR passports for a selected nonarchi
 
 ## 51. Athlete map
 Published-only SVG room viewer with floor/room selectors, highlighted model matches, multiple-instance chooser, empty/error state and revision consistency check. Buttons added to athlete equipment detail and shared exercise equipment panel; QR unchanged. Exact workout-specific integration and selected club filtering require verification; browser and CI pending. No route guidance.
+
+## 52. Fixture revision integrity
+Removed artificial draft revision rollback after successful atomic room save. HTTP fixture now expects revision 10 while publication remains 6. CI verification pending.
