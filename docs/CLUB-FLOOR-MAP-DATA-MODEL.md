@@ -264,3 +264,6 @@ CI #1627, run 51614401681, tested SHA 4a80d12135064cd3592bdd7209e3632323a4f8b1. 
 
 ## 25. Concurrent writer regression
 1dcb365 adds two independent PDO connections, held draft lock and expected MySQL lock timeout, transaction closure, stale revision rejection and successful retry with refreshed revision. Published pointer must remain unchanged. Uses same fixture admin identity for both sessions; distinct administrator ACL coverage remains separate. CI execution pending.
+
+## 26. Authenticated read HTTP API
+0704350 wires GET /api/gym/floor-map?gym=ID (publication envelope) and GET /api/gym/equipment-location?gym=ID&instance=ID or equipment=ID. Existing authenticated dispatcher and member ACL reused; temporary/delegated sessions rejected, POST rejected, input validation and generic runtime failure response. Admin write routes not exposed. HTTP integration tests pending. CI #1632 was pending before this change.
