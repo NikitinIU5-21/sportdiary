@@ -113,3 +113,19 @@ floorMapCheck(gymFloorMapPublished($db,$admin,$gym)['revision']===5,'Restore cha
 floorMapCheck(gymFloorMapPublish($db,$admin,$gym,6)===6,'Restored publication failed');
 floorMapCheck(gymFloorMapEquipmentLocations($db,$admin,$gym,$placementInstance,null)['locations'][0]['room_id']===$room,'Restored location wrong');
 echo "GYM_FLOOR_MAP_DOMAIN_PUBLICATION_RESTORE_OK\n";
+
+$beforeName=query($db,'SELECT name FROM gym_floor_rooms WHERE id=?',$room)->fetchColumn();
+try {
+ gymFloorMapDraftEdit($db,$admin,$gym,6,function()use($db,$room){
+  query($db,'UPDATE gym_floor_rooms SET name=? WHERE id=?','Rollback sentinel',$room);
+  throw new DomainException('Forced fixture rollback',422);
+ });
+ throw new RuntimeException('Expected rollback');
+}catch(DomainException $e){floorMapCheck($e->getMessage()==='Forced fixture rollback','Unexpected rollback reason');}
+floorMapCheck(!$db->inTransaction(),'Transaction left open');
+floorMapCheck(query($db,'SELECT name FROM gym_floor_rooms WHERE id=?',$room)->fetchColumn()===$beforeName,'Failed edit leaked into draft');
+floorMapCheck((int)query($db,'SELECT draft_revision FROM gym_floor_map_state WHERE gym_id=?',$gym)->fetchColumn()===6,'Failed edit incremented revision');
+floorMapCheck(gymFloorMapPublished($db,$admin,$gym)['revision']===6,'Failed edit changed publication');
+$rejectCode(fn()=>gymFloorMapArchiveNode($db,$admin,$gym,6,'room',$room),409);
+$rejectCode(fn()=>gymFloorMapCreateRoom($db,$admin,$gym,6,$otherLevel,'Cross-club'),404);
+echo "GYM_FLOOR_MAP_ROLLBACK_AND_OWNERSHIP_OK\n";
