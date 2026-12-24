@@ -36,7 +36,7 @@ function accountPurgeInventory(PDO $db): array {
     $optionalSpecial=['gym_club_staff','gym_access_codes','gym_access_challenges','club_admin_audit'];
     $global=['catalog_guard','achievement_settings','help_catalog','shared_templates','body_photo_settings',
         'gym_locations','gym_equipment','gym_equipment_instances','gym_qr_gym_policy','gym_qr_model_policy',
-        'gym_qr_passports','gym_qr_daily','gym_equipment_presence_audit','lift_schema_migrations','gym_promotions','gym_promo_daily'];
+        'gym_floor_levels','gym_floor_rooms','gym_floor_plans','gym_floor_plan_revisions','gym_equipment_placements','gym_qr_passports','gym_qr_daily','gym_equipment_presence_audit','lift_schema_migrations','gym_promotions','gym_promo_daily'];
     $tables=query($db,"SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'")->fetchAll(PDO::FETCH_KEY_PAIR);
     $known=array_merge(array_keys($required),array_keys($optional),$special,$optionalSpecial,$global);
     if(array_diff(array_keys($tables),$known)||array_diff(array_merge(array_keys($required),$special),array_keys($tables)))
@@ -53,6 +53,10 @@ function accountPurgeInventory(PDO $db): array {
         require_once __DIR__.'/club-admin-audit.php';
         try{if(clubAdminAuditState($db)!=='ready')throw new RuntimeException('Audit not ready');}
         catch(RuntimeException $e){throw new DomainException('Unreviewed club admin audit schema; purge blocked');}
+    }
+    if(array_intersect(array_keys($tables),['gym_floor_levels','gym_floor_rooms','gym_floor_plans','gym_floor_plan_revisions','gym_equipment_placements'])){
+        require_once __DIR__.'/gym-floor-map.php';
+        if(gymFloorMapState($db)!=='ready')throw new DomainException('Unreviewed floor map schema; purge blocked');
     }
     // Triggers can perform writes outside the explicit purge inventory.
     if(query($db,"SELECT 1 FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE() LIMIT 1")->fetchColumn())throw new DomainException('Unreviewed database trigger; purge blocked');
@@ -113,7 +117,7 @@ function accountPurgeContentDigest(PDO $db,string $owner,array $inventory): stri
         'gym_club_staff'=>['account_login','granted_by','revoked_by'],
         'gym_access_codes'=>['issued_by','redeemed_by','revoked_by'],
         'gym_access_challenges'=>['consumed_by'],'club_admin_audit'=>['actor_login','target_login'],
-        'gym_equipment_presence_audit'=>['actor_login']];
+        'gym_floor_plans'=>['updated_by'],'gym_floor_plan_revisions'=>['created_by','published_by'],'gym_equipment_placements'=>['updated_by'],'gym_equipment_presence_audit'=>['actor_login']];
     ksort($filters);
     $ctx=hash_init('sha256');
     foreach($filters as $table=>$columns){
@@ -129,6 +133,10 @@ function accountPurgeContentDigest(PDO $db,string $owner,array $inventory): stri
     accountPurgeHashRows($db,$ctx,'referenced-blobs',"SELECT $blob FROM exercise_media_blobs b WHERE EXISTS (SELECT 1 FROM exercise_media_links l WHERE l.hash=b.hash AND l.owner=?)",$owner);
     accountPurgeHashRows($db,$ctx,'all-blob-links',"SELECT $link FROM exercise_media_links l WHERE EXISTS (SELECT 1 FROM exercise_media_links own WHERE own.hash=l.hash AND own.owner=?)",$owner);
     return hash_final($ctx);
+}
+
+function accountPurgeFloorMapActors(): array {
+    return ['gym_floor_plans'=>['updated_by'],'gym_floor_plan_revisions'=>['created_by','published_by'],'gym_equipment_placements'=>['updated_by']];
 }
 
 function accountPurgePlan(PDO $db,string $owner): array {
@@ -151,6 +159,10 @@ function accountPurgePlan(PDO $db,string $owner): array {
         $counts['gym_access_challenges']=(int)query($db,'SELECT COUNT(*) FROM gym_access_challenges WHERE consumed_by=?',$owner)->fetchColumn();
     if(accountPurgeHasTable($db,'club_admin_audit'))
         $counts['club_admin_audit']=(int)query($db,'SELECT COUNT(*) FROM club_admin_audit WHERE actor_login=? OR target_login=?',$owner,$owner)->fetchColumn();
+    foreach(accountPurgeFloorMapActors() as $table=>$columns)if(accountPurgeHasTable($db,$table)){
+        $where=implode(' OR ',array_map(static fn($c)=>"$c=?",$columns));
+        $counts[$table]=(int)query($db,"SELECT COUNT(*) FROM $table WHERE $where",...array_fill(0,count($columns),$owner))->fetchColumn();
+    }
     $blockers=[];
     if(($counts['club_admin_audit']??0)>0)$blockers[]='Club administrator audit requires a separate retention decision';
     if(accountPurgeHasTable($db,'gym_equipment_presence_audit')&&query($db,'SELECT 1 FROM gym_equipment_presence_audit WHERE actor_login=? LIMIT 1',$owner)->fetchColumn())$blockers[]='Equipment presence audit requires a separate retention decision';
@@ -209,6 +221,8 @@ function accountPurgeTransaction(PDO $db,string $owner,string $digest,?callable 
         }
         if(accountPurgeHasTable($db,'gym_access_challenges'))
             query($db,'UPDATE gym_access_challenges SET consumed_by=NULL WHERE consumed_by=?',$owner);
+        foreach(accountPurgeFloorMapActors() as $table=>$columns)if(accountPurgeHasTable($db,$table))
+            foreach($columns as $column)query($db,"UPDATE $table SET $column=NULL WHERE $column=?",$owner);
         foreach($inventory as $table=>$column)query($db,"DELETE FROM $table WHERE $column=?",$owner);
         foreach($media as $hash)query($db,'DELETE FROM exercise_media_blobs WHERE hash=? AND NOT EXISTS (SELECT 1 FROM exercise_media_links WHERE hash=?)',$hash,$hash);
         // Fault injection is available only behind the CLI/lift_fixture guard above.
@@ -225,6 +239,9 @@ function accountPurgeTransaction(PDO $db,string $owner,string $digest,?callable 
             throw new DomainException('Residual access challenge reference; rollback');
         if(accountPurgeHasTable($db,'club_admin_audit')&&query($db,'SELECT 1 FROM club_admin_audit WHERE actor_login=? OR target_login=? LIMIT 1',$owner,$owner)->fetchColumn())
             throw new DomainException('Residual club administrator audit reference; rollback');
+        foreach(accountPurgeFloorMapActors() as $table=>$columns)if(accountPurgeHasTable($db,$table))
+            foreach($columns as $column)if(query($db,"SELECT 1 FROM $table WHERE $column=? LIMIT 1",$owner)->fetchColumn())
+                throw new DomainException('Residual floor map actor reference; rollback');
         return ['purged'=>true,'counts'=>$plan['counts']];
     });
 }
