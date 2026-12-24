@@ -48,12 +48,14 @@ function gymFloorMapAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body)
   $num=static function(string $k)use($body):float{ $v=$body->$k??null;if((!is_int($v)&&!is_float($v))||!is_finite((float)$v))throw new DomainException('Invalid field: '.$k,422);return (float)$v;};
   $layout=static function()use($body):array{if(!($body->layout??null) instanceof stdClass)throw new DomainException('Invalid layout',422);return json_decode(json_encode($body->layout,JSON_THROW_ON_ERROR),true,512,JSON_THROW_ON_ERROR);};
   $source=static function()use($body):int{$v=$body->sourceRevision??null;if(!is_int($v)||$v<1||$v>4294967295)throw new DomainException('Invalid source revision',422);return $v;};
+  $placements=static function()use($body):array{if(!is_array($body->placements??null))throw new DomainException('Invalid placements',422);return json_decode(json_encode($body->placements,JSON_THROW_ON_ERROR),true,512,JSON_THROW_ON_ERROR);};
   $result=match($body->action??null){
    'createFloor'=>gymFloorMapCreateFloor($db,$user,$gym,$expected,$str('name'),$order),
    'createRoom'=>gymFloorMapCreateRoom($db,$user,$gym,$expected,$str('floorId'),$str('name'),$order),
    'editNode'=>gymFloorMapEditNode($db,$user,$gym,$expected,$str('kind'),$str('id'),$str('name'),$order),
    'archiveNode'=>gymFloorMapArchiveNode($db,$user,$gym,$expected,$str('kind'),$str('id')),
    'transformRoom'=>gymFloorMapTransformRoom($db,$user,$gym,$expected,$str('id'),$num('x'),$num('y'),$num('rotation')),
+   'saveRoom'=>gymFloorMapSaveRoom($db,$user,$gym,$expected,$str('roomId'),$layout(),$placements()),
    'saveGeometry'=>gymFloorMapSaveGeometry($db,$user,$gym,$expected,$str('roomId'),$layout()),
    'placeEquipment'=>gymFloorMapPlaceEquipment($db,$user,$gym,$expected,$str('instanceId'),$str('roomId'),$num('x'),$num('y'),$num('width'),$num('depth'),$num('rotation')),
    'removeEquipment'=>gymFloorMapRemoveEquipment($db,$user,$gym,$expected,$str('instanceId')),
