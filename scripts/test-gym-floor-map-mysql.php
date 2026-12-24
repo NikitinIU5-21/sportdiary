@@ -148,3 +148,12 @@ $retry=gymFloorMapCreateFloor($second,$admin,$gym,7,'Retried second writer');
 floorMapCheck($retry['revision']===8,'Retry revision mismatch');
 floorMapCheck(gymFloorMapPublished($db,$admin,$gym)['revision']===6,'Concurrent edits changed publication');
 echo "GYM_FLOOR_MAP_CONCURRENT_WRITERS_OK\n";
+
+query($db,'UPDATE gym_equipment_instances SET presence_confirmed=0 WHERE id=?',$placementInstance);
+$diagnostic=gymFloorMapSnapshot($db,$gym,true);
+floorMapCheck(in_array('unavailable_placement',array_column($diagnostic['issues'],'code'),true),'Missing unavailable placement diagnostic');
+$rejectCode(fn()=>gymFloorMapPublish($db,$admin,$gym,8),409);
+floorMapCheck(gymFloorMapPublished($db,$admin,$gym)['revision']===6,'Invalid draft changed publication');
+query($db,'UPDATE gym_equipment_instances SET presence_confirmed=1 WHERE id=?',$placementInstance);
+floorMapCheck(gymFloorMapSnapshot($db,$gym,true)['issues']===[],'Diagnostic persisted after correction');
+echo "GYM_FLOOR_MAP_DRAFT_DIAGNOSTICS_OK\n";
