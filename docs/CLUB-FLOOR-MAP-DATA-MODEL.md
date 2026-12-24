@@ -383,3 +383,6 @@ Added run_floor_map_migration to reg_remote.py: private temporary bundle, existi
 
 ## 64. Guarded release workflow
 Remote exact allowlist, full verified backup, schema pre/post checks and driver implemented. Manual reg-floor-map-release workflow requires current main, green push CI, exact baseline and matching successful Preview artifact for explicit APPLY FLOOR MAP. Schema DDL is additive and is not automatically undone by file rollback. Workflow not yet exercised; verify remote regression tests, HTTP CSP/editor compatibility and actual installed baseline before release.
+
+## 65. Production CSP compatibility
+Editor JS/CSS extracted to same-origin files; exact release manifest now 20 files (14 new, 6 modified). Browser fixture serves editor with production CSP and correct CSS MIME; session syntax test targets external JS. Inline style attributes still need review; no CSP relaxation. CI pending.
