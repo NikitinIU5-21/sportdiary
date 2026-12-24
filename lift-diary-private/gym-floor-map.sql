@@ -18,6 +18,9 @@ CREATE TABLE gym_floor_rooms (
  gym_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
  floor_id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
  name VARCHAR(120) NOT NULL,
+ origin_x_m DECIMAL(10,3) NOT NULL DEFAULT 0,
+ origin_y_m DECIMAL(10,3) NOT NULL DEFAULT 0,
+ rotation_deg DECIMAL(7,3) NOT NULL DEFAULT 0,
  sort_order INT NOT NULL DEFAULT 0,
  revision INT UNSIGNED NOT NULL DEFAULT 1,
  archived_at DATETIME(6) NULL,
@@ -38,7 +41,6 @@ CREATE TABLE gym_floor_plans (
  name VARCHAR(120) NOT NULL,
  layout_json JSON NOT NULL,
  revision INT UNSIGNED NOT NULL DEFAULT 1,
- published_revision INT UNSIGNED NULL,
  updated_by VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NULL,
  created_at DATETIME(6) NOT NULL,
  updated_at DATETIME(6) NOT NULL,
@@ -87,4 +89,22 @@ CREATE TABLE gym_equipment_placements (
  CONSTRAINT gym_equipment_placements_room_fk FOREIGN KEY (room_id,gym_id,floor_id) REFERENCES gym_floor_rooms(id,gym_id,floor_id),
  CONSTRAINT gym_equipment_placements_gym_fk FOREIGN KEY (gym_id) REFERENCES gym_locations(id),
  CONSTRAINT gym_equipment_placements_updated_by_fk FOREIGN KEY (updated_by) REFERENCES accounts(login)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE gym_floor_map_revisions (
+ gym_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ revision INT UNSIGNED NOT NULL,
+ snapshot_json JSON NOT NULL,
+ created_at DATETIME(6) NOT NULL,
+ PRIMARY KEY (gym_id,revision),
+ CONSTRAINT gym_floor_map_revisions_gym_fk FOREIGN KEY (gym_id) REFERENCES gym_locations(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE gym_floor_map_state (
+ gym_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ draft_revision INT UNSIGNED NOT NULL DEFAULT 1,
+ published_revision INT UNSIGNED NULL,
+ PRIMARY KEY (gym_id),
+ CONSTRAINT gym_floor_map_state_gym_fk FOREIGN KEY (gym_id) REFERENCES gym_locations(id),
+ CONSTRAINT gym_floor_map_state_revision_fk FOREIGN KEY (gym_id,published_revision) REFERENCES gym_floor_map_revisions(gym_id,revision)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
