@@ -177,3 +177,28 @@ All writes require authenticated server-side club-admin/super-admin authorizatio
 ## 7. Next implementation step
 
 Before writing migration SQL, inspect exact `gym_locations` and `gym_equipment` CREATE TABLE definitions, key/index names, account-login nullability, and the repository's migration runner conventions. Then author migration + schema contract tests in the feature branch only.
+
+
+## 8. Exact parent DDL and migration-runner findings (24.12.2026)
+
+Additional source inspection completed:
+
+- `lift-diary-private/gym.sql`: `gym_locations.id` is `VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY`; `gym_equipment.id` has the same type; `gym_equipment.gym_id` has the same type and FK to `gym_locations(id)`.
+- `lift-diary-private/schema.sql`: `accounts.login` is `VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY`.
+- `scripts/migration_engine.php` + `scripts/migrations.json`: the generic migration engine currently supports only adding nullable columns to existing tables. It does not create normalized tables, indexes, or foreign keys. Do not force this migration through the generic JSON manifest.
+- Existing domain-specific installers (`gymRegistryInstall()`, `gymClubAccessInstall()`) use information_schema state checks, strict schema contracts, guarded installation and explicit CLI `--preview|--apply`. The floor-map module should follow this pattern with its own `gymFloorMapState()` and `gymFloorMapInstall()`.
+- Existing test conventions use isolated MySQL fixture databases and assert pending -> install -> ready, idempotent install, endpoint permission failures, concurrency/revision checks, and invalid ownership.
+
+### Refined DDL decisions
+
+- Use the exact parent types above for `gym_id`, `updated_by`, and `created_by` references.
+- Child tables should carry `gym_id` for tenant-scoped queries and composite FK enforcement to their floor/room parents.
+- Because MySQL requires an indexed unique parent key for composite FKs, add explicit unique keys on `(id,gym_id)` for floors and `(id,gym_id,floor_id)` for rooms.
+- Keep instance ownership derived by joining `gym_equipment_instances.equipment_id` to `gym_equipment.id`; placement writes must lock and validate this chain in one transaction.
+- The migration must be a purpose-built domain installer (not `scripts/migration_engine.php`) because it creates several tables, unique/index keys, and foreign keys.
+- Use InnoDB, explicit ASCII binary ID collations, UTC timestamps, and a schema-state validator that checks engines, column types/nullability/collations, required indexes and exact FK targets before returning `ready`.
+- Installation must refuse partial/incompatible states; it must not silently repair schema drift.
+
+### Current implementation gate
+
+The exact parent DDL and installer pattern are now confirmed from repository source. The next coding step can be a feature-branch-only domain installer + schema-state validator + MySQL fixture test. It must not be executed against production.
