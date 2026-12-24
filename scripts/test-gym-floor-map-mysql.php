@@ -185,4 +185,33 @@ floorMapCheck($endpointCall(fn()=>$read($admin))['publication']['revision']===6,
 $_GET=[];
 echo "GYM_FLOOR_MAP_ENDPOINT_STATUS_AND_REVISION_OK\n";
 
+
+if(gymClubAccessState($db)==='pending')gymClubAccessInstall($db);
+$member='floor-map-member-fixture';$manager='floor-map-manager-fixture';$foreign='floor-map-foreign-fixture';
+foreach([[$member,'athlete'],[$manager,'club_admin'],[$foreign,'club_admin']] as [$login,$type]){
+ query($db,'INSERT INTO accounts(login,display_login,login_key,hash,admin,account_type,active,temporary,generation) VALUES(?,?,?,?,0,?,1,0,0)',$login,$login,$login,password_hash('fixture-password',PASSWORD_DEFAULT),$type);
+}
+gymClubStaffInsert($db,$gym,$manager,$adminLogin);
+gymClubStaffInsert($db,$otherGym,$foreign,$adminLogin);
+$key=gymAccessCodeKey(['gym_access_code_key'=>'fixture-floor-map-secret-not-production']);
+$issued=gymAccessIssueBatch($db,$gym,$adminLogin,1,$key);
+$challenge=gymAccessPrepare($db,$issued['codes'][0]['code'],'198.51.100.77',$key);
+$memberUser=['login'=>$member,'admin'=>0,'account_type'=>'athlete','temporary'=>0];
+gymAccessActivate($db,$memberUser,$challenge['challengeToken']);
+$managerUser=['login'=>$manager,'admin'=>0,'account_type'=>'club_admin','temporary'=>0];
+$foreignUser=['login'=>$foreign,'admin'=>0,'account_type'=>'club_admin','temporary'=>0];
+$_GET=['gym'=>$gym];
+floorMapCheck($endpointCall(fn()=>$read($memberUser))['publication']['revision']===6,'Member publication missing');
+$endpointCall(fn()=>$adminRead($memberUser),403);
+$endpointCall(fn()=>$adminPost($memberUser,['gym'=>$gym,'action'=>'createFloor','expectedRevision'=>9,'name'=>'Denied']),403);
+floorMapCheck($endpointCall(fn()=>$adminRead($managerUser))['draftRevision']===9,'Assigned manager draft missing');
+$endpointCall(fn()=>$adminRead($foreignUser),403);
+$endpointCall(fn()=>$read($foreignUser),403);
+query($db,"UPDATE gym_memberships SET status='suspended' WHERE gym_id=? AND account_login=?",$gym,$member);
+$endpointCall(fn()=>$read($memberUser),403);
+$_GET=[];
+query($db,'DELETE FROM gym_club_staff WHERE account_login IN (?,?)',$manager,$foreign);
+query($db,'DELETE FROM accounts WHERE login IN (?,?)',$manager,$foreign);
+echo "GYM_FLOOR_MAP_ENDPOINT_CLUB_ROLES_OK\n";
+
 ob_end_flush();
