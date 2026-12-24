@@ -246,3 +246,6 @@ Commit 13d9c0e adds strict geometry allowlist: version=1, walls [{x1,y1,x2,y2}],
 
 ## 19. Published location lookup and history
 Commit e85ab4a adds published-only location lookup by exactly one physical instance ID or equipment model ID, filtered by current club access and equipment visibility. Multiple matching placements returned, missing placement yields empty array. Admin-only revision history with bounded pagination. Restore not yet implemented; requires revalidation of historical geometry, ownership and current inventory. HTTP and tests pending.
+
+## 20. Restore preview
+83d9559 adds read-only admin preview of a historical club snapshot, current draft revision token and unavailable physical instance IDs. Inventory compatibility is not full restore validation. Actual restore must revalidate geometry and ownership under draft lock, reconstruct draft rows, increment revision and leave published pointer unchanged. No restore apply or HTTP yet.
