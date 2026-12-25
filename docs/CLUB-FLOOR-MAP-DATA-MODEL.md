@@ -412,3 +412,5 @@ CI #1710 and browser acceptance #30 passed for 2fb3d6f. Subsequent commit 5572b2
 
 ## 69. Club inventory (#217)
 Existing gym/instances/admin endpoint extended with GET gym and POST club-presence-batch / club-create-batch. Club-wide operations lock club, validate permissions and revisions, use transaction and max 100 instances. Creation uses per-model batch key for retries, confirms presence by existing schema default, does not issue QR. Equipment section inventory dialog groups models, supports presence filters, selection and missing-count registration. Archive/restore, QR integration and dedicated tests pending. No production changes.
+
+Club archive/restore: POST club-archive-batch validates all revisions and ownership, requires explicit confirmRevoke for archive, checks aggregate restoration capacity per model, revokes active QR on archive without removing placements or inventory numbers. UI archive filter and confirmation added. Corrected missing model checkbox rendering. Dedicated archive audit is not added; existing individual archive semantics retained. Tests and QR center entry pending.
