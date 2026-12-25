@@ -416,3 +416,5 @@ Existing gym/instances/admin endpoint extended with GET gym and POST club-presen
 Club archive/restore: POST club-archive-batch validates all revisions and ownership, requires explicit confirmRevoke for archive, checks aggregate restoration capacity per model, revokes active QR on archive without removing placements or inventory numbers. UI archive filter and confirmation added. Corrected missing model checkbox rendering. Dedicated archive audit is not added; existing individual archive semantics retained. Tests and QR center entry pending.
 
 QR center now opens the same inventory dialog and refreshes on close (3fc75c1). MySQL fixture extended for club list, stale batch rollback, presence, explicit archive confirmation, creation retry and restoration capacity. Cross-model, cross-club, QR revocation and UI regression still need dedicated assertions. CI pending.
+
+Fixture 35d74fe adds cross-model presence and foreign-club rejection with unchanged local revision. These assertions are not yet verified by CI. Previous run #1721 started before this change.
