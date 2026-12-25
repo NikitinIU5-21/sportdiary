@@ -44,13 +44,15 @@ export async function mountSimplePresence(host,m,initial=null){
   }
   if(!host.isConnected)return;
   const units=model.instances.filter(i=>!i.archived),n=units.filter(i=>i.confirmed).length;
+  host.presenceModel=model;
   const toggle=i=>'<button type="button" data-presence="'+esc(i.id)+'" aria-pressed="'+i.confirmed+'">'+(i.confirmed?'✓ Подтверждён':'Не подтверждён')+'</button>';
-  host.innerHTML='<div class="stack">'+(units.length===1?toggle(units[0]):'<details><summary>Подтверждено '+n+' из '+model.quantity+'</summary>'+units.map(i=>'<div class="actions"><small>'+esc(i.code)+'</small>'+toggle(i)+'</div>').join('')+'</details>')+'<small role="status"></small></div>';
+  host.innerHTML='<div class="stack">'+(units.length===1?toggle(units[0]):'<button type="button" data-presence-all aria-pressed="'+(n===model.quantity)+'">Подтверждено '+n+' из '+model.quantity+'</button><details><summary>Экземпляры</summary>'+units.map(i=>'<div class="actions"><small>'+esc(i.code)+'</small>'+toggle(i)+'</div>').join('')+'</details>')+'<small role="status"></small></div>';
   host.onclick=async e=>{
-   const b=e.target.closest('[data-presence]');if(!b||busy)return;e.stopPropagation();
-   const i=units.find(x=>x.id===b.dataset.presence);if(!i)return;
+   const b=e.target.closest('[data-presence],[data-presence-all]');if(!b||busy)return;e.stopPropagation();
+   const all=b.hasAttribute('data-presence-all'),i=units.find(x=>x.id===b.dataset.presence);if(!all&&!i)return;
+   const changes=(all?units:[i]).map(x=>({id:x.id,revision:x.revision,confirmed:all?n!==model.quantity:!x.confirmed}));if(!changes.length)return;
    busy=true;host.inert=true;
-   try{await request(endpoint,{action:'club-presence-batch',gymId:m.gymId,changes:[{id:i.id,revision:i.revision,confirmed:!i.confirmed}]});await load();}
+   try{await request(endpoint,{action:'club-presence-batch',gymId:m.gymId,changes});await load();}
    catch(err){host.querySelector('[role=status]').textContent=err.message;}
    finally{busy=false;host.inert=false;}
   };
@@ -116,8 +118,30 @@ export async function mountGym(host,{owner,fitScope,admin=false,platformAdmin=ad
  }
  function renderList(){
   const rows=matchingEquipment(admin&&!muscleArea?data.machines.map(m=>({...m,archived:false})):data.machines,{gymId,search,group,area:muscleArea,catalog:exercises});
-  const list=host.querySelector("[data-gym-list]");host.querySelector("[data-gym-count]").textContent="Тренажёров: "+rows.length;
-  list.innerHTML=rows.map(m=>{const original=data.machines.find(x=>x.id===m.id);return '<article class="record gym-card">'+(m.photoCount?photoHTML(m,0):'<div class="gym-photo-placeholder">Фото пока нет</div>')+'<small>'+esc(data.gyms.find(g=>g.id===m.gymId)?.name)+' · '+esc(m.id)+'</small><h3>'+esc(m.name)+'</h3><span class="pill">'+esc(machineAreaLabels(original,exercises)||"Область не уточнена")+'</span><small>'+esc(original.archived?"В архиве":m.verified?"":"Модель требует уточнения")+' · '+m.exerciseIds.length+' упр.</small>'+(admin&&!original.archived?'<div data-simple-presence="'+esc(m.id)+'"></div>':"")+btn("detail","Открыть",m.id)+'</article>';}).join("")||'<p class="muted">Тренажёры не найдены.</p>';
+  host.querySelector("[data-presence-toolbar]")?.remove();const list=host.querySelector("[data-gym-list]");host.querySelector("[data-gym-count]").textContent="Тренажёров: "+rows.length;
+  list.innerHTML=rows.map(m=>{const original=data.machines.find(x=>x.id===m.id);return '<article class="record gym-card">'+(m.photoCount?photoHTML(m,0):'<div class="gym-photo-placeholder">Фото пока нет</div>')+'<small>'+esc(data.gyms.find(g=>g.id===m.gymId)?.name)+' · '+esc(m.id)+'</small><h3>'+esc(m.name)+'</h3><span class="pill">'+esc(machineAreaLabels(original,exercises)||"Область не уточнена")+'</span><small>'+esc(original.archived?"В архиве":m.verified?"":"Модель требует уточнения")+' · '+m.exerciseIds.length+' упр.</small>'+(admin&&!original.archived?'<label><input type="checkbox" data-presence-select> Выбрать</label><div data-simple-presence="'+esc(m.id)+'"></div>':"")+btn("detail","Открыть",m.id)+'</article>';}).join("")||'<p class="muted">Тренажёры не найдены.</p>';
+  if(admin){
+   const bar=document.createElement('div');bar.className='actions';
+   bar.innerHTML='<button type="button" data-bulk="select">Выбрать все</button><button type="button" data-bulk="yes">Подтвердить выбранные</button><button type="button" data-bulk="no">Снять подтверждение</button><small role="status"></small>';
+   list.before(bar);bar.dataset.presenceToolbar='1';
+   bar.onclick=async e=>{
+    const op=e.target.dataset.bulk;if(!op)return;
+    const checks=[...list.querySelectorAll('[data-presence-select]')];
+    if(op==='select'){const value=checks.some(c=>!c.checked);checks.forEach(c=>c.checked=value);return;}
+    const slots=checks.filter(c=>c.checked).map(c=>c.closest('article').querySelector('[data-simple-presence]'));
+    const status=bar.querySelector('[role=status]');if(!slots.length)return;
+    if(slots.some(x=>!x.presenceModel||x.inert)){status.textContent='Дождитесь загрузки наличия.';return;}
+    const models=slots.map(x=>({slot:x,m:data.machines.find(m=>m.id===x.dataset.simplePresence)}));
+    const clubs=new Set(models.map(x=>x.m.gymId));if(clubs.size!==1){status.textContent='Выберите оборудование одного клуба.';return;}
+    const changes=slots.flatMap(x=>x.presenceModel.instances.filter(i=>!i.archived&&i.confirmed!==(op==='yes')).map(i=>({id:i.id,revision:i.revision,confirmed:op==='yes'})));
+    if(changes.length>100){status.textContent='Не более 100 экземпляров за операцию.';return;}
+    if(!changes.length){status.textContent='Статусы уже установлены.';return;}
+    bar.inert=true;slots.forEach(x=>x.inert=true);
+    try{await request('gym/instances/admin',{action:'club-presence-batch',gymId:[...clubs][0],changes});renderList();}
+    catch(err){status.textContent=err.message;}
+    finally{bar.inert=false;slots.forEach(x=>x.inert=false);}
+   };
+  }
   if(admin){const slots=[...list.querySelectorAll('[data-simple-presence]')];const clubs=new Map();for(const slot of slots){const m=data.machines.find(x=>x.id===slot.dataset.simplePresence);if(!m)continue;if(!clubs.has(m.gymId))clubs.set(m.gymId,[]);clubs.get(m.gymId).push({slot,m});slot.textContent='Загрузка наличия…';}for(const [id,items] of clubs)void (async()=>{try{const result=await request('gym/instances/admin?gym='+encodeURIComponent(id));for(const {slot,m} of items){if(!slot.isConnected)continue;const model=result.models.find(x=>x.equipmentId===m.id);if(model)await mountSimplePresence(slot,m,model);else slot.textContent='Карточка недоступна.';}}catch(err){for(const {slot} of items)if(slot.isConnected)slot.textContent=err.message;}})();}
  }
  function renderDetail(m){
