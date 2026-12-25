@@ -78,8 +78,6 @@ $second=(object)['id'=>str_repeat('a',32),'revision'=>1,'confirmed'=>false];
 $clubCall(['action'=>'club-presence-batch','changes'=>[$first,$second]]);
 regCheck((int)query($db,'SELECT presence_confirmed FROM gym_equipment_instances WHERE id=?',$second->id)->fetchColumn()===0,'Cross-model batch failed');
 regCheck((int)query($db,'SELECT presence_confirmed FROM gym_equipment_instances WHERE id=?',$foreign->id)->fetchColumn()===1,'Foreign instance changed');
-echo "GYM_CLUB_INVENTORY_BATCH_OK\n";
-echo "GYM_REGISTRY_SCHEMA_ROLE_BATCH_IDENTITY_ARCHIVE_PERMISSION_OK\n";
 
 // Automatic provisioning preserves existing presence and is idempotent.
 $ensure=['action'=>'ensure-instances','equipmentId'=>'fixture-batch-model','revision'=>1];
@@ -90,3 +88,6 @@ regCheck((int)query($db,"SELECT COUNT(*) FROM gym_equipment_instances WHERE equi
 $clubCall(array_replace($ensure,['revision'=>2]),409);
 $clubCall(array_replace($ensure,['equipmentId'=>'fixture-foreign-model']),404);
 echo "GYM_SIMPLE_PRESENCE_PROVISION_OK\n";
+
+echo "GYM_CLUB_INVENTORY_BATCH_OK\n";
+echo "GYM_REGISTRY_SCHEMA_ROLE_BATCH_IDENTITY_ARCHIVE_PERMISSION_OK\n";
