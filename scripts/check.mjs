@@ -51,7 +51,7 @@ const appSource=fs.readFileSync(web+'/app.js','utf8');
 const workoutEntry=appSource.match(/from '\.\/(workout-library-ui\.js\?[^']+)'/);
 assert(workoutEntry && cached.includes('/'+workoutEntry[1]),'Current workout module missing from precache');
 assert.equal(workoutEntry[1],'workout-library-ui.js?v=6-scroll');
-assert(appEntry[1].endsWith('-workoutscroll1'));
+assert(appEntry[1].endsWith('-workoutscroll1-presence2'));
 assert(fs.readFileSync(web+'/sw.js','utf8').split('\n')[0].includes('-workoutscroll1'));
 // Verify versioned local JS/CSS references in the HTML and main module.
 for(const [source,pattern] of [[entryHtml,/(?:src|href)="\.\/([^"]+\.(?:m?js|css)\?[^"]+)"/g],[appSource,/from\s+['"]\.\/([^'"]+\.(?:m?js|css)\?[^'"]+)['"]/g]]){
