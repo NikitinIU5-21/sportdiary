@@ -6,7 +6,7 @@ const root='www/mysportdairy.ru/';
 const editor='boomerang-floor-plan-v8-5-club-equipment-photos.html';
 const instanceId='a'.repeat(32);
 let revision=1,published=null,layout=null,placements=[];
-const floors=[{id:'f',name:'Первый этаж'}],rooms=[{id:'r',floor_id:'f',name:'Основной зал'}];
+const floors=[],rooms=[];
 const map=()=>({floors,rooms,plans:layout?[{room_id:'r',layout}]:[],placements});
 const server=http.createServer(async(req,res)=>{try{
  const u=new URL(req.url,'http://localhost'),p=u.pathname;
@@ -15,6 +15,8 @@ const server=http.createServer(async(req,res)=>{try{
   if(req.method==='POST'){
    const chunks=[];for await(const chunk of req)chunks.push(chunk);const b=JSON.parse(Buffer.concat(chunks));
    assert.equal(b.gym,'club');assert.equal(b.expectedRevision,revision);
+   if(b.action==='createFloor'){floors.push({id:'f',name:b.name});revision++;return json({revision,result:{id:'f'}});}
+   if(b.action==='createRoom'){assert.equal(b.floorId,'f');rooms.push({id:'r',floor_id:'f',name:b.name});revision++;return json({revision,result:{id:'r'}});}
    if(b.action==='saveRoom'){assert.equal(b.roomId,'r');layout=b.layout;placements=b.placements.map(x=>({instance_id:x.instanceId,room_id:'r',floor_id:'f',x_m:x.x,y_m:x.y,width_m:x.width,depth_m:x.depth,rotation_deg:x.rotation}));revision++;}
    else if(b.action==='publish')published={revision,map:structuredClone(map())};
    else return json({error:'Unexpected action'},422);
@@ -35,12 +37,18 @@ const server=http.createServer(async(req,res)=>{try{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 try{
  for(const engine of [chromium,webkit]){
-  revision=1;published=null;layout=null;placements=[];
+  revision=1;published=null;layout=null;placements=[];floors.length=0;rooms.length=0;
   const browser=await engine.launch();
   try{
-   const page=await browser.newPage({serviceWorkers:'block'}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+   const page=await browser.newPage({serviceWorkers:'block'}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept(d.type()==='prompt'?'Тестовое помещение':undefined));
    await page.goto('http://127.0.0.1:'+server.address().port+'/'+editor+'?gym=club');
-   await page.locator('#status').filter({hasText:'Выберите этаж и помещение'}).waitFor({timeout:10000}).catch(async e=>{throw Error('Editor initialization: '+await page.locator('#status').innerText()+'; page errors: '+errors.join('; '),{cause:e});});
+   await page.getByText('Шаг 1. Создайте первый этаж',{exact:true}).waitFor();
+   assert.equal(await page.locator('.app').isVisible(),false);
+   await page.getByRole('button',{name:'Добавить этаж',exact:true}).click();
+   await page.getByText('Шаг 2. Добавьте помещение',{exact:true}).waitFor();
+   assert.equal(await page.locator('.app').isVisible(),false);
+   await page.getByRole('button',{name:'Добавить помещение',exact:true}).click();
+   await page.locator('#catalog .gym-catalog-item button').first().waitFor();
    assert.equal(await page.getByLabel('Этаж',{exact:true}).inputValue(),'f');
    assert.equal(await page.getByLabel('Помещение',{exact:true}).inputValue(),'r');
    await page.getByRole('button',{name:'Свернуть −',exact:true}).first().click();
