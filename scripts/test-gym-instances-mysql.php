@@ -60,5 +60,20 @@ $create=['action'=>'club-create-batch','requestId'=>'33333333-3333-4333-8333-333
 regCheck($clubCall($create)['created']===1,'Club create failed');
 regCheck($clubCall($create)['created']===0,'Club create retry duplicated');
 $clubCall(['action'=>'club-archive-batch','archived'=>false,'changes'=>[(object)['id'=>$i['id'],'revision'=>$i['revision']+1]]],409);
+// A second model in the same club and a foreign model.
+$source=query($db,'SELECT data,photos FROM gym_equipment WHERE id=?',$id)->fetch();
+foreach(['fixture-batch-model'=>'boomerang','fixture-foreign-model'=>'fixture-registry-gym'] as $modelId=>$clubId){
+ query($db,'INSERT INTO gym_equipment(id,gym_id,data,photos) VALUES(?,?,?,?)',$modelId,$clubId,$source['data'],$source['photos']);
+ query($db,'INSERT INTO gym_equipment_instances(id,equipment_id,batch_key,batch_pos,zone) VALUES(?,?,?,?,?)', $modelId==='fixture-batch-model'?str_repeat('a',32):str_repeat('b',32),$modelId,'44444444-4444-4444-8444-444444444444',1,'');
+}
+$local=query($db,'SELECT id,revision FROM gym_equipment_instances WHERE equipment_id=? AND archived=0 ORDER BY inventory_no LIMIT 1',$id)->fetch();
+$first=(object)['id'=>$local['id'],'revision'=>(int)$local['revision'],'confirmed'=>true];
+$foreign=(object)['id'=>str_repeat('b',32),'revision'=>1,'confirmed'=>false];
+$clubCall(['action'=>'club-presence-batch','changes'=>[$first,$foreign]],404);
+regCheck((int)query($db,'SELECT revision FROM gym_equipment_instances WHERE id=?',$local['id'])->fetchColumn()===(int)$local['revision'],'Foreign batch partially applied');
+$second=(object)['id'=>str_repeat('a',32),'revision'=>1,'confirmed'=>false];
+$clubCall(['action'=>'club-presence-batch','changes'=>[$first,$second]]);
+regCheck((int)query($db,'SELECT presence_confirmed FROM gym_equipment_instances WHERE id=?',$second->id)->fetchColumn()===0,'Cross-model batch failed');
+regCheck((int)query($db,'SELECT presence_confirmed FROM gym_equipment_instances WHERE id=?',$foreign->id)->fetchColumn()===1,'Foreign instance changed');
 echo "GYM_CLUB_INVENTORY_BATCH_OK\n";
 echo "GYM_REGISTRY_SCHEMA_ROLE_BATCH_IDENTITY_ARCHIVE_PERMISSION_OK\n";
