@@ -101,6 +101,10 @@ function gymAdminSave(PDO $db,stdClass $b,array $user): void {
     $previous=query($db,'SELECT gym_id FROM gym_equipment WHERE id=? FOR UPDATE',$id)->fetchColumn();
     if($previous&&empty($user['admin'])&&$previous!==$gym)gymAccessError('Оборудование не найдено или нет прав.',404);
     if($previous&&$previous!==$gym&&(int)query($db,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_equipment_instances'")->fetchColumn()&&query($db,'SELECT id FROM gym_equipment_instances WHERE equipment_id=? LIMIT 1 FOR UPDATE',$id)->fetchColumn())return false;
+    if((int)query($db,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_equipment_instances'")->fetchColumn()){
+     $activeInstances=(int)query($db,'SELECT COUNT(*) FROM gym_equipment_instances WHERE equipment_id=? AND archived=0',$id)->fetchColumn();
+     if($data['quantity']<$activeInstances)gymAccessError('Нельзя уменьшить количество ниже числа существующих экземпляров без выбора удаляемых экземпляров.',409);
+    }
     return query($db,'UPDATE gym_equipment SET gym_id=?,data=?,photos=?,archived=?,revision=revision+1 WHERE id=? AND revision=?',$gym,$json,$photos,(int)$archived,$id,$rev)->rowCount()===1;
    });
   }catch(DomainException $e){fail($e->getMessage(),$e->getCode());return;}
