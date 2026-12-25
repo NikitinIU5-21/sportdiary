@@ -405,3 +405,5 @@ User reported plus button ineffective before creating floors/rooms. First patch 
 Floor/room setup panel is collapsible after room selection; active room summary remains visible. Before selection collapse is disabled to keep onboarding controls accessible. Browser verification pending.
 
 Catalog now retains instances placed in other rooms with disabled controls, marks locally placed instances, and selects only the newly added object. Browser test updated for automatic selection, collapse and selected object. Empty-club fixture, viewport placement and CI results still pending.
+
+Empty-club browser fixture now creates floor and room before adding equipment. New objects use SVG viewport center converted to room coordinates and clamped to room bounds; last room stored per club locally, validated against current draft on reopen. Browser results pending; irregular contour and extreme pan require verification.
