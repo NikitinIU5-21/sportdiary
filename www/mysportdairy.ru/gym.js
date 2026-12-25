@@ -32,6 +32,31 @@ export async function compressGymPhoto(file){
  }
  throw Error("Не удалось сжать фотографию.");
 }
+export async function mountSimplePresence(host,m){
+ const endpoint='gym/instances/admin';let busy=false;
+ async function load(){
+  let model=(await request(endpoint+'?gym='+encodeURIComponent(m.gymId))).models.find(x=>x.equipmentId===m.id);
+  if(!model||model.archived)throw Error('Карточка недоступна.');
+  if(model.missingCount){
+   await request(endpoint,{action:'ensure-instances',gymId:m.gymId,equipmentId:m.id,revision:model.revision});
+   model=(await request(endpoint+'?gym='+encodeURIComponent(m.gymId))).models.find(x=>x.equipmentId===m.id);
+  }
+  if(!host.isConnected)return;
+  const units=model.instances.filter(i=>!i.archived),n=units.filter(i=>i.confirmed).length;
+  const toggle=i=>'<button type="button" data-presence="'+esc(i.id)+'" aria-pressed="'+i.confirmed+'">'+(i.confirmed?'✓ Подтверждён':'Не подтверждён')+'</button>';
+  host.innerHTML='<div class="stack">'+(units.length===1?toggle(units[0]):'<details><summary>Подтверждено '+n+' из '+model.quantity+'</summary>'+units.map(i=>'<div class="actions"><small>'+esc(i.code)+'</small>'+toggle(i)+'</div>').join('')+'</details>')+'<small role="status"></small></div>';
+  host.onclick=async e=>{
+   const b=e.target.closest('[data-presence]');if(!b||busy)return;e.stopPropagation();
+   const i=units.find(x=>x.id===b.dataset.presence);if(!i)return;
+   busy=true;host.inert=true;
+   try{await request(endpoint,{action:'club-presence-batch',gymId:m.gymId,changes:[{id:i.id,revision:i.revision,confirmed:!i.confirmed}]});await load();}
+   catch(err){host.querySelector('[role=status]').textContent=err.message;}
+   finally{busy=false;host.inert=false;}
+  };
+ }
+ host.textContent='Загрузка наличия…';
+ try{await load();}catch(err){host.textContent=err.message;}
+}
 export async function openClubInventory(gymId,onClose=()=>{}){
  const dialog=document.createElement('dialog');dialog.className='panel';document.body.append(dialog);
  dialog.addEventListener('close',()=>{dialog.remove();onClose();},{once:true});
@@ -91,14 +116,14 @@ export async function mountGym(host,{owner,fitScope,admin=false,platformAdmin=ad
  function renderList(){
   const rows=matchingEquipment(admin&&!muscleArea?data.machines.map(m=>({...m,archived:false})):data.machines,{gymId,search,group,area:muscleArea,catalog:exercises});
   const list=host.querySelector("[data-gym-list]");host.querySelector("[data-gym-count]").textContent="Тренажёров: "+rows.length;
-  list.innerHTML=rows.map(m=>{const original=data.machines.find(x=>x.id===m.id);return '<article class="record gym-card">'+(m.photoCount?photoHTML(m,0):'<div class="gym-photo-placeholder">Фото пока нет</div>')+'<small>'+esc(data.gyms.find(g=>g.id===m.gymId)?.name)+' · '+esc(m.id)+'</small><h3>'+esc(m.name)+'</h3><span class="pill">'+esc(machineAreaLabels(original,exercises)||"Область не уточнена")+'</span><small>'+esc(original.archived?"В архиве":m.verified?"Подтверждён":"Модель требует уточнения")+' · '+m.exerciseIds.length+' упр.</small>'+btn("detail","Открыть",m.id)+'</article>';}).join("")||'<p class="muted">Тренажёры не найдены.</p>';
+  list.innerHTML=rows.map(m=>{const original=data.machines.find(x=>x.id===m.id);return '<article class="record gym-card">'+(m.photoCount?photoHTML(m,0):'<div class="gym-photo-placeholder">Фото пока нет</div>')+'<small>'+esc(data.gyms.find(g=>g.id===m.gymId)?.name)+' · '+esc(m.id)+'</small><h3>'+esc(m.name)+'</h3><span class="pill">'+esc(machineAreaLabels(original,exercises)||"Область не уточнена")+'</span><small>'+esc(original.archived?"В архиве":m.verified?"":"Модель требует уточнения")+' · '+m.exerciseIds.length+' упр.</small>'+btn("detail","Открыть",m.id)+'</article>';}).join("")||'<p class="muted">Тренажёры не найдены.</p>';
  }
  function renderDetail(m){
   const linked=confirmedSetupExercises(m,exercises),scope=admin?null:fitScope;
-  host.insertAdjacentHTML("beforeend",'<section class="panel stack">'+btn("back","К списку")+'<h2>'+esc(m.name)+'</h2><p class="muted">'+esc(m.brand+" "+m.model)+'</p><p class="pill">'+esc(m.verified?"Подтверждён":"Требует уточнения")+'</p>'+(m.photoCount?'<div class="exercise-gallery">'+Array.from({length:m.photoCount},(_,i)=>photoHTML(m,i)).join("")+'</div>':'<p class="muted">Фотографии ещё не добавлены.</p>')+'<p>'+esc(m.zone)+' · '+esc(m.resistance)+' · '+m.quantity+' шт.</p><p>Категория: '+esc(m.groups.join(", "))+'</p><p>Целевые области: '+esc(machineAreaLabels(m,exercises)||"Не уточнены")+'</p>'+ (m.setup?'<h3>Инструкция клуба по настройке</h3><p>'+esc(m.setup)+'</p>':'')+(m.notes?'<h3>Примечание</h3><p>'+esc(m.notes)+'</p>':'')+'<h3>Связанные упражнения</h3>'+linked.map(e=>'<details class="record stack"><summary>'+esc(e.name)+'</summary>'+setupChecklistHTML(e)+setupNotesHTML(m,e,scope)+btn("exercise","Открыть упражнение",e.id)+'</details>').join("")+(!linked.length?'<p class="muted">Подтверждённых упражнений пока нет.</p>':'')+(scope&&m.quantity!==1&&linked.length?'<small>Личные положения доступны для записей с одним экземпляром тренажёра; иначе экземпляр необходимо уточнить.</small>':'')+(admin?btn("edit-machine","Редактировать",m.id,"primary"):"")+'</section>');
+  host.insertAdjacentHTML("beforeend",'<section class="panel stack">'+btn("back","К списку")+'<h2>'+esc(m.name)+'</h2><p class="muted">'+esc(m.brand+" "+m.model)+'</p><p class="pill">'+esc(m.verified?"Модель проверена":"Модель требует уточнения")+'</p>'+(m.photoCount?'<div class="exercise-gallery">'+Array.from({length:m.photoCount},(_,i)=>photoHTML(m,i)).join("")+'</div>':'<p class="muted">Фотографии ещё не добавлены.</p>')+'<p>'+esc(m.zone)+' · '+esc(m.resistance)+' · '+m.quantity+' шт.</p><p>Категория: '+esc(m.groups.join(", "))+'</p><p>Целевые области: '+esc(machineAreaLabels(m,exercises)||"Не уточнены")+'</p>'+ (m.setup?'<h3>Инструкция клуба по настройке</h3><p>'+esc(m.setup)+'</p>':'')+(m.notes?'<h3>Примечание</h3><p>'+esc(m.notes)+'</p>':'')+'<h3>Связанные упражнения</h3>'+linked.map(e=>'<details class="record stack"><summary>'+esc(e.name)+'</summary>'+setupChecklistHTML(e)+setupNotesHTML(m,e,scope)+btn("exercise","Открыть упражнение",e.id)+'</details>').join("")+(!linked.length?'<p class="muted">Подтверждённых упражнений пока нет.</p>':'')+(scope&&m.quantity!==1&&linked.length?'<small>Личные положения доступны для записей с одним экземпляром тренажёра; иначе экземпляр необходимо уточнить.</small>':'')+(admin?btn("edit-machine","Редактировать",m.id,"primary"):"")+'</section>');
   if(!admin){const b=document.createElement('button');b.className='button';b.textContent='Где находится тренажёр?';b.onclick=()=>import('./gym-floor-map-view.mjs').then(x=>x.showEquipmentMap(m.gymId,m.id));host.querySelector('section.panel:last-of-type')?.append(b);}
   bindSetupNotes(host,[m],exercises,scope);
-  if(admin){const section=document.createElement("div");host.append(section);void mountGymInstances(section,m.id);}
+  if(admin){const section=document.createElement("div");host.append(section);void mountSimplePresence(section,m);}
  }
  function renderEditor(){
   const m=editor.value,isGym=editor.kind==="gym";
