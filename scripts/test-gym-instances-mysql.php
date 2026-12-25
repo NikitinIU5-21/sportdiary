@@ -87,6 +87,17 @@ regCheck($clubCall($ensure)['created']===0,'Automatic provisioning duplicated');
 regCheck((int)query($db,"SELECT COUNT(*) FROM gym_equipment_instances WHERE equipment_id='fixture-batch-model' AND presence_confirmed=1")->fetchColumn()===0,'Automatic provisioning confirmed presence');
 $clubCall(array_replace($ensure,['revision'=>2]),409);
 $clubCall(array_replace($ensure,['equipmentId'=>'fixture-foreign-model']),404);
+// Model save provisions pending instances and rejects ambiguous reduction.
+$saveId='fixture-save-presence';
+$save=(object)array_merge(json_decode($source['data'],true,flags:JSON_THROW_ON_ERROR),['kind'=>'machine','id'=>$saveId,'gymId'=>'boomerang','revision'=>0,'archived'=>false,'photos'=>json_decode($source['photos'],true,flags:JSON_THROW_ON_ERROR),'quantity'=>2]);
+regCall(fn()=>gymEndpoint($db,$admin,'/api/gym/admin',true,$save));
+regCheck((int)query($db,'SELECT COUNT(*) FROM gym_equipment_instances WHERE equipment_id=? AND presence_confirmed=0',$saveId)->fetchColumn()===2,'Save did not provision pending units');
+$save->revision=1;$save->quantity=3;
+regCall(fn()=>gymEndpoint($db,$admin,'/api/gym/admin',true,$save));
+regCheck((int)query($db,'SELECT COUNT(*) FROM gym_equipment_instances WHERE equipment_id=? AND presence_confirmed=0',$saveId)->fetchColumn()===3,'Quantity increase failed');
+$save->revision=2;$save->quantity=2;
+regCall(fn()=>gymEndpoint($db,$admin,'/api/gym/admin',true,$save),409);
+regCheck((int)query($db,'SELECT revision FROM gym_equipment WHERE id=?',$saveId)->fetchColumn()===2,'Rejected reduction changed revision');
 echo "GYM_SIMPLE_PRESENCE_PROVISION_OK\n";
 
 echo "GYM_CLUB_INVENTORY_BATCH_OK\n";
