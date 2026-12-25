@@ -407,3 +407,5 @@ Floor/room setup panel is collapsible after room selection; active room summary 
 Catalog now retains instances placed in other rooms with disabled controls, marks locally placed instances, and selects only the newly added object. Browser test updated for automatic selection, collapse and selected object. Empty-club fixture, viewport placement and CI results still pending.
 
 Empty-club browser fixture now creates floor and room before adding equipment. New objects use SVG viewport center converted to room coordinates and clamped to room bounds; last room stored per club locally, validated against current draft on reopen. Browser results pending; irregular contour and extreme pan require verification.
+
+CI #1710 and browser acceptance #30 passed for 2fb3d6f. Subsequent commit 5572b29 introduces club-wide presence batch on existing registry admin endpoint, with club lock, ownership/revision checks, all-or-nothing transaction and audit. No QR revocation. New backend requires dedicated fixture tests and UI; previous green CI does not cover it.
