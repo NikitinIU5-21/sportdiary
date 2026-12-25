@@ -32,9 +32,9 @@ export async function compressGymPhoto(file){
  }
  throw Error("Не удалось сжать фотографию.");
 }
-async function openClubInventory(gymId){
+async function openClubInventory(gymId,onClose=()=>{}){
  const dialog=document.createElement('dialog');dialog.className='panel';document.body.append(dialog);
- dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ dialog.addEventListener('close',()=>{dialog.remove();onClose();},{once:true});
  const endpoint='gym/instances/admin',selected=new Set(),accountSelected=new Set();let models=[],busy=false,filter='all',createPending=null;
  function render(){
   const rows=models.flatMap(m=>m.archived?[]:m.instances.map(i=>({...i,model:m.name})));
@@ -69,7 +69,7 @@ export async function mountGym(host,{owner,fitScope,admin=false,platformAdmin=ad
   if(!host.isConnected)return;
   host.innerHTML='<p class="error" data-gym-error role="alert"></p>';
   if(editor){renderEditor();return;}
-  if(qrMode&&admin&&gymId){host.insertAdjacentHTML("beforeend",btn("qr-back","← К оборудованию"));const section=document.createElement("div");host.append(section);void mountQrCenter(section,gymId,{onEquipment:id=>{if(!section.isConnected||!data.machines.some(m=>m.id===id&&m.gymId===gymId))return;qrMode=false;detail=id;render();}});return;}
+  if(qrMode&&admin&&gymId){host.insertAdjacentHTML("beforeend",btn("qr-back","← К оборудованию")+btn("club-inventory","Инвентаризация и наличие",gymId));const section=document.createElement("div");host.append(section);void mountQrCenter(section,gymId,{onEquipment:id=>{if(!section.isConnected||!data.machines.some(m=>m.id===id&&m.gymId===gymId))return;qrMode=false;detail=id;render();}});return;}
   const machine=data.machines.find(m=>m.id===detail);
   if(machine){renderDetail(machine);return;}
   if(!admin&&showMemberships){
@@ -135,7 +135,7 @@ export async function mountGym(host,{owner,fitScope,admin=false,platformAdmin=ad
     if(!saveTrainingGym(fitScope,a==='fit-gym'?id:''))throw Error('Не удалось сохранить выбор зала.');
     render();return;
    }
-   if(a==="club-inventory"&&admin&&data.gyms.some(g=>g.id===id&&!g.archived)){await openClubInventory(id);return;}
+   if(a==="club-inventory"&&admin&&data.gyms.some(g=>g.id===id&&!g.archived)){await openClubInventory(id,()=>render());return;}
    if(a==="floor-map"&&admin&&data.gyms.some(g=>g.id===id&&!g.archived)){window.location.assign('./boomerang-floor-plan-v8-5-club-equipment-photos.html?gym='+encodeURIComponent(id));return;}
    if(a==="qr-center"&&admin&&data.gyms.some(g=>g.id===id)){gymId=id;qrMode=true;render();}
     if(a==="join-club"){location.hash="#club-join";return;}
