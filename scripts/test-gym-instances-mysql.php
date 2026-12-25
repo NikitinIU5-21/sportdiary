@@ -38,4 +38,27 @@ $old=query($db,'SELECT data,photos,revision FROM gym_equipment WHERE id=?',$id)-
 $move=(object)(json_decode($old['data'],true,flags:JSON_THROW_ON_ERROR)+['action'=>'machine','id'=>$id,'gymId'=>'fixture-registry-gym','revision'=>(int)$old['revision'],'archived'=>false,'photos'=>json_decode($old['photos'],true,flags:JSON_THROW_ON_ERROR)]);
 regCall(fn()=>gymEndpoint($db,$admin,'/api/gym/admin',true,$move),409);
 regCheck(query($db,'SELECT gym_id FROM gym_equipment WHERE id=?',$id)->fetchColumn()==='boomerang','Physical model silently moved');
+// Club-wide inventory and atomic operations.
+$_GET=['gym'=>'boomerang'];
+$list=regCall(fn()=>gymRegistryEndpoint($db,$admin,false,new stdClass));
+$model=array_values(array_filter($list['models'],fn($m)=>$m['equipmentId']===$id))[0];
+regCheck($model['activeCount']===3&&$model['missingCount']===0,'Club inventory counts');
+$active=array_values(array_filter($model['instances'],fn($i)=>!$i['archived']));
+$changes=array_map(fn($i)=>(object)['id'=>$i['id'],'revision'=>$i['revision'],'confirmed'=>false],$active);
+$clubCall=fn($b,$status=200)=>regCall(fn()=>gymRegistryEndpoint($db,$admin,true,(object)(['gymId'=>'boomerang']+$b)),$status);
+$bad=$changes;$bad[1]=clone $bad[1];$bad[1]->revision++;
+$clubCall(['action'=>'club-presence-batch','changes'=>$bad],409);
+regCheck((int)query($db,'SELECT revision FROM gym_equipment_instances WHERE id=?',$active[0]['id'])->fetchColumn()===$active[0]['revision'],'Stale batch partially applied');
+$clubCall(['action'=>'club-presence-batch','changes'=>$changes]);
+$rows=regCall(fn()=>gymRegistryEndpoint($db,$admin,false,new stdClass));
+$m=array_values(array_filter($rows['models'],fn($m)=>$m['equipmentId']===$id))[0];
+regCheck($m['confirmedCount']===0,'Club presence failed');
+$i=array_values(array_filter($m['instances'],fn($i)=>!$i['archived']))[0];
+$archive=['action'=>'club-archive-batch','archived'=>true,'changes'=>[(object)['id'=>$i['id'],'revision'=>$i['revision']]]];
+$clubCall($archive,400);$clubCall($archive+['confirmRevoke'=>true]);
+$create=['action'=>'club-create-batch','requestId'=>'33333333-3333-4333-8333-333333333333','changes'=>[(object)['equipmentId'=>$id,'revision'=>$m['revision'],'count'=>1]]];
+regCheck($clubCall($create)['created']===1,'Club create failed');
+regCheck($clubCall($create)['created']===0,'Club create retry duplicated');
+$clubCall(['action'=>'club-archive-batch','archived'=>false,'changes'=>[(object)['id'=>$i['id'],'revision'=>$i['revision']+1]]],409);
+echo "GYM_CLUB_INVENTORY_BATCH_OK\n";
 echo "GYM_REGISTRY_SCHEMA_ROLE_BATCH_IDENTITY_ARCHIVE_PERMISSION_OK\n";
