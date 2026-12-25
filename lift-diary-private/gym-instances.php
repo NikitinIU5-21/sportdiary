@@ -194,6 +194,22 @@ function gymRegistryClubPresence(PDO $db,array $user,stdClass $body): array {
   return ['changed'=>$changed,'selected'=>count($rows)];
  });
 }
+function gymRegistryClubList(PDO $db,array $user,string $gym): array {
+ if(!gymId($gym)||!gymCanManage($db,$user,$gym))gymRegistryError('Клуб не найден или нет прав.',404);
+ $models=query($db,'SELECT id,data,archived,revision FROM gym_equipment WHERE gym_id=? ORDER BY id',$gym)->fetchAll();
+ $rows=query($db,'SELECT i.* FROM gym_equipment_instances i JOIN gym_equipment m ON m.id=i.equipment_id WHERE m.gym_id=? ORDER BY i.inventory_no',$gym)->fetchAll();
+ $grouped=[];foreach($rows as $r)$grouped[$r['equipment_id']][]=gymInstanceView($r);
+ $result=[];
+ foreach($models as $m){
+  $data=json_decode($m['data'],true,flags:JSON_THROW_ON_ERROR);
+  $instances=$grouped[$m['id']]??[];
+  $active=count(array_filter($instances,fn($i)=>!$i['archived']));
+  $confirmed=count(array_filter($instances,fn($i)=>!$i['archived']&&$i['confirmed']));
+  $quantity=(int)($data['quantity']??0);
+  $result[]=['equipmentId'=>$m['id'],'name'=>$data['name']??$m['id'],'archived'=>(bool)$m['archived'],'revision'=>(int)$m['revision'],'quantity'=>$quantity,'activeCount'=>$active,'confirmedCount'=>$confirmed,'pendingCount'=>$active-$confirmed,'missingCount'=>max(0,$quantity-$active),'instances'=>$instances];
+ }
+ return ['gymId'=>$gym,'models'=>$result];
+}
 function gymRegistryEndpoint(PDO $db,array $user,bool $post,stdClass $body): void {
  require_once __DIR__.'/gym-club-access.php';
  if(!empty($user['temporary'])||isset($_GET['athlete'])||empty($user['login'])){fail('Недостаточно прав.',403);return;}
@@ -201,6 +217,7 @@ function gymRegistryEndpoint(PDO $db,array $user,bool $post,stdClass $body): voi
  catch(RuntimeException $e){fail('Реестр экземпляров недоступен.',503);return;}
  try{
   if($post){respond(($body->action??null)==='club-presence-batch'?gymRegistryClubPresence($db,$user,$body):gymRegistryChange($db,$body,$user));return;}
+  if(isset($_GET['gym'])){if(!is_string($_GET['gym']))gymRegistryError('Некорректный клуб.');respond(gymRegistryClubList($db,$user,$_GET['gym']));return;}
   $id=$_GET['equipment']??null;if(!gymId($id)){fail('Некорректная карточка.');return;}
   $ctx=gymRegistryModel($db,$id);if(!$ctx||!gymCanManage($db,$user,$ctx['gym']['id'])){fail('Карточка не найдена.',404);return;}
   respond(gymRegistrySnapshot($db,$ctx));
