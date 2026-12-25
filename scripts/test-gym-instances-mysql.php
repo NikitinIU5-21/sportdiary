@@ -80,3 +80,13 @@ regCheck((int)query($db,'SELECT presence_confirmed FROM gym_equipment_instances 
 regCheck((int)query($db,'SELECT presence_confirmed FROM gym_equipment_instances WHERE id=?',$foreign->id)->fetchColumn()===1,'Foreign instance changed');
 echo "GYM_CLUB_INVENTORY_BATCH_OK\n";
 echo "GYM_REGISTRY_SCHEMA_ROLE_BATCH_IDENTITY_ARCHIVE_PERMISSION_OK\n";
+
+// Automatic provisioning preserves existing presence and is idempotent.
+$ensure=['action'=>'ensure-instances','equipmentId'=>'fixture-batch-model','revision'=>1];
+$clubCall($ensure+[],200);
+regCheck((int)query($db,"SELECT COUNT(*) FROM gym_equipment_instances WHERE equipment_id='fixture-batch-model' AND archived=0")->fetchColumn()===3,'Automatic provisioning count');
+regCheck($clubCall($ensure)['created']===0,'Automatic provisioning duplicated');
+regCheck((int)query($db,"SELECT COUNT(*) FROM gym_equipment_instances WHERE equipment_id='fixture-batch-model' AND presence_confirmed=1")->fetchColumn()===0,'Automatic provisioning confirmed presence');
+$clubCall(array_replace($ensure,['revision'=>2]),409);
+$clubCall(array_replace($ensure,['equipmentId'=>'fixture-foreign-model']),404);
+echo "GYM_SIMPLE_PRESENCE_PROVISION_OK\n";
