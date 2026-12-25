@@ -50,9 +50,15 @@ function gymList(PDO $db,bool $admin,?array $gymIds=null): void {
   $gyms=query($db,'SELECT id,name,location,archived,revision FROM gym_locations'.($admin?'':' WHERE archived=0').' ORDER BY name,id')->fetchAll();
   $rows=query($db,'SELECT e.id,e.gym_id,e.data,e.archived,e.revision,JSON_LENGTH(e.photos) AS photo_count FROM gym_equipment e JOIN gym_locations g ON g.id=e.gym_id'.($admin?'':' WHERE e.archived=0 AND g.archived=0').' ORDER BY e.id')->fetchAll();
  }
+ $presence=null;
+ if(!$admin&&(int)query($db,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_equipment_instances'")->fetchColumn()){
+  $presence=[];
+  foreach(query($db,'SELECT equipment_id,COUNT(*) AS n FROM gym_equipment_instances WHERE archived=0 AND presence_confirmed=1 GROUP BY equipment_id')->fetchAll() as $p)$presence[$p['equipment_id']]=(int)$p['n'];
+ }
  $active=gymActiveExercises($db);$machines=[];
  foreach($gyms as &$g){$g['archived']=(bool)$g['archived'];$g['revision']=(int)$g['revision'];}unset($g);
  foreach($rows as $r){$data=json_decode($r['data'],true,flags:JSON_THROW_ON_ERROR);
+  if(!$admin&&$presence!==null)$data['quantity']=min((int)$data['quantity'],$presence[$r['id']]??0);
   if(!$admin)$data['exerciseIds']=!empty($data['verified'])?array_values(array_filter($data['exerciseIds'],fn($id)=>isset($active[$id]))):[];
   $machines[]=$data+['id'=>$r['id'],'gymId'=>$r['gym_id'],'archived'=>(bool)$r['archived'],'revision'=>(int)$r['revision'],'photoCount'=>(int)$r['photo_count']];
  }
