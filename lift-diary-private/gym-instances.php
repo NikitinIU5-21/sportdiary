@@ -278,13 +278,35 @@ function gymRegistryClubArchive(PDO $db,array $user,stdClass $body): array {
   return ['changed'=>count($rows),'selected'=>count($ids)];
  });
 }
+function gymRegistryEnsureInstances(PDO $db,array $user,stdClass $body): array {
+ $gym=$body->gymId??null;$id=$body->equipmentId??null;$revision=$body->revision??null;
+ if(!gymId($gym)||!gymId($id)||!is_int($revision)||$revision<1)gymRegistryError('Некорректная карточка.');
+ return transaction($db,function()use($db,$user,$gym,$id,$revision){
+  $club=query($db,'SELECT id,archived FROM gym_locations WHERE id=? FOR UPDATE',$gym)->fetch();
+  if(!$club||$club['archived']||!gymCanManage($db,$user,$gym,true))gymRegistryError('Клуб не найден или нет прав.',404);
+  $m=query($db,'SELECT data,archived,revision FROM gym_equipment WHERE id=? AND gym_id=? FOR UPDATE',$id,$gym)->fetch();
+  if(!$m)gymRegistryError('Модель не найдена.',404);
+  if($m['archived']||(int)$m['revision']!==$revision)gymRegistryError('Карточка изменилась.',409);
+  $data=json_decode($m['data'],true,flags:JSON_THROW_ON_ERROR);
+  $active=(int)query($db,'SELECT COUNT(*) FROM gym_equipment_instances WHERE equipment_id=? AND archived=0',$id)->fetchColumn();
+  $missing=max(0,(int)($data['quantity']??0)-$active);
+  $count=min(100,$missing);
+  if($count){
+   $key=bin2hex(random_bytes(16));
+   $key=substr($key,0,8).'-'.substr($key,8,4).'-4'.substr($key,13,3).'-8'.substr($key,17,3).'-'.substr($key,20,12);
+   for($i=1;$i<=$count;$i++)query($db,'INSERT INTO gym_equipment_instances(id,equipment_id,batch_key,batch_pos,zone,presence_confirmed) VALUES(?,?,?,?,?,0)',bin2hex(random_bytes(16)),$id,$key,$i,'');
+  }
+  return ['created'=>$count,'remaining'=>$missing-$count];
+ });
+}
+
 function gymRegistryEndpoint(PDO $db,array $user,bool $post,stdClass $body): void {
  require_once __DIR__.'/gym-club-access.php';
  if(!empty($user['temporary'])||isset($_GET['athlete'])||empty($user['login'])){fail('Недостаточно прав.',403);return;}
  try{if(gymRegistryState($db)!=='ready'||gymPresenceAuditState($db)!=='ready'){fail('Реестр экземпляров ещё не установлен.',503);return;}}
  catch(RuntimeException $e){fail('Реестр экземпляров недоступен.',503);return;}
  try{
-  if($post){respond(match($body->action??null){'club-presence-batch'=>gymRegistryClubPresence($db,$user,$body),'club-create-batch'=>gymRegistryClubCreate($db,$user,$body),'club-archive-batch'=>gymRegistryClubArchive($db,$user,$body),default=>gymRegistryChange($db,$body,$user)});return;}
+  if($post){respond(match($body->action??null){'ensure-instances'=>gymRegistryEnsureInstances($db,$user,$body),'club-presence-batch'=>gymRegistryClubPresence($db,$user,$body),'club-create-batch'=>gymRegistryClubCreate($db,$user,$body),'club-archive-batch'=>gymRegistryClubArchive($db,$user,$body),default=>gymRegistryChange($db,$body,$user)});return;}
   if(isset($_GET['gym'])){if(!is_string($_GET['gym']))gymRegistryError('Некорректный клуб.');respond(gymRegistryClubList($db,$user,$_GET['gym']));return;}
   $id=$_GET['equipment']??null;if(!gymId($id)){fail('Некорректная карточка.');return;}
   $ctx=gymRegistryModel($db,$id);if(!$ctx||!gymCanManage($db,$user,$ctx['gym']['id'])){fail('Карточка не найдена.',404);return;}

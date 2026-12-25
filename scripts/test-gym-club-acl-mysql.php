@@ -277,6 +277,7 @@ foreach([$alpha,$beta] as $gym){
  query($db,'DELETE FROM gym_memberships WHERE gym_id=?',$gym);
  query($db,'DELETE FROM gym_access_codes WHERE gym_id=?',$gym);
 }
+foreach([$equipA,$equipB,$created] as $id)query($db,'DELETE FROM gym_equipment_instances WHERE equipment_id=?',$id);
 foreach([$equipA,$equipB,$created] as $id)query($db,'DELETE FROM gym_equipment WHERE id=?',$id);
 foreach([$alpha,$beta] as $gym)query($db,'DELETE FROM gym_locations WHERE id=?',$gym);
 query($db,'DELETE FROM gym_club_staff WHERE account_login=?',$createdLogin);

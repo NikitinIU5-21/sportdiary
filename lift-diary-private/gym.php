@@ -50,9 +50,15 @@ function gymList(PDO $db,bool $admin,?array $gymIds=null): void {
   $gyms=query($db,'SELECT id,name,location,archived,revision FROM gym_locations'.($admin?'':' WHERE archived=0').' ORDER BY name,id')->fetchAll();
   $rows=query($db,'SELECT e.id,e.gym_id,e.data,e.archived,e.revision,JSON_LENGTH(e.photos) AS photo_count FROM gym_equipment e JOIN gym_locations g ON g.id=e.gym_id'.($admin?'':' WHERE e.archived=0 AND g.archived=0').' ORDER BY e.id')->fetchAll();
  }
+ $presence=null;
+ if(!$admin&&(int)query($db,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_equipment_instances'")->fetchColumn()){
+  $presence=[];
+  foreach(query($db,'SELECT equipment_id,COUNT(*) AS n FROM gym_equipment_instances WHERE archived=0 AND presence_confirmed=1 GROUP BY equipment_id')->fetchAll() as $p)$presence[$p['equipment_id']]=(int)$p['n'];
+ }
  $active=gymActiveExercises($db);$machines=[];
  foreach($gyms as &$g){$g['archived']=(bool)$g['archived'];$g['revision']=(int)$g['revision'];}unset($g);
  foreach($rows as $r){$data=json_decode($r['data'],true,flags:JSON_THROW_ON_ERROR);
+  if(!$admin&&$presence!==null)$data['quantity']=min((int)$data['quantity'],$presence[$r['id']]??0);
   if(!$admin)$data['exerciseIds']=!empty($data['verified'])?array_values(array_filter($data['exerciseIds'],fn($id)=>isset($active[$id]))):[];
   $machines[]=$data+['id'=>$r['id'],'gymId'=>$r['gym_id'],'archived'=>(bool)$r['archived'],'revision'=>(int)$r['revision'],'photoCount'=>(int)$r['photo_count']];
  }
@@ -91,17 +97,33 @@ function gymAdminSave(PDO $db,stdClass $b,array $user): void {
     if(!gymCanManage($db,$user,$gym,true))gymAccessError('Зал не найден или нет прав.',404);
     $json=encodeJson($data);$photos=encodeJson($b->photos);
     if($rev===0){if(query($db,'SELECT id FROM gym_equipment WHERE id=? FOR UPDATE',$id)->fetchColumn())return false;
-     return query($db,'INSERT INTO gym_equipment(id,gym_id,data,photos,archived) VALUES(?,?,?,?,?)',$id,$gym,$json,$photos,(int)$archived)->rowCount()===1;}
+     $saved=query($db,'INSERT INTO gym_equipment(id,gym_id,data,photos,archived) VALUES(?,?,?,?,?)',$id,$gym,$json,$photos,(int)$archived)->rowCount()===1;
+     if($saved&&!$archived)gymProvisionPendingInstances($db,$id,(int)$data['quantity']);return $saved;}
     $previous=query($db,'SELECT gym_id FROM gym_equipment WHERE id=? FOR UPDATE',$id)->fetchColumn();
     if($previous&&empty($user['admin'])&&$previous!==$gym)gymAccessError('Оборудование не найдено или нет прав.',404);
     if($previous&&$previous!==$gym&&(int)query($db,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_equipment_instances'")->fetchColumn()&&query($db,'SELECT id FROM gym_equipment_instances WHERE equipment_id=? LIMIT 1 FOR UPDATE',$id)->fetchColumn())return false;
-    return query($db,'UPDATE gym_equipment SET gym_id=?,data=?,photos=?,archived=?,revision=revision+1 WHERE id=? AND revision=?',$gym,$json,$photos,(int)$archived,$id,$rev)->rowCount()===1;
+    if((int)query($db,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_equipment_instances'")->fetchColumn()){
+     $activeInstances=(int)query($db,'SELECT COUNT(*) FROM gym_equipment_instances WHERE equipment_id=? AND archived=0',$id)->fetchColumn();
+     if($data['quantity']<$activeInstances)gymAccessError('Нельзя уменьшить количество ниже числа существующих экземпляров без выбора удаляемых экземпляров.',409);
+    }
+    $saved=query($db,'UPDATE gym_equipment SET gym_id=?,data=?,photos=?,archived=?,revision=revision+1 WHERE id=? AND revision=?',$gym,$json,$photos,(int)$archived,$id,$rev)->rowCount()===1;
+    if($saved&&!$archived)gymProvisionPendingInstances($db,$id,(int)$data['quantity']);return $saved;
    });
   }catch(DomainException $e){fail($e->getMessage(),$e->getCode());return;}
  }
  if($ok===null){fail('Проверь поля, фотографии и подтверждённые упражнения.');return;}
  if(!$ok){fail('Запись уже изменена. Обнови каталог.',409);return;}
  respond(['id'=>$id,'revision'=>$rev+1]);
+}
+// Caller holds the club and model locks in the catalog transaction.
+function gymProvisionPendingInstances(PDO $db,string $id,int $quantity): void {
+ if(!(int)query($db,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_equipment_instances'")->fetchColumn())return;
+ $active=(int)query($db,'SELECT COUNT(*) FROM gym_equipment_instances WHERE equipment_id=? AND archived=0',$id)->fetchColumn();
+ $count=max(0,$quantity-$active);
+ if(!$count)return;
+ $key=bin2hex(random_bytes(16));
+ $key=substr($key,0,8).'-'.substr($key,8,4).'-4'.substr($key,13,3).'-8'.substr($key,17,3).'-'.substr($key,20,12);
+ for($i=1;$i<=$count;$i++)query($db,'INSERT INTO gym_equipment_instances(id,equipment_id,batch_key,batch_pos,zone,presence_confirmed) VALUES(?,?,?,?,?,0)',bin2hex(random_bytes(16)),$id,$key,$i,'');
 }
 function gymEndpoint(PDO $db,array $user,string $path,bool $post,stdClass $body): void {
  require_once __DIR__.'/gym-club-access.php';

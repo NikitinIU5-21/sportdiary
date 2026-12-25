@@ -12,10 +12,12 @@ const server=http.createServer(async(req,res)=>{try{
  const u=new URL(req.url,'http://localhost'),p=u.pathname;
  const json=(data,status=200)=>{res.statusCode=status;res.setHeader('content-type','application/json');res.end(JSON.stringify(data));};
  if(p==='/api/gym/instances/admin'){
-  if(req.method==='POST'){const chunks=[];for await(const chunk of req)chunks.push(chunk);const b=JSON.parse(Buffer.concat(chunks));assert.equal(b.gymId,'club');assert.equal(b.action,'club-presence-batch');assert.equal(b.changes.length,2);for(const c of b.changes){const i=inventory.flatMap(m=>m.instances).find(i=>i.id===c.id);assert.equal(c.revision,i.revision);i.confirmed=c.confirmed;i.revision++;}return json({changed:2,selected:2});}
+  if(req.method==='POST'){const chunks=[];for await(const chunk of req)chunks.push(chunk);const b=JSON.parse(Buffer.concat(chunks));assert.equal(b.gymId,'club');assert.equal(b.action,'club-presence-batch');assert.ok(b.changes.length>=1&&b.changes.length<=2);for(const c of b.changes){const i=inventory.flatMap(m=>m.instances).find(i=>i.id===c.id);assert.equal(c.revision,i.revision);i.confirmed=c.confirmed;i.revision++;}return json({changed:b.changes.length,selected:b.changes.length});}
   return json({models:inventory.map(m=>({...m,activeCount:m.instances.length,confirmedCount:m.instances.filter(i=>i.confirmed).length,missingCount:0}))});
  }
- if(p==='/inventory'){res.setHeader('content-type','text/html');return res.end('<script type="module">import {openClubInventory} from "./gym.js";openClubInventory("club");</script>');}
+ if(p==='/api/gym/admin')return json({gyms:[{id:'club',name:'Клуб',archived:false}],machines:inventory.map(m=>({id:m.equipmentId,gymId:'club',name:m.name,quantity:m.quantity,verified:true,exerciseIds:[],groups:[],archived:false,photoCount:0,brand:'',model:'',zone:'',resistance:'',notes:'',setup:''}))});
+ if(p==='/bulk-presence'){res.setHeader('content-type','text/html');return res.end('<div id="gym"></div><script type="module">import {mountGym} from "./gym.js";mountGym(document.querySelector("#gym"),{admin:true,platformAdmin:false});</script>');}
+ if(p==='/inventory'){res.setHeader('content-type','text/html');return res.end('<script type="module">import {mountSimplePresence} from "./gym.js";for(const id of ["A","B"]) {const h=document.createElement("div");h.id=id;document.body.append(h);mountSimplePresence(h,{id,gymId:"club"});}</script>');}
  if(p==='/api/gym/floor-map/admin'){
   if(req.method==='POST'){
    const chunks=[];for await(const chunk of req)chunks.push(chunk);const b=JSON.parse(Buffer.concat(chunks));
@@ -76,10 +78,29 @@ try{
    assert.equal(await page.locator('dialog svg rect[fill="#f59e0b"]').count(),1);
    inventory=['A','B'].map((name,n)=>({equipmentId:name,name,quantity:1,revision:1,instances:[{id:String(n+1).repeat(32),code:'TEST-'+name,revision:1,confirmed:false,archived:false}]}));
    await page.goto('http://127.0.0.1:'+server.address().port+'/inventory');
-   await page.getByRole('button',{name:'Выбрать видимые (до 100)'}).click();
-   await page.getByRole('button',{name:'Подтвердить наличие',exact:true}).click();
-   await page.getByText('Изменения сохранены',{exact:true}).waitFor();
-   assert.equal(inventory.every(m=>m.instances[0].confirmed),true);
+   await page.locator('#A [data-presence]').click();
+   await page.locator('#A [aria-pressed="true"]').waitFor();
+   assert.equal(inventory[0].instances[0].confirmed,true);
+   await page.locator('#A [data-presence]').click();
+   await page.locator('#A [aria-pressed="false"]').waitFor();
+   assert.equal(inventory[0].instances[0].confirmed,false);
+   inventory[1].quantity=2;
+   inventory[1].instances.push({id:'3'.repeat(32),code:'TEST-B2',revision:1,confirmed:false,archived:false});
+   await page.reload();
+   await page.locator('#B [data-presence-all]').click();
+   await page.getByText('Подтверждено 2 из 2',{exact:true}).waitFor();
+   await page.locator('#B summary').click();
+   await page.locator('#B [data-presence]').first().click();
+   await page.getByText('Подтверждено 1 из 2',{exact:true}).waitFor();
+   assert.equal(inventory[1].instances.filter(i=>i.confirmed).length,1);
+   await page.goto('http://127.0.0.1:'+server.address().port+'/bulk-presence');
+   await page.locator('[data-simple-presence] [data-presence]').first().waitFor();
+   await page.locator('[data-simple-presence] [data-presence-all]').waitFor();
+   await page.getByRole('button',{name:'Выбрать все',exact:true}).click();
+   await page.getByRole('button',{name:'Подтвердить выбранные',exact:true}).click();
+   await page.getByText('Подтверждено 2 из 2',{exact:true}).waitFor();
+   await page.locator('[data-simple-presence="A"] [aria-pressed="true"]').waitFor();
+   assert.equal(inventory.every(m=>m.instances.every(i=>i.confirmed)),true);
    assert.deepEqual(errors,[]);
   }finally{await browser.close();}
  }
