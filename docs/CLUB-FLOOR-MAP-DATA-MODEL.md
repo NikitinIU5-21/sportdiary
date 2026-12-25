@@ -398,3 +398,6 @@ All five static style attributes moved to external CSS, retaining original dimen
 - Preview #2 (51666818152) succeeded: 20 files, 167 remote tests, schema PENDING.
 - Authorized Apply (51667184160) succeeded. Actual remote log confirms verified backup, FLOOR_MAP_SCHEMA_READY, DEPLOYED_COMMIT matching reviewed SHA and SSH_REMOTE_OPERATION_OK. Backup identifier partially masked in log.
 - Manual production acceptance remains pending: admin editor, floor/room creation, geometry and physical equipment persistence after reload, publication, athlete navigation from My Gym and workout, duplicate equipment selection, mobile UI and access isolation. Do not mark accepted until verified. No additional production changes authorized by this documentation update.
+
+## 68. First-run acceptance fix
+User reported plus button ineffective before creating floors/rooms. First patch hides editor until room selection, exposes setup instructions and automatically selects a sole floor/room. Browser regression must be updated for automatic selection and empty-club scenario. Catalog indicators, viewport placement, remembered selection and club-wide inventory (#217) remain pending. No production changes.
