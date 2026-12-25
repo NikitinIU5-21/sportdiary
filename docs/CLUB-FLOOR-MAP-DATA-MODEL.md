@@ -403,3 +403,5 @@ All five static style attributes moved to external CSS, retaining original dimen
 User reported plus button ineffective before creating floors/rooms. First patch hides editor until room selection, exposes setup instructions and automatically selects a sole floor/room. Browser regression must be updated for automatic selection and empty-club scenario. Catalog indicators, viewport placement, remembered selection and club-wide inventory (#217) remain pending. No production changes.
 
 Floor/room setup panel is collapsible after room selection; active room summary remains visible. Before selection collapse is disabled to keep onboarding controls accessible. Browser verification pending.
+
+Catalog now retains instances placed in other rooms with disabled controls, marks locally placed instances, and selects only the newly added object. Browser test updated for automatic selection, collapse and selected object. Empty-club fixture, viewport placement and CI results still pending.
