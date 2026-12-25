@@ -422,3 +422,5 @@ Fixture 35d74fe adds cross-model presence and foreign-club rejection with unchan
 QR MySQL fixture now asserts club-wide withdrawal retains tokens, archive revokes them, restore never resurrects them. CI verification pending; no deployment.
 
 Browser acceptance 32be838 exercises actual inventory dialog in Chromium and WebKit against a mock API, selecting two models and confirming presence with revision assertions. Not a real server integration test. Final CI pending.
+
+CI #1726: browser acceptance passed; MySQL reached analytics fixture but failed because preceding archive test revoked all eligible QR tokens. Fixture now reconfirms restored instances and issues new tokens, asserting old tokens remain revoked. Production code unchanged by this fix; rerun pending.
