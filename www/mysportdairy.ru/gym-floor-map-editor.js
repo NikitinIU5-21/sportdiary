@@ -739,9 +739,16 @@ const floorSelect=document.createElement('select'),roomSelect=document.createEle
 floorSelect.setAttribute('aria-label','Этаж');roomSelect.setAttribute('aria-label','Помещение');
 const button=(name,fn)=>{const b=document.createElement('button');b.textContent=name;b.onclick=async()=>{if(document.body.inert)return;document.body.inert=true;try{await fn()}catch(e){setStatus(e.message)}finally{document.body.inert=false}};controls.append(b);return b;};
 const setupHint=document.createElement('p');setupHint.setAttribute('role','status');
-controls.append(setupHint,floorSelect,roomSelect);document.querySelector('.top').after(controls);
+const setupToggle=document.createElement('button');setupToggle.type='button';setupToggle.textContent='Свернуть −';setupToggle.setAttribute('aria-expanded','true');
+const setupHeading=document.createElement('strong');setupHeading.textContent='Этажи и помещения';
+controls.prepend(setupHeading,setupToggle,setupHint,floorSelect,roomSelect);
+let setupCollapsed=false;
+function applySetupCollapse(){const collapsed=setupCollapsed&&!!session.roomId;for(const el of controls.children)if(![setupHeading,setupToggle,setupHint].includes(el))el.hidden=collapsed;setupToggle.textContent=collapsed?'Развернуть +':'Свернуть −';setupToggle.setAttribute('aria-expanded',String(!collapsed));setupToggle.disabled=!session.roomId;}
+setupToggle.onclick=()=>{setupCollapsed=!setupCollapsed;applySetupCollapse();};
+document.querySelector('.top').after(controls);
 function updateSetup(){
  const ready=!!session.roomId;
+ applySetupCollapse();
  document.querySelector('.app').hidden=!ready;
  for(const id of ['save','export','print'])$(id).disabled=!ready;
  setupHint.textContent=ready?'Редактируется: '+roomSelect.selectedOptions[0]?.textContent:!session.draft?.map.floors.length?'Шаг 1. Создайте первый этаж':!floorSelect.value?'Выберите этаж':roomSelect.options.length===1?'Шаг 2. Добавьте помещение':'Выберите помещение для начала работы';
