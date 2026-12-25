@@ -46,7 +46,7 @@ function addItem(src){
  if(!session.roomId)return setStatus('Выберите помещение');
  if(src.kind==='machine'&&items.some(i=>i.instanceId===src.instanceId))return setStatus('Этот экземпляр уже размещён');
  snapshot();const o={id:crypto.randomUUID(),name:src.name,w:src.w,d:src.d,x:room.w/2+(Math.random()-.5)*1,y:room.h/2+(Math.random()-.5)*1,rot:0,color:src.color||'#a7bdc9',work:src.work||0,kind:src.kind||'custom',gymId:src.gymId||null,gymMachineId:src.id||null,instanceId:src.instanceId||null,photoCount:src.photoCount||0};
- items.push(o);selected=o.id;render();setStatus('Добавлен объект: '+o.name)
+ items.push(o);selected=o.id;selectedIds=new Set([o.id]);render();setStatus('Добавлен объект: '+o.name)
 }
 const gymPhotoUrl=(id,position=0)=>`./api/gym/photo?id=${encodeURIComponent(id)}&position=${position}`;
 async function renderCatalog(){
@@ -54,7 +54,7 @@ async function renderCatalog(){
  try{
   const payload=await session.client.request({action:'catalog'});
   physicalCatalog=payload.catalog;
-  catalog=physicalCatalog.filter(m=>!m.roomId||m.roomId===session.roomId).map(m=>({id:m.equipmentId,instanceId:m.instanceId,gymId:session.client.gym,name:m.name+' · №'+m.inventoryNo,w:1.2,d:.8,work:0,color:'#a7bdc9',kind:'machine',photoCount:m.photoCount}));
+  catalog=physicalCatalog.map(m=>({roomId:m.roomId,id:m.equipmentId,instanceId:m.instanceId,gymId:session.client.gym,name:m.name+' · №'+m.inventoryNo,w:1.2,d:.8,work:0,color:'#a7bdc9',kind:'machine',photoCount:m.photoCount}));
   host.innerHTML='';
   if(!catalog.length){host.innerHTML='<div class="hint">В клубе пока нет доступных карточек тренажёров.</div>';return}
   catalog.forEach((c,index)=>{
@@ -66,9 +66,10 @@ async function renderCatalog(){
    const title=document.createElement('strong');title.textContent=c.name;
    const details=document.createElement('small');details.textContent=`${c.w.toFixed(2)} × ${c.d.toFixed(2)} м${c.photoCount?' · фото':' · фото нет'}`;
    meta.append(title,details);
-   const button=document.createElement('button');button.type='button';button.textContent='＋';button.title='Добавить на план';button.onclick=()=>addItem(c);
+   const button=document.createElement('button');button.type='button';button.textContent='＋';button.title='Добавить на план';button.dataset.instanceId=c.instanceId;button.dataset.otherRoom=c.roomId&&c.roomId!==session.roomId?'true':'false';button.onclick=()=>addItem(c);
    d.append(img,meta,button);host.append(d);
   });
+  updateCatalogButtons();
  }catch(error){
   catalog=[];host.textContent='Не удалось загрузить оборудование: '+String(error.message||'');
  }
@@ -195,7 +196,9 @@ function applyWallSchedule(){
  showWallApplyMessage('Готово: все длины применены, контур замкнут, углы сохранены.','success');
  setStatus('Параметры всех стен применены. Углы сохранены, контур замкнут.');
 }
+function updateCatalogButtons(){for(const b of document.querySelectorAll('#catalog button[data-instance-id]')){const placed=items.some(i=>i.instanceId===b.dataset.instanceId),other=b.dataset.otherRoom==='true';b.disabled=placed||other||!session.roomId;b.textContent=placed?'✓':other?'—':'＋';b.title=placed?'Уже размещён':other?'Размещён в другом помещении':'Добавить на план';}}
 function render(){
+ updateCatalogButtons();
  renderWallSchedule();
  selectedIds=new Set([...selectedIds].filter(id=>items.some(o=>o.id===id)));
  if(selected&&!items.some(o=>o.id===selected))selected=null;
