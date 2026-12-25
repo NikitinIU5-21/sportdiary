@@ -41,9 +41,14 @@ try{
    const page=await browser.newPage({serviceWorkers:'block'}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
    await page.goto('http://127.0.0.1:'+server.address().port+'/'+editor+'?gym=club');
    await page.locator('#status').filter({hasText:'Выберите этаж и помещение'}).waitFor({timeout:10000}).catch(async e=>{throw Error('Editor initialization: '+await page.locator('#status').innerText()+'; page errors: '+errors.join('; '),{cause:e});});
-   await page.getByLabel('Этаж',{exact:true}).selectOption('f');
-   await page.getByLabel('Помещение',{exact:true}).selectOption('r');
+   assert.equal(await page.getByLabel('Этаж',{exact:true}).inputValue(),'f');
+   assert.equal(await page.getByLabel('Помещение',{exact:true}).inputValue(),'r');
+   await page.getByRole('button',{name:'Свернуть −',exact:true}).first().click();
+   assert.equal(await page.getByLabel('Этаж',{exact:true}).isVisible(),false);
+   await page.getByRole('button',{name:'Развернуть +',exact:true}).click();
    await page.locator('#catalog .gym-catalog-item button').first().click();
+   assert.equal(await page.locator('#catalog .gym-catalog-item button').first().isDisabled(),true);
+   assert.equal(await page.locator('g.obj.selected').count(),1);
    await page.locator('#save').click();
    await page.locator('#status').filter({hasText:'Черновик сохранён'}).waitFor();
    assert.equal(placements.length,1);assert.equal(placements[0].instance_id,instanceId);assert.equal(published,null);
