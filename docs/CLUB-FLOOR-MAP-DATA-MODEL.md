@@ -418,3 +418,5 @@ Club archive/restore: POST club-archive-batch validates all revisions and owners
 QR center now opens the same inventory dialog and refreshes on close (3fc75c1). MySQL fixture extended for club list, stale batch rollback, presence, explicit archive confirmation, creation retry and restoration capacity. Cross-model, cross-club, QR revocation and UI regression still need dedicated assertions. CI pending.
 
 Fixture 35d74fe adds cross-model presence and foreign-club rejection with unchanged local revision. These assertions are not yet verified by CI. Previous run #1721 started before this change.
+
+QR MySQL fixture now asserts club-wide withdrawal retains tokens, archive revokes them, restore never resurrects them. CI verification pending; no deployment.
