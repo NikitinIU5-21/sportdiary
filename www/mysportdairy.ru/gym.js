@@ -32,7 +32,7 @@ export async function compressGymPhoto(file){
  }
  throw Error("Не удалось сжать фотографию.");
 }
-async function openClubInventory(gymId,onClose=()=>{}){
+export async function openClubInventory(gymId,onClose=()=>{}){
  const dialog=document.createElement('dialog');dialog.className='panel';document.body.append(dialog);
  dialog.addEventListener('close',()=>{dialog.remove();onClose();},{once:true});
  const endpoint='gym/instances/admin',selected=new Set(),accountSelected=new Set();let models=[],busy=false,filter='all',createPending=null;
