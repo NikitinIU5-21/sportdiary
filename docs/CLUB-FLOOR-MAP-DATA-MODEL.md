@@ -398,3 +398,31 @@ All five static style attributes moved to external CSS, retaining original dimen
 - Preview #2 (51666818152) succeeded: 20 files, 167 remote tests, schema PENDING.
 - Authorized Apply (51667184160) succeeded. Actual remote log confirms verified backup, FLOOR_MAP_SCHEMA_READY, DEPLOYED_COMMIT matching reviewed SHA and SSH_REMOTE_OPERATION_OK. Backup identifier partially masked in log.
 - Manual production acceptance remains pending: admin editor, floor/room creation, geometry and physical equipment persistence after reload, publication, athlete navigation from My Gym and workout, duplicate equipment selection, mobile UI and access isolation. Do not mark accepted until verified. No additional production changes authorized by this documentation update.
+
+## 68. First-run acceptance fix
+User reported plus button ineffective before creating floors/rooms. First patch hides editor until room selection, exposes setup instructions and automatically selects a sole floor/room. Browser regression must be updated for automatic selection and empty-club scenario. Catalog indicators, viewport placement, remembered selection and club-wide inventory (#217) remain pending. No production changes.
+
+Floor/room setup panel is collapsible after room selection; active room summary remains visible. Before selection collapse is disabled to keep onboarding controls accessible. Browser verification pending.
+
+Catalog now retains instances placed in other rooms with disabled controls, marks locally placed instances, and selects only the newly added object. Browser test updated for automatic selection, collapse and selected object. Empty-club fixture, viewport placement and CI results still pending.
+
+Empty-club browser fixture now creates floor and room before adding equipment. New objects use SVG viewport center converted to room coordinates and clamped to room bounds; last room stored per club locally, validated against current draft on reopen. Browser results pending; irregular contour and extreme pan require verification.
+
+CI #1710 and browser acceptance #30 passed for 2fb3d6f. Subsequent commit 5572b29 introduces club-wide presence batch on existing registry admin endpoint, with club lock, ownership/revision checks, all-or-nothing transaction and audit. No QR revocation. New backend requires dedicated fixture tests and UI; previous green CI does not cover it.
+
+## 69. Club inventory (#217)
+Existing gym/instances/admin endpoint extended with GET gym and POST club-presence-batch / club-create-batch. Club-wide operations lock club, validate permissions and revisions, use transaction and max 100 instances. Creation uses per-model batch key for retries, confirms presence by existing schema default, does not issue QR. Equipment section inventory dialog groups models, supports presence filters, selection and missing-count registration. Archive/restore, QR integration and dedicated tests pending. No production changes.
+
+Club archive/restore: POST club-archive-batch validates all revisions and ownership, requires explicit confirmRevoke for archive, checks aggregate restoration capacity per model, revokes active QR on archive without removing placements or inventory numbers. UI archive filter and confirmation added. Corrected missing model checkbox rendering. Dedicated archive audit is not added; existing individual archive semantics retained. Tests and QR center entry pending.
+
+QR center now opens the same inventory dialog and refreshes on close (3fc75c1). MySQL fixture extended for club list, stale batch rollback, presence, explicit archive confirmation, creation retry and restoration capacity. Cross-model, cross-club, QR revocation and UI regression still need dedicated assertions. CI pending.
+
+Fixture 35d74fe adds cross-model presence and foreign-club rejection with unchanged local revision. These assertions are not yet verified by CI. Previous run #1721 started before this change.
+
+QR MySQL fixture now asserts club-wide withdrawal retains tokens, archive revokes them, restore never resurrects them. CI verification pending; no deployment.
+
+Browser acceptance 32be838 exercises actual inventory dialog in Chromium and WebKit against a mock API, selecting two models and confirming presence with revision assertions. Not a real server integration test. Final CI pending.
+
+CI #1726: browser acceptance passed; MySQL reached analytics fixture but failed because preceding archive test revoked all eligible QR tokens. Fixture now reconfirms restored instances and issues new tokens, asserting old tokens remain revoked. Production code unchanged by this fix; rerun pending.
+
+CI #1727 and browser #47 passed on 0e2f8c5. Final review identified changed-model-set retry loophole; club creation now compares entire existing batch model/count map and rejects mismatch (409). Regression added; fresh CI required before merge.

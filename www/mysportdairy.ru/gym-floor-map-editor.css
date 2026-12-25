@@ -92,3 +92,5 @@ button,input,select{font:inherit}button{border:1px solid var(--line);background:
 #applyWallSchedule{margin-top:8px}
 .custom-object-hint{margin-top:6px}
 #pColor{height:38px;padding:3px}
+
+.floor-map-setup{display:flex;flex-wrap:wrap;gap:10px;padding:14px;align-items:center;border-bottom:1px solid #a7bdc9;position:sticky;top:0;z-index:20;background:Canvas;color:CanvasText}.floor-map-setup p{flex-basis:100%;font-weight:600;margin:0}.floor-map-setup select{min-width:140px;max-width:100%}.app[hidden]{display:none!important}

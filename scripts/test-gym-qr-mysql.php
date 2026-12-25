@@ -64,4 +64,20 @@ $batchRestore=gymRegistryChange($db,(object)['equipmentId'=>$batchId,'action'=>'
 qrCheck(count($batchRestore['history'])===4,'Bulk presence history missing events');
 $center=gymQrGymList($db,'boomerang');$byId=array_column($center['items'],null,'instanceId');qrCheck($byId[$ids[0]]['eligible']&&$byId[$ids[0]]['token']===$issued[0]['token'],'Bulk reconfirmation must restore original QR');
 
+$admin=['login'=>'fixture-admin','admin'=>1,'temporary'=>0];
+$changes=array_map(fn($i)=>(object)['id'=>$i['id'],'revision'=>$i['revision']],$batchRestore['instances']);
+gymRegistryClubPresence($db,$admin,(object)['gymId'=>'boomerang','changes'=>array_map(fn($i)=>(object)['id'=>$i->id,'revision'=>$i->revision,'confirmed'=>false],$changes)]);
+foreach($issued as $passport)qrCheck(gymQrTemporarilyUnavailable($db,$passport['token']),'Club withdrawal must retain QR');
+foreach($changes as $i)$i->revision++;
+gymRegistryClubArchive($db,$admin,(object)['gymId'=>'boomerang','changes'=>$changes,'archived'=>true,'confirmRevoke'=>true]);
+foreach($issued as $passport)qrCheck(gymQrPublicCard($db,$passport['token'])===null&&!gymQrTemporarilyUnavailable($db,$passport['token']),'Club archive must revoke QR');
+foreach($changes as $i)$i->revision++;
+gymRegistryClubArchive($db,$admin,(object)['gymId'=>'boomerang','changes'=>$changes,'archived'=>false]);
+foreach($issued as $passport)qrCheck(gymQrPublicCard($db,$passport['token'])===null,'Club restore resurrected QR');
+// Re-establish eligible passports for the subsequent analytics fixture, using new tokens only.
+foreach($changes as $i)$i->revision++;
+gymRegistryClubPresence($db,$admin,(object)['gymId'=>'boomerang','changes'=>array_map(fn($i)=>(object)['id'=>$i->id,'revision'=>$i->revision,'confirmed'=>true],$changes)]);
+qrCheck(gymQrIssueBatch($db,$batch)===['issued'=>2,'existing'=>0],'Fixture QR reissue failed');
+foreach($issued as $passport)qrCheck(gymQrPublicCard($db,$passport['token'])===null,'Old QR resurrected after reissue');
+echo "GYM_CLUB_QR_ARCHIVE_CONTRACT_OK\n";
 echo "GYM_QR_ISSUE_REPLACE_REVOKE_PUBLIC_PERMISSION_BATCH_OK\n";

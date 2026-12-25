@@ -6,15 +6,22 @@ const root='www/mysportdairy.ru/';
 const editor='boomerang-floor-plan-v8-5-club-equipment-photos.html';
 const instanceId='a'.repeat(32);
 let revision=1,published=null,layout=null,placements=[];
-const floors=[{id:'f',name:'Первый этаж'}],rooms=[{id:'r',floor_id:'f',name:'Основной зал'}];
+const floors=[],rooms=[];let inventory;
 const map=()=>({floors,rooms,plans:layout?[{room_id:'r',layout}]:[],placements});
 const server=http.createServer(async(req,res)=>{try{
  const u=new URL(req.url,'http://localhost'),p=u.pathname;
  const json=(data,status=200)=>{res.statusCode=status;res.setHeader('content-type','application/json');res.end(JSON.stringify(data));};
+ if(p==='/api/gym/instances/admin'){
+  if(req.method==='POST'){const chunks=[];for await(const chunk of req)chunks.push(chunk);const b=JSON.parse(Buffer.concat(chunks));assert.equal(b.gymId,'club');assert.equal(b.action,'club-presence-batch');assert.equal(b.changes.length,2);for(const c of b.changes){const i=inventory.flatMap(m=>m.instances).find(i=>i.id===c.id);assert.equal(c.revision,i.revision);i.confirmed=c.confirmed;i.revision++;}return json({changed:2,selected:2});}
+  return json({models:inventory.map(m=>({...m,activeCount:m.instances.length,confirmedCount:m.instances.filter(i=>i.confirmed).length,missingCount:0}))});
+ }
+ if(p==='/inventory'){res.setHeader('content-type','text/html');return res.end('<script type="module">import {openClubInventory} from "./gym.js";openClubInventory("club");</script>');}
  if(p==='/api/gym/floor-map/admin'){
   if(req.method==='POST'){
    const chunks=[];for await(const chunk of req)chunks.push(chunk);const b=JSON.parse(Buffer.concat(chunks));
    assert.equal(b.gym,'club');assert.equal(b.expectedRevision,revision);
+   if(b.action==='createFloor'){floors.push({id:'f',name:b.name});revision++;return json({revision,result:{id:'f'}});}
+   if(b.action==='createRoom'){assert.equal(b.floorId,'f');rooms.push({id:'r',floor_id:'f',name:b.name});revision++;return json({revision,result:{id:'r'}});}
    if(b.action==='saveRoom'){assert.equal(b.roomId,'r');layout=b.layout;placements=b.placements.map(x=>({instance_id:x.instanceId,room_id:'r',floor_id:'f',x_m:x.x,y_m:x.y,width_m:x.width,depth_m:x.depth,rotation_deg:x.rotation}));revision++;}
    else if(b.action==='publish')published={revision,map:structuredClone(map())};
    else return json({error:'Unexpected action'},422);
@@ -35,15 +42,26 @@ const server=http.createServer(async(req,res)=>{try{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 try{
  for(const engine of [chromium,webkit]){
-  revision=1;published=null;layout=null;placements=[];
+  revision=1;published=null;layout=null;placements=[];floors.length=0;rooms.length=0;
   const browser=await engine.launch();
   try{
-   const page=await browser.newPage({serviceWorkers:'block'}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+   const page=await browser.newPage({serviceWorkers:'block'}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept(d.type()==='prompt'?'Тестовое помещение':undefined));
    await page.goto('http://127.0.0.1:'+server.address().port+'/'+editor+'?gym=club');
-   await page.locator('#status').filter({hasText:'Выберите этаж и помещение'}).waitFor({timeout:10000}).catch(async e=>{throw Error('Editor initialization: '+await page.locator('#status').innerText()+'; page errors: '+errors.join('; '),{cause:e});});
-   await page.getByLabel('Этаж',{exact:true}).selectOption('f');
-   await page.getByLabel('Помещение',{exact:true}).selectOption('r');
+   await page.getByText('Шаг 1. Создайте первый этаж',{exact:true}).waitFor();
+   assert.equal(await page.locator('.app').isVisible(),false);
+   await page.getByRole('button',{name:'Добавить этаж',exact:true}).click();
+   await page.getByText('Шаг 2. Добавьте помещение',{exact:true}).waitFor();
+   assert.equal(await page.locator('.app').isVisible(),false);
+   await page.getByRole('button',{name:'Добавить помещение',exact:true}).click();
+   await page.locator('#catalog .gym-catalog-item button').first().waitFor();
+   assert.equal(await page.getByLabel('Этаж',{exact:true}).inputValue(),'f');
+   assert.equal(await page.getByLabel('Помещение',{exact:true}).inputValue(),'r');
+   await page.getByRole('button',{name:'Свернуть −',exact:true}).first().click();
+   assert.equal(await page.getByLabel('Этаж',{exact:true}).isVisible(),false);
+   await page.getByRole('button',{name:'Развернуть +',exact:true}).click();
    await page.locator('#catalog .gym-catalog-item button').first().click();
+   assert.equal(await page.locator('#catalog .gym-catalog-item button').first().isDisabled(),true);
+   assert.equal(await page.locator('g.obj.selected').count(),1);
    await page.locator('#save').click();
    await page.locator('#status').filter({hasText:'Черновик сохранён'}).waitFor();
    assert.equal(placements.length,1);assert.equal(placements[0].instance_id,instanceId);assert.equal(published,null);
@@ -56,6 +74,12 @@ try{
    await page.getByRole('button',{name:'Где находится?',exact:true}).click();
    await page.getByRole('img',{name:'План помещения с подсвеченными тренажёрами'}).waitFor();
    assert.equal(await page.locator('dialog svg rect[fill="#f59e0b"]').count(),1);
+   inventory=['A','B'].map((name,n)=>({equipmentId:name,name,quantity:1,revision:1,instances:[{id:String(n+1).repeat(32),code:'TEST-'+name,revision:1,confirmed:false,archived:false}]}));
+   await page.goto('http://127.0.0.1:'+server.address().port+'/inventory');
+   await page.getByRole('button',{name:'Выбрать видимые (до 100)'}).click();
+   await page.getByRole('button',{name:'Подтвердить наличие',exact:true}).click();
+   await page.getByText('Изменения сохранены',{exact:true}).waitFor();
+   assert.equal(inventory.every(m=>m.instances[0].confirmed),true);
    assert.deepEqual(errors,[]);
   }finally{await browser.close();}
  }

@@ -38,4 +38,45 @@ $old=query($db,'SELECT data,photos,revision FROM gym_equipment WHERE id=?',$id)-
 $move=(object)(json_decode($old['data'],true,flags:JSON_THROW_ON_ERROR)+['action'=>'machine','id'=>$id,'gymId'=>'fixture-registry-gym','revision'=>(int)$old['revision'],'archived'=>false,'photos'=>json_decode($old['photos'],true,flags:JSON_THROW_ON_ERROR)]);
 regCall(fn()=>gymEndpoint($db,$admin,'/api/gym/admin',true,$move),409);
 regCheck(query($db,'SELECT gym_id FROM gym_equipment WHERE id=?',$id)->fetchColumn()==='boomerang','Physical model silently moved');
+// Club-wide inventory and atomic operations.
+$_GET=['gym'=>'boomerang'];
+$list=regCall(fn()=>gymRegistryEndpoint($db,$admin,false,new stdClass));
+$model=array_values(array_filter($list['models'],fn($m)=>$m['equipmentId']===$id))[0];
+regCheck($model['activeCount']===3&&$model['missingCount']===0,'Club inventory counts');
+$active=array_values(array_filter($model['instances'],fn($i)=>!$i['archived']));
+$changes=array_map(fn($i)=>(object)['id'=>$i['id'],'revision'=>$i['revision'],'confirmed'=>false],$active);
+$clubCall=fn($b,$status=200)=>regCall(fn()=>gymRegistryEndpoint($db,$admin,true,(object)(['gymId'=>'boomerang']+$b)),$status);
+$bad=$changes;$bad[1]=clone $bad[1];$bad[1]->revision++;
+$clubCall(['action'=>'club-presence-batch','changes'=>$bad],409);
+regCheck((int)query($db,'SELECT revision FROM gym_equipment_instances WHERE id=?',$active[0]['id'])->fetchColumn()===$active[0]['revision'],'Stale batch partially applied');
+$clubCall(['action'=>'club-presence-batch','changes'=>$changes]);
+$rows=regCall(fn()=>gymRegistryEndpoint($db,$admin,false,new stdClass));
+$m=array_values(array_filter($rows['models'],fn($m)=>$m['equipmentId']===$id))[0];
+regCheck($m['confirmedCount']===0,'Club presence failed');
+$i=array_values(array_filter($m['instances'],fn($i)=>!$i['archived']))[0];
+$archive=['action'=>'club-archive-batch','archived'=>true,'changes'=>[(object)['id'=>$i['id'],'revision'=>$i['revision']]]];
+$clubCall($archive,400);$clubCall($archive+['confirmRevoke'=>true]);
+$create=['action'=>'club-create-batch','requestId'=>'33333333-3333-4333-8333-333333333333','changes'=>[(object)['equipmentId'=>$id,'revision'=>$m['revision'],'count'=>1]]];
+regCheck($clubCall($create)['created']===1,'Club create failed');
+regCheck($clubCall($create)['created']===0,'Club create retry duplicated');
+$clubCall(['action'=>'club-archive-batch','archived'=>false,'changes'=>[(object)['id'=>$i['id'],'revision'=>$i['revision']+1]]],409);
+// A second model in the same club and a foreign model.
+$source=query($db,'SELECT data,photos FROM gym_equipment WHERE id=?',$id)->fetch();
+foreach(['fixture-batch-model'=>'boomerang','fixture-foreign-model'=>'fixture-registry-gym'] as $modelId=>$clubId){
+ query($db,'INSERT INTO gym_equipment(id,gym_id,data,photos) VALUES(?,?,?,?)',$modelId,$clubId,$source['data'],$source['photos']);
+ query($db,'INSERT INTO gym_equipment_instances(id,equipment_id,batch_key,batch_pos,zone) VALUES(?,?,?,?,?)', $modelId==='fixture-batch-model'?str_repeat('a',32):str_repeat('b',32),$modelId,'44444444-4444-4444-8444-444444444444',1,'');
+}
+$changedRequest=$create;$changedRequest['changes'][]=(object)['equipmentId'=>'fixture-batch-model','revision'=>1,'count'=>1];
+$clubCall($changedRequest,409);
+regCheck((int)query($db,"SELECT COUNT(*) FROM gym_equipment_instances WHERE equipment_id='fixture-batch-model'")->fetchColumn()===1,'Changed retry created extra instance');
+$local=query($db,'SELECT id,revision FROM gym_equipment_instances WHERE equipment_id=? AND archived=0 ORDER BY inventory_no LIMIT 1',$id)->fetch();
+$first=(object)['id'=>$local['id'],'revision'=>(int)$local['revision'],'confirmed'=>true];
+$foreign=(object)['id'=>str_repeat('b',32),'revision'=>1,'confirmed'=>false];
+$clubCall(['action'=>'club-presence-batch','changes'=>[$first,$foreign]],404);
+regCheck((int)query($db,'SELECT revision FROM gym_equipment_instances WHERE id=?',$local['id'])->fetchColumn()===(int)$local['revision'],'Foreign batch partially applied');
+$second=(object)['id'=>str_repeat('a',32),'revision'=>1,'confirmed'=>false];
+$clubCall(['action'=>'club-presence-batch','changes'=>[$first,$second]]);
+regCheck((int)query($db,'SELECT presence_confirmed FROM gym_equipment_instances WHERE id=?',$second->id)->fetchColumn()===0,'Cross-model batch failed');
+regCheck((int)query($db,'SELECT presence_confirmed FROM gym_equipment_instances WHERE id=?',$foreign->id)->fetchColumn()===1,'Foreign instance changed');
+echo "GYM_CLUB_INVENTORY_BATCH_OK\n";
 echo "GYM_REGISTRY_SCHEMA_ROLE_BATCH_IDENTITY_ARCHIVE_PERMISSION_OK\n";
