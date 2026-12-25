@@ -74,5 +74,10 @@ foreach($issued as $passport)qrCheck(gymQrPublicCard($db,$passport['token'])===n
 foreach($changes as $i)$i->revision++;
 gymRegistryClubArchive($db,$admin,(object)['gymId'=>'boomerang','changes'=>$changes,'archived'=>false]);
 foreach($issued as $passport)qrCheck(gymQrPublicCard($db,$passport['token'])===null,'Club restore resurrected QR');
+// Re-establish eligible passports for the subsequent analytics fixture, using new tokens only.
+foreach($changes as $i)$i->revision++;
+gymRegistryClubPresence($db,$admin,(object)['gymId'=>'boomerang','changes'=>array_map(fn($i)=>(object)['id'=>$i->id,'revision'=>$i->revision,'confirmed'=>true],$changes)]);
+qrCheck(gymQrIssueBatch($db,$batch)===['issued'=>2,'existing'=>0],'Fixture QR reissue failed');
+foreach($issued as $passport)qrCheck(gymQrPublicCard($db,$passport['token'])===null,'Old QR resurrected after reissue');
 echo "GYM_CLUB_QR_ARCHIVE_CONTRACT_OK\n";
 echo "GYM_QR_ISSUE_REPLACE_REVOKE_PUBLIC_PERMISSION_BATCH_OK\n";
