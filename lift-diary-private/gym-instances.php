@@ -223,6 +223,14 @@ function gymRegistryClubCreate(PDO $db,array $user,stdClass $body): array {
  return transaction($db,function()use($db,$user,$gym,$models,$key,$total){
   $club=query($db,'SELECT id,archived FROM gym_locations WHERE id=? FOR UPDATE',$gym)->fetch();
   if(!$club||$club['archived']||!gymCanManage($db,$user,$gym,true))gymRegistryError('Клуб не найден или нет прав.',404);
+  $existing=query($db,'SELECT i.equipment_id,COUNT(*) AS n FROM gym_equipment_instances i JOIN gym_equipment m ON m.id=i.equipment_id WHERE m.gym_id=? AND i.batch_key=? GROUP BY i.equipment_id',$gym,$key)->fetchAll();
+  if($existing){
+   $actual=[];foreach($existing as $r)$actual[$r['equipment_id']]=(int)$r['n'];
+   $expected=[];foreach($models as $id=>$c)$expected[$id]=$c->count;
+   ksort($actual,SORT_STRING);ksort($expected,SORT_STRING);
+   if($actual!==$expected)gymRegistryError('Номер операции уже использован для другого списка.',409);
+   return ['created'=>0,'selected'=>$total];
+  }
   $pending=[];
   foreach($models as $id=>$c){
    $m=query($db,'SELECT id,data,archived,revision FROM gym_equipment WHERE id=? AND gym_id=? FOR UPDATE',$id,$gym)->fetch();
