@@ -6,11 +6,16 @@ const root='www/mysportdairy.ru/';
 const editor='boomerang-floor-plan-v8-5-club-equipment-photos.html';
 const instanceId='a'.repeat(32);
 let revision=1,published=null,layout=null,placements=[];
-const floors=[],rooms=[];
+const floors=[],rooms=[];let inventory;
 const map=()=>({floors,rooms,plans:layout?[{room_id:'r',layout}]:[],placements});
 const server=http.createServer(async(req,res)=>{try{
  const u=new URL(req.url,'http://localhost'),p=u.pathname;
  const json=(data,status=200)=>{res.statusCode=status;res.setHeader('content-type','application/json');res.end(JSON.stringify(data));};
+ if(p==='/api/gym/instances/admin'){
+  if(req.method==='POST'){const chunks=[];for await(const chunk of req)chunks.push(chunk);const b=JSON.parse(Buffer.concat(chunks));assert.equal(b.gymId,'club');assert.equal(b.action,'club-presence-batch');assert.equal(b.changes.length,2);for(const c of b.changes){const i=inventory.flatMap(m=>m.instances).find(i=>i.id===c.id);assert.equal(c.revision,i.revision);i.confirmed=c.confirmed;i.revision++;}return json({changed:2,selected:2});}
+  return json({models:inventory.map(m=>({...m,activeCount:m.instances.length,confirmedCount:m.instances.filter(i=>i.confirmed).length,missingCount:0}))});
+ }
+ if(p==='/inventory'){res.setHeader('content-type','text/html');return res.end('<script type="module">import {openClubInventory} from "./gym.js";openClubInventory("club");</script>');}
  if(p==='/api/gym/floor-map/admin'){
   if(req.method==='POST'){
    const chunks=[];for await(const chunk of req)chunks.push(chunk);const b=JSON.parse(Buffer.concat(chunks));
@@ -69,6 +74,12 @@ try{
    await page.getByRole('button',{name:'Где находится?',exact:true}).click();
    await page.getByRole('img',{name:'План помещения с подсвеченными тренажёрами'}).waitFor();
    assert.equal(await page.locator('dialog svg rect[fill="#f59e0b"]').count(),1);
+   inventory=['A','B'].map((name,n)=>({equipmentId:name,name,quantity:1,revision:1,instances:[{id:String(n+1).repeat(32),code:'TEST-'+name,revision:1,confirmed:false,archived:false}]}));
+   await page.goto('http://127.0.0.1:'+server.address().port+'/inventory');
+   await page.getByRole('button',{name:'Выбрать видимые (до 100)'}).click();
+   await page.getByRole('button',{name:'Подтвердить наличие',exact:true}).click();
+   await page.getByText('Изменения сохранены',{exact:true}).waitFor();
+   assert.equal(inventory.every(m=>m.instances[0].confirmed),true);
    assert.deepEqual(errors,[]);
   }finally{await browser.close();}
  }
