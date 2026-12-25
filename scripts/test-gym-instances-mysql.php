@@ -66,6 +66,9 @@ foreach(['fixture-batch-model'=>'boomerang','fixture-foreign-model'=>'fixture-re
  query($db,'INSERT INTO gym_equipment(id,gym_id,data,photos) VALUES(?,?,?,?)',$modelId,$clubId,$source['data'],$source['photos']);
  query($db,'INSERT INTO gym_equipment_instances(id,equipment_id,batch_key,batch_pos,zone) VALUES(?,?,?,?,?)', $modelId==='fixture-batch-model'?str_repeat('a',32):str_repeat('b',32),$modelId,'44444444-4444-4444-8444-444444444444',1,'');
 }
+$changedRequest=$create;$changedRequest['changes'][]=(object)['equipmentId'=>'fixture-batch-model','revision'=>1,'count'=>1];
+$clubCall($changedRequest,409);
+regCheck((int)query($db,"SELECT COUNT(*) FROM gym_equipment_instances WHERE equipment_id='fixture-batch-model'")->fetchColumn()===1,'Changed retry created extra instance');
 $local=query($db,'SELECT id,revision FROM gym_equipment_instances WHERE equipment_id=? AND archived=0 ORDER BY inventory_no LIMIT 1',$id)->fetch();
 $first=(object)['id'=>$local['id'],'revision'=>(int)$local['revision'],'confirmed'=>true];
 $foreign=(object)['id'=>str_repeat('b',32),'revision'=>1,'confirmed'=>false];
