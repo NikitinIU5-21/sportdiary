@@ -89,7 +89,7 @@ $clubCall(array_replace($ensure,['revision'=>2]),409);
 $clubCall(array_replace($ensure,['equipmentId'=>'fixture-foreign-model']),404);
 // Model save provisions pending instances and rejects ambiguous reduction.
 $saveId='fixture-save-presence';
-$save=(object)array_merge(json_decode($source['data'],true,flags:JSON_THROW_ON_ERROR),['kind'=>'machine','id'=>$saveId,'gymId'=>'boomerang','revision'=>0,'archived'=>false,'photos'=>json_decode($source['photos'],true,flags:JSON_THROW_ON_ERROR),'quantity'=>2]);
+$save=(object)array_merge(json_decode($source['data'],true,flags:JSON_THROW_ON_ERROR),['action'=>'machine','id'=>$saveId,'gymId'=>'boomerang','revision'=>0,'archived'=>false,'photos'=>json_decode($source['photos'],true,flags:JSON_THROW_ON_ERROR),'quantity'=>2]);
 regCall(fn()=>gymEndpoint($db,$admin,'/api/gym/admin',true,$save));
 regCheck((int)query($db,'SELECT COUNT(*) FROM gym_equipment_instances WHERE equipment_id=? AND presence_confirmed=0',$saveId)->fetchColumn()===2,'Save did not provision pending units');
 $save->revision=1;$save->quantity=3;
