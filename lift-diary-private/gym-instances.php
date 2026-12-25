@@ -165,13 +165,42 @@ function gymRegistryChange(PDO $db,stdClass $b,?array $user=null): array {
   return gymRegistrySnapshot($db,$ctx,true);
  });
 }
+// Club-wide presence changes: validate every row before writing any.
+function gymRegistryClubPresence(PDO $db,array $user,stdClass $body): array {
+ $gym=$body->gymId??null;$changes=$body->changes??null;
+ if(!gymId($gym)||!is_array($changes)||count($changes)<1||count($changes)>100)gymRegistryError('Выбери от 1 до 100 экземпляров.');
+ $byId=[];
+ foreach($changes as $c){
+  if(!is_object($c)||!is_string($c->id??null)||!preg_match('/^[0-9a-f]{32}$/D',$c->id)||!is_int($c->revision??null)||$c->revision<1||!is_bool($c->confirmed??null)||isset($byId[$c->id]))gymRegistryError('Некорректный список экземпляров.');
+  $byId[$c->id]=$c;
+ }
+ ksort($byId,SORT_STRING);
+ return transaction($db,function()use($db,$user,$gym,$byId){
+  $club=query($db,'SELECT id,archived FROM gym_locations WHERE id=? FOR UPDATE',$gym)->fetch();
+  if(!$club||$club['archived']||!gymCanManage($db,$user,$gym,true))gymRegistryError('Клуб не найден или нет прав.',404);
+  $rows=[];
+  foreach($byId as $id=>$c){
+   $r=query($db,'SELECT i.id,i.equipment_id,i.archived,i.presence_confirmed,i.revision,m.archived AS model_archived FROM gym_equipment_instances i JOIN gym_equipment m ON m.id=i.equipment_id WHERE i.id=? AND m.gym_id=? FOR UPDATE',$id,$gym)->fetch();
+   if(!$r)gymRegistryError('Экземпляр не найден.',404);
+   if((int)$r['revision']!==$c->revision||$r['archived']||$r['model_archived'])gymRegistryError('Список изменился. Обнови оборудование.',409);
+   $rows[]=[$r,$c->confirmed];
+  }
+  $changed=0;
+  foreach($rows as [$r,$confirmed])if((bool)$r['presence_confirmed']!==$confirmed){
+   query($db,'UPDATE gym_equipment_instances SET presence_confirmed=?,revision=revision+1 WHERE id=?',(int)$confirmed,$r['id']);
+   query($db,'INSERT INTO gym_equipment_presence_audit(gym_id,equipment_id,instance_id,actor_login,was_confirmed,is_confirmed,created_at) VALUES(?,?,?,?,?,?,UTC_TIMESTAMP(6))',$gym,$r['equipment_id'],$r['id'],$user['login'],(int)$r['presence_confirmed'],(int)$confirmed);
+   $changed++;
+  }
+  return ['changed'=>$changed,'selected'=>count($rows)];
+ });
+}
 function gymRegistryEndpoint(PDO $db,array $user,bool $post,stdClass $body): void {
  require_once __DIR__.'/gym-club-access.php';
  if(!empty($user['temporary'])||isset($_GET['athlete'])||empty($user['login'])){fail('Недостаточно прав.',403);return;}
  try{if(gymRegistryState($db)!=='ready'||gymPresenceAuditState($db)!=='ready'){fail('Реестр экземпляров ещё не установлен.',503);return;}}
  catch(RuntimeException $e){fail('Реестр экземпляров недоступен.',503);return;}
  try{
-  if($post){respond(gymRegistryChange($db,$body,$user));return;}
+  if($post){respond(($body->action??null)==='club-presence-batch'?gymRegistryClubPresence($db,$user,$body):gymRegistryChange($db,$body,$user));return;}
   $id=$_GET['equipment']??null;if(!gymId($id)){fail('Некорректная карточка.');return;}
   $ctx=gymRegistryModel($db,$id);if(!$ctx||!gymCanManage($db,$user,$ctx['gym']['id'])){fail('Карточка не найдена.',404);return;}
   respond(gymRegistrySnapshot($db,$ctx));
