@@ -424,3 +424,5 @@ QR MySQL fixture now asserts club-wide withdrawal retains tokens, archive revoke
 Browser acceptance 32be838 exercises actual inventory dialog in Chromium and WebKit against a mock API, selecting two models and confirming presence with revision assertions. Not a real server integration test. Final CI pending.
 
 CI #1726: browser acceptance passed; MySQL reached analytics fixture but failed because preceding archive test revoked all eligible QR tokens. Fixture now reconfirms restored instances and issues new tokens, asserting old tokens remain revoked. Production code unchanged by this fix; rerun pending.
+
+CI #1727 and browser #47 passed on 0e2f8c5. Final review identified changed-model-set retry loophole; club creation now compares entire existing batch model/count map and rejects mismatch (409). Regression added; fresh CI required before merge.
