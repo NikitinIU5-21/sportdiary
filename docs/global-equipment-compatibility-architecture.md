@@ -154,7 +154,7 @@ Do not rely on an arbitrary percentage as the only decision rule. If a numeric s
 
 - Automatically generated matches start as `suggested`.
 - Only confirmed global rules or confirmed local overrides can contribute to confirmed athlete-facing availability.
-- A club administrator can review local equipment configuration; global profile and anatomy changes require the appropriate catalogue curator review.
+- The platform super-administrator owns the global catalogue and is the sole approver of global equipment profiles, revisions, movement patterns and compatibility rules. Club administrators may submit proposals and configure equipment only in their managed clubs, but cannot approve or edit global catalogue records. Proposals remain non-public until super-administrator approval.
 - Rejected suggestions must not reappear as new suggestions unless the relevant exercise, mode or profile revision changes.
 
 ## 5. Profile reuse across clubs
