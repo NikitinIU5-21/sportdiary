@@ -51,7 +51,7 @@ query($db,'INSERT INTO exercises(owner,id,name,canonical,muscle,description,arch
 query($db,'INSERT INTO exercises(owner,id,name,canonical,muscle,description,archived,revision) VALUES(?,?,?,?,?,?,0,1) ON DUPLICATE KEY UPDATE id=VALUES(id)',$athlete,'equipment-compat-personal-fixture','Personal fixture','personal-canonical','Спина','Fixture');
 
 query($db,'INSERT INTO movement_patterns(id,name,category,definition,status,revision,created_at,updated_at) VALUES(?,?,?,?,\'active\',1,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))','horizontal-pull','Горизонтальная тяга','pull','Horizontal pulling movement');
-query($db,'INSERT INTO equipment_profiles(id,manufacturer,model,profile_kind,status,current_revision,created_at,updated_at) VALUES(?,?,?,\'capability_class\',\'draft\',1,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))','fixture-row-profile','','','');
+query($db,'INSERT INTO equipment_profiles(id,manufacturer,model,profile_kind,status,current_revision,created_at,updated_at) VALUES(?,?,?,\'capability_class\',\'draft\',1,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))','fixture-row-profile','','');
 query($db,'INSERT INTO equipment_profile_revisions(profile_id,revision,display_name,equipment_class,resistance_type,profile_data,status,created_by,created_at) VALUES(?,1,?,?,?,JSON_OBJECT(),\'approved\',?,UTC_TIMESTAMP(6))','fixture-row-profile','Fixture row','strength-machine','weight-stack',$platform);
 query($db,'INSERT INTO equipment_profile_modes(profile_id,profile_revision,mode_id,name,mode_data,status) VALUES(?,1,?,?,JSON_OBJECT(),\'approved\')','fixture-row-profile','horizontal-row','Horizontal row');
 query($db,'INSERT INTO equipment_mode_patterns(profile_id,profile_revision,mode_id,pattern_id,role) VALUES(?,1,?, ?,\'primary\')','fixture-row-profile','horizontal-row','horizontal-pull');
