@@ -81,6 +81,11 @@ jobs:
         run: node scripts/test-gym-floor-map-session.mjs
       - name: Floor map schema, ownership constraints and guarded installer
         run: php scripts/test-gym-floor-map-mysql.php
+      - name: Equipment compatibility empty schema, guarded migration and constraints
+        run: |
+          php -l lift-diary-private/equipment-compatibility.php
+          php -l lift-diary-private/migrate-equipment-compatibility.php
+          php scripts/test-equipment-compatibility-mysql.php
       - name: Floor map real HTTP entrypoint and origin guard
         run: bash scripts/test-gym-floor-map-http.sh
       - name: Club access schema, constraints and repeatable installer
