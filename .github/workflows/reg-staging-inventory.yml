@@ -1,0 +1,36 @@
+name: REG.RU staging inventory
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: 'Full SHA of currently installed production release'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  inventory:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Test REG.RU remote operations
+        run: python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
+      - name: Read-only staging inventory on REG.RU
+        env:
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: staging_inventory
+          BASELINE: ${{ inputs.baseline }}
+          APPLY: 'false'
+        run: python3 scripts/reg_driver.py
