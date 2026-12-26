@@ -39,6 +39,8 @@ equipmentCompatibilityCheck(equipmentCompatibilityState($db)==='ready','Repeated
 $emptyTables=['movement_patterns','equipment_profiles','equipment_profile_revisions','equipment_profile_modes','equipment_mode_patterns','exercise_movement_patterns','gym_equipment_profile_links','gym_equipment_mode_config','exercise_equipment_compatibility','equipment_catalog_proposals','equipment_catalog_audit'];
 foreach($emptyTables as $table)equipmentCompatibilityCheck((int)query($db,"SELECT COUNT(*) FROM $table")->fetchColumn()===0,"Migration seeded unexpected data into $table");
 
+$db->beginTransaction();
+try {
 $platform='equipment-compat-platform-fixture';$clubAdmin='equipment-compat-club-admin-fixture';$athlete='equipment-compat-athlete-fixture';
 foreach([[$platform,1,'super_admin'],[$clubAdmin,0,'club_admin'],[$athlete,0,'athlete']] as [$login,$admin,$type]){
  query($db,'INSERT INTO accounts(login,hash,admin,account_type,active,temporary,generation) VALUES(?,?,?,?,1,0,0) ON DUPLICATE KEY UPDATE login=login',$login,makePasswordHash('fixture-password'),$admin,$type);
@@ -66,6 +68,10 @@ equipmentCompatibilityMustFail(fn()=>query($db,'INSERT INTO exercise_equipment_c
 query($db,'INSERT INTO equipment_catalog_proposals(id,gym_id,equipment_id,proposer_login,proposal_type,payload,status,created_at,updated_at) VALUES(?,?,?,?,?,JSON_OBJECT(),\'pending\',UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',bin2hex(random_bytes(16)),$gym,$equipment,$clubAdmin,'new_profile');
 query($db,'INSERT INTO equipment_catalog_audit(actor_login,action,entity_type,entity_id,reason,metadata,created_at) VALUES(?,?,?,?,?,JSON_OBJECT(),UTC_TIMESTAMP(6))',$platform,'profile.approve','equipment_profile','fixture-row-profile','Fixture approval');
 
+} finally {
+ if($db->inTransaction())$db->rollBack();
+}
+foreach($emptyTables as $table)equipmentCompatibilityCheck((int)query($db,"SELECT COUNT(*) FROM $table")->fetchColumn()===0,"Fixture leaked rows into $table");
 $db->exec('ALTER TABLE movement_patterns MODIFY COLUMN name VARCHAR(121) NOT NULL');
 try{
  try{equipmentCompatibilityState($db);throw new RuntimeException('Malformed compatibility schema was accepted');}
