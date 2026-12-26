@@ -30,11 +30,10 @@ Introduce an explicit movement-profile data contract so equipment is no longer c
 - `shoulder-extension` — Разгибание плеча
 - `horizontal-shoulder-abduction` — Горизонтальное отведение плеча
 
-The pilot intentionally starts with only patterns needed by the six back-equipment profiles. The complete pattern dictionary is a later reviewed expansion, not an excuse to add unvalidated IDs.
+The pilot intentionally starts with only patterns needed by the five back-equipment profiles. The complete pattern dictionary is a later reviewed expansion, not an excuse to add unvalidated IDs.
 
 ## Pilot equipment
 
-- `boomerang-001`: Hammer Strength Chest/Back, back mode — lever vertical pull.
 - `boomerang-006`: chest-supported linear row — horizontal pull.
 - `boomerang-008`: Hammer Strength Pullover — shoulder extension.
 - `boomerang-009`: plate-loaded horizontal row — horizontal pull.
@@ -70,3 +69,7 @@ All profiles are marked `functional-profile-proposed`. They are not verified cla
 4. Integrate with existing gym matching only after regression tests.
 5. Extend profiles from back to chest, shoulders, arms, legs, core and universal equipment.
 6. Preview and manual acceptance before any production Apply.
+
+## Excluded from this pilot
+
+The original four seed equipment records are explicitly described as untouched by the public inventory 005–028. The current public source files do not expose a stable equipment ID for the previously discussed #001 Chest/Back record. It is therefore excluded from this pilot rather than assigning a guessed ID. Reintroduce it only after resolving its actual database/catalog identifier from the authoritative seed data.
