@@ -22,6 +22,7 @@ jobs:
         with:
           node-version: '22'
       - run: node scripts/check.mjs
+      - run: node --test scripts/test-gym-movement-profiles.mjs
       - run: node scripts/test_plan_map.mjs
       - run: node scripts/test_body_guide.mjs
       - run: node scripts/test_workout_history_ux.mjs
