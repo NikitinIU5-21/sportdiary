@@ -202,7 +202,7 @@ def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
     operation = os.environ["OPERATION"]
-    if operation not in {"deletion_schema","backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","backup_inventory_diagnostic","backup_rotation_preview","backup_rotation_apply","backup_daily","gym_club_access_schema","gym_club_access_release","gym_code_aead_release","account_role_preview","account_role_release","club_admin_audit_release","recovery_schema_preview","recovery_schema_apply","recovery_release","motion_calibration_release","motion_wrist_release","club_promo_schema_preview","club_promo_schema_apply","club_promo_release","floor_map_release"}:
+    if operation not in {"deletion_schema","backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","backup_inventory_diagnostic","backup_rotation_preview","backup_rotation_apply","backup_daily","gym_club_access_schema","gym_club_access_release","gym_code_aead_release","account_role_preview","account_role_release","club_admin_audit_release","recovery_schema_preview","recovery_schema_apply","recovery_release","motion_calibration_release","motion_wrist_release","club_promo_schema_preview","club_promo_schema_apply","club_promo_release","floor_map_release","staging_inventory"}:
         raise RuntimeError("Invalid operation")
     # Temporary removal of manual support-confirmation gate; pinned host verification remains mandatory.
     print("NOTICE: external SSH fingerprint not independently confirmed; strict pinned host verification remains enabled", flush=True)
@@ -512,6 +512,13 @@ def main():
     elif operation == "schema_inventory":
         if payload["apply"]:
             raise RuntimeError("Production schema inventory is read-only")
+    elif operation == "staging_inventory":
+        baseline=os.environ["BASELINE"]
+        target=git("rev-parse","HEAD").decode().strip()
+        if not re.fullmatch(r"[0-9a-f]{40}",baseline) or target!=os.environ["GITHUB_SHA"] or os.environ.get("APPLY")!="false":
+            raise RuntimeError("Staging inventory requires exact installed baseline and read-only mode")
+        subprocess.run(["git","merge-base","--is-ancestor",baseline,target],check=True)
+        payload.update(baseline_commit=baseline,baseline=manifest(tree(baseline)))
     host,port,user = (os.environ[n] for n in ("SSH_HOST","SSH_PORT","SSH_USER"))
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.-]*",host) or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_-]*",user) or not port.isdecimal() or not 1<=int(port)<=65535:
         raise RuntimeError("Invalid connection settings")
