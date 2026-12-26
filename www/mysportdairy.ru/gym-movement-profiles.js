@@ -12,26 +12,6 @@ export const movementPatternCatalog = Object.freeze([
 // Empty exerciseIds means that no exact existing exercise association is approved yet.
 export const boomerangBackMovementProfiles = Object.freeze([
   {
-    equipmentId: "boomerang-001",
-    profileId: "lever-vertical-pull",
-    name: "Тяга сверху в рычажном тренажёре",
-    primaryPattern: "vertical-pull",
-    secondaryPatterns: [],
-    resistance: "Свободные диски",
-    muscles: [
-      { key: "latissimus_dorsi", role: "primary" },
-      { key: "teres_major", role: "primary" },
-      { key: "biceps_brachii_long", role: "secondary" },
-      { key: "biceps_brachii_short", role: "secondary" },
-      { key: "brachialis", role: "secondary" },
-      { key: "trapezius_lower", role: "secondary" },
-      { key: "rhomboid_major", role: "secondary" }
-    ],
-    exerciseIds: [],
-    verification: "functional-profile-proposed",
-    note: "Candidate exercise records exist in the draft gym-new-exercises.json but are not yet present in the live catalogue; keep associations empty until separately approved and integrated."
-  },
-  {
     equipmentId: "boomerang-006",
     profileId: "chest-supported-linear-row",
     name: "Горизонтальная тяга с упором грудью",
