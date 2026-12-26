@@ -1,0 +1,46 @@
+name: REG.RU read-only backup diagnostics
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  diagnostic:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BASELINE: 'e4cd2227adc1db2c5ad02e07c0e656f7215174df'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate diagnostic code
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git merge-base --is-ancestor "$BASELINE" HEAD
+          python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
+          python3 -m py_compile scripts/reg_driver.py scripts/reg_remote.py
+          echo BACKUP_DIAGNOSTIC_CODE_CHECKS_OK
+      - name: Compare installed files and inventory backup storage (read-only)
+        env:
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: backup_inventory_diagnostic
+          APPLY: 'false'
+        run: |
+          set -euo pipefail
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/backup-diagnostic.log"
+          grep -Fxq 'BACKUP_DIAGNOSTIC_MODE_READ_ONLY=1' "$RUNNER_TEMP/backup-diagnostic.log"
+          grep -Fxq 'BACKUP_DIAGNOSTIC_COMPLETED=1' "$RUNNER_TEMP/backup-diagnostic.log"
+          grep -Fxq 'BACKUP_INVENTORY_READ_ONLY' "$RUNNER_TEMP/backup-diagnostic.log"
+          grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/backup-diagnostic.log"
+          echo REG_BACKUP_DIAGNOSTIC_COMPLETED
