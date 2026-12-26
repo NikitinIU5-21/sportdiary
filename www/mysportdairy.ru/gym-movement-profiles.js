@@ -27,8 +27,9 @@ export const boomerangBackMovementProfiles = Object.freeze([
       { key: "trapezius_lower", role: "secondary" },
       { key: "rhomboid_major", role: "secondary" }
     ],
-    exerciseIds: ["gym-lever-pulldown", "gym-lever-single-arm-pulldown"],
-    verification: "functional-profile-proposed"
+    exerciseIds: [],
+    verification: "functional-profile-proposed",
+    note: "Candidate exercise records exist in the draft gym-new-exercises.json but are not yet present in the live catalogue; keep associations empty until separately approved and integrated."
   },
   {
     equipmentId: "boomerang-006",
