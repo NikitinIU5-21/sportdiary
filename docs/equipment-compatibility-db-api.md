@@ -78,7 +78,7 @@ Do not infer movement patterns from the existing broad `groups` array.
 
 Reviewed movement metadata for global exercises:
 - `owner VARCHAR(48) ASCII/BINARY NOT NULL DEFAULT ''`
-- `exercise_id VARCHAR(64) ASCII/BINARY NOT NULL`
+- `exercise_id VARCHAR(100) ASCII/BINARY NOT NULL`
 - `pattern_id VARCHAR(64) ASCII/BINARY NOT NULL`
 - `role ENUM('primary','secondary')`, `source ENUM('curated','legacy_review')`
 - `revision INT UNSIGNED NOT NULL DEFAULT 1`
@@ -232,3 +232,14 @@ Do not implement until these technical checks and the physical model are reviewe
 ## 8. Out of scope
 
 No equipment history/usage analytics; no changes to physical instance registry, QR navigation or club access; no per-club exercise copies; no broad-group auto-matching; no rewrite of existing `exerciseIds`; no production Apply without separate approval.
+
+
+## Implementation checkpoint — PR #230
+
+The first empty-schema implementation is in PR #230:
+- 11 empty InnoDB tables, including club-submitted proposals and dedicated global catalogue audit.
+- Guarded CLI `--preview|--apply` installer.
+- Schema-state verification for parent tables, table set/engines, column contracts, primary keys, foreign-key counts and global-exercise CHECK constraints.
+- MySQL fixture tests for preview non-mutation, empty migration, idempotence, foreign keys, mode/profile consistency, global-only exercise mappings, proposals, audit and malformed-schema rejection.
+
+This is still a review branch. It does not seed data or change existing equipment/exercise links. Production is untouched. The migration test is included in `mysql-migration-tests.yml`; CI result is pending.
