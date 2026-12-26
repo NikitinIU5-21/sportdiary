@@ -132,7 +132,7 @@ Compatibility is revision-specific. Re-evaluating a new profile revision creates
 
 ### 2.10 Audit
 
-Use the project's existing canonical audit mechanism after inspecting its deployed schema. Record actor, entity, previous/new revision and timestamp for curator/admin configuration changes. This is a configuration audit only, not equipment usage history.
+The existing `club_admin_audit` is specialized for club-admin account lifecycle events (create/disable/enable/password reset) and cannot safely represent global profile/revision/compatibility changes. Reuse its transaction-and-actor-validation conventions, but add a dedicated global catalogue audit table (or a verified generic audit service if one is found) with actor, entity type/ID, action, previous/new revision, reason and timestamp. Record curator approvals and club proposals/configuration changes. This is a configuration audit only, not equipment usage history.
 
 ## 3. API boundaries
 
@@ -223,8 +223,8 @@ Permission model is decided:
 - Club administrators cannot approve or directly edit global catalogue records.
 
 Remaining technical checks before executable DDL:
-1. Identify the canonical deployed audit helper/table for catalogue administration.
-2. Confirm production MySQL version and CHECK constraint behaviour; retain application-level validation either way.
+1. Audit finding: `club_admin_audit` is purpose-built for club-admin account lifecycle events, so it is not a suitable direct sink for catalogue changes. Design a dedicated global catalogue audit table unless a generic audit service is verified.
+2. CI currently tests against MySQL 8.0. Production REG.RU MySQL version and CHECK constraint behaviour remain to be verified; retain application-level validation regardless.
 3. Implement strict composite FK for local mode configuration.
 
 Do not implement until these technical checks and the physical model are reviewed.
