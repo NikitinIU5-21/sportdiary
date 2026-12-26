@@ -1950,6 +1950,22 @@ class DeletionSchemaOperation(unittest.TestCase):
                 backup.assert_not_called()
 
 class StagingInventory(unittest.TestCase):
+    def test_empty_staging_reclaimed_without_removing_nonempty_or_unknown(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store=Path(tmp)
+            root=store/"staged-release-v1"
+            root.mkdir(mode=0o700)
+            for rid in ("a"*64,"b"*64,"c"*64):
+                (root/rid).mkdir(mode=0o700)
+            (root/("c"*64)/"part-0000").write_bytes(b"keep")
+            (root/"unknown").mkdir(mode=0o700)
+            stage=r.stage_path(store,"d"*64)
+            self.assertTrue(stage.is_dir())
+            self.assertFalse((root/("a"*64)).exists())
+            self.assertFalse((root/("b"*64)).exists())
+            self.assertEqual((root/("c"*64)/"part-0000").read_bytes(),b"keep")
+            self.assertTrue((root/"unknown").is_dir())
+
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
