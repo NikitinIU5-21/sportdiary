@@ -21,5 +21,5 @@ try{
   echo "EQUIPMENT_COMPATIBILITY_SCHEMA_READY\n";
  }
 }catch(Throwable $e){
- fwrite(STDERR,"EQUIPMENT_COMPATIBILITY_MIGRATION_FAILED (inspect schema before retry)\n");exit(1);
+ fwrite(STDERR,"EQUIPMENT_COMPATIBILITY_MIGRATION_FAILED: ".get_class($e)." - ".$e->getMessage()."\n");exit(1);
 }
