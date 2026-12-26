@@ -56,7 +56,7 @@ function equipmentCompatibilityState(PDO $db): string {
  ];
  foreach($wantedPrimary as $t=>$columns)if(($primary[$t]??null)!==$columns)throw new RuntimeException('Equipment compatibility primary key mismatch');
  $fkCounts=['equipment_profile_revisions'=>2,'equipment_profile_modes'=>1,'equipment_mode_patterns'=>2,'exercise_movement_patterns'=>2,'gym_equipment_profile_links'=>3,'gym_equipment_mode_config'=>2,'exercise_equipment_compatibility'=>3,'equipment_catalog_proposals'=>4,'equipment_catalog_audit'=>1];
- $fks=query($db,'SELECT TABLE_NAME,COUNT(*) AS n FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('.EQUIPMENT_COMPATIBILITY_TABLES.') AND REFERENCED_TABLE_NAME IS NOT NULL GROUP BY TABLE_NAME')->fetchAll(PDO::FETCH_KEY_PAIR);
+ $fks=query($db,'SELECT TABLE_NAME,COUNT(DISTINCT CONSTRAINT_NAME) AS n FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('.EQUIPMENT_COMPATIBILITY_TABLES.') AND REFERENCED_TABLE_NAME IS NOT NULL GROUP BY TABLE_NAME')->fetchAll(PDO::FETCH_KEY_PAIR);
  foreach($fkCounts as $t=>$n)if((int)($fks[$t]??0)!==$n)throw new RuntimeException('Equipment compatibility foreign key mismatch');
  $checks=query($db,"SELECT TABLE_NAME,CONSTRAINT_NAME FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA=DATABASE() AND TABLE_NAME IN (".EQUIPMENT_COMPATIBILITY_TABLES.") AND CONSTRAINT_TYPE='CHECK'")->fetchAll(PDO::FETCH_KEY_PAIR);
  foreach(['exercise_movement_patterns'=>'exercise_movement_patterns_global_owner_chk','exercise_equipment_compatibility'=>'exercise_equipment_compatibility_global_owner_chk'] as $t=>$name){
