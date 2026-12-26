@@ -16,8 +16,8 @@ function equipmentCompatibilityCli(string $mode):string{
  try{
   $pipes=[];$proc=proc_open([PHP_BINARY,__DIR__.'/../lift-diary-private/migrate-equipment-compatibility.php',$mode,$config],[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes);
   if(!is_resource($proc))throw new RuntimeException('Unable to start equipment compatibility migration CLI');
-  fclose($pipes[0]);$stdout=stream_get_contents($pipes[1]);fclose($pipes[1]);stream_get_contents($pipes[2]);fclose($pipes[2]);$status=proc_close($proc);
-  if($status!==0)throw new RuntimeException('Equipment compatibility migration CLI failed');
+  fclose($pipes[0]);$stdout=stream_get_contents($pipes[1]);fclose($pipes[1]);stream_get_contents($stderr=stream_get_contents($pipes[2]);fclose($pipes[2]);$status=proc_close($proc);
+  if($status!==0)throw new RuntimeException('Equipment compatibility migration CLI failed: '.trim($stderr));
   return $stdout;
  }finally{if(is_file($config))unlink($config);}
 }
