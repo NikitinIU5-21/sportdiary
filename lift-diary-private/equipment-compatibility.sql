@@ -73,7 +73,8 @@ CREATE TABLE exercise_movement_patterns (
  PRIMARY KEY (owner,exercise_id,pattern_id),
  KEY exercise_movement_patterns_pattern (pattern_id),
  CONSTRAINT exercise_movement_patterns_exercise_fk FOREIGN KEY (owner,exercise_id) REFERENCES exercises(owner,id),
- CONSTRAINT exercise_movement_patterns_pattern_fk FOREIGN KEY (pattern_id) REFERENCES movement_patterns(id)
+ CONSTRAINT exercise_movement_patterns_pattern_fk FOREIGN KEY (pattern_id) REFERENCES movement_patterns(id),
+ CONSTRAINT exercise_movement_patterns_global_owner_chk CHECK (owner='')
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE gym_equipment_profile_links (
@@ -126,7 +127,8 @@ CREATE TABLE exercise_equipment_compatibility (
  KEY exercise_equipment_compatibility_mode (profile_id,profile_revision,mode_id,status),
  CONSTRAINT exercise_equipment_compatibility_exercise_fk FOREIGN KEY (owner,exercise_id) REFERENCES exercises(owner,id),
  CONSTRAINT exercise_equipment_compatibility_mode_fk FOREIGN KEY (profile_id,profile_revision,mode_id) REFERENCES equipment_profile_modes(profile_id,profile_revision,mode_id),
- CONSTRAINT exercise_equipment_compatibility_reviewer_fk FOREIGN KEY (reviewed_by) REFERENCES accounts(login)
+ CONSTRAINT exercise_equipment_compatibility_reviewer_fk FOREIGN KEY (reviewed_by) REFERENCES accounts(login),
+ CONSTRAINT exercise_equipment_compatibility_global_owner_chk CHECK (owner='')
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE equipment_catalog_proposals (
