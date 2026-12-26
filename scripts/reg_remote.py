@@ -1206,8 +1206,13 @@ def secure_dir(path):
 def stage_path(store,rid):
     root=secure_dir(store/"staged-release-v1")
     path=root/rid
-    # Limit storage. Never delete an unknown or interrupted deployment automatically.
+    # Empty, correctly named staging directories contain no resumable bytes.
+    # Called under operation.lock; rmdir never removes a nonempty directory.
     if not path.exists():
+        for candidate in sorted(root.iterdir()):
+            if re.fullmatch(r"[0-9a-f]{64}",candidate.name) and not candidate.is_symlink() and candidate.is_dir() and not any(candidate.iterdir()):
+                candidate.rmdir()
+                print("EMPTY_STAGING_REMOVED="+candidate.name,flush=True)
         require(len(list(root.iterdir()))<4,"Staging store full; inspect old staging directories")
     return secure_dir(path)
 
@@ -1263,10 +1268,10 @@ def staging_inventory(home,store,payload):
 def stage_status(home,store,payload,source):
     spec,rid,total=staging_spec(payload)
     require(source.read(1)=="","Unexpected staging payload")
-    stage=stage_path(store,rid)
-    # Verify live baseline before accepting any bytes.
+    # Verify live baseline before creating or cleaning staging directories.
     require(all(current(safe_path(home,n))==h for n,h in spec["baseline"].items()),"Baseline differs before staging")
     require(all(current(safe_path(home,n)) is None for n in spec["target"].keys()-spec["baseline"].keys()),"New file conflicts before staging")
+    stage=stage_path(store,rid)
     present=[i for i,p in enumerate(spec["parts"]) if valid_part(part_path(stage,i),p)]
     remaining=total-sum(spec["parts"][i]["size"] for i in present)
     require(shutil.disk_usage(stage).free>=remaining+2*total+64*1024*1024,"Insufficient disk space for staging and installation")
