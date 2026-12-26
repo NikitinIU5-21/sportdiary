@@ -45,9 +45,20 @@ export async function mountSimplePresence(host,m,initial=null){
   const units=model.instances.filter(i=>!i.archived),n=units.filter(i=>i.confirmed).length;
   host.presenceModel=model;
   const toggle=i=>'<button type="button" data-presence="'+esc(i.id)+'" aria-pressed="'+i.confirmed+'">'+(i.confirmed?'✓ Подтверждён':'Не подтверждён')+'</button>';
-  host.innerHTML='<div class="stack">'+(units.length===1?toggle(units[0]):'<button type="button" data-presence-all aria-pressed="'+(n===model.quantity)+'">Подтверждено '+n+' из '+model.quantity+'</button><details><summary>Экземпляры</summary>'+units.map(i=>'<div class="actions"><small>'+esc(i.code)+'</small>'+toggle(i)+'</div>').join('')+'</details>')+'<small role="status"></small></div>';
+  host.innerHTML='<div class="stack"><div class="actions"><strong>Подтверждено '+n+' из '+model.quantity+'</strong><button type="button" data-add-one aria-label="Добавить один подтверждённый экземпляр">+</button><input type="number" min="1" max="100" step="1" value="1" data-add-count-input aria-label="Сколько экземпляров добавить"><button type="button" data-add-count>Добавить</button></div>'+(units.length?'<details'+(units.length===1?'':'')+'><summary>Экземпляры ('+units.length+')</summary>'+units.map(i=>'<div class="actions"><small>'+esc(i.code)+'</small>'+toggle(i)+'</div>').join('')+'</details>':'<small>Экземпляров пока нет.</small>')+'<small role="status"></small></div>';
   host.onclick=async e=>{
-   const b=e.target.closest('[data-presence],[data-presence-all]');if(!b||busy)return;e.stopPropagation();
+   const addOne=e.target.closest('[data-add-one]'),addCount=e.target.closest('[data-add-count]');
+   const b=e.target.closest('[data-presence],[data-presence-all]');
+   if(!addOne&&!addCount&&!b||busy)return;e.stopPropagation();
+   if(addOne||addCount){
+    const input=host.querySelector('[data-add-count-input]'),count=addOne?1:Number(input?.value);
+    if(!Number.isInteger(count)||count<1||count>100){host.querySelector('[role=status]').textContent='Укажи количество от 1 до 100.';return;}
+    busy=true;host.inert=true;
+    try{await request(endpoint,{action:'add-confirmed',gymId:m.gymId,equipmentId:m.id,count,revision:model.revision,requestId:crypto.randomUUID()});await load();}
+    catch(err){host.querySelector('[role=status]').textContent=err.message;}
+    finally{busy=false;host.inert=false;}
+    return;
+   }
    const all=b.hasAttribute('data-presence-all'),i=units.find(x=>x.id===b.dataset.presence);if(!all&&!i)return;
    const changes=(all?units:[i]).map(x=>({id:x.id,revision:x.revision,confirmed:all?n!==model.quantity:!x.confirmed}));if(!changes.length)return;
    busy=true;host.inert=true;
