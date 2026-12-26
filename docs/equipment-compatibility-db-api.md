@@ -149,8 +149,10 @@ Proposed routes (adapt exact dispatcher syntax to current API conventions):
 - `PUT /api/gym/admin/equipment-profile` — link club equipment to a profile revision and configure modes.
 
 Permissions:
-- Global pattern/profile creation and global compatibility approval: designated catalogue curator/platform permission only.
-- Club admin: may propose mapping and configure only equipment in managed clubs.
+- Global catalogue owner and approver: platform super-administrator only. This role controls global movement patterns, equipment profiles, profile revisions and global compatibility approvals.
+- Club admins may submit proposals for a new/changed global profile or compatibility rule, and may link/configure equipment only within clubs they manage. Their submissions remain draft/suggested until approved by the platform super-administrator.
+- Club admins cannot create or edit approved global profiles, approve global profile revisions, or confirm global compatibility relations.
+- Club admins may confirm only local equipment configuration (for example, which already-approved modes are actually available on their installed equipment), within their club scope.
 - Athlete/public QR: confirmed and club-enabled compatibility only.
 - Preserve temporary-account restrictions and existing club access checks.
 
@@ -178,7 +180,7 @@ After comparison fixtures pass, integrate incrementally:
 
 ## 5. Migration and rollout
 
-1. Confirm this proposal against production MySQL version, permissions and audit conventions.
+1. Confirm this proposal against production MySQL version and audit conventions. Permission ownership is decided: platform super-administrator owns/approves the global catalogue; club admins submit proposals and configure only their own club equipment.
 2. Add CLI-only schema preflight with `--preview|--apply`; refuse partial/incompatible schema.
 3. First migration creates empty tables only. No seeds, profile links, exercise metadata or legacy link changes.
 4. Add MySQL fixtures for FKs, uniqueness, revision immutability, permissions, rollback and idempotent preview.
@@ -203,7 +205,9 @@ No production SQL is run as part of this proposal.
 - disabled local mode yields no availability;
 - club A cannot access or mutate club B mapping;
 - club admin cannot approve global profile/compatibility;
-- curator actions produce audit;
+- club admin can submit a proposal but it remains non-public until super-admin approval;
+- club admin can configure enabled modes only for equipment in managed clubs;
+- platform super-admin actions produce audit;
 - suggested/rejected/needs_review never appear in athlete availability;
 - legacy `exerciseIds` behaviour unchanged;
 - duplicate legacy/profile-derived links collapse deterministically;
@@ -212,13 +216,18 @@ No production SQL is run as part of this proposal.
 
 ## 7. Decisions required before executable DDL
 
-1. Confirm which existing role/permission is the global catalogue curator; do not assume platform admin by default.
-2. Identify the canonical deployed audit helper/table for catalogue administration.
-3. Decide whether club admins can propose profile mapping in release one, or whether proposals are curator-only.
-4. Confirm production MySQL version and CHECK constraint behaviour; retain app-level validation either way.
-5. Approve strict composite FK for local mode configuration (recommended).
+Permission model is decided:
+- Platform super-administrator owns the global catalogue and is the sole approver of global profiles, revisions, movement patterns and global compatibility.
+- Club administrators may submit profile/compatibility proposals and configure their own club's installed equipment and enabled modes.
+- Club proposals remain draft/suggested and never become athlete-visible until approved by the platform super-administrator.
+- Club administrators cannot approve or directly edit global catalogue records.
 
-Do not implement until the physical model and these permission/audit decisions are reviewed.
+Remaining technical checks before executable DDL:
+1. Identify the canonical deployed audit helper/table for catalogue administration.
+2. Confirm production MySQL version and CHECK constraint behaviour; retain application-level validation either way.
+3. Implement strict composite FK for local mode configuration.
+
+Do not implement until these technical checks and the physical model are reviewed.
 
 ## 8. Out of scope
 
