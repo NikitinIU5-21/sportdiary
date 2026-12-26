@@ -11,7 +11,7 @@ test("movement pattern IDs are unique", () => {
   assert.equal(new Set(ids).size, ids.length);
 });
 
-test("six Boomerang back equipment profiles have valid structure", () => {
+test("five Boomerang back equipment profiles have valid structure", () => {
   assert.equal(boomerangBackMovementProfiles.length, 5);
   assert.deepEqual(validateMovementProfileData(), []);
 });
