@@ -39,7 +39,7 @@ function equipmentCompatibilityState(PDO $db): string {
   $actual[$t][$c]=strtolower($r['COLUMN_TYPE']);
   $wantNullable=in_array($c,$nullable[$t]??[],true)?'YES':'NO';
   if($r['IS_NULLABLE']!==$wantNullable)throw new RuntimeException('Equipment compatibility nullability mismatch');
-  if(in_array($c,['id','owner','exercise_id','profile_id','mode_id','pattern_id','equipment_id','gym_id','proposer_login','reviewed_by','actor_login','created_by'],true)&&$r['COLLATION_NAME']!=='ascii_bin')throw new RuntimeException('Equipment compatibility ID collation mismatch');
+  if((($c==='id'&&$t!=='equipment_catalog_audit')||in_array($c,['owner','exercise_id','profile_id','mode_id','pattern_id','equipment_id','gym_id','proposer_login','reviewed_by','actor_login','created_by'],true))&&$r['COLLATION_NAME']!=='ascii_bin')throw new RuntimeException('Equipment compatibility ID collation mismatch');
   if(in_array($c,['profile_data','mode_data','reason_codes','evidence','payload','metadata','previous_revision','new_revision','profile_revision','revision','current_revision','enabled','created_at','updated_at','reviewed_at'],true)&&$r['COLLATION_NAME']!==null)throw new RuntimeException('Equipment compatibility numeric/binary column mismatch');
   if($t==='equipment_catalog_audit'&&$c==='id'&&(!str_contains($r['EXTRA'],'auto_increment')))throw new RuntimeException('Equipment catalogue audit ID mismatch');
  }
