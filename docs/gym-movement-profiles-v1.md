@@ -54,7 +54,7 @@ All profiles are marked `functional-profile-proposed`. They are not verified cla
 
 ## Pilot acceptance criteria
 
-- Six unique equipment/profile records exist.
+- Five unique equipment/profile records with confirmed stable IDs exist.
 - Every primary/secondary pattern resolves in the pattern dictionary.
 - Muscle keys use the existing taxonomy and roles are valid.
 - Profile IDs and equipment IDs are unique.
