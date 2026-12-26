@@ -26,7 +26,7 @@ test("profiles distinguish vertical pull, horizontal pull and shoulder extension
 });
 
 test("unverified associations remain empty instead of being inferred from broad muscle groups", () => {
-  for (const id of ["boomerang-006", "boomerang-008", "boomerang-018"]) {
+  for (const id of ["boomerang-001", "boomerang-006", "boomerang-008", "boomerang-018"]) {
     const profile = boomerangBackMovementProfiles.find(x => x.equipmentId === id);
     assert.deepEqual(profile.exerciseIds, []);
   }
