@@ -1219,6 +1219,47 @@ def part_path(stage,i):
 def valid_part(path,part):
     return path.is_file() and path.stat().st_size==part["size"] and digest(path)==part["sha256"]
 
+def staging_inventory(home,store,payload):
+    require(payload.get("apply") is False,"Staging inventory is strictly read-only")
+    baseline=manifest(payload.get("baseline"))
+    require(all(current(safe_path(home,name))==value for name,value in baseline.items()),
+            "Installed baseline differs; refusing staging inventory")
+    root=store/"staged-release-v1"
+    if root.is_symlink():
+        raise RuntimeError("Unsafe staging root")
+    if not root.exists():
+        print("STAGING_ROOT_PRESENT=0",flush=True)
+        print("STAGING_DIRECTORY_COUNT=0",flush=True)
+        return
+    require(root.is_dir(),"Staging root is not a directory")
+    entries=sorted(root.iterdir(),key=lambda p:p.name)
+    require(len(entries)<=100,"Unexpected staging directory count")
+    now=datetime.datetime.now(datetime.timezone.utc).timestamp()
+    report=[]
+    for path in entries:
+        require(not path.is_symlink(),"Symlink in staging root")
+        require(path.is_dir(),"Unexpected non-directory staging entry")
+        st=path.stat()
+        files=[]
+        total=0
+        for child in sorted(path.iterdir(),key=lambda p:p.name):
+            require(not child.is_symlink(),"Symlink in staging directory")
+            if child.is_file():
+                size=child.stat().st_size
+                total+=size
+                valid_name=bool(re.fullmatch(r"part-[0-9]{4}",child.name))
+                item={"name":child.name,"bytes":size,"kind":"part" if valid_name else "unexpected"}
+                if valid_name:
+                    item["sha256"]=digest(child)
+                files.append(item)
+            else:
+                files.append({"name":child.name,"kind":"unexpected-directory"})
+        report.append({"release_id":path.name,"age_seconds":max(0,int(now-st.st_mtime)),
+                       "directory_bytes":total,"files":files})
+    print("STAGING_ROOT_PRESENT=1",flush=True)
+    print("STAGING_DIRECTORY_COUNT="+str(len(report)),flush=True)
+    print("STAGING_INVENTORY_JSON="+json.dumps(report,sort_keys=True,separators=(",",":")),flush=True)
+
 def stage_status(home,store,payload,source):
     spec,rid,total=staging_spec(payload)
     require(source.read(1)=="","Unexpected staging payload")
@@ -1330,7 +1371,9 @@ def main():
     require(not lock.is_symlink(), "Unsafe lock")
     with lock.open("a") as f:
         fcntl.flock(f,fcntl.LOCK_EX | fcntl.LOCK_NB)
-        if payload["operation"]=="stage_status":
+        if payload["operation"]=="staging_inventory":
+            staging_inventory(home,store,payload)
+        elif payload["operation"]=="stage_status":
             stage_status(home,store,payload,sys.stdin)
         elif payload["operation"]=="stage_part":
             stage_part(store,payload,sys.stdin)
