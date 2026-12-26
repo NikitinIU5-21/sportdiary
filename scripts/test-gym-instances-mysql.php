@@ -95,9 +95,18 @@ regCheck((int)query($db,'SELECT COUNT(*) FROM gym_equipment_instances WHERE equi
 $save->revision=1;$save->quantity=3;
 regCall(fn()=>gymEndpoint($db,$admin,'/api/gym/admin',true,$save));
 regCheck((int)query($db,'SELECT COUNT(*) FROM gym_equipment_instances WHERE equipment_id=? AND presence_confirmed=0',$saveId)->fetchColumn()===3,'Quantity increase failed');
-$save->revision=2;$save->quantity=2;
+$add=(object)['gymId'=>'boomerang','equipmentId'=>$saveId,'count'=>2,'revision'=>2,'requestId'=>'55555555-5555-4555-8555-555555555555'];
+$added=gymRegistryAddConfirmed($db,$admin,$add);
+regCheck($added['confirmedCount']===2&&$added['quantity']===3&&$added['activeCount']===3,'Adding count should confirm existing pending instances first');
+$replay=gymRegistryAddConfirmed($db,$admin,$add);
+regCheck($replay['confirmedCount']===2&&$replay['activeCount']===3,'Add request retry duplicated instances');
+$add2=(object)['gymId'=>'boomerang','equipmentId'=>$saveId,'count'=>2,'revision'=>2,'requestId'=>'66666666-6666-4666-8666-666666666666'];
+$added=gymRegistryAddConfirmed($db,$admin,$add2);
+regCheck($added['confirmedCount']===4&&$added['activeCount']===4&&$added['quantity']===4,'Adding beyond pending must create and confirm new instances');
+regCheck((int)query($db,'SELECT COUNT(*) FROM gym_equipment_presence_audit WHERE equipment_id=? AND is_confirmed=1',$saveId)->fetchColumn()===4,'Add action audit missing');
+$save->revision=3;$save->quantity=2;
 regCall(fn()=>gymEndpoint($db,$admin,'/api/gym/admin',true,$save),409);
-regCheck((int)query($db,'SELECT revision FROM gym_equipment WHERE id=?',$saveId)->fetchColumn()===2,'Rejected reduction changed revision');
+regCheck((int)query($db,'SELECT revision FROM gym_equipment WHERE id=?',$saveId)->fetchColumn()===3,'Rejected reduction changed revision');
 echo "GYM_SIMPLE_PRESENCE_PROVISION_OK\n";
 
 echo "GYM_CLUB_INVENTORY_BATCH_OK\n";
