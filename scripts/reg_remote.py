@@ -2198,13 +2198,26 @@ def backup_lifecycle(home,store,payload):
 
 def backup_inventory(home,store,payload):
     """Read backup metadata and verify hashes without exporting backup contents."""
+    diagnostic=payload.get("operation")=="backup_inventory_diagnostic"
     require(set(payload)=={"operation","apply","baseline_commit","baseline","gym_pass_baseline"}
-            and payload["operation"]=="backup_inventory" and payload["apply"] is False,
+            and payload["operation"] in {"backup_inventory","backup_inventory_diagnostic"} and payload["apply"] is False,
             "Invalid read-only backup inventory payload")
     require(COMMIT.fullmatch(payload["baseline_commit"]),"Invalid backup inventory baseline")
     expected=manifest(payload["baseline"])
-    require(expected and all(current(safe_path(home,name))==value for name,value in expected.items()),
-            "Installed application differs from reviewed baseline")
+    require(bool(expected),"Empty reviewed baseline manifest")
+    mismatches=[]
+    for name,value in expected.items():
+        actual=current(safe_path(home,name))
+        if actual!=value:
+            mismatches.append((name,value,actual))
+    if not diagnostic:
+        require(not mismatches,"Installed application differs from reviewed baseline")
+    print("BACKUP_DIAGNOSTIC_BASELINE_COMMIT="+payload["baseline_commit"],flush=True)
+    print("BACKUP_DIAGNOSTIC_FILE_MISMATCH_COUNT="+str(len(mismatches)),flush=True)
+    for index,(name,want,actual) in enumerate(mismatches,1):
+        print("BACKUP_DIAGNOSTIC_FILE_%03d=%s|EXPECTED=%s|ACTUAL=%s"%(index,name,want,actual or "MISSING"),flush=True)
+    if diagnostic:
+        print("BACKUP_DIAGNOSTIC_MODE_READ_ONLY=1",flush=True)
     for label,path in (("HOME",home),("BACKUP",store)):
         fs=os.statvfs(path)
         print("BACKUP_INVENTORY_"+label+"_AVAILABLE_BYTES="+str(fs.f_bavail*fs.f_frsize),flush=True)
@@ -2496,6 +2509,7 @@ def backup_inventory(home,store,payload):
     except (OSError,ValueError,RuntimeError,TypeError,KeyError):
         print("BACKUP_ROTATION_PLAN_BLOCKED",flush=True)
     print("BACKUP_INVENTORY_READ_ONLY",flush=True)
+    if diagnostic: print("BACKUP_DIAGNOSTIC_COMPLETED=1",flush=True)
 
 
 def retention_cron(home,store,payload):
