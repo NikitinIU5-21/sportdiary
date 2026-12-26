@@ -2567,7 +2567,7 @@ def dispatch(home,store,payload):
         auth_schema(home,store,payload)
     elif mode == "retention_cron":
         retention_cron(home,store,payload)
-    elif mode == "backup_inventory":
+    elif mode in {"backup_inventory","backup_inventory_diagnostic"}:
         backup_inventory(home,store,payload)
     elif mode in {"backup_rotation_preview","backup_rotation_apply","backup_daily"}:
         backup_lifecycle(home,store,payload)
