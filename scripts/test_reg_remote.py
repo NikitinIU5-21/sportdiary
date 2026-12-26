@@ -1949,6 +1949,44 @@ class DeletionSchemaOperation(unittest.TestCase):
                 else:r.deletion_schema_operation(self.home,self.store,p)
                 backup.assert_not_called()
 
+class StagingInventory(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.home=Path(self.temp.name)
+        for root in r.ROOTS:
+            (self.home/root).mkdir(parents=True)
+        self.store=r.private_root(self.home)
+        self.baseline_name=r.ROOTS[0]+"/index.html"
+        (self.home/self.baseline_name).write_bytes(b"installed")
+        self.payload={"apply":False,"baseline":{self.baseline_name:h(b"installed")}}
+
+    def test_inventory_reports_parts_without_mutating_staging(self):
+        root=self.store/"staged-release-v1"
+        root.mkdir(mode=0o700)
+        rid="a"*64
+        stage=root/rid
+        stage.mkdir(mode=0o700)
+        (stage/"part-0000").write_bytes(b"verified sample")
+        (stage/"incoming-interrupted").write_bytes(b"partial")
+        before={p.name:(p.stat().st_size,p.stat().st_mtime_ns) for p in stage.iterdir()}
+        output=io.StringIO()
+        with patch("sys.stdout",output):
+            r.staging_inventory(self.home,self.store,self.payload)
+        report=json.loads(next(x.split("=",1)[1] for x in output.getvalue().splitlines() if x.startswith("STAGING_INVENTORY_JSON=")))
+        self.assertEqual(len(report),1)
+        self.assertEqual(report[0]["release_id"],rid)
+        self.assertEqual(report[0]["directory_bytes"],len(b"verified sample")+len(b"partial"))
+        self.assertEqual({p.name:(p.stat().st_size,p.stat().st_mtime_ns) for p in stage.iterdir()},before)
+        self.assertEqual({x["name"]:x["kind"] for x in report[0]["files"]},
+                         {"incoming-interrupted":"unexpected","part-0000":"part"})
+
+    def test_inventory_requires_read_only_and_matching_production_baseline(self):
+        with self.assertRaises(RuntimeError):
+            r.staging_inventory(self.home,self.store,{**self.payload,"apply":True})
+        with self.assertRaises(RuntimeError):
+            r.staging_inventory(self.home,self.store,{"apply":False,"baseline":{self.baseline_name:h(b"wrong")}})
+
 
 if __name__=="__main__":
     unittest.main()
