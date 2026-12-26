@@ -2158,7 +2158,10 @@ def backup_lifecycle(home,store,payload):
     require(type(payload.get("apply")) is bool,"Explicit backup lifecycle mode required")
     if mode=="backup_rotation_preview":
         require(set(payload)==required and payload["apply"] is False,"Rotation Preview is read-only")
-        print("BACKUP_ROTATION_PLAN_JSON="+json.dumps(rotation_plan(home,store,payload["baseline_commit"],payload["baseline"]),sort_keys=True),flush=True)
+        plan=rotation_plan(home,store,payload["baseline_commit"],payload["baseline"])
+        print("BACKUP_ROTATION_PLAN_JSON="+json.dumps(plan,sort_keys=True),flush=True)
+        # GitHub log secret masking can redact a contiguous SHA substring. Emit a spaced copy for exact manual approval.
+        print("BACKUP_ROTATION_PLAN_SHA256_SPACED="+" ".join(plan["plan_sha256"]),flush=True)
         print("BACKUP_ROTATION_PREVIEW_ONLY",flush=True)
     elif mode=="backup_rotation_apply":
         require(set(payload)==required|{"plan_sha256","confirmation"} and payload["apply"] is True and
