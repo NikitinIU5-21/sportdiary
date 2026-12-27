@@ -91,7 +91,7 @@ CREATE TABLE gym_equipment_profile_links (
  KEY gym_equipment_profile_link_profile (profile_id,profile_revision),
  CONSTRAINT gym_equipment_profile_link_equipment_fk FOREIGN KEY (equipment_id) REFERENCES gym_equipment(id),
  CONSTRAINT gym_equipment_profile_link_profile_fk FOREIGN KEY (profile_id,profile_revision) REFERENCES equipment_profile_revisions(profile_id,revision),
- CONSTRAINT gym_equipment_profile_link_reviewer_fk FOREIGN KEY (reviewed_by) REFERENCES accounts(login) ON DELETE SET NULL ON DELETE SET NULL
+ CONSTRAINT gym_equipment_profile_link_reviewer_fk FOREIGN KEY (reviewed_by) REFERENCES accounts(login) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE gym_equipment_mode_config (
