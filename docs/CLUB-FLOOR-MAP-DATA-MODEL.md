@@ -426,3 +426,15 @@ Browser acceptance 32be838 exercises actual inventory dialog in Chromium and Web
 CI #1726: browser acceptance passed; MySQL reached analytics fixture but failed because preceding archive test revoked all eligible QR tokens. Fixture now reconfirms restored instances and issues new tokens, asserting old tokens remain revoked. Production code unchanged by this fix; rerun pending.
 
 CI #1727 and browser #47 passed on 0e2f8c5. Final review identified changed-model-set retry loophole; club creation now compares entire existing batch model/count map and rejects mismatch (409). Regression added; fresh CI required before merge.
+
+
+## 69. Named room-plan variants
+
+- The editor's existing **Варианты планировки** panel now uses server-persisted snapshots scoped to the selected club and room.
+- A variant stores the room geometry and the physical equipment placements as a snapshot; it does not replace the live draft or published revision when saved.
+- **Сохранить вариант** creates a variant when none is selected. When a saved variant is selected, the same action updates that record, including its name; it never creates a duplicate during rename.
+- Selecting an entry in the dropdown only selects it and fills the name field. **Загрузить** copies the selected snapshot into the editor and marks the draft dirty; the user must explicitly save the draft before publishing.
+- **Удалить** removes only the selected variant. Variant names are unique within a room (case-insensitive database collation).
+- Variants are isolated by gym and room. API operations reuse the existing club-management ACL, validate room ownership and active physical equipment, and reject duplicate names or stale/missing variant IDs.
+- The additive `gym_floor_plan_variants` InnoDB table is installed by the existing guarded `migrate-gym-floor-map.php --preview|--apply` workflow. Preview reports both core map schema and variants schema states; Apply requires the existing release safeguards and verifies the new schema marker.
+- Browser acceptance covers create, rename-in-place, select, load-to-editor, save-draft and delete. The live production migration and manual acceptance remain pending until an explicitly authorized release.
