@@ -332,8 +332,8 @@ def manifest(obj):
 def current(p):
     return digest(p) if p.exists() else None
 
-FLOOR_MAP_FILES = set(["lift-diary-private/account-purge-fk-contract.json","lift-diary-private/account-purge.php","lift-diary-private/api.php","lift-diary-private/gym-floor-map-draft.php","lift-diary-private/gym-floor-map-endpoint.php","lift-diary-private/gym-floor-map-geometry.php","lift-diary-private/gym-floor-map-publication.php","lift-diary-private/gym-floor-map.php","lift-diary-private/gym-floor-map.sql","lift-diary-private/migrate-gym-floor-map.php","www/mysportdairy.ru/app.js","www/mysportdairy.ru/boomerang-floor-plan-v8-5-club-equipment-photos.html","www/mysportdairy.ru/gym-floor-map-adapter.mjs","www/mysportdairy.ru/gym-floor-map-client.mjs","www/mysportdairy.ru/gym-floor-map-editor-session.mjs","www/mysportdairy.ru/gym-floor-map-editor.js","www/mysportdairy.ru/gym-floor-map-editor.css","www/mysportdairy.ru/gym-floor-map-view.mjs","www/mysportdairy.ru/gym.js","www/mysportdairy.ru/sw.js"])
-FLOOR_MAP_NEW = set(["lift-diary-private/gym-floor-map-draft.php","lift-diary-private/gym-floor-map-endpoint.php","lift-diary-private/gym-floor-map-geometry.php","lift-diary-private/gym-floor-map-publication.php","lift-diary-private/gym-floor-map.php","lift-diary-private/gym-floor-map.sql","lift-diary-private/migrate-gym-floor-map.php","www/mysportdairy.ru/boomerang-floor-plan-v8-5-club-equipment-photos.html","www/mysportdairy.ru/gym-floor-map-adapter.mjs","www/mysportdairy.ru/gym-floor-map-client.mjs","www/mysportdairy.ru/gym-floor-map-editor-session.mjs","www/mysportdairy.ru/gym-floor-map-editor.js","www/mysportdairy.ru/gym-floor-map-editor.css","www/mysportdairy.ru/gym-floor-map-view.mjs"])
+FLOOR_MAP_FILES = set(["lift-diary-private/gym-floor-map-endpoint.php","lift-diary-private/gym-floor-map-variants.php","lift-diary-private/gym-floor-map-variants.sql","lift-diary-private/migrate-gym-floor-map.php","www/mysportdairy.ru/gym-floor-map-client.mjs","www/mysportdairy.ru/gym-floor-map-editor-session.mjs","www/mysportdairy.ru/gym-floor-map-editor.js","www/mysportdairy.ru/sw.js"])
+FLOOR_MAP_NEW = set(["lift-diary-private/gym-floor-map-variants.php","lift-diary-private/gym-floor-map-variants.sql"])
 
 def plan(home, payload):
     old, new = manifest(payload["baseline"]), manifest(payload["target"])
@@ -516,7 +516,7 @@ def run_floor_map_migration(home,store,blobs,apply=False):
     require(config.is_file() and not config.is_symlink(),"Missing server config")
     with tempfile.TemporaryDirectory(prefix=".floor-map-install-",dir=store) as tmp:
         folder=Path(tmp)
-        for name in ("gym-floor-map.php","gym-floor-map.sql","migrate-gym-floor-map.php"):
+        for name in ("gym-floor-map.php","gym-floor-map.sql","gym-floor-map-variants.php","gym-floor-map-variants.sql","migrate-gym-floor-map.php"):
             atomic_copy(folder/name,blobs[ROOTS[1]+"/"+name],0o600)
         for name in ("storage.php","validation.php","gym.php"):
             atomic_copy(folder/name,safe_path(home,ROOTS[1]+"/"+name),0o600)
@@ -526,7 +526,7 @@ def run_floor_map_migration(home,store,blobs,apply=False):
             raise RuntimeError("Floor map migration refused; inspect schema before retry") from None
         lines=result.stdout.decode("utf-8","replace").splitlines()
         if apply:
-            require(lines==["GYM_FLOOR_MAP_SCHEMA_READY"],"Invalid floor map Apply result")
+            require(lines==["GYM_FLOOR_MAP_SCHEMA_READY","GYM_FLOOR_MAP_VARIANTS_SCHEMA_READY"],"Invalid floor map Apply result")
             return "ready"
         require(len(lines)==2 and lines[0] in {"GYM_FLOOR_MAP_SCHEMA_STATE=PENDING","GYM_FLOOR_MAP_SCHEMA_STATE=READY"} and lines[1]=="GYM_FLOOR_MAP_PREVIEW_OK","Invalid floor map Preview result")
         return lines[0].split("=")[1].lower()
