@@ -12,7 +12,7 @@ const server=http.createServer(async(req,res)=>{try{
  const u=new URL(req.url,'http://localhost'),p=u.pathname;
  const json=(data,status=200)=>{res.statusCode=status;res.setHeader('content-type','application/json');res.end(JSON.stringify(data));};
  if(p==='/api/gym/instances/admin'){
-  if(req.method==='POST'){const chunks=[];for await(const chunk of req)chunks.push(chunk);const b=JSON.parse(Buffer.concat(chunks));assert.equal(b.gymId,'club');assert.equal(b.action,'club-presence-batch');assert.ok(b.changes.length>=1&&b.changes.length<=2);for(const c of b.changes){const i=inventory.flatMap(m=>m.instances).find(i=>i.id===c.id);assert.equal(c.revision,i.revision);i.confirmed=c.confirmed;i.revision++;}return json({changed:b.changes.length,selected:b.changes.length});}
+  if(req.method==='POST'){const chunks=[];for await(const chunk of req)chunks.push(chunk);const b=JSON.parse(Buffer.concat(chunks));assert.equal(b.gymId,'club');assert.equal(b.action,'club-presence-batch');assert.ok(b.changes.length>=1&&b.changes.length<=3);for(const c of b.changes){const i=inventory.flatMap(m=>m.instances).find(i=>i.id===c.id);assert.equal(c.revision,i.revision);i.confirmed=c.confirmed;i.revision++;}return json({changed:b.changes.length,selected:b.changes.length});}
   return json({models:inventory.map(m=>({...m,activeCount:m.instances.length,confirmedCount:m.instances.filter(i=>i.confirmed).length,missingCount:0}))});
  }
  if(p==='/api/gym/admin')return json({gyms:[{id:'club',name:'Клуб',archived:false}],machines:inventory.map(m=>({id:m.equipmentId,gymId:'club',name:m.name,quantity:m.quantity,verified:true,exerciseIds:[],groups:[],archived:false,photoCount:0,brand:'',model:'',zone:'',resistance:'',notes:'',setup:''}))});
@@ -111,15 +111,19 @@ try{
    inventory[1].quantity=2;
    inventory[1].instances.push({id:'3'.repeat(32),code:'TEST-B2',revision:1,confirmed:false,archived:false});
    await page.reload();
-   await page.locator('#B [data-presence-all]').evaluate(el=>el.click());
+   await page.locator('#B summary').click();
+   await page.locator('#B [data-presence]').first().click();
+   await page.getByText('Подтверждено 1 из 2',{exact:true}).waitFor();
+   await page.locator('#B summary').click();
+   await page.locator('#B [data-presence]').nth(1).click();
    await page.getByText('Подтверждено 2 из 2',{exact:true}).waitFor();
    await page.locator('#B summary').click();
    await page.locator('#B [data-presence]').first().evaluate(el=>el.click());
    await page.getByText('Подтверждено 1 из 2',{exact:true}).waitFor();
    assert.equal(inventory[1].instances.filter(i=>i.confirmed).length,1);
    await page.goto('http://127.0.0.1:'+server.address().port+'/bulk-presence');
-   await page.locator('[data-simple-presence] [data-presence]').first().waitFor();
-   await page.locator('[data-simple-presence] [data-presence-all]').waitFor();
+   await page.locator('[data-simple-presence] [data-presence]').first().waitFor({state:'attached'});
+   await page.locator('[data-simple-presence="B"] [data-presence]').nth(1).waitFor({state:'attached'});
    await page.getByRole('button',{name:'Выбрать все',exact:true}).click();
    await page.getByRole('button',{name:'Подтвердить выбранные',exact:true}).click();
    await page.getByText('Подтверждено 2 из 2',{exact:true}).waitFor();
