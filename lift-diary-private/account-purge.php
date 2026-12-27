@@ -36,7 +36,7 @@ function accountPurgeInventory(PDO $db): array {
     $optionalSpecial=['gym_club_staff','gym_access_codes','gym_access_challenges','club_admin_audit'];
     $global=['catalog_guard','achievement_settings','help_catalog','shared_templates','body_photo_settings',
         'gym_locations','gym_equipment','gym_equipment_instances','gym_qr_gym_policy','gym_qr_model_policy',
-        'gym_floor_levels','gym_floor_rooms','gym_floor_plans','gym_floor_plan_revisions','gym_equipment_placements','gym_floor_map_revisions','gym_floor_map_state','gym_qr_passports','gym_qr_daily','gym_equipment_presence_audit','lift_schema_migrations','gym_promotions','gym_promo_daily','movement_patterns','equipment_profiles','equipment_profile_revisions','equipment_profile_modes','equipment_mode_patterns','exercise_movement_patterns','gym_equipment_profile_links','gym_equipment_mode_config','exercise_equipment_compatibility','equipment_catalog_proposals','equipment_catalog_audit'];
+        'gym_floor_plan_variants','gym_floor_levels','gym_floor_rooms','gym_floor_plans','gym_floor_plan_revisions','gym_equipment_placements','gym_floor_map_revisions','gym_floor_map_state','gym_qr_passports','gym_qr_daily','gym_equipment_presence_audit','lift_schema_migrations','gym_promotions','gym_promo_daily','movement_patterns','equipment_profiles','equipment_profile_revisions','equipment_profile_modes','equipment_mode_patterns','exercise_movement_patterns','gym_equipment_profile_links','gym_equipment_mode_config','exercise_equipment_compatibility','equipment_catalog_proposals','equipment_catalog_audit'];
     $tables=query($db,"SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'")->fetchAll(PDO::FETCH_KEY_PAIR);
     $known=array_merge(array_keys($required),array_keys($optional),$special,$optionalSpecial,$global);
     if(array_diff(array_keys($tables),$known)||array_diff(array_merge(array_keys($required),$special),array_keys($tables)))
@@ -57,6 +57,10 @@ function accountPurgeInventory(PDO $db): array {
     if(array_intersect(array_keys($tables),['gym_floor_levels','gym_floor_rooms','gym_floor_plans','gym_floor_plan_revisions','gym_equipment_placements','gym_floor_map_revisions','gym_floor_map_state'])){
         require_once __DIR__.'/gym-floor-map.php';
         if(gymFloorMapState($db)!=='ready')throw new DomainException('Unreviewed floor map schema; purge blocked');
+    }
+    if(isset($tables['gym_floor_plan_variants'])){
+        require_once __DIR__.'/gym-floor-map-variants.php';
+        if(gymFloorMapVariantsState($db)!=='ready')throw new DomainException('Unreviewed floor map variants schema; purge blocked');
     }
     // Triggers can perform writes outside the explicit purge inventory.
     if(query($db,"SELECT 1 FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE() LIMIT 1")->fetchColumn())throw new DomainException('Unreviewed database trigger; purge blocked');
@@ -117,7 +121,7 @@ function accountPurgeContentDigest(PDO $db,string $owner,array $inventory): stri
         'gym_club_staff'=>['account_login','granted_by','revoked_by'],
         'gym_access_codes'=>['issued_by','redeemed_by','revoked_by'],
         'gym_access_challenges'=>['consumed_by'],'club_admin_audit'=>['actor_login','target_login'],
-        'gym_floor_plans'=>['updated_by'],'gym_floor_plan_revisions'=>['created_by','published_by'],'gym_equipment_placements'=>['updated_by'],'gym_equipment_presence_audit'=>['actor_login'],
+        'gym_floor_plan_variants'=>['created_by','updated_by'],'gym_floor_plans'=>['updated_by'],'gym_floor_plan_revisions'=>['created_by','published_by'],'gym_equipment_placements'=>['updated_by'],'gym_equipment_presence_audit'=>['actor_login'],
         'equipment_profile_revisions'=>['created_by'],'gym_equipment_profile_links'=>['reviewed_by'],
         'exercise_equipment_compatibility'=>['reviewed_by'],'equipment_catalog_proposals'=>['proposer_login','reviewed_by'],
         'equipment_catalog_audit'=>['actor_login']];
@@ -139,7 +143,7 @@ function accountPurgeContentDigest(PDO $db,string $owner,array $inventory): stri
 }
 
 function accountPurgeFloorMapActors(): array {
-    return ['gym_floor_plans'=>['updated_by'],'gym_floor_plan_revisions'=>['created_by','published_by'],'gym_equipment_placements'=>['updated_by']];
+    return ['gym_floor_plan_variants'=>['created_by','updated_by'],'gym_floor_plans'=>['updated_by'],'gym_floor_plan_revisions'=>['created_by','published_by'],'gym_equipment_placements'=>['updated_by']];
 }
 
 function accountPurgePlan(PDO $db,string $owner): array {
