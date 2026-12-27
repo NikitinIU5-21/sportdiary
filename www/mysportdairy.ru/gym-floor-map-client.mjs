@@ -11,9 +11,9 @@ export class FloorMapClient {
  async load(){if(this.busy)throw new Error('Операция уже выполняется');this.busy=true;try{const data=await this.request();this.revision=data.draftRevision;return data;}finally{this.busy=false;}}
  async listVariants(roomId){if(this.busy)throw new Error('Операция уже выполняется');return this.request({action:'variants',roomId});}
  async getVariant(roomId,variantId){if(this.busy)throw new Error('Операция уже выполняется');return this.request({action:'variant',roomId,variantId});}
- async saveVariant(roomId,variantId,name,layout,placements,renameOnly=false){
+ async saveVariant(roomId,variantId,name,layout,placements,renameOnly=false,expectedRevision=null){
   if(this.busy)throw new Error('Операция уже выполняется');this.busy=true;
-  try{return await this.request({}, {gym:this.gym,action:'saveVariant',roomId,variantId,name,layout,placements,renameOnly});}
+  try{return await this.request({}, {gym:this.gym,action:'saveVariant',roomId,variantId,name,layout,placements,renameOnly,expectedRevision});}
   finally{this.busy=false;}
  }
  async deleteVariant(roomId,variantId){
