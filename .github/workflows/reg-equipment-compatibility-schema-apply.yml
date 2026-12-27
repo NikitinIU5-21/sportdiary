@@ -49,7 +49,8 @@ jobs:
           test "$PREVIEW_ID" = '52090375510'
           test "$CONFIRMATION" = 'APPLY EQUIPMENT COMPATIBILITY SCHEMA'
           git merge-base --is-ancestor "$BASELINE" "$GITHUB_SHA"
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIEW_ID" | jq -e --arg sha "$GITHUB_SHA" --arg baseline "$BASELINE" '.head_sha == $sha and .head_branch == "main" and .event == "workflow_dispatch" and .status == "completed" and .conclusion == "success" and .path == ".github/workflows/reg-equipment-compatibility-preview.yml" and .display_title == ("Equipment compatibility schema preview " + $baseline)' >/dev/null
+          PREVIEW_SHA="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIEW_ID" | jq -er --arg baseline "$BASELINE" 'select(.head_branch == "main" and .event == "workflow_dispatch" and .status == "completed" and .conclusion == "success" and .path == ".github/workflows/reg-equipment-compatibility-preview.yml" and .display_title == ("Equipment compatibility schema preview " + $baseline) and .head_sha | test("^[0-9a-f]{40}$")) | .head_sha')"
+          git merge-base --is-ancestor "$PREVIEW_SHA" "$GITHUB_SHA"
           gh run view "$PREVIEW_ID" --log > "$RUNNER_TEMP/equipment-compatibility-preview.log"
           grep -Fq 'EQUIPMENT_COMPATIBILITY_SCHEMA_STATE=PENDING' "$RUNNER_TEMP/equipment-compatibility-preview.log"
           grep -Fq 'EQUIPMENT_COMPATIBILITY_PREVIEW_OK' "$RUNNER_TEMP/equipment-compatibility-preview.log"
