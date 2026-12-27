@@ -29,6 +29,28 @@ GYM_PASS_BACKUP_FILES = tuple(ROOTS[0]+"/"+n for n in ("gym.js","app.js","index.
 GYM_MIGRATION_FILES = {ROOTS[1]+"/"+n for n in ("gym.sql","migrate-gym.php")}
 QR_SCHEMA_FILES = {ROOTS[1]+"/"+n for n in ("gym-instances.sql","gym-qr.sql","gym-qr-analytics.sql","migrate-gym-instances.php","migrate-gym-qr.php","migrate-gym-qr-analytics.php","migrate-gym-qr-release.php")}
 CLUB_SCHEMA_FILES = {ROOTS[1]+"/"+n for n in ("gym-club-access.sql","migrate-gym-club-access.php")}
+EQUIPMENT_COMPATIBILITY_REVIEWED_BASELINE = "2163ab94021f91d8793b9ebba63b76933e0ccb6b"
+EQUIPMENT_COMPATIBILITY_REVIEWED_TARGET = "03791c53e0343af0cc4df1e11b0d06905460ca9c"
+EQUIPMENT_COMPATIBILITY_REVIEWED_CHANGED = {
+    ".github/workflows/mysql-migration-tests.yml",
+    "lift-diary-private/account-purge-fk-contract.json",
+    "lift-diary-private/account-purge.php",
+    "lift-diary-private/equipment-compatibility.php",
+    "lift-diary-private/equipment-compatibility.sql",
+    "lift-diary-private/migrate-equipment-compatibility.php",
+    "scripts/test-account-purge-club-access.php",
+    "scripts/test-equipment-compatibility-mysql.php",
+}
+EQUIPMENT_COMPATIBILITY_NEW = {
+    "lift-diary-private/equipment-compatibility.php",
+    "lift-diary-private/equipment-compatibility.sql",
+    "lift-diary-private/migrate-equipment-compatibility.php",
+    "scripts/test-equipment-compatibility-mysql.php",
+}
+EQUIPMENT_COMPATIBILITY_BUNDLE = {
+    "migrate-equipment-compatibility.php", "storage.php", "validation.php",
+    "gym.php", "equipment-compatibility.php", "equipment-compatibility.sql",
+}
 CLUB_UPDATE_FILES = {ROOTS[1]+"/"+n for n in ("api.php","gym-club-access.php")} | {ROOTS[0]+"/"+n for n in ("app.js","club-admin.js","club-join.js","index.html","rest-timer.js","rest-ui.js","style.css","sw.js")}
 CLUB_UPDATE_BASE = "215fecf4254d00bcc4f08a8f8b5944d58dd4d8a6"
 ACCOUNT_ROLE_RELEASE_BASE = "528fca217fb4a24a8b9e6b381a0b6b5aa8160027"
@@ -1571,6 +1593,62 @@ def run_gym_club_access_schema(home,store,payload,apply):
         print("GYM_CLUB_ACCESS_PREVIEW_OK",flush=True)
         return state
 
+def equipment_compatibility_schema_preview(home,store,payload):
+    # This operation is intentionally Preview-only. It never uploads application files,
+    # creates a backup, or invokes the install mode of the equipment migration.
+    require(set(payload)=={"operation","apply","baseline_commit","target_commit","baseline","target","equipment_compatibility_files"}
+            and payload.get("operation")=="equipment_compatibility_schema_preview" and payload.get("apply") is False,
+            "Equipment compatibility schema operation is strictly read-only")
+    require(payload.get("baseline_commit")==EQUIPMENT_COMPATIBILITY_REVIEWED_BASELINE
+            and payload.get("target_commit")==EQUIPMENT_COMPATIBILITY_REVIEWED_TARGET,
+            "Equipment compatibility Preview requires exact reviewed commits")
+    old,new=manifest(payload["baseline"]),manifest(payload["target"])
+    changed={name for name in set(old)|set(new) if old.get(name)!=new.get(name)}
+    require(changed==EQUIPMENT_COMPATIBILITY_REVIEWED_CHANGED,
+            "Equipment compatibility Preview source file set differs from review")
+    prior=active(store)
+    if prior:
+        require(read_json(prior/"journal.json")["state"] in {"deployed","rolled_back"},
+                "Incomplete deployment: rollback required")
+    require(all(current(safe_path(home,name))==value for name,value in old.items()),
+            "Installed application baseline differs")
+    require(all(current(safe_path(home,name)) is None for name in EQUIPMENT_COMPATIBILITY_NEW
+                if name.startswith(ROOTS[1]+"/")),
+            "Equipment compatibility schema files already exist on production; manual review required")
+    files=payload["equipment_compatibility_files"]
+    require(isinstance(files,dict) and set(files)==EQUIPMENT_COMPATIBILITY_BUNDLE,
+            "Incomplete equipment compatibility Preview bundle")
+    for name,source in files.items():
+        path=ROOTS[1]+"/"+name
+        require(isinstance(source,str) and 0<len(source)<200000,
+                "Invalid equipment compatibility source file")
+        require(path in new and hashlib.sha256(source.encode("utf-8")).hexdigest()==new[path],
+                "Equipment compatibility source checksum mismatch")
+    config=home/ROOTS[1]/"config.php"
+    require(config.is_file() and not config.is_symlink(),"Missing server config")
+    with tempfile.TemporaryDirectory(prefix=".equipment-compatibility-preview-",dir=store) as tmp:
+        target=Path(tmp)
+        for name in sorted(EQUIPMENT_COMPATIBILITY_BUNDLE):
+            atomic_write(target/name,files[name].encode("utf-8"))
+        try:
+            p=subprocess.run([ "php","-d","display_errors=0","-d","log_errors=0",
+                               str(target/"migrate-equipment-compatibility.php"),"--preview",str(config)],
+                             stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=120,check=True)
+            lines=p.stdout.decode("utf-8","replace").splitlines()
+        except Exception:
+            raise RuntimeError("Equipment compatibility read-only schema Preview failed; database details suppressed") from None
+    states=[line for line in lines if re.fullmatch(r"EQUIPMENT_COMPATIBILITY_SCHEMA_STATE=(PENDING|READY)",line)]
+    require(len(states)==1 and lines==[states[0],"EQUIPMENT_COMPATIBILITY_PREVIEW_OK"],
+            "Invalid equipment compatibility Preview result")
+    state=states[0].split("=",1)[1]
+    require(all(current(safe_path(home,name))==value for name,value in old.items()),
+            "Installed baseline changed during equipment compatibility Preview")
+    print("EQUIPMENT_COMPATIBILITY_SCHEMA_STATE="+state,flush=True)
+    print("EQUIPMENT_COMPATIBILITY_PREVIEW_OK",flush=True)
+    print("EQUIPMENT_COMPATIBILITY_PREVIEW_ONLY",flush=True)
+    print("PRODUCTION_SCHEMA_NOT_MODIFIED",flush=True)
+
+
 def gym_club_access_schema(home,store,payload):
     require(payload.get("operation")=="gym_club_access_schema" and type(payload.get("apply")) is bool,
             "Explicit club access preview/apply required")
@@ -2627,6 +2705,8 @@ def dispatch(home,store,payload):
         deletion_schema_operation(home,store,payload)
     elif mode == "migration_preview":
         migration_preview(home,store,payload)
+    elif mode == "equipment_compatibility_schema_preview":
+        equipment_compatibility_schema_preview(home,store,payload)
     elif mode == "gym_club_access_schema":
         gym_club_access_schema(home,store,payload)
     elif mode == "account_role_preview":
