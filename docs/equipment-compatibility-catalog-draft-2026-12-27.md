@@ -243,3 +243,28 @@ Example: dumbbell bench press:
 Both groups are required. A barbell bench press could be a separate requirement set with barbell + bench/rack. This avoids marking a bench as a standalone substitute for dumbbells or a barbell.
 
 Do not create this migration until the requirement semantics, profile roles, and club inventory representation have been reviewed. No production schema changes are part of PR #235.
+
+
+### Compound compatibility — database design review
+
+Keep the existing 11-table schema and standalone compatibility unchanged. Proposed additive tables:
+
+| Table | Primary key | Foreign keys / constraints |
+|---|---|---|
+| exercise_equipment_requirement_sets | owner, exercise_id, set_id | exercises(owner,id); owner=''; status draft/review/approved/retired; revision positive |
+| exercise_equipment_requirements | owner, exercise_id, set_id, group_no, alternative_no | parent set; exact equipment_profile_modes(profile_id,profile_revision,mode_id) when specified; quantity > 0; group and alternative numbers > 0 |
+
+Use existing ASCII binary identifier lengths (owner 48, exercise_id 100, profile/mode/set IDs 64), InnoDB and utf8mb4. A requirement has a mandatory equipment role and either a complete profile/revision/mode triple or no triple; reject partially populated triples with CHECK. Configuration JSON must use a reviewed typed vocabulary; unknown configuration is not a match. Role-only matching is permitted only against approved profile metadata with a sufficiently specific equipment class (e.g. dumbbell, not merely free weight). Approval validates nonempty groups and sets, approved target revisions and at least one actual resistance or bodyweight source; a support-only set is not valid. Global approval is super-admin only; club admins confirm local inventory and propose changes. Use existing audit mechanism; no new history subsystem.
+
+Evaluator: OR across approved sets, AND across groups, OR across alternatives in each group. Match only confirmed equipment links, approved profile revisions/modes and enabled local modes in the same club. Quantity must be evidenced by inventory; unknown quantity/configuration yields needs_review, not available. Do not count one physical item twice for distinct simultaneous requirements unless an explicitly reviewed combined capability satisfies them. Do not combine equipment across clubs. A standalone confirmed match remains valid independently; a compound set never creates a standalone compatibility row for its components.
+
+Candidate examples (not approved):
+- default-dumbbell-bench: dumbbell pair (quantity two, matching load) AND flat-capable bench.
+- bench: compatible barbell AND bench/rack with suitable configuration; plates when required by bar type.
+- default-preacher-curl: appropriate free-weight source AND Scott support; a dedicated lever machine is not automatically equivalent to the free-weight exercise.
+- default-decline-crunch: decline bench with leg fixation AND bodyweight resistance (intrinsic exercise property, not a fictitious inventory item). The evaluator must explicitly support this case rather than require an external weight.
+- gym-ab-strap-knee-raise: suitable overhead attachment point AND verified straps; hanging and forearm-supported variants remain separate.
+
+Acceptance tests: missing bench, wrong bar type, disabled mode, unconfirmed link, wrong club, insufficient quantity, unknown configuration, empty set, partial FK triple, non-global exercise, retired revision, and unauthorized approval must not yield availability; valid complete set and alternative path must succeed. Existing standalone behavior must remain unchanged.
+
+Open before migration: verify how club inventory represents quantities, paired dumbbells and accessory attachments; confirm role/class vocabulary and intrinsic bodyweight representation. No SQL, API, seed or production changes in this design review.
