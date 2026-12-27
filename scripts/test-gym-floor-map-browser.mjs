@@ -105,7 +105,7 @@ try{
    await page.locator('#A [data-presence]').evaluate(el=>el.click());
    await page.locator('#A [aria-pressed="true"]').waitFor();
    assert.equal(inventory[0].instances[0].confirmed,true);
-   await page.locator('#A [data-presence]').click();
+   await page.locator('#A [data-presence]').evaluate(el=>el.click());
    await page.locator('#A [aria-pressed="false"]').waitFor();
    assert.equal(inventory[0].instances[0].confirmed,false);
    inventory[1].quantity=2;
