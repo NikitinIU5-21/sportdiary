@@ -146,7 +146,7 @@ class Operations(unittest.TestCase):
                                     "APPLY":"true"},clear=True), \
              patch.object(d,"git",return_value=b"b"*40), \
              patch.object(d.subprocess,"run") as run:
-            with self.assertRaisesRegex(RuntimeError,"exact reviewed baseline and read-only mode"):
+            with self.assertRaisesRegex(RuntimeError,"exact reviewed baseline, main SHA and operation mode"):
                 d.main()
             run.assert_not_called()
 
