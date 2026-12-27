@@ -19,7 +19,7 @@ function matcherInsertEquipment(PDO $db,string $gym,string $id,string $name,int 
  for($n=1;$n<=$quantity;$n++)query($db,'INSERT INTO gym_equipment_instances(id,equipment_id,batch_key,batch_pos,zone,archived,presence_confirmed) VALUES(?,?,?,?,?,0,1)',substr(hash('sha256',$id.':'.$n),0,32),$id,$batch,$n,'');
 }
 function matcherInsertProfile(PDO $db,string $id,string $class,string $role,array $modes):void{
- query($db,"INSERT INTO equipment_profiles(id,manufacturer,model,profile_kind,status,current_revision,created_at,updated_at) VALUES(?,'Fixture',?,'capability_class','draft',1,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",$id,$class);
+ query($db,"INSERT INTO equipment_profiles(id,manufacturer,model,profile_kind,status,current_revision,created_at,updated_at) VALUES(?,'Fixture',?,'capability_class','active',1,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",$id,$class);
  query($db,"INSERT INTO equipment_profile_revisions(profile_id,revision,display_name,equipment_class,resistance_type,profile_data,status,created_by,created_at) VALUES(?,1,?,?,?,JSON_OBJECT('equipment_role',?),'approved',NULL,UTC_TIMESTAMP(6))",$id,$class,$class,'free_weight',$role);
  foreach($modes as $mode)query($db,"INSERT INTO equipment_profile_modes(profile_id,profile_revision,mode_id,name,mode_data,status) VALUES(?,1,?,?,JSON_OBJECT(),'approved')",$id,$mode,$mode);
 }
