@@ -21,6 +21,21 @@ export class FloorMapEditorSession {
   const result=await this.client.write('saveRoom',{roomId:this.roomId,layout,placements});
   this.dirty=false;this.draft=null;await this.load();return result;
  }
+ async listVariants(){if(!this.roomId)throw new Error('Выберите помещение');return this.client.listVariants(this.roomId);}
+ async saveVariant(name,variantId,room,items){
+  if(!this.roomId)throw new Error('Выберите помещение');
+  const {layout,placements,unsupported}=encodeEditorRoom(room,items);
+  if(unsupported.length)throw new Error('На плане есть неподдерживаемые объекты');
+  return this.client.saveVariant(this.roomId,variantId,name,layout,placements);
+ }
+ async loadVariant(variantId,catalog=[]){
+  if(!this.roomId)throw new Error('Выберите помещение');
+  if(this.dirty)throw new Error('Сначала сохраните или отмените изменения');
+  const data=await this.client.getVariant(this.roomId,variantId);
+  const state=decodeEditorRoom(data.variant.layout,data.variant.placements,catalog);
+  this.dirty=true;return {...state,name:data.variant.name,id:data.variant.id};
+ }
+ async deleteVariant(variantId){if(!this.roomId)throw new Error('Выберите помещение');return this.client.deleteVariant(this.roomId,variantId);}
  async publish(){if(this.dirty||!this.draft)throw new Error('Сначала сохраните черновик');const result=await this.client.write('publish');await this.load();return result;}
  discard(){this.dirty=false;this.draft=null;this.roomId=null;this.client.revision=null;}
 }
