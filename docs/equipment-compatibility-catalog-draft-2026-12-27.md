@@ -168,3 +168,16 @@
 Это не доказательство отсутствия карточек в production: эти ID могут поступать из иного источника или быть клубными/динамическими записями. До установления источника нельзя создавать их дубликаты или переносить связи.
 
 60 найденных карточек также не получают автоматического подтверждения: каждая связь должна быть пересмотрена по инструкции упражнения и режиму оборудования. В частности, универсальные штанги, скамьи, Smith machine и кабельная станция не должны превращаться в широкие списки совместимости только по факту наличия в старом `exerciseIds`.
+
+## Exercise-to-pattern mapping draft — first batch
+
+The 69 unique exercise IDs referenced by legacy Boomerang inventory links have now been mapped to a **candidate primary movement pattern** in `docs/equipment-exercise-pattern-mapping-draft-2026-12-27.json`.
+
+- Coverage: 69/69 unique referenced exercise IDs.
+- Every record includes the original exercise ID/name, source technique description, candidate primary pattern, review-priority confidence, and the legacy equipment IDs where the exercise was previously referenced.
+- The nine IDs previously thought missing were found as full exercise definitions embedded in `scripts/gym-inventory-005-028.json`; they are not orphan IDs. They are included without creating duplicate catalogue cards.
+- Six additional patterns were added to the draft vocabulary to avoid forcing unlike movements into existing categories: closed-chain dips, single-leg squat, lunge, hip flexion, scapular elevation, and wrist flexion.
+- Generic descriptions remain `proposed_review`; in particular `ext-ad53b953d70798b69014` (“Тяга на рычажном тренажёре”) has lower confidence because its technique does not define the exact direction/trajectory.
+- This is exercise→pattern classification only. It does **not** approve any exercise↔equipment compatibility and does not migrate old `exerciseIds`.
+
+Next review must inspect the low-confidence rows and confirm the vocabulary. Only after that should equipment operating modes be connected to these patterns and candidate compatibility suggestions be generated.
