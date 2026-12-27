@@ -24,10 +24,10 @@ export class FloorMapEditorSession {
  async listVariants(){if(!this.roomId)throw new Error('Выберите помещение');return this.client.listVariants(this.roomId);}
  async saveVariant(name,variantId,room,items,renameOnly=false){
   if(!this.roomId)throw new Error('Выберите помещение');
-  if(renameOnly)return this.client.saveVariant(this.roomId,variantId,name,{},[],true);
+  if(renameOnly)return this.client.saveVariant(this.roomId,variantId,name,{},[],true,null);
   const {layout,placements,unsupported}=encodeEditorRoom(room,items);
   if(unsupported.length)throw new Error('На плане есть неподдерживаемые объекты');
-  return this.client.saveVariant(this.roomId,variantId,name,layout,placements,false);
+  return this.client.saveVariant(this.roomId,variantId,name,layout,placements,false,this.draft?.revision??0);
  }
  async loadVariant(variantId,catalog=[]){
   if(!this.roomId)throw new Error('Выберите помещение');
