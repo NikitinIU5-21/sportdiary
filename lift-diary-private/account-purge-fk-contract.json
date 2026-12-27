@@ -87,5 +87,9 @@
   "gym_floor_plan_variants|room_id|gym_floor_rooms|id|RESTRICT|RESTRICT;gym_floor_plan_variants|gym_id|gym_floor_rooms|gym_id|RESTRICT|RESTRICT;gym_floor_plan_variants|floor_id|gym_floor_rooms|floor_id|RESTRICT|RESTRICT",
   "gym_floor_plan_variants|gym_id|gym_locations|id|RESTRICT|RESTRICT",
   "gym_floor_plan_variants|created_by|accounts|login|RESTRICT|RESTRICT",
-  "gym_floor_plan_variants|updated_by|accounts|login|RESTRICT|RESTRICT"
+  "gym_floor_plan_variants|updated_by|accounts|login|RESTRICT|RESTRICT",
+  "exercise_equipment_requirement_sets|owner|exercises|owner|RESTRICT|RESTRICT;exercise_equipment_requirement_sets|exercise_id|exercises|id|RESTRICT|RESTRICT",
+  "exercise_equipment_requirement_sets|reviewed_by|accounts|login|RESTRICT|SET NULL",
+  "exercise_equipment_requirements|owner|exercise_equipment_requirement_sets|owner|RESTRICT|RESTRICT;exercise_equipment_requirements|exercise_id|exercise_equipment_requirement_sets|exercise_id|RESTRICT|RESTRICT;exercise_equipment_requirements|set_id|exercise_equipment_requirement_sets|set_id|RESTRICT|RESTRICT",
+  "exercise_equipment_requirements|profile_id|equipment_profile_modes|profile_id|RESTRICT|RESTRICT;exercise_equipment_requirements|profile_revision|equipment_profile_modes|profile_revision|RESTRICT|RESTRICT;exercise_equipment_requirements|mode_id|equipment_profile_modes|mode_id|RESTRICT|RESTRICT"
 ]

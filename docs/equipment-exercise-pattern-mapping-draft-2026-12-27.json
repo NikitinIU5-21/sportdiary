@@ -1,0 +1,859 @@
+{
+  "schema_version": "0.1-draft",
+  "generated_at": "2026-12-27",
+  "status": "draft_not_for_import",
+  "basis": "Exercise technique descriptions in catalog.json, catalog-expansion.json, gym-new-exercises.json, and the nine exercise records embedded in gym-inventory-005-028.json.",
+  "total_unique_exercise_ids": 69,
+  "notes": [
+    "These are candidate exercise-to-primary-pattern classifications, not approved equipment compatibility links.",
+    "Confidence is a review-priority score, not a statistically calibrated probability.",
+    "Source equipment IDs show legacy associations only; do not treat them as new approved compatibility links.",
+    "Auxiliary benches, bars, Smith machine and cable stations require configuration-aware equipment profiles; a pattern match alone is insufficient.",
+    "Where the exercise description is generic, the record remains proposed_review."
+  ],
+  "patterns": {
+    "upper_closed_chain_dip": "Отжимание на брусьях в закрытой кинематической цепи; не смешивать с вертикальным жимом над головой.",
+    "single_leg_squat": "Одноногий/разножный присед с вертикальным опусканием таза; отличать от шага-выпада.",
+    "lunge": "Выпад с шагом вперёд/назад и сменой положения ног.",
+    "hip_flexion": "Сгибание бедра/подъём бедра или ноги; отличать от скручивания корпуса.",
+    "scapular_elevation": "Подъём лопаток вверх (например, шраги).",
+    "wrist_flexion": "Сгибание запястья против сопротивления."
+  },
+  "exercises": [
+    {
+      "exercise_id": "default-chest-press",
+      "exercise_name": "Жим от груди в тренажёре",
+      "primary_pattern_id": "upper_horizontal_push",
+      "confidence": 0.96,
+      "review_status": "proposed_high",
+      "evidence": "Настрой сиденье так, чтобы рукояти оказались примерно на уровне середины груди.\nУпрись стопами в пол, спиной в спинку и возьмись за рукояти.\nВыжми рукояти вперёд без рывка, не поднимая плечи к ушам.\nВерни рукояти до комфортного растяжения груди и сохраняй опору спиной.",
+      "source_equipment_ids": [
+        "boomerang-005",
+        "boomerang-007"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "gym-lever-incline-press",
+      "exercise_name": "Жим на верх груди в рычажном тренажёре",
+      "primary_pattern_id": "upper_incline_push",
+      "confidence": 0.98,
+      "review_status": "proposed_high",
+      "evidence": "Выберите тренажёр с восходящей траекторией жима. Настройте сиденье, прижмите спину к опоре, поставьте стопы на пол. Выжмите рукояти вперёд-вверх без рывка и плавно верните до комфортного растяжения. Не переносите рабочий вес с другого тренажёра без проверки.",
+      "source_equipment_ids": [
+        "boomerang-005"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "ext-cf65d9d6cb775e113868",
+      "exercise_name": "Жим в тренажёре на плечи",
+      "primary_pattern_id": "upper_vertical_push",
+      "confidence": 0.95,
+      "review_status": "proposed_high",
+      "evidence": "Настройте сиденье, возьмите рукояти у плеч. Выжмите вверх и опустите в комфортной амплитуде.",
+      "source_equipment_ids": [
+        "boomerang-005"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "gym-linear-chest-supported-row",
+      "exercise_name": "Тяга с упором грудью на линейном тренажёре",
+      "primary_pattern_id": "upper_horizontal_pull",
+      "confidence": 0.98,
+      "review_status": "proposed_high",
+      "evidence": "Встаньте на платформу, прижмите грудь к опоре. Потяните рукояти к туловищу, плавно верните без рывка.",
+      "source_equipment_ids": [
+        "boomerang-006"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "gym-lever-pullover",
+      "exercise_name": "Пуловер в рычажном тренажёре",
+      "primary_pattern_id": "shoulder_extension",
+      "confidence": 0.93,
+      "review_status": "proposed_review",
+      "evidence": "Настройте сиденье и пояс, расположите локти на упорах. Опустите рычаг к туловищу по дуге, плавно верните в комфортной амплитуде.",
+      "source_equipment_ids": [
+        "boomerang-008"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "ext-ad53b953d70798b69014",
+      "exercise_name": "Тяга на рычажном тренажёре",
+      "primary_pattern_id": "upper_horizontal_pull",
+      "confidence": 0.78,
+      "review_status": "proposed_review",
+      "evidence": "Настройте сиденье и опоры рычажного тренажёра. Тяните рукояти к туловищу и контролируйте возврат.",
+      "source_equipment_ids": [
+        "boomerang-009",
+        "boomerang-018"
+      ],
+      "review_note": "Описание карточки недостаточно специфично для уверенного вывода; проверить полную технику и вариант движения."
+    },
+    {
+      "exercise_id": "default-pec-deck",
+      "exercise_name": "Сведение рук в тренажёре",
+      "primary_pattern_id": "shoulder_horizontal_adduction",
+      "confidence": 0.97,
+      "review_status": "proposed_high",
+      "evidence": "Отрегулируй сиденье, чтобы рукояти были примерно на уровне груди.\nОпирайся спиной на спинку и слегка согни локти.\nСведи рукояти по дуге перед грудью, не поднимая плечи.\nПлавно разведи руки до комфортного растяжения, сохраняя опору спиной.",
+      "source_equipment_ids": [
+        "boomerang-010"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "default-reverse-pec-deck",
+      "exercise_name": "Обратные разведения в тренажёре",
+      "primary_pattern_id": "shoulder_horizontal_abduction",
+      "confidence": 0.98,
+      "review_status": "proposed_high",
+      "evidence": "Сядь лицом к спинке и настрой рукояти примерно на уровне плеч.\nУпрись грудью в опору и слегка согни локти.\nРазведи руки назад по дуге, не поднимая плечи к ушам.\nПлавно верни рукояти к исходному положению без удара груза.",
+      "source_equipment_ids": [
+        "boomerang-010"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "default-barbell-curl",
+      "exercise_name": "Подъём штанги на бицепс",
+      "primary_pattern_id": "elbow_flexion",
+      "confidence": 0.98,
+      "review_status": "proposed_high",
+      "evidence": "Возьми штангу хватом снизу, встань прямо и держи локти у боков.\nСогни локти и подними гриф к груди без движения плеч вперёд.\nСохраняй запястья ровными и ненадолго задержись в верхней точке.\nПлавно опусти гриф, не помогая себе спиной или ногами.",
+      "source_equipment_ids": [
+        "boomerang-011",
+        "boomerang-015"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "default-overhead-press",
+      "exercise_name": "Жим штанги стоя",
+      "primary_pattern_id": "upper_vertical_push",
+      "confidence": 0.99,
+      "review_status": "proposed_high",
+      "evidence": "Возьми гриф чуть шире плеч и удерживай его у верхней части груди.\nНапряги живот и ягодицы, слегка отведи голову назад для прохода грифа.\nВыжми гриф над серединой стопы и верни голову под гриф.\nПлавно опусти штангу. Не подталкивай её ногами и не выгибай поясницу.",
+      "source_equipment_ids": [
+        "boomerang-011",
+        "boomerang-015"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "default-barbell-row",
+      "exercise_name": "Тяга штанги в наклоне",
+      "primary_pattern_id": "upper_horizontal_pull",
+      "confidence": 0.98,
+      "review_status": "proposed_high",
+      "evidence": "Возьми штангу хватом сверху и наклонись за счёт отведения таза. Слегка согни колени.\nНапряги корпус и тяни гриф к поясу, направляя локти назад.\nНа мгновение задержи штангу у корпуса.\nПлавно выпрями руки, сохраняя угол наклона и не раскачиваясь.",
+      "source_equipment_ids": [
+        "boomerang-011",
+        "boomerang-015"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "ext-3b9eb4e0b44dfce01041",
+      "exercise_name": "Тяга штанги обратным хватом",
+      "primary_pattern_id": "upper_horizontal_pull",
+      "confidence": 0.94,
+      "review_status": "proposed_review",
+      "evidence": "Наклонитесь с нейтральной спиной, ладони направлены вперёд. Потяните гриф к поясу и плавно опустите.",
+      "source_equipment_ids": [
+        "boomerang-011"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "ext-40356dc760b80cae37b9",
+      "exercise_name": "Шраги со штангой",
+      "primary_pattern_id": "scapular_elevation",
+      "confidence": 0.97,
+      "review_status": "proposed_high",
+      "evidence": "Держите гриф перед бёдрами. Поднимите плечи вверх и опустите, не вращая ими.",
+      "source_equipment_ids": [
+        "boomerang-011"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "ext-89ae0ef7d0fb544016cb",
+      "exercise_name": "Сгибание запястий со штангой",
+      "primary_pattern_id": "wrist_flexion",
+      "confidence": 0.92,
+      "review_status": "proposed_review",
+      "evidence": "Оприте предплечья на скамью ладонями вверх. Сгибайте и разгибайте запястья с небольшим весом.",
+      "source_equipment_ids": [
+        "boomerang-011"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "ext-e4b32dc7adcb27e8d670",
+      "exercise_name": "Выпады назад со штангой",
+      "primary_pattern_id": "lunge",
+      "confidence": 0.9,
+      "review_status": "proposed_review",
+      "evidence": "С грифом на верхней части спины шагните назад. Согните оба колена и вернитесь в стойку.",
+      "source_equipment_ids": [
+        "boomerang-011"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "ext-695bee99dc90f1be2b38",
+      "exercise_name": "Выпады вперёд со штангой",
+      "primary_pattern_id": "lunge",
+      "confidence": 0.9,
+      "review_status": "proposed_review",
+      "evidence": "С грифом на верхней части спины шагните вперёд. Согните оба колена, оттолкнитесь и вернитесь.",
+      "source_equipment_ids": [
+        "boomerang-011"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "ext-79cdfc034d87d087fce8",
+      "exercise_name": "Сплит-приседания со штангой",
+      "primary_pattern_id": "single_leg_squat",
+      "confidence": 0.92,
+      "review_status": "proposed_review",
+      "evidence": "Поставьте ноги в разножку, гриф на верхней части спины. Опуститесь сгибая колени, затем встаньте.",
+      "source_equipment_ids": [
+        "boomerang-011"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "default-assisted-pullup",
+      "exercise_name": "Подтягивания в гравитроне",
+      "primary_pattern_id": "upper_vertical_pull",
+      "confidence": 0.98,
+      "review_status": "proposed_high",
+      "evidence": "Выбери противовес и поставь колени или стопы на опору гравитрона.\nИз выпрямленных рук потяни локти вниз и подними грудь к перекладине.\nПлавно опустись до выпрямления рук, удерживая опору под контролем.\nВ дневнике записывай выбранный противовес. Чем он больше, тем легче подтягиваться.",
+      "source_equipment_ids": [
+        "boomerang-012"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "gym-assisted-dip",
+      "exercise_name": "Отжимания на брусьях в гравитроне",
+      "primary_pattern_id": "upper_closed_chain_dip",
+      "confidence": 0.97,
+      "review_status": "proposed_high",
+      "evidence": "Выберите противовес, контролируйте платформу, плавно согните и разогните руки. Записывайте помощь, а не дополнительное отягощение.",
+      "source_equipment_ids": [
+        "boomerang-012"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "default-preacher-curl",
+      "exercise_name": "Сгибание рук на скамье Скотта",
+      "primary_pattern_id": "elbow_flexion",
+      "confidence": 0.98,
+      "review_status": "proposed_high",
+      "evidence": "Настрой сиденье так, чтобы верх рук полностью лежал на подушке скамьи Скотта.\nВозьми EZ-гриф снизу и согни локти, не отрывая плеч от опоры.\nМедленно опусти гриф почти до выпрямления локтей.\nНачинай следующий повтор плавно, без отбива или рывка снизу.",
+      "source_equipment_ids": [
+        "boomerang-013",
+        "boomerang-015"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "ext-ce146a95c50a0568713f",
+      "exercise_name": "Сгибание руки с гантелью на скамье Скотта",
+      "primary_pattern_id": "elbow_flexion",
+      "confidence": 0.98,
+      "review_status": "proposed_high",
+      "evidence": "Оприте плечо на скамью Скотта. Согните локоть с гантелью и медленно разогните.",
+      "source_equipment_ids": [
+        "boomerang-013"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "default-hack-squat",
+      "exercise_name": "Гакк-приседания",
+      "primary_pattern_id": "squat",
+      "confidence": 0.99,
+      "review_status": "proposed_high",
+      "evidence": "Обопрись спиной и плечами о подушки тренажёра. Поставь стопы на платформу.\nСними стопоры и плавно сгибай колени, направляя их по линии носков.\nОпустись настолько, насколько можешь сохранять опору спиной и всей стопой.\nОттолкнись платформой и выпрями ноги без резкого запирания коленей.",
+      "source_equipment_ids": [
+        "boomerang-014"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "default-ez-curl",
+      "exercise_name": "Подъём EZ-штанги на бицепс",
+      "primary_pattern_id": "elbow_flexion",
+      "confidence": 0.98,
+      "review_status": "proposed_high",
+      "evidence": "Возьми EZ-гриф за симметричные участки и встань устойчиво.\nДержи локти у корпуса и подними гриф, сгибая руки.\nСохраняй запястья в линии предплечий, без наклона назад.\nМедленно опусти гриф и повтори без раскачки.",
+      "source_equipment_ids": [
+        "boomerang-015"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "default-deadlift",
+      "exercise_name": "Становая тяга",
+      "primary_pattern_id": "hip_hinge",
+      "confidence": 0.99,
+      "review_status": "proposed_high",
+      "evidence": "Встань так, чтобы гриф был над серединой стоп. Возьми его снаружи коленей.\nВдохни, напряги корпус и слегка натяни гриф, прежде чем оторвать его от пола.\nОттолкнись стопами от пола и выпрямись, ведя штангу вдоль ног.\nНачни опускание с отведения таза назад. Согни колени, когда гриф пройдёт их.",
+      "source_equipment_ids": [
+        "boomerang-015"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "default-skullcrusher",
+      "exercise_name": "Французский жим лёжа",
+      "primary_pattern_id": "elbow_extension",
+      "confidence": 0.98,
+      "review_status": "proposed_high",
+      "evidence": "Ляг на скамью и подними EZ-гриф над плечами. Слегка наклони плечи к голове.\nСгибай локти, плавно опуская гриф к макушке или чуть за неё.\nСохраняй положение плеч и не разводи локти резко в стороны.\nРазогни руки до исходного положения без рывка.",
+      "source_equipment_ids": [
+        "boomerang-015",
+        "boomerang-017"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "pulldown",
+      "exercise_name": "Тяга верхнего блока",
+      "primary_pattern_id": "upper_vertical_pull",
+      "confidence": 0.99,
+      "review_status": "proposed_high",
+      "evidence": "Зафиксируй бёдра под валиком и возьмись за рукоять хватом сверху чуть шире плеч.\nСлегка отклонись назад и потяни локти вниз к бокам.\nПодведи рукоять к верхней части груди, сохраняя положение корпуса.\nПлавно выпрями руки и не тяни рукоять за голову.",
+      "source_equipment_ids": [
+        "boomerang-016"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "ext-ef53eae2a2b7befb88bd",
+      "exercise_name": "Тяга верхнего блока к груди широким хватом",
+      "primary_pattern_id": "upper_vertical_pull",
+      "confidence": 0.98,
+      "review_status": "proposed_high",
+      "evidence": "Возьмитесь за широкую рукоять верхнего блока. Потяните к верхней части груди и плавно верните вверх.",
+      "source_equipment_ids": [
+        "boomerang-016"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "default-neutral-pulldown",
+      "exercise_name": "Тяга верхнего блока нейтральным хватом",
+      "primary_pattern_id": "upper_vertical_pull",
+      "confidence": 0.99,
+      "review_status": "proposed_high",
+      "evidence": "Установи рукоять, при которой ладони смотрят друг на друга, и зафиксируй бёдра.\nСлегка отклони корпус и направь локти вниз вдоль боков.\nПодведи рукоять к верхней части груди в комфортной амплитуде.\nПлавно выпрями руки, удерживая корпус без раскачки.",
+      "source_equipment_ids": [
+        "boomerang-016"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "ext-04a256e1603d780e64b4",
+      "exercise_name": "Тяга верхнего блока одной рукой",
+      "primary_pattern_id": "upper_vertical_pull",
+      "confidence": 0.94,
+      "review_status": "proposed_review",
+      "evidence": "Сядьте у верхнего блока с одиночной рукоятью. Потяните локоть вниз к боку и верните руку вверх.",
+      "source_equipment_ids": [
+        "boomerang-016"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "default-dumbbell-bench",
+      "exercise_name": "Жим гантелей лёжа",
+      "primary_pattern_id": "upper_horizontal_push",
+      "confidence": 0.99,
+      "review_status": "proposed_high",
+      "evidence": "Ляг на горизонтальную скамью, поставь стопы на пол и сведи лопатки.\nОпускай гантели по сторонам груди, держа предплечья примерно вертикально.\nВыжми гантели вверх над грудью по сходящейся траектории.\nСохраняй опору плечами и тазом. Не сталкивай гантели вверху.",
+      "source_equipment_ids": [
+        "boomerang-017"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "default-incline-dumbbell",
+      "exercise_name": "Жим гантелей на наклонной скамье",
+      "primary_pattern_id": "upper_incline_push",
+      "confidence": 0.99,
+      "review_status": "proposed_high",
+      "evidence": "Установи спинку под углом около 30° и поставь стопы на пол.\nОпускай гантели по сторонам верхней части груди, удерживая запястья над локтями.\nВыжми гантели вверх, слегка сближая их над грудью.\nСохраняй опору на спинку и избегай чрезмерного прогиба в пояснице.",
+      "source_equipment_ids": [
+        "boomerang-017"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "default-dumbbell-fly",
+      "exercise_name": "Разведение гантелей лёжа",
+      "primary_pattern_id": "shoulder_horizontal_adduction",
+      "confidence": 0.98,
+      "review_status": "proposed_high",
+      "evidence": "Ляг на скамью и подними гантели над грудью ладонями друг к другу.\nСлегка согни локти и сохраняй этот угол по ходу движения.\nРазводи руки по дуге до комфортного растяжения груди.\nПо той же дуге сведи гантели над грудью. Избегай глубокого провала плеч.",
+      "source_equipment_ids": [
+        "boomerang-017"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "default-dumbbell-row",
+      "exercise_name": "Тяга гантели одной рукой",
+      "primary_pattern_id": "upper_horizontal_pull",
+      "confidence": 0.99,
+      "review_status": "proposed_high",
+      "evidence": "Обопрись рукой и коленом на скамью. Вторую стопу поставь на пол.\nУдерживай спину ровно и веди локоть рабочей руки к тазу.\nПодтяни гантель к боку без разворота плеч и таза.\nПлавно опусти гантель, затем повтори с другой стороны.",
+      "source_equipment_ids": [
+        "boomerang-017"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "default-seated-dumbbell-press",
+      "exercise_name": "Жим гантелей сидя",
+      "primary_pattern_id": "upper_vertical_push",
+      "confidence": 0.99,
+      "review_status": "proposed_high",
+      "evidence": "Сядь со спинкой почти вертикально, поставь стопы на пол и подними гантели к плечам.\nДержи локти чуть впереди корпуса и выжми гантели над головой.\nСохраняй опору спиной и не своди гантели ударом.\nПлавно опусти гантели до уровня плеч или до комфортной глубины.",
+      "source_equipment_ids": [
+        "boomerang-017"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "default-incline-dumbbell-curl",
+      "exercise_name": "Сгибание рук с гантелями на наклонной скамье",
+      "primary_pattern_id": "elbow_flexion",
+      "confidence": 0.97,
+      "review_status": "proposed_high",
+      "evidence": "Установи спинку под углом 45–60°, обопрись спиной и опусти руки по бокам.\nСогни локти, разворачивая ладони вверх по ходу подъёма.\nДержи плечи на месте и не выводи локти вперёд.\nПлавно опусти гантели до комфортного растяжения.",
+      "source_equipment_ids": [
+        "boomerang-017"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "gym-dual-axis-rear-delt-row",
+      "exercise_name": "Тяга на задние дельты в рычажном тренажёре",
+      "primary_pattern_id": "shoulder_horizontal_abduction",
+      "confidence": 0.96,
+      "review_status": "proposed_high",
+      "evidence": "Прижмите грудь к опоре, возьмитесь за горизонтальные рукояти. Ведите локти наружу и назад на уровне плеч; используйте меньший вес, чем при обычной тяге.",
+      "source_equipment_ids": [
+        "boomerang-018"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "ext-bf79ab56edbe2ead7eb6",
+      "exercise_name": "Жим в Смите лёжа",
+      "primary_pattern_id": "upper_horizontal_push",
+      "confidence": 0.96,
+      "review_status": "proposed_high",
+      "evidence": "Настройте скамью и ограничители Смита. Опустите гриф к груди и выжмите вверх без отбива.",
+      "source_equipment_ids": [
+        "boomerang-019"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "ext-f004d6751cf05b29e7a8",
+      "exercise_name": "Жим в Смите на наклонной скамье",
+      "primary_pattern_id": "upper_incline_push",
+      "confidence": 0.96,
+      "review_status": "proposed_high",
+      "evidence": "Наклоните скамью и настройте ограничители. Опустите гриф к верхней части груди, затем выжмите вверх.",
+      "source_equipment_ids": [
+        "boomerang-019"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "ext-dfdc79caf76cced79ff6",
+      "exercise_name": "Приседания в Смите",
+      "primary_pattern_id": "squat",
+      "confidence": 0.96,
+      "review_status": "proposed_high",
+      "evidence": "Настройте высоту грифа и ограничители Смита. Присядьте в комфортной глубине и встаньте.",
+      "source_equipment_ids": [
+        "boomerang-019"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "ext-e8e7eba9407529011c43",
+      "exercise_name": "Жим в Смите сидя",
+      "primary_pattern_id": "upper_vertical_push",
+      "confidence": 0.96,
+      "review_status": "proposed_high",
+      "evidence": "Настройте скамью и ограничители Смита. Выжмите гриф от плеч вверх, затем опустите.",
+      "source_equipment_ids": [
+        "boomerang-019"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "ext-683a0db86f4ce21390e0",
+      "exercise_name": "Сплит-приседания в Смите",
+      "primary_pattern_id": "single_leg_squat",
+      "confidence": 0.94,
+      "review_status": "proposed_review",
+      "evidence": "Настройте ограничители Смита, встаньте в разножку. Согните оба колена и поднимитесь.",
+      "source_equipment_ids": [
+        "boomerang-019"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "ext-3891a46dc4129ba35d76",
+      "exercise_name": "Выпады назад в Смите",
+      "primary_pattern_id": "lunge",
+      "confidence": 0.94,
+      "review_status": "proposed_review",
+      "evidence": "Настройте ограничения Смита, шагните назад. Согните оба колена и вернитесь, устойчиво опираясь на стопу.",
+      "source_equipment_ids": [
+        "boomerang-019"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "ext-b64491861d8ad75533b3",
+      "exercise_name": "Подтягивания широким хватом",
+      "primary_pattern_id": "upper_vertical_pull",
+      "confidence": 0.99,
+      "review_status": "proposed_high",
+      "evidence": "Возьмитесь за перекладину чуть шире плеч. Ведите локти вниз, подтянитесь и плавно опуститесь.",
+      "source_equipment_ids": [
+        "boomerang-020"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "ext-f5ab30e9abf389ed364b",
+      "exercise_name": "Подтягивания обратным хватом",
+      "primary_pattern_id": "upper_vertical_pull",
+      "confidence": 0.99,
+      "review_status": "proposed_high",
+      "evidence": "Возьмитесь за перекладину ладонями к себе. Подтянитесь без рывка и опуститесь контролируемо.",
+      "source_equipment_ids": [
+        "boomerang-020"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "ext-b3de4054f2055b6a9fb2",
+      "exercise_name": "Отжимания на брусьях с наклоном корпуса",
+      "primary_pattern_id": "upper_closed_chain_dip",
+      "confidence": 0.97,
+      "review_status": "proposed_high",
+      "evidence": "Опритесь на брусья, слегка наклонитесь вперёд. Согните локти и выжмите корпус вверх без раскачивания.",
+      "source_equipment_ids": [
+        "boomerang-020"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "ext-43f76148764efaa39b94",
+      "exercise_name": "Отжимания на брусьях вертикальным корпусом",
+      "primary_pattern_id": "upper_closed_chain_dip",
+      "confidence": 0.97,
+      "review_status": "proposed_high",
+      "evidence": "Опритесь на брусья, держите корпус ближе к вертикали. Согните локти и выжмите себя вверх.",
+      "source_equipment_ids": [
+        "boomerang-020"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "default-supported-knee-raise",
+      "exercise_name": "Подъём коленей в упоре",
+      "primary_pattern_id": "hip_flexion",
+      "confidence": 0.94,
+      "review_status": "proposed_review",
+      "evidence": "Обопрись предплечьями и спиной на стойку, плечи удерживай опущенными.\nПодними согнутые колени и немного подкрути таз к рёбрам.\nСделай короткую паузу вверху без маха ногами.\nПлавно опусти ноги и останови раскачку перед следующим повтором.",
+      "source_equipment_ids": [
+        "boomerang-020"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "ext-46c8a914332e7d20d6a3",
+      "exercise_name": "Подъём коленей в висе",
+      "primary_pattern_id": "hip_flexion",
+      "confidence": 0.93,
+      "review_status": "proposed_review",
+      "evidence": "Повисните на перекладине. Поднимите согнутые колени без раскачивания, затем опустите.",
+      "source_equipment_ids": [
+        "boomerang-020"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "ext-5774f88170fd48f35367",
+      "exercise_name": "Подъём прямых ног в висе",
+      "primary_pattern_id": "hip_flexion",
+      "confidence": 0.94,
+      "review_status": "proposed_review",
+      "evidence": "Повисните на перекладине. Поднимите прямые ноги в контролируемой амплитуде и опустите без раскачивания.",
+      "source_equipment_ids": [
+        "boomerang-020"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "ext-c1e9a4ec064cb9769069",
+      "exercise_name": "Подтягивания с паузой вверху",
+      "primary_pattern_id": "upper_vertical_pull",
+      "confidence": 0.97,
+      "review_status": "proposed_high",
+      "evidence": "Подтянитесь без рывка, удержитесь короткое время в верхней позиции и плавно опуститесь.",
+      "source_equipment_ids": [
+        "boomerang-020"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "gym-supported-straight-leg-raise",
+      "exercise_name": "Подъём прямых ног в упоре",
+      "primary_pattern_id": "hip_flexion",
+      "confidence": 0.9,
+      "review_status": "proposed_review",
+      "evidence": "Опритесь предплечьями и спиной. Плавно поднимите ноги с комфортным углом коленей, контролируя таз, затем опустите без раскачивания.",
+      "source_equipment_ids": [
+        "boomerang-020"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "gym-ab-strap-knee-raise",
+      "exercise_name": "Подъём коленей в локтевых петлях",
+      "primary_pattern_id": "hip_flexion",
+      "confidence": 0.91,
+      "review_status": "proposed_review",
+      "evidence": "Проверьте крепления петель, разместите в них руки. Поднимите согнутые колени с контролируемым подкручиванием таза и медленно опустите.",
+      "source_equipment_ids": [
+        "boomerang-020"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "default-leg-curl",
+      "exercise_name": "Сгибание ног лёжа в тренажёре",
+      "primary_pattern_id": "knee_flexion",
+      "confidence": 0.99,
+      "review_status": "proposed_high",
+      "evidence": "Ляг животом на скамью, совмести колени с осью тренажёра и настрой валик над пятками.\nПрижми таз к опоре и потяни пятки к ягодицам.\nОстановись, прежде чем таз начнёт подниматься или поясница прогибаться.\nПлавно выпрями ноги и не бросай груз.",
+      "source_equipment_ids": [
+        "boomerang-021"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "bench",
+      "exercise_name": "Жим штанги лёжа",
+      "primary_pattern_id": "upper_horizontal_push",
+      "confidence": 0.99,
+      "review_status": "proposed_high",
+      "evidence": "Поставь стопы на пол, сведи лопатки и возьмись за гриф чуть шире плеч.\nНа вдохе опусти гриф к нижней части груди, удерживая запястья над локтями.\nВыжми штангу вверх и немного назад, к линии плеч.\nДержи таз на скамье и не отбивай гриф от груди.",
+      "source_equipment_ids": [
+        "boomerang-022"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "default-close-grip-bench",
+      "exercise_name": "Жим штанги узким хватом",
+      "primary_pattern_id": "upper_horizontal_push",
+      "confidence": 0.98,
+      "review_status": "proposed_high",
+      "evidence": "Ляг на скамью, поставь стопы на пол и возьми гриф примерно на ширине плеч.\nПлавно опусти гриф к нижней части груди, удерживая локти ближе к бокам.\nСохраняй запястья над предплечьями и не отбивай гриф от груди.\nВыжми штангу вверх, удерживая лопатки и таз на скамье.",
+      "source_equipment_ids": [
+        "boomerang-022"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "gym-lever-preacher-curl",
+      "exercise_name": "Сгибание рук на бицепс в рычажном тренажёре",
+      "primary_pattern_id": "elbow_flexion",
+      "confidence": 0.97,
+      "review_status": "proposed_high",
+      "evidence": "Настройте сиденье, опереть плечи на подушку, совместите локти с осью. Сгибайте руки без отрыва плеч и медленно возвращайте.",
+      "source_equipment_ids": [
+        "boomerang-023"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "gym-machine-lateral-raise",
+      "exercise_name": "Разведение рук в стороны в тренажёре (дельта-машина)",
+      "primary_pattern_id": "shoulder_abduction",
+      "confidence": 0.98,
+      "review_status": "proposed_high",
+      "evidence": "Настройте сиденье и рычаги, разместите руки на валиках. Поднимите локти в стороны до комфортной высоты, плавно опустите.",
+      "source_equipment_ids": [
+        "boomerang-024"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "gym-standing-lever-chest-fly",
+      "exercise_name": "Сведение рук стоя в рычажном тренажёре",
+      "primary_pattern_id": "shoulder_horizontal_adduction",
+      "confidence": 0.97,
+      "review_status": "proposed_high",
+      "evidence": "Встаньте устойчиво на платформу, слегка согните локти. Сведите рукояти по дуге перед грудью, плавно верните.",
+      "source_equipment_ids": [
+        "boomerang-025"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "default-decline-crunch",
+      "exercise_name": "Скручивания на наклонной скамье",
+      "primary_pattern_id": "trunk_flexion",
+      "confidence": 0.98,
+      "review_status": "proposed_high",
+      "evidence": "Зафиксируй ноги на наклонной скамье и скрести руки на груди.\nНа выдохе приподними лопатки, приближая рёбра к тазу.\nСделай короткую паузу, сохраняя поясницу на скамье.\nПлавно опусти плечи и не тяни голову руками.",
+      "source_equipment_ids": [
+        "boomerang-026"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "default-leg-press",
+      "exercise_name": "Жим ногами",
+      "primary_pattern_id": "leg_press",
+      "confidence": 0.99,
+      "review_status": "proposed_high",
+      "evidence": "Поставь стопы на платформу примерно на ширине плеч. Прижми таз и спину к опоре.\nСними стопоры и плавно сгибай колени по направлению носков.\nОпусти платформу до момента, пока таз сохраняет контакт со спинкой.\nОттолкнись всей стопой и выпрями ноги без резкого запирания коленей.",
+      "source_equipment_ids": [
+        "boomerang-027"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "ext-1374fa862034b12b4e3c",
+      "exercise_name": "Жим ногами с высокой постановкой стоп",
+      "primary_pattern_id": "leg_press",
+      "confidence": 0.98,
+      "review_status": "proposed_high",
+      "evidence": "Поставьте стопы выше на платформе, таз прижат. Опустите платформу в комфортной глубине и выжмите.",
+      "source_equipment_ids": [
+        "boomerang-027"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "ext-4e2b5b19485f5b1cecf3",
+      "exercise_name": "Сведение рук на нижних блоках",
+      "primary_pattern_id": "shoulder_horizontal_adduction",
+      "confidence": 0.94,
+      "review_status": "proposed_review",
+      "evidence": "Возьмите нижние рукояти блоков. С небольшим сгибанием локтей сведите руки вперёд и вверх.",
+      "source_equipment_ids": [
+        "boomerang-028"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "ext-d7a67524a8bb74b478f0",
+      "exercise_name": "Сведение рук на верхних блоках",
+      "primary_pattern_id": "shoulder_horizontal_adduction",
+      "confidence": 0.94,
+      "review_status": "proposed_review",
+      "evidence": "Возьмите верхние рукояти. Сведите руки перед нижней частью груди, сохраняя мягкий сгиб локтя.",
+      "source_equipment_ids": [
+        "boomerang-028"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "default-straight-arm-pulldown",
+      "exercise_name": "Тяга верхнего блока прямыми руками",
+      "primary_pattern_id": "shoulder_extension",
+      "confidence": 0.96,
+      "review_status": "proposed_high",
+      "evidence": "Возьми рукоять верхнего блока хватом сверху и отойди на шаг.\nСлегка наклонись, согни локти и удерживай их угол.\nОпусти рукоять по дуге к бёдрам, не прижимая её весом тела.\nПлавно подними руки до комфортного растяжения, сохраняя положение корпуса.",
+      "source_equipment_ids": [
+        "boomerang-028"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "default-cable-lateral-raise",
+      "exercise_name": "Подъём руки в сторону на нижнем блоке",
+      "primary_pattern_id": "shoulder_abduction",
+      "confidence": 0.98,
+      "review_status": "proposed_high",
+      "evidence": "Встань боком к нижнему блоку и возьми рукоять дальней рукой.\nСлегка согни локоть и веди руку в сторону и немного вперёд.\nПодними руку примерно до уровня плеча без наклона корпуса.\nПлавно опусти рукоять и повтори движение другой рукой.",
+      "source_equipment_ids": [
+        "boomerang-028"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "default-triceps-pushdown",
+      "exercise_name": "Разгибание рук на верхнем блоке",
+      "primary_pattern_id": "elbow_extension",
+      "confidence": 0.98,
+      "review_status": "proposed_high",
+      "evidence": "Прикрепи прямую рукоять к верхнему блоку и возьми её хватом сверху.\nПрижми локти к бокам и слегка наклонись от тазобедренных суставов.\nРазогни локти, опуская рукоять к бёдрам, без давления корпусом.\nПлавно согни руки, оставляя плечи на месте.",
+      "source_equipment_ids": [
+        "boomerang-028"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "default-rope-pushdown",
+      "exercise_name": "Разгибание рук на блоке с канатом",
+      "primary_pattern_id": "elbow_extension",
+      "confidence": 0.98,
+      "review_status": "proposed_high",
+      "evidence": "Прикрепи канат к верхнему блоку, возьми его за концы и прижми локти к бокам.\nРазогни локти и потяни концы каната вниз к бёдрам.\nЧуть разведи концы каната внизу, удерживая плечи неподвижными.\nПлавно согни локти и не помогай себе наклоном корпуса.",
+      "source_equipment_ids": [
+        "boomerang-028"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "default-overhead-triceps-rope",
+      "exercise_name": "Разгибание рук с канатом из-за головы",
+      "primary_pattern_id": "elbow_extension",
+      "confidence": 0.96,
+      "review_status": "proposed_high",
+      "evidence": "Встань спиной к блоку с канатом, выставь одну ногу и слегка наклонись вперёд.\nУдерживай локти направленными вперёд, а концы каната за головой.\nРазогни локти, вытягивая руки вперёд и вверх.\nМедленно согни руки за головой и сохраняй положение плеч и поясницы.",
+      "source_equipment_ids": [
+        "boomerang-028"
+      ],
+      "review_note": null
+    },
+    {
+      "exercise_id": "default-cable-crunch",
+      "exercise_name": "Скручивания на верхнем блоке",
+      "primary_pattern_id": "trunk_flexion",
+      "confidence": 0.99,
+      "review_status": "proposed_high",
+      "evidence": "Встань на колени перед верхним блоком и держи концы каната рядом с головой.\nНа выдохе приблизь рёбра к тазу, скручивая корпус.\nСохраняй таз почти неподвижным, не тяни канат руками.\nМедленно вернись до нейтрального положения корпуса.",
+      "source_equipment_ids": [
+        "boomerang-028"
+      ],
+      "review_note": null
+    }
+  ]
+}

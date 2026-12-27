@@ -86,6 +86,16 @@ jobs:
           php -l lift-diary-private/equipment-compatibility.php
           php -l lift-diary-private/migrate-equipment-compatibility.php
           php scripts/test-equipment-compatibility-mysql.php
+      - name: Exercise equipment requirements isolated migration
+        run: |
+          php -l lift-diary-private/equipment-requirements.php
+          php -l lift-diary-private/migrate-equipment-requirements.php
+          php scripts/test-equipment-requirements-mysql.php
+      - name: Equipment requirements matcher and physical-instance compatibility
+        run: |
+          php -l lift-diary-private/equipment-requirements-matcher.php
+          php -l lift-diary-private/gym.php
+          php scripts/test-equipment-requirements-matcher-mysql.php
       - name: Floor map real HTTP entrypoint and origin guard
         run: bash scripts/test-gym-floor-map-http.sh
       - name: Club access schema, constraints and repeatable installer

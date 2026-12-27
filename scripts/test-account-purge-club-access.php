@@ -4,10 +4,12 @@ require __DIR__.'/account-purge-preview.php';
 require __DIR__.'/../lift-diary-private/gym-club-access.php';
 require_once __DIR__.'/../lift-diary-private/club-admin-audit.php';
 require_once __DIR__.'/../lift-diary-private/equipment-compatibility.php';
+require_once __DIR__.'/../lift-diary-private/equipment-requirements.php';
 function clubPurgeCheck(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
 $db=new PDO('mysql:host=127.0.0.1;port=3306;dbname=lift_fixture;charset=utf8mb4','lift_fixture','fixture-only-password',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
 gymInstall($db);
 equipmentCompatibilityInstall($db);
+equipmentRequirementsInstall($db);
 if(gymClubAccessState($db)==='pending')gymClubAccessInstall($db);
 clubAdminAuditInstall($db);
 if(!accountPurgeHasTable($db,'gym_promotions'))$db->exec(file_get_contents(__DIR__.'/../lift-diary-private/gym-promo.sql'));
@@ -38,6 +40,9 @@ query($db,'INSERT INTO exercise_equipment_compatibility(owner,exercise_id,profil
 $proposalId=bin2hex(random_bytes(16));
 query($db,'INSERT INTO equipment_catalog_proposals(id,gym_id,equipment_id,proposer_login,proposal_type,payload,status,reviewed_by,reviewed_at,review_reason,created_at,updated_at) VALUES(?,?,?, ?,\'new_profile\',JSON_OBJECT(),\'approved\',?,?,\'fixture\',?,?)',$proposalId,$gym,$equipment,$owner,$owner,$now,$now,$now);
 query($db,'INSERT INTO equipment_catalog_audit(actor_login,action,entity_type,entity_id,reason,metadata,created_at) VALUES(?,?,?,?,?,JSON_OBJECT(),?)',$owner,'profile.approve','equipment_profile',$profile,'Fixture',$now);
+query($db,"INSERT INTO exercise_equipment_requirement_sets(owner,exercise_id,set_id,label,status,intrinsic_bodyweight,revision,reviewed_by,reviewed_at,created_at,updated_at) VALUES('',?,'purge-requirement','Fixture requirement','approved',0,1,?,?,?,?)", $exercise,$owner,$now,$now,$now);
+query($db,"INSERT INTO exercise_equipment_requirements(owner,exercise_id,set_id,group_no,alternative_no,equipment_role,equipment_class,quantity,configuration_json) VALUES('',?,'purge-requirement',1,1,'machine','machine',1,JSON_OBJECT())",$exercise);
+
 query($db,"INSERT INTO gym_promotions(gym_id,title,body,cta,updated_at) VALUES(?,?,?, ?,?) ON DUPLICATE KEY UPDATE title=VALUES(title)",$gym,'Fixture promotion','Fixture body','Fixture CTA',$now);
 query($db,"INSERT INTO gym_promo_daily(gym_id,day,placement,impressions,clicks) VALUES(?,'2026-01-01','qr',2,1) ON DUPLICATE KEY UPDATE impressions=2,clicks=1",$gym);
 $codeId=bin2hex(random_bytes(16));$hash=hash('sha256',random_bytes(32),true);
@@ -67,6 +72,8 @@ clubPurgeCheck($plan===accountPurgePlan($db,$owner),'Read-only preview differs f
 clubPurgeCheck(!$db->inTransaction(),'Preview left transaction open');
 clubPurgeCheck(($plan['counts']['club_admin_audit']??-1)===0,'Unrelated audit was counted against athlete');
 clubPurgeCheck(!$plan['blockers'],'Unexpected account purge blocker');
+clubPurgeCheck((int)query($db,"SELECT COUNT(*) FROM exercise_equipment_requirement_sets WHERE exercise_id=? AND set_id='purge-requirement'",$exercise)->fetchColumn()===1,'Global exercise requirement was not retained in purge plan');
+clubPurgeCheck(query($db,"SELECT reviewed_by FROM exercise_equipment_requirement_sets WHERE exercise_id=? AND set_id='purge-requirement'",$exercise)->fetchColumn()===$owner,'Reviewer fixture not attached');
 clubPurgeCheck(($plan['counts']['gym_memberships']??0)===1,'Membership missing from purge plan');
 clubPurgeCheck(($plan['counts']['gym_club_staff']??0)===2,'Club staff references missing from purge plan');
 clubPurgeCheck(($plan['counts']['gym_access_codes']??0)===1,'Access code actor references missing from purge plan');
@@ -139,6 +146,8 @@ clubPurgeCheck(query($db,'SELECT redeemed_by FROM gym_access_codes WHERE id=?',$
 $result=accountPurgeFixture($db,$owner,$plan['digest']);
 clubPurgeCheck($result['purged']===true,'Account purge did not complete');
 clubPurgeCheck(!query($db,'SELECT 1 FROM accounts WHERE login=?',$owner)->fetchColumn(),'Account row remains after purge');
+clubPurgeCheck((int)query($db,"SELECT COUNT(*) FROM exercise_equipment_requirement_sets WHERE exercise_id=? AND set_id='purge-requirement'",$exercise)->fetchColumn()===1,'Global requirement was removed by account purge');
+clubPurgeCheck(query($db,"SELECT reviewed_by FROM exercise_equipment_requirement_sets WHERE exercise_id=? AND set_id='purge-requirement'",$exercise)->fetchColumn()===null,'Global requirement reviewer was not anonymized by SET NULL');
 clubPurgeCheck((int)query($db,'SELECT COUNT(*) FROM gym_memberships WHERE account_login=?',$owner)->fetchColumn()===0,'Club membership remains after purge');
 clubPurgeCheck((int)query($db,'SELECT COUNT(*) FROM gym_club_staff WHERE account_login=? OR granted_by=? OR revoked_by=?',$owner,$owner,$owner)->fetchColumn()===0,'Club staff account reference remains');
 $code=query($db,'SELECT issued_by,redeemed_by,revoked_by,redeemed_at,revoked_at FROM gym_access_codes WHERE id=?',$codeId)->fetch();
