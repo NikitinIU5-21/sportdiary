@@ -1,0 +1,20 @@
+CREATE TABLE gym_floor_plan_variants (
+ id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ gym_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ floor_id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ room_id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ name VARCHAR(120) NOT NULL,
+ layout_json JSON NOT NULL,
+ placements_json JSON NOT NULL,
+ created_by VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NULL,
+ updated_by VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NULL,
+ created_at DATETIME(6) NOT NULL,
+ updated_at DATETIME(6) NOT NULL,
+ PRIMARY KEY (id),
+ UNIQUE KEY gym_floor_plan_variants_room_name (room_id,name),
+ KEY gym_floor_plan_variants_gym_room_updated (gym_id,room_id,updated_at),
+ CONSTRAINT gym_floor_plan_variants_room_fk FOREIGN KEY (room_id,gym_id,floor_id) REFERENCES gym_floor_rooms(id,gym_id,floor_id),
+ CONSTRAINT gym_floor_plan_variants_gym_fk FOREIGN KEY (gym_id) REFERENCES gym_locations(id),
+ CONSTRAINT gym_floor_plan_variants_created_by_fk FOREIGN KEY (created_by) REFERENCES accounts(login),
+ CONSTRAINT gym_floor_plan_variants_updated_by_fk FOREIGN KEY (updated_by) REFERENCES accounts(login)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
