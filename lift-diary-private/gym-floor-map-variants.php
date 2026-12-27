@@ -34,7 +34,7 @@ function gymFloorMapVariantsInstall(PDO $db): void {
  foreach(array_filter(array_map('trim',explode(';',file_get_contents($file)))) as $statement)$db->exec($statement);
  if(gymFloorMapVariantsState($db)!=='ready')throw new RuntimeException('Variants schema verification failed');
 }
-function gymFloorMapVariantNormalizePlacements(PDO $db,string $gym,string $room,array $placements): array {
+function gymFloorMapVariantNormalizePlacements(PDO $db,string $gym,string $room,array $placements,bool $saving=false): array {
  if(!array_is_list($placements)||count($placements)>2000)throw new DomainException('Invalid placements',422);
  $normalized=[];foreach($placements as $p){
   if(!is_array($p)||array_diff(array_keys($p),['instanceId','x','y','width','depth','rotation']))throw new DomainException('Invalid placement',422);
@@ -42,7 +42,9 @@ function gymFloorMapVariantNormalizePlacements(PDO $db,string $gym,string $room,
   $v=[];foreach(['x','y','width','depth','rotation'] as $k){$n=$p[$k]??null;if((!is_int($n)&&!is_float($n))||!is_finite((float)$n)||abs($n)>100000)throw new DomainException('Invalid placement coordinate',422);$v[$k]=round((float)$n,3);}
   if($v['width']<=0||$v['depth']<=0)throw new DomainException('Invalid placement dimensions',422);
   $v['rotation']=fmod(fmod($v['rotation'],360.0)+360.0,360.0);
-  if(!query($db,'SELECT i.id FROM gym_equipment_instances i JOIN gym_equipment e ON e.id=i.equipment_id JOIN gym_equipment_placements p ON p.instance_id=i.id AND p.gym_id=e.gym_id WHERE i.id=? AND e.gym_id=? AND p.room_id=? AND e.archived=0 AND i.archived=0 AND i.presence_confirmed=1',$id,$gym,$room)->fetchColumn())throw new DomainException('Equipment placement unavailable',409);
+  $instance=query($db,'SELECT i.id FROM gym_equipment_instances i JOIN gym_equipment e ON e.id=i.equipment_id WHERE i.id=? AND e.gym_id=? AND e.archived=0 AND i.archived=0 AND i.presence_confirmed=1',$id,$gym)->fetchColumn();
+  if(!$instance)throw new DomainException('Equipment placement unavailable',409);
+  if($saving){$owner=query($db,'SELECT gym_id,room_id FROM gym_equipment_placements WHERE instance_id=? FOR UPDATE',$id)->fetch();if($owner&&($owner['gym_id']!==$gym||$owner['room_id']!==$room))throw new DomainException('Equipment already placed in another room',409);}
   $normalized[$id]=['instanceId'=>$id,'x'=>$v['x'],'y'=>$v['y'],'width'=>$v['width'],'depth'=>$v['depth'],'rotation'=>$v['rotation']];
  }
  ksort($normalized);return array_values($normalized);
@@ -59,7 +61,7 @@ function gymFloorMapVariantGet(PDO $db,array $user,string $gym,string $room,stri
  if(!$row)throw new DomainException('Variant unavailable',404);
  $layout=json_decode($row['layout_json'],true,512,JSON_THROW_ON_ERROR);$layout=gymFloorMapGeometry($layout);
  $placements=json_decode($row['placements_json'],true,512,JSON_THROW_ON_ERROR);
- $placements=gymFloorMapVariantNormalizePlacements($db,$gym,$room,$placements);
+ $placements=gymFloorMapVariantNormalizePlacements($db,$gym,$room,$placements,true);
  return ['variant'=>['id'=>$row['id'],'name'=>$row['name'],'layout'=>$layout,'placements'=>$placements]];
 }
 function gymFloorMapVariantSave(PDO $db,array $user,string $gym,string $room,?string $variantId,string $name,array $layout,array $placements): array {
