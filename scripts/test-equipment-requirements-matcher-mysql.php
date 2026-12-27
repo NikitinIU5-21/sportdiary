@@ -56,7 +56,7 @@ try{
   ['group'=>2,'alt'=>1,'role'=>'support','class'=>'bench','profile'=>'req-profile-bench','mode'=>'flat_bench','quantity'=>1]
  ]);
  matcherSet($db,'req-one-dumbbell','main',[
-  ['group'=>1,'alt'=>1,'role'=>'free_weight','class'=>'dumbbell','quantity'=>2],
+  ['group'=>1,'alt'=>1,'role'=>'free_weight','class'=>'dumbbell','quantity'=>3],
   ['group'=>2,'alt'=>1,'role'=>'support','class'=>'bench','quantity'=>1]
  ]);
  matcherSet($db,'req-alternative-bench','main',[
