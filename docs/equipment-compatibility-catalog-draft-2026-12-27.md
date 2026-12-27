@@ -325,3 +325,12 @@ CI note: full CI #52108186848 succeeded on earlier head `173dabda9d0ba4d52cf76ff
 - Matcher fixture covers OR alternatives, AND groups, quantities, cross-club isolation, multiple modes not inflating physical count, presence confirmation, disabled mode, unverified equipment, non-empty unreviewed configuration, bodyweight-only and invalid empty sets.
 - Current branch head has moved after merge commit; run #52135943911 on merge commit was cancelled when subsequent commits updated the branch. A fresh CI on the final head is required before review/merge.
 - PR #235 remains Draft; no production deployment or schema Apply.
+
+
+### Standalone and compound compatibility unified
+The read-only club resolver now also consumes the existing `exercise_equipment_compatibility` table for standalone one-profile/one-mode requirements:
+- Only `status=confirmed` rows are authoritative; `exact` and `strong` produce availability, while `partial`/other classes remain managed but do not grant availability.
+- Club availability still requires active profile, approved revision/mode, confirmed local profile link, enabled local mode, verified equipment card and confirmed physical instance.
+- If an exercise has an approved compound requirement set with equipment rows, that complete set takes precedence; a standalone direct row cannot bypass missing companion equipment.
+- When the two new requirement tables are not installed yet but the existing 11-table compatibility schema is ready, standalone compatibility can still be evaluated. Only a missing base compatibility schema falls back to legacy manual links.
+- Matcher fixture now covers both standalone and compound paths, including partial compatibility and cross-club reuse.
