@@ -22,11 +22,12 @@ export class FloorMapEditorSession {
   this.dirty=false;this.draft=null;await this.load();return result;
  }
  async listVariants(){if(!this.roomId)throw new Error('Выберите помещение');return this.client.listVariants(this.roomId);}
- async saveVariant(name,variantId,room,items){
+ async saveVariant(name,variantId,room,items,renameOnly=false){
   if(!this.roomId)throw new Error('Выберите помещение');
+  if(renameOnly)return this.client.saveVariant(this.roomId,variantId,name,{},[],true);
   const {layout,placements,unsupported}=encodeEditorRoom(room,items);
   if(unsupported.length)throw new Error('На плане есть неподдерживаемые объекты');
-  return this.client.saveVariant(this.roomId,variantId,name,layout,placements);
+  return this.client.saveVariant(this.roomId,variantId,name,layout,placements,false);
  }
  async loadVariant(variantId,catalog=[]){
   if(!this.roomId)throw new Error('Выберите помещение');
