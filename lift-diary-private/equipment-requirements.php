@@ -80,7 +80,7 @@ function equipmentRequirementsState(PDO $db):string {
   ['eq_req_set_exercise_fk','exercise_id','exercises','id','RESTRICT','RESTRICT'],
   ['eq_req_set_reviewer_fk','reviewed_by','accounts','login','RESTRICT','SET NULL']
  ];
- if($fks!==$want)throw new RuntimeException('Requirements foreign key contract mismatch');
+ if($fks!==$want)throw new RuntimeException('Requirements foreign key contract mismatch actual='.json_encode($fks,JSON_UNESCAPED_SLASHES).' expected='.json_encode($want,JSON_UNESCAPED_SLASHES));
  return 'ready';
 }
 function equipmentRequirementsInstall(PDO $db):void {
