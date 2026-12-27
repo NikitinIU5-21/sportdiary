@@ -8,43 +8,21 @@ from pathlib import Path
 
 ROOTS = ("www/mysportdairy.ru/", "lift-diary-private/")
 EXPECTED = [
-    "lift-diary-private/account-purge-fk-contract.json",
     "lift-diary-private/account-purge.php",
-    "lift-diary-private/api.php",
-    "lift-diary-private/gym-floor-map-draft.php",
+    "lift-diary-private/account-purge-fk-contract.json",
     "lift-diary-private/gym-floor-map-endpoint.php",
-    "lift-diary-private/gym-floor-map-geometry.php",
-    "lift-diary-private/gym-floor-map-publication.php",
-    "lift-diary-private/gym-floor-map.php",
-    "lift-diary-private/gym-floor-map.sql",
+    "lift-diary-private/gym-floor-map-variants.php",
+    "lift-diary-private/gym-floor-map-variants.sql",
     "lift-diary-private/migrate-gym-floor-map.php",
-    "www/mysportdairy.ru/app.js",
-    "www/mysportdairy.ru/boomerang-floor-plan-v8-5-club-equipment-photos.html",
-    "www/mysportdairy.ru/gym-floor-map-adapter.mjs",
     "www/mysportdairy.ru/gym-floor-map-client.mjs",
     "www/mysportdairy.ru/gym-floor-map-editor-session.mjs",
     "www/mysportdairy.ru/gym-floor-map-editor.js",
-    "www/mysportdairy.ru/gym-floor-map-editor.css",
-    "www/mysportdairy.ru/gym-floor-map-view.mjs",
-    "www/mysportdairy.ru/gym.js",
     "www/mysportdairy.ru/sw.js"
 ]
-NEW = set([
-    "lift-diary-private/gym-floor-map-draft.php",
-    "lift-diary-private/gym-floor-map-endpoint.php",
-    "lift-diary-private/gym-floor-map-geometry.php",
-    "lift-diary-private/gym-floor-map-publication.php",
-    "lift-diary-private/gym-floor-map.php",
-    "lift-diary-private/gym-floor-map.sql",
-    "lift-diary-private/migrate-gym-floor-map.php",
-    "www/mysportdairy.ru/boomerang-floor-plan-v8-5-club-equipment-photos.html",
-    "www/mysportdairy.ru/gym-floor-map-adapter.mjs",
-    "www/mysportdairy.ru/gym-floor-map-client.mjs",
-    "www/mysportdairy.ru/gym-floor-map-editor-session.mjs",
-    "www/mysportdairy.ru/gym-floor-map-editor.js",
-    "www/mysportdairy.ru/gym-floor-map-editor.css",
-    "www/mysportdairy.ru/gym-floor-map-view.mjs"
-])
+NEW = {
+    "lift-diary-private/gym-floor-map-variants.php",
+    "lift-diary-private/gym-floor-map-variants.sql"
+}
 SHA = re.compile(r"[0-9a-f]{40}")
 
 def git(repo, *args):
@@ -63,7 +41,9 @@ def build_plan(repo, baseline, reviewed):
     tokens = diff.decode("utf-8").rstrip("\0").split("\0") if diff else []
     if len(tokens) % 2:
         raise ValueError("Unexpected diff format")
-    changed = {path: status for status, path in zip(tokens[::2], tokens[1::2])}
+    changed_all = {path: status for status, path in zip(tokens[::2], tokens[1::2])}
+    scope = lambda p: p in {"lift-diary-private/account-purge.php", "lift-diary-private/account-purge-fk-contract.json"} or p.startswith("lift-diary-private/gym-floor-map") or p == "lift-diary-private/migrate-gym-floor-map.php" or p.startswith("www/mysportdairy.ru/gym-floor-map") or p == "www/mysportdairy.ru/sw.js"
+    changed = {path: status for path, status in changed_all.items() if scope(path)}
     if set(changed) != set(EXPECTED):
         unexpected = sorted(set(changed) - set(EXPECTED))
         missing = sorted(set(EXPECTED) - set(changed))

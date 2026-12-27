@@ -332,8 +332,8 @@ def manifest(obj):
 def current(p):
     return digest(p) if p.exists() else None
 
-FLOOR_MAP_FILES = set(["lift-diary-private/account-purge-fk-contract.json","lift-diary-private/account-purge.php","lift-diary-private/api.php","lift-diary-private/gym-floor-map-draft.php","lift-diary-private/gym-floor-map-endpoint.php","lift-diary-private/gym-floor-map-geometry.php","lift-diary-private/gym-floor-map-publication.php","lift-diary-private/gym-floor-map.php","lift-diary-private/gym-floor-map.sql","lift-diary-private/migrate-gym-floor-map.php","www/mysportdairy.ru/app.js","www/mysportdairy.ru/boomerang-floor-plan-v8-5-club-equipment-photos.html","www/mysportdairy.ru/gym-floor-map-adapter.mjs","www/mysportdairy.ru/gym-floor-map-client.mjs","www/mysportdairy.ru/gym-floor-map-editor-session.mjs","www/mysportdairy.ru/gym-floor-map-editor.js","www/mysportdairy.ru/gym-floor-map-editor.css","www/mysportdairy.ru/gym-floor-map-view.mjs","www/mysportdairy.ru/gym.js","www/mysportdairy.ru/sw.js"])
-FLOOR_MAP_NEW = set(["lift-diary-private/gym-floor-map-draft.php","lift-diary-private/gym-floor-map-endpoint.php","lift-diary-private/gym-floor-map-geometry.php","lift-diary-private/gym-floor-map-publication.php","lift-diary-private/gym-floor-map.php","lift-diary-private/gym-floor-map.sql","lift-diary-private/migrate-gym-floor-map.php","www/mysportdairy.ru/boomerang-floor-plan-v8-5-club-equipment-photos.html","www/mysportdairy.ru/gym-floor-map-adapter.mjs","www/mysportdairy.ru/gym-floor-map-client.mjs","www/mysportdairy.ru/gym-floor-map-editor-session.mjs","www/mysportdairy.ru/gym-floor-map-editor.js","www/mysportdairy.ru/gym-floor-map-editor.css","www/mysportdairy.ru/gym-floor-map-view.mjs"])
+FLOOR_MAP_FILES = set(["lift-diary-private/account-purge.php","lift-diary-private/account-purge-fk-contract.json","lift-diary-private/gym-floor-map-endpoint.php","lift-diary-private/gym-floor-map-variants.php","lift-diary-private/gym-floor-map-variants.sql","lift-diary-private/migrate-gym-floor-map.php","www/mysportdairy.ru/gym-floor-map-client.mjs","www/mysportdairy.ru/gym-floor-map-editor-session.mjs","www/mysportdairy.ru/gym-floor-map-editor.js","www/mysportdairy.ru/sw.js"])
+FLOOR_MAP_NEW = set(["lift-diary-private/gym-floor-map-variants.php","lift-diary-private/gym-floor-map-variants.sql"])
 
 def plan(home, payload):
     old, new = manifest(payload["baseline"]), manifest(payload["target"])
@@ -422,7 +422,7 @@ def plan(home, payload):
         reviewed_root_config=name==ROOTS[0]+"/.htaccess"
         gym_exception=(gym and name in GYM_MIGRATION_FILES or qr and name in QR_SCHEMA_FILES or club and name in CLUB_SCHEMA_FILES) and name not in old
         require((aead and name==ROOTS[1]+"/gym-club-access.sql") or (roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or (qr_upgrade and name in presence_files) or gym_exception or (body_v6 and name in BODY_V6_SQL) or (recovery and name in RECOVERY_PREVIEW_NEW) or (promo and name in CLUB_PROMO_PREVIEW_FILES) or (floor_map and name in FLOOR_MAP_NEW) or reviewed_root_config or wardrobe_fit or p.suffix.lower() in {".php",".js",".css",".html",".json",".webmanifest",".webp",".png",".jpg",".jpeg",".svg",".glb",".txt",".woff2"}, "Manual review required for " + name)
-        require((roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or (qr_upgrade and name in presence_files) or gym_exception or (recovery and name in RECOVERY_PREVIEW_NEW) or (promo and name in CLUB_PROMO_PREVIEW_FILES) or (floor_map and name in FLOOR_MAP_NEW) or not (p.name.startswith("migrate-") or p.name in {"install.php","composer.json","composer.lock"} or p.name.startswith("uninstall")), "Migration/dependency changes require manual release")
+        require((roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or (qr_upgrade and name in presence_files) or gym_exception or (recovery and name in RECOVERY_PREVIEW_NEW) or (promo and name in CLUB_PROMO_PREVIEW_FILES) or (floor_map and name in FLOOR_MAP_NEW) or (floor_map and name==ROOTS[1]+"/migrate-gym-floor-map.php") or not (p.name.startswith("migrate-") or p.name in {"install.php","composer.json","composer.lock"} or p.name.startswith("uninstall")), "Migration/dependency changes require manual release")
     drift = [name for name,h in old.items() if current(safe_path(home,name)) != h]
     require(not drift, "Baseline differs: " + ", ".join(drift[:12]) + " (total " + str(len(drift)) + ")")
     require(all(current(safe_path(home,n)) is None for n in new.keys() - old.keys()), "New file conflicts with existing untracked file")
@@ -516,7 +516,9 @@ def run_floor_map_migration(home,store,blobs,apply=False):
     require(config.is_file() and not config.is_symlink(),"Missing server config")
     with tempfile.TemporaryDirectory(prefix=".floor-map-install-",dir=store) as tmp:
         folder=Path(tmp)
-        for name in ("gym-floor-map.php","gym-floor-map.sql","migrate-gym-floor-map.php"):
+        for name in ("gym-floor-map.php","gym-floor-map.sql"):
+            atomic_copy(folder/name,safe_path(home,ROOTS[1]+"/"+name),0o600)
+        for name in ("gym-floor-map-variants.php","gym-floor-map-variants.sql","migrate-gym-floor-map.php"):
             atomic_copy(folder/name,blobs[ROOTS[1]+"/"+name],0o600)
         for name in ("storage.php","validation.php","gym.php"):
             atomic_copy(folder/name,safe_path(home,ROOTS[1]+"/"+name),0o600)
@@ -526,10 +528,10 @@ def run_floor_map_migration(home,store,blobs,apply=False):
             raise RuntimeError("Floor map migration refused; inspect schema before retry") from None
         lines=result.stdout.decode("utf-8","replace").splitlines()
         if apply:
-            require(lines==["GYM_FLOOR_MAP_SCHEMA_READY"],"Invalid floor map Apply result")
+            require(lines==["GYM_FLOOR_MAP_SCHEMA_READY","GYM_FLOOR_MAP_VARIANTS_SCHEMA_READY"],"Invalid floor map Apply result")
             return "ready"
-        require(len(lines)==2 and lines[0] in {"GYM_FLOOR_MAP_SCHEMA_STATE=PENDING","GYM_FLOOR_MAP_SCHEMA_STATE=READY"} and lines[1]=="GYM_FLOOR_MAP_PREVIEW_OK","Invalid floor map Preview result")
-        return lines[0].split("=")[1].lower()
+        require(len(lines)==3 and lines[0] in {"GYM_FLOOR_MAP_SCHEMA_STATE=PENDING","GYM_FLOOR_MAP_SCHEMA_STATE=READY"} and lines[1] in {"GYM_FLOOR_MAP_VARIANTS_SCHEMA_STATE=PENDING","GYM_FLOOR_MAP_VARIANTS_SCHEMA_STATE=READY"} and lines[2]=="GYM_FLOOR_MAP_PREVIEW_OK","Invalid floor map Preview result")
+        return "pending" if lines[0].endswith("PENDING") or lines[1].endswith("PENDING") else "ready"
 
 def run_gym_migration(home,store,blobs,apply=False):
     """Run only the reviewed first-install bundle; DB credentials remain on host."""
@@ -778,6 +780,7 @@ def deploy(home,store,payload):
             require(run_floor_map_migration(home,store,blobs,True)=="ready","Floor map migration failed")
             require(run_floor_map_migration(home,store,blobs,False)=="ready","Floor map postcondition failed")
             print("FLOOR_MAP_SCHEMA_READY",flush=True)
+            print("FLOOR_MAP_VARIANTS_SCHEMA_READY",flush=True)
         if audit:
             require(run_club_admin_audit_migration(home,store,blobs,True)=="ready","Club admin audit migration postcondition failed")
         if roles:

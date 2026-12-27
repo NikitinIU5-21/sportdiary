@@ -4,6 +4,8 @@ declare(strict_types=1);
 ob_start();
 require __DIR__.'/../lift-diary-private/api.php';
 require __DIR__.'/../lift-diary-private/gym-floor-map.php';
+require_once __DIR__.'/../lift-diary-private/gym-floor-map-variants.php';
+require_once __DIR__.'/../lift-diary-private/gym-floor-map-draft.php';
 require_once __DIR__.'/../lift-diary-private/gym-instances.php';
 
 function floorMapCheck(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
@@ -29,16 +31,19 @@ gymInstall($db);
 gymRegistryInstall($db);
 $initial=gymFloorMapState($db);
 floorMapCheck(in_array($initial,['pending','ready'],true),'Unexpected initial floor map state');
+$variantsInitial=$initial==='ready'?gymFloorMapVariantsState($db):'pending';
 $preview=floorMapCli('--preview');
-floorMapCheck(str_contains($preview,'GYM_FLOOR_MAP_SCHEMA_STATE='.strtoupper($initial))&&str_contains($preview,'GYM_FLOOR_MAP_PREVIEW_OK'),'Read-only preview failed');
+floorMapCheck(str_contains($preview,'GYM_FLOOR_MAP_SCHEMA_STATE='.strtoupper($initial))&&str_contains($preview,'GYM_FLOOR_MAP_VARIANTS_SCHEMA_STATE='.strtoupper($variantsInitial))&&str_contains($preview,'GYM_FLOOR_MAP_PREVIEW_OK'),'Read-only preview failed');
 if($initial==='pending'){
  $count=(int)query($db,'SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('.GYM_FLOOR_MAP_TABLES.')')->fetchColumn();
  floorMapCheck($count===0,'Preview created floor map tables');
 }
-if($initial==='pending')floorMapCheck(str_contains(floorMapCli('--apply'),'GYM_FLOOR_MAP_SCHEMA_READY'),'Apply did not report ready');
+if($variantsInitial==='pending'){$count=(int)query($db,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_floor_plan_variants'")->fetchColumn();floorMapCheck($count===0,'Preview created variants table');}
+if($initial==='pending'||$variantsInitial==='pending'){$applied=floorMapCli('--apply');floorMapCheck(str_contains($applied,'GYM_FLOOR_MAP_SCHEMA_READY')&&str_contains($applied,'GYM_FLOOR_MAP_VARIANTS_SCHEMA_READY'),'Apply did not report both schemas ready');}
 floorMapCheck(gymFloorMapState($db)==='ready','Floor map schema not ready after installation');
-gymFloorMapInstall($db);
-floorMapCheck(gymFloorMapState($db)==='ready','Repeated installation changed schema state');
+floorMapCheck(gymFloorMapVariantsState($db)==='ready','Floor map variants schema not ready after installation');
+gymFloorMapInstall($db);gymFloorMapVariantsInstall($db);
+floorMapCheck(gymFloorMapState($db)==='ready'&&gymFloorMapVariantsState($db)==='ready','Repeated installation changed schema state');
 $gym='floor-map-fixture';
 query($db,'INSERT INTO gym_locations(id,name,location) VALUES(?,?,?) ON DUPLICATE KEY UPDATE name=VALUES(name)',$gym,'Floor map fixture','');
 $otherGym='floor-map-other-fixture';
@@ -60,11 +65,22 @@ query($db,'INSERT INTO gym_equipment(id,gym_id,data,photos,archived,revision) VA
 query($db,'INSERT INTO gym_equipment_instances(id,equipment_id,batch_key,batch_pos,zone) VALUES(?,?,?,?,?)',$placementInstance,'floor-map-equipment-fixture',bin2hex(random_bytes(16)),1,'Room');
 query($db,'INSERT INTO gym_equipment_placements(instance_id,gym_id,floor_id,room_id,x_m,y_m,width_m,depth_m,rotation_deg,created_at,updated_at) VALUES(?,?,?,?,1.000,2.000,0.800,1.200,0,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',$placementInstance,$gym,$level,$room);
 floorMapMustReject(fn()=>query($db,'INSERT INTO gym_equipment_placements(instance_id,gym_id,floor_id,room_id,x_m,y_m,width_m,depth_m,rotation_deg,created_at,updated_at) VALUES(?,?,?,?,1,2,1,1,0,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',bin2hex(random_bytes(16)),$gym,$level,$room),'Unknown physical instance placement was accepted');
+$variantId=bin2hex(random_bytes(16));
+query($db,'INSERT INTO gym_floor_plan_variants(id,gym_id,floor_id,room_id,name,layout_json,placements_json,created_by,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,JSON_OBJECT("saved",true),JSON_ARRAY(),?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',$variantId,$gym,$level,$room,'Original layout',$actor,$actor);
+floorMapMustReject(fn()=>query($db,'INSERT INTO gym_floor_plan_variants(id,gym_id,floor_id,room_id,name,layout_json,placements_json,created_at,updated_at) VALUES(?,?,?,?,?,JSON_OBJECT(),JSON_ARRAY(),UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',bin2hex(random_bytes(16)),$gym,$level,$room,'original LAYOUT'),'Duplicate room variant name was accepted');
+$beforeVariantLayout=query($db,'SELECT layout_json FROM gym_floor_plan_variants WHERE id=?',$variantId)->fetchColumn();
+$renamed=gymFloorMapVariantSave($db,['login'=>$actor],$gym,$room,$variantId,'Renamed layout',[],[],true);
+floorMapCheck($renamed['variantId']===$variantId&&$renamed['renamed']===true,'Rename did not update existing variant');
+floorMapCheck((int)query($db,'SELECT COUNT(*) FROM gym_floor_plan_variants WHERE room_id=?',$room)->fetchColumn()===1,'Rename created a duplicate variant');
+floorMapCheck(query($db,'SELECT name FROM gym_floor_plan_variants WHERE id=?',$variantId)->fetchColumn()==='Renamed layout','Variant name was not updated');
+floorMapCheck(query($db,'SELECT layout_json FROM gym_floor_plan_variants WHERE id=?',$variantId)->fetchColumn()===$beforeVariantLayout,'Rename overwrote saved variant snapshot');
+gymFloorMapVariantDelete($db,['login'=>$actor],$gym,$room,$variantId);
+floorMapCheck(gymFloorMapVariantList($db,['login'=>$actor],$gym,$room)['variants']===[],'Variant delete failed');
 $db->exec('ALTER TABLE gym_floor_rooms MODIFY COLUMN name VARCHAR(121) NOT NULL');
 floorMapMustReject(fn()=>gymFloorMapState($db),'Malformed floor map schema was accepted');
 $db->exec('ALTER TABLE gym_floor_rooms MODIFY COLUMN name VARCHAR(120) NOT NULL');
 floorMapCheck(gymFloorMapState($db)==='ready','Fixture schema was not restored after contract test');
-echo "GYM_FLOOR_MAP_SCHEMA_INSTALL_IDEMPOTENCE_FKS_AND_CONTRACT_OK\n";
+echo "GYM_FLOOR_MAP_SCHEMA_INSTALL_IDEMPOTENCE_FKS_AND_CONTRACT_OK\nGYM_FLOOR_MAP_VARIANTS_CREATE_RENAME_DELETE_OK\n";
 
 require_once __DIR__.'/../lift-diary-private/account-purge.php';
 query($db,'UPDATE gym_floor_plans SET updated_by=? WHERE id=?',$actor,$plan);
