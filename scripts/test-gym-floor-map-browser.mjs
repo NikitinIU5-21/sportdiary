@@ -23,7 +23,7 @@ const server=http.createServer(async(req,res)=>{try{
    const chunks=[];for await(const chunk of req)chunks.push(chunk);const b=JSON.parse(Buffer.concat(chunks));
    assert.equal(b.gym,'club');
    if(b.action==='saveVariant'){
-    if(b.variantId){const v=variants.find(x=>x.id===b.variantId);assert.ok(v);Object.assign(v,{name:b.name,layout:b.layout,placements:b.placements});return json({variantId:v.id,name:v.name,created:false});}
+    if(b.variantId){const v=variants.find(x=>x.id===b.variantId);assert.ok(v);v.name=b.name;if(!b.renameOnly)Object.assign(v,{layout:b.layout,placements:b.placements});return json({variantId:v.id,name:v.name,created:false,renamed:b.renameOnly});}
     const v={id:String(nextVariant++).padStart(32,'0'),name:b.name,layout:b.layout,placements:b.placements};variants.push(v);return json({variantId:v.id,name:v.name,created:true});
    }
    if(b.action==='deleteVariant'){const i=variants.findIndex(v=>v.id===b.variantId);assert.notEqual(i,-1);variants.splice(i,1);return json({deleted:true,variantId:b.variantId});}
@@ -78,10 +78,10 @@ try{
    await page.locator('#planName').fill('Основной вариант');
    await page.locator('#saveVariant').click();
    await page.locator('#variants option').filter({hasText:'Основной вариант'}).waitFor();
-   assert.equal(variants.length,1);const savedVariantId=variants[0].id;
+   assert.equal(variants.length,1);const savedVariantId=variants[0].id;const savedVariantLayout=JSON.stringify(variants[0].layout);
    await page.locator('#planName').fill('План силовой зоны');
    await page.locator('#saveVariant').click();
-   assert.equal(variants.length,1);assert.equal(variants[0].id,savedVariantId);assert.equal(variants[0].name,'План силовой зоны');
+   assert.equal(variants.length,1);assert.equal(variants[0].id,savedVariantId);assert.equal(variants[0].name,'План силовой зоны');assert.equal(JSON.stringify(variants[0].layout),savedVariantLayout,'rename must not overwrite the saved snapshot');
    await page.locator('#variants').selectOption(savedVariantId);
    assert.equal(await page.locator('#planName').inputValue(),'План силовой зоны');
    await page.locator('#loadVariant').click();
