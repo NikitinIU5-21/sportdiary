@@ -768,7 +768,7 @@ async function refreshVariants(selectId=null){
  for(const v of data.variants)select.add(new Option(v.name,v.id));
  if(selectId&&data.variants.some(v=>v.id===selectId))select.value=selectId;
  else if(selectedVariantId&&data.variants.some(v=>v.id===selectedVariantId))select.value=selectedVariantId;
- else {select.value='';selectedVariantId=null;}
+ else {select.value='';selectedVariantId=null;selectedVariantLoaded=false;}
  $('loadVariant').disabled=!select.value;$('deleteVariant').disabled=!select.value;
 }
 $('variants').onchange=()=>{
