@@ -364,7 +364,9 @@ def main():
             if preview_state not in {"pending","ready"}:raise RuntimeError("Invalid Preview state")
             payload.update(preview_id=preview_id,confirmation=confirmation,preview_state=preview_state)
         package=build_plan(Path("."),baseline,target)
-        old,new=manifest(tree(baseline)),manifest(tree(target))
+        package_paths={f["path"] for f in package["files"]}
+        old={n:h for n,h in manifest(tree(baseline)).items() if n in package_paths}
+        new={n:h for n,h in manifest(tree(target)).items() if n in package_paths}
         entries=tree(target)
         files={f["path"]:base64.b64encode(content(entries[f["path"]])).decode("ascii") for f in package["files"]}
         payload.update(baseline_commit=baseline,target_commit=target,baseline=old,target=new,blobs=files)
