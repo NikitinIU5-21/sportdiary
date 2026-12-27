@@ -17,6 +17,7 @@ function gymFloorMapReadEndpoint(PDO $db,array $user,string $path,bool $post):vo
 
 function gymFloorMapAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body):void {
  require_once __DIR__.'/gym-floor-map-draft.php';
+ require_once __DIR__.'/gym-floor-map-variants.php';
  if(!empty($user['temporary'])||isset($_GET['athlete'])||empty($user['login'])){fail('Недостаточно прав.',403);return;}
  $gym=$post?($body->gym??null):($_GET['gym']??null);
  if(!gymId($gym)){fail('Некорректный клуб.',422);return;}
@@ -25,6 +26,14 @@ function gymFloorMapAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body)
   if(gymFloorMapState($db)!=='ready')throw new DomainException('Floor map unavailable',503);
   if(!$post){
    $action=$_GET['action']??'draft';
+   if($action==='variants'){
+    $room=$_GET['roomId']??null;if(!is_string($room)||!preg_match('/^[a-f0-9]{32}$/D',$room))throw new DomainException('Invalid room',422);
+    respond(gymFloorMapVariantList($db,$user,$gym,$room));return;
+   }
+   if($action==='variant'){
+    $room=$_GET['roomId']??null;$id=$_GET['variantId']??null;if(!is_string($room)||!preg_match('/^[a-f0-9]{32}$/D',$room)||!is_string($id)||!preg_match('/^[a-f0-9]{32}$/D',$id))throw new DomainException('Invalid variant',422);
+    respond(gymFloorMapVariantGet($db,$user,$gym,$room,$id));return;
+   }
    if($action==='catalog'){
     $rows=query($db,'SELECT i.id AS instanceId,i.inventory_no AS inventoryNo,e.id AS equipmentId,e.data,e.photos,p.room_id AS roomId FROM gym_equipment_instances i JOIN gym_equipment e ON e.id=i.equipment_id LEFT JOIN gym_equipment_placements p ON p.instance_id=i.id AND p.gym_id=e.gym_id WHERE e.gym_id=? AND e.archived=0 AND i.archived=0 AND i.presence_confirmed=1 ORDER BY i.inventory_no',$gym)->fetchAll();
     $catalog=array_map(static function($r){$d=json_decode($r['data'],true,512,JSON_THROW_ON_ERROR);$photos=json_decode($r['photos']??'[]',true,512,JSON_THROW_ON_ERROR);return ['instanceId'=>$r['instanceId'],'equipmentId'=>$r['equipmentId'],'inventoryNo'=>$r['inventoryNo'],'roomId'=>$r['roomId'],'name'=>(string)($d['name']??'Тренажёр'),'photoCount'=>is_array($photos)?count($photos):0];},$rows);
@@ -44,6 +53,19 @@ function gymFloorMapAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body)
     $db->commit();
    }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
    respond(['draftRevision'=>(int)($state['draft_revision']??1),'publishedRevision'=>isset($state['published_revision'])?(int)$state['published_revision']:null,'map'=>$map]);return;
+  }
+  $variantAction=$body->action??null;
+  if($variantAction==='saveVariant'){
+   $room=$body->roomId??null;$name=$body->name??null;$variantId=$body->variantId??null;
+   if(!is_string($room)||!preg_match('/^[a-f0-9]{32}$/D',$room)||!is_string($name)||($variantId!==null&&(!is_string($variantId)||!preg_match('/^[a-f0-9]{32}$/D',$variantId)))||!($body->layout??null) instanceof stdClass||!is_array($body->placements??null))throw new DomainException('Invalid variant',422);
+   $layout=json_decode(json_encode($body->layout,JSON_THROW_ON_ERROR),true,512,JSON_THROW_ON_ERROR);
+   $placements=json_decode(json_encode($body->placements,JSON_THROW_ON_ERROR),true,512,JSON_THROW_ON_ERROR);
+   respond(gymFloorMapVariantSave($db,$user,$gym,$room,$variantId,$name,$layout,$placements));return;
+  }
+  if($variantAction==='deleteVariant'){
+   $room=$body->roomId??null;$id=$body->variantId??null;
+   if(!is_string($room)||!preg_match('/^[a-f0-9]{32}$/D',$room)||!is_string($id)||!preg_match('/^[a-f0-9]{32}$/D',$id))throw new DomainException('Invalid variant',422);
+   respond(gymFloorMapVariantDelete($db,$user,$gym,$room,$id));return;
   }
   $expected=$body->expectedRevision??null;
   if(!is_int($expected)||$expected<1||$expected>4294967295)throw new DomainException('Invalid revision',422);
