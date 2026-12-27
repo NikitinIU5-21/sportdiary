@@ -792,7 +792,7 @@ $('saveVariant').onclick=async()=>{
   const result=await session.saveVariant(name,selectedVariantId,room,items,renameOnly);
   if(!renameOnly)selectedVariantLoaded=true;
   selectedVariantId=result.variantId;$('planName').value=result.name;await refreshVariants(selectedVariantId);
-  setStatus(result.created?'Вариант сохранён':'Вариант переименован и обновлён');
+  setStatus(result.created?'Вариант сохранён':result.renamed?'Вариант переименован':'Вариант обновлён');
  }catch(e){setStatus(e.message||'Не удалось сохранить вариант');}
 };
 $('loadVariant').onclick=async()=>{
