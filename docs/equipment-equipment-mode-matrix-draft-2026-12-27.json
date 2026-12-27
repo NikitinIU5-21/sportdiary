@@ -1135,9 +1135,10 @@
     ],
     "confirmed_pattern_mappings": 0,
     "legacy_candidate_pattern_mappings": 54,
-    "legacy_candidate_exercise_ids": 74,
-    "review_only_legacy_exercise_ids": 2,
-    "confirmed_compatibility_links": 0
+    "legacy_candidate_exercise_ids": 68,
+    "review_only_legacy_exercise_ids": 1,
+    "confirmed_compatibility_links": 0,
+    "legacy_exercise_references_total": 76
   },
   "governance": "No profile, mode, equipment link, mode configuration, or exercise compatibility is approved. Only platform super-admin approves global profiles and compatibility. Club admins may submit proposals and configure local mode availability after profile approval.",
   "limitations": [
