@@ -6,7 +6,7 @@ const root='www/mysportdairy.ru/';
 const editor='boomerang-floor-plan-v8-5-club-equipment-photos.html';
 const instanceId='a'.repeat(32);
 let revision=1,published=null,layout=null,placements=[];
-const floors=[],rooms=[];let inventory;
+const floors=[],rooms=[],variants=[];let inventory,nextVariant=1;
 const map=()=>({floors,rooms,plans:layout?[{room_id:'r',layout}]:[],placements});
 const server=http.createServer(async(req,res)=>{try{
  const u=new URL(req.url,'http://localhost'),p=u.pathname;
@@ -21,7 +21,13 @@ const server=http.createServer(async(req,res)=>{try{
  if(p==='/api/gym/floor-map/admin'){
   if(req.method==='POST'){
    const chunks=[];for await(const chunk of req)chunks.push(chunk);const b=JSON.parse(Buffer.concat(chunks));
-   assert.equal(b.gym,'club');assert.equal(b.expectedRevision,revision);
+   assert.equal(b.gym,'club');
+   if(b.action==='saveVariant'){
+    if(b.variantId){const v=variants.find(x=>x.id===b.variantId);assert.ok(v);Object.assign(v,{name:b.name,layout:b.layout,placements:b.placements});return json({variantId:v.id,name:v.name,created:false});}
+    const v={id:String(nextVariant++).padStart(32,'0'),name:b.name,layout:b.layout,placements:b.placements};variants.push(v);return json({variantId:v.id,name:v.name,created:true});
+   }
+   if(b.action==='deleteVariant'){const i=variants.findIndex(v=>v.id===b.variantId);assert.notEqual(i,-1);variants.splice(i,1);return json({deleted:true,variantId:b.variantId});}
+   assert.equal(b.expectedRevision,revision);
    if(b.action==='createFloor'){floors.push({id:'f',name:b.name});revision++;return json({revision,result:{id:'f'}});}
    if(b.action==='createRoom'){assert.equal(b.floorId,'f');rooms.push({id:'r',floor_id:'f',name:b.name});revision++;return json({revision,result:{id:'r'}});}
    if(b.action==='saveRoom'){assert.equal(b.roomId,'r');layout=b.layout;placements=b.placements.map(x=>({instance_id:x.instanceId,room_id:'r',floor_id:'f',x_m:x.x,y_m:x.y,width_m:x.width,depth_m:x.depth,rotation_deg:x.rotation}));revision++;}
@@ -29,6 +35,8 @@ const server=http.createServer(async(req,res)=>{try{
    else return json({error:'Unexpected action'},422);
    return json({revision});
   }
+  if(u.searchParams.get('action')==='variants')return json({variants:variants.map(v=>({id:v.id,name:v.name,updatedAt:'now'}))});
+  if(u.searchParams.get('action')==='variant'){const v=variants.find(x=>x.id===u.searchParams.get('variantId'));return v?json({variant:{id:v.id,name:v.name,layout:v.layout,placements:v.placements}}):json({error:'Not found'},404);}
   if(u.searchParams.get('action')==='catalog')return json({catalog:[{instanceId,equipmentId:'model',inventoryNo:1,roomId:null,name:'Тестовый тренажёр',photoCount:0}]});
   return json({draftRevision:revision,publishedRevision:published?.revision??null,map:map()});
  }
@@ -44,7 +52,7 @@ const server=http.createServer(async(req,res)=>{try{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 try{
  for(const engine of [chromium,webkit]){
-  revision=1;published=null;layout=null;placements=[];floors.length=0;rooms.length=0;
+  revision=1;published=null;layout=null;placements=[];floors.length=0;rooms.length=0;variants.length=0;nextVariant=1;
   const browser=await engine.launch();
   try{
    const page=await browser.newPage({serviceWorkers:'block'}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept(d.type()==='prompt'?'Тестовое помещение':undefined));
@@ -67,6 +75,21 @@ try{
    await page.locator('#save').click();
    await page.locator('#status').filter({hasText:'Черновик сохранён'}).waitFor();
    assert.equal(placements.length,1);assert.equal(placements[0].instance_id,instanceId);assert.equal(published,null);
+   await page.locator('#planName').fill('Основной вариант');
+   await page.locator('#saveVariant').click();
+   await page.locator('#variants option').filter({hasText:'Основной вариант'}).waitFor();
+   assert.equal(variants.length,1);const savedVariantId=variants[0].id;
+   await page.locator('#planName').fill('План силовой зоны');
+   await page.locator('#saveVariant').click();
+   assert.equal(variants.length,1);assert.equal(variants[0].id,savedVariantId);assert.equal(variants[0].name,'План силовой зоны');
+   await page.locator('#variants').selectOption(savedVariantId);
+   assert.equal(await page.locator('#planName').inputValue(),'План силовой зоны');
+   await page.locator('#loadVariant').click();
+   await page.locator('#status').filter({hasText:'Вариант загружен'}).waitFor();
+   await page.locator('#save').click();
+   await page.locator('#status').filter({hasText:'Черновик сохранён'}).waitFor();
+   await page.locator('#deleteVariant').click();
+   assert.equal(variants.length,0);
    await page.getByRole('button',{name:'Опубликовать карту',exact:true}).click();
    await page.locator('#status').filter({hasText:'Карта опубликована'}).waitFor();
    assert.equal(published.revision,revision);
