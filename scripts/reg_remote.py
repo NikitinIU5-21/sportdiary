@@ -780,6 +780,7 @@ def deploy(home,store,payload):
             require(run_floor_map_migration(home,store,blobs,True)=="ready","Floor map migration failed")
             require(run_floor_map_migration(home,store,blobs,False)=="ready","Floor map postcondition failed")
             print("FLOOR_MAP_SCHEMA_READY",flush=True)
+            print("FLOOR_MAP_VARIANTS_SCHEMA_READY",flush=True)
         if audit:
             require(run_club_admin_audit_migration(home,store,blobs,True)=="ready","Club admin audit migration postcondition failed")
         if roles:
