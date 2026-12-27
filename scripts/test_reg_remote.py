@@ -158,6 +158,98 @@ class Operations(unittest.TestCase):
             self.assertIn(marker,workflow)
         self.assertEqual(r.EQUIPMENT_COMPATIBILITY_REVIEWED_BASELINE,"2163ab94021f91d8793b9ebba63b76933e0ccb6b")
 
+    def equipment_compatibility_apply_payload(self):
+        p=self.equipment_compatibility_preview_payload()
+        p.update(operation="equipment_compatibility_schema_apply",apply=True,
+                 preview_id=r.EQUIPMENT_COMPATIBILITY_PREVIEW_RUN_ID,preview_state="PENDING",
+                 confirmation=r.EQUIPMENT_COMPATIBILITY_APPLY_CONFIRMATION)
+        return p
+
+    def test_equipment_compatibility_apply_requires_exact_preview_and_confirmation(self):
+        p=self.equipment_compatibility_apply_payload()
+        with patch.object(r,"equipment_compatibility_schema_preview") as preview, \\
+             patch.object(r,"backup") as backup,patch.object(r.subprocess,"run") as run:
+            bad=[
+                {**p,"confirmation":"NO"},
+                {**p,"preview_id":"123"},
+                {**p,"preview_state":"READY"},
+                {**p,"apply":False},
+                {**p,"equipment_compatibility_files":{**p["equipment_compatibility_files"],"equipment-compatibility.sql":"DROP TABLE accounts"}},
+            ]
+            for payload in bad:
+                with self.assertRaises(RuntimeError):
+                    r.equipment_compatibility_schema_apply(self.home,self.store,payload)
+            preview.assert_not_called()
+            backup.assert_not_called()
+            run.assert_not_called()
+
+    def test_equipment_compatibility_apply_verifies_preview_backup_and_post_state(self):
+        p=self.equipment_compatibility_apply_payload()
+        events=[]
+        states=iter(["PENDING","PENDING","READY"])
+        def preview(*args,**kwargs):
+            events.append("preview")
+            self.assertFalse(args[2]["apply"])
+            self.assertEqual(args[2]["operation"],"equipment_compatibility_schema_preview")
+            self.assertFalse(kwargs.get("emit",True))
+            return next(states)
+        def backup(*args):
+            events.append("backup")
+            return self.fake_backup()
+        def verify(*args):
+            events.append("verified")
+        def ddl(*args,**kwargs):
+            events.append("ddl")
+            self.assertEqual(args[0][-2],"--apply")
+            return subprocess.CompletedProcess([],0,b"EQUIPMENT_COMPATIBILITY_SCHEMA_READY\\n")
+        with patch.object(r,"equipment_compatibility_schema_preview",side_effect=preview), \\
+             patch.object(r,"backup",side_effect=backup),patch.object(r,"verify_backup",side_effect=verify), \\
+             patch.object(r,"health"),patch.object(r.subprocess,"run",side_effect=ddl):
+            r.equipment_compatibility_schema_apply(self.home,self.store,p)
+        self.assertEqual(events,["preview","backup","verified","preview","ddl","preview"])
+        self.assertTrue(all(not r.safe_path(self.home,n).exists() for n in r.EQUIPMENT_COMPATIBILITY_NEW
+                            if n.startswith(r.ROOTS[1]+"/")))
+
+    def test_equipment_compatibility_apply_aborts_on_preview_drift_or_backup_failure(self):
+        p=self.equipment_compatibility_apply_payload()
+        with patch.object(r,"equipment_compatibility_schema_preview",return_value="READY"), \\
+             patch.object(r,"backup") as backup,patch.object(r.subprocess,"run") as run:
+            with self.assertRaisesRegex(RuntimeError,"since reviewed Preview"):
+                r.equipment_compatibility_schema_apply(self.home,self.store,p)
+            backup.assert_not_called()
+            run.assert_not_called()
+        with patch.object(r,"equipment_compatibility_schema_preview",return_value="PENDING"), \\
+             patch.object(r,"backup",side_effect=lambda *a:self.fake_backup()), \\
+             patch.object(r,"verify_backup",side_effect=RuntimeError("checksum mismatch")), \\
+             patch.object(r,"health"),patch.object(r.subprocess,"run") as run:
+            with self.assertRaisesRegex(RuntimeError,"checksum"):
+                r.equipment_compatibility_schema_apply(self.home,self.store,p)
+            run.assert_not_called()
+
+    def test_equipment_compatibility_apply_workflow_is_pinned_and_requires_manual_confirmation(self):
+        root=Path(__file__).resolve().parents[1]
+        workflow=(root/".github/workflows/reg-equipment-compatibility-schema-apply.yml").read_text(encoding="utf-8")
+        for marker in ("OPERATION: equipment_compatibility_schema_apply","APPLY: 'true'",
+                       "APPLY EQUIPMENT COMPATIBILITY SCHEMA","52090375510",
+                       "PRODUCTION_SCHEMA_NOT_MODIFIED","EQUIPMENT_COMPATIBILITY_SCHEMA_APPLY_OK",
+                       "VERIFIED_BACKUP_ID=","gh run view"):
+            self.assertIn(marker,workflow)
+        self.assertIn("preview_run_id:",workflow)
+        self.assertIn("actions: read",workflow)
+
+    def test_equipment_compatibility_apply_driver_rejects_missing_confirmation_before_ssh(self):
+        import os
+        with patch.dict(os.environ,{"GITHUB_REF":"refs/heads/main",
+                                    "OPERATION":"equipment_compatibility_schema_apply",
+                                    "BASELINE":r.EQUIPMENT_COMPATIBILITY_REVIEWED_BASELINE,
+                                    "GITHUB_SHA":"b"*40,"APPLY":"true",
+                                    "PREVIEW_RUN_ID":"52090375510","PREVIEW_STATE":"PENDING",
+                                    "CONFIRMATION":"NO"},clear=True), \\
+             patch.object(d,"git",return_value=b"b"*40),patch.object(d.subprocess,"run") as run:
+            with self.assertRaisesRegex(RuntimeError,"exact successful PENDING Preview and explicit confirmation"):
+                d.main()
+            run.assert_not_called()
+
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
