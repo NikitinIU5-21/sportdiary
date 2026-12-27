@@ -371,3 +371,8 @@ All modes use `compatibility_status=unverified_legacy_reference`. The summary re
 - [x] Main CI #52139739251 passed on merge commit `5e59e137347fa63717fd23660a10c1ce6f04535e` (MySQL, PHP/JS, WebKit, desktop, Android, iOS, Python 3.8/3.12).
 - [x] REG.RU publish step was skipped; no production deployment occurred.
 - [x] Requirements schema remains unapplied in production and no catalogue seed data has been written.
+
+
+## Matrix v0.5 — atomic inventory exclusion
+
+Owner rule: one physical item = one instance. Records boomerang-011 and boomerang-015 are historical aggregate anomalies, not eligible profile candidates. Their historical evidence is retained separately, with approval blocked. No individual item counts, weights or geometry are invented. The 24 source records now yield 22 candidate profiles and 38 candidate modes; 57 distinct legacy candidate exercise IDs and 1 review-only IDs remain in the active draft. Zero confirmed compatibility links. All remaining candidates require independent verification. No source inventory, schema or production changes. Post-merge CI for #240 and #241 passed (#52158482975 and #52157609361).
