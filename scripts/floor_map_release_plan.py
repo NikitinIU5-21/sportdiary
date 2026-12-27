@@ -6,6 +6,7 @@ import re
 import subprocess
 from pathlib import Path
 
+ROOTS = ("www/mysportdairy.ru/", "lift-diary-private/")
 EXPECTED = [
     "lift-diary-private/gym-floor-map-endpoint.php",
     "lift-diary-private/gym-floor-map-variants.php",
@@ -34,11 +35,13 @@ def build_plan(repo, baseline, reviewed):
         git(repo, "merge-base", "--is-ancestor", baseline, reviewed)
     except subprocess.CalledProcessError:
         raise ValueError("Baseline is not an ancestor of reviewed SHA") from None
-    diff = git(repo, "diff", "--no-renames", "--name-status", "-z", baseline, reviewed, "--", *EXPECTED)
+    diff = git(repo, "diff", "--no-renames", "--name-status", "-z", baseline, reviewed, "--", *ROOTS)
     tokens = diff.decode("utf-8").rstrip("\0").split("\0") if diff else []
     if len(tokens) % 2:
         raise ValueError("Unexpected diff format")
-    changed = {path: status for status, path in zip(tokens[::2], tokens[1::2])}
+    changed_all = {path: status for status, path in zip(tokens[::2], tokens[1::2])}
+    scope = lambda p: p.startswith("lift-diary-private/gym-floor-map") or p == "lift-diary-private/migrate-gym-floor-map.php" or p.startswith("www/mysportdairy.ru/gym-floor-map") or p == "www/mysportdairy.ru/sw.js"
+    changed = {path: status for path, status in changed_all.items() if scope(path)}
     if set(changed) != set(EXPECTED):
         unexpected = sorted(set(changed) - set(EXPECTED))
         missing = sorted(set(EXPECTED) - set(changed))
