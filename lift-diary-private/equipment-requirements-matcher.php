@@ -10,14 +10,16 @@ require_once __DIR__.'/equipment-requirements.php';
  */
 function equipmentRequirementsGymMatches(PDO $db,string $gymId):array {
  if(!function_exists('gymId')||!gymId($gymId))return ['managed'=>[],'matches'=>[]];
+ $baseState=equipmentCompatibilityState($db);
+ if($baseState==='pending')return ['state'=>'pending','managed'=>[],'matches'=>[]];
  $state=equipmentRequirementsState($db);
- if($state==='pending')return ['managed'=>[],'matches'=>[]];
+ if($state==='pending')return ['state'=>'pending','managed'=>[],'matches'=>[]];
  $sets=query($db,"SELECT s.exercise_id,s.set_id,s.intrinsic_bodyweight
   FROM exercise_equipment_requirement_sets s
   JOIN exercises e ON e.owner=s.owner AND e.id=s.exercise_id
   WHERE s.owner='' AND s.status='approved' AND e.archived=0
   ORDER BY s.exercise_id,s.set_id")->fetchAll(PDO::FETCH_ASSOC);
- if(!$sets)return ['managed'=>[],'matches'=>[]];
+ if(!$sets)return ['state'=>'ready','managed'=>[],'matches'=>[]];
  $requirements=query($db,"SELECT exercise_id,set_id,group_no,alternative_no,equipment_role,equipment_class,
   profile_id,profile_revision,mode_id,quantity,configuration_json
   FROM exercise_equipment_requirements WHERE owner='' ORDER BY exercise_id,set_id,group_no,alternative_no")->fetchAll(PDO::FETCH_ASSOC);
@@ -88,7 +90,7 @@ function equipmentRequirementsGymMatches(PDO $db,string $gymId):array {
   if(!isset($matches[$exerciseId])||count($equipmentIds)<count($matches[$exerciseId]['equipment_ids']))
    $matches[$exerciseId]=['equipment_ids'=>$equipmentIds];
  }
- return ['managed'=>array_keys($managed),'matches'=>$matches];
+ return ['state'=>'ready','managed'=>array_keys($managed),'matches'=>$matches];
 }
 
 /** Backtracking allocator implementing AND across groups, OR across alternatives. */
