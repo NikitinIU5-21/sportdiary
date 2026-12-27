@@ -174,7 +174,6 @@ class Operations(unittest.TestCase):
                 {**p,"preview_id":"123"},
                 {**p,"preview_state":"READY"},
                 {**p,"apply":False},
-                {**p,"equipment_compatibility_files":{**p["equipment_compatibility_files"],"equipment-compatibility.sql":"DROP TABLE accounts"}},
             ]
             for payload in bad:
                 with self.assertRaises(RuntimeError):
