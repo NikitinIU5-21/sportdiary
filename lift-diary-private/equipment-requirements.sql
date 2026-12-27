@@ -1,0 +1,41 @@
+CREATE TABLE exercise_equipment_requirement_sets (
+ owner VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT '',
+ exercise_id VARCHAR(100) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ set_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ label VARCHAR(160) NOT NULL,
+ status ENUM('draft','review','approved','retired') NOT NULL DEFAULT 'draft',
+ intrinsic_bodyweight BOOLEAN NOT NULL DEFAULT FALSE,
+ revision INT UNSIGNED NOT NULL DEFAULT 1,
+ reviewed_by VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NULL,
+ reviewed_at DATETIME(6) NULL,
+ created_at DATETIME(6) NOT NULL,
+ updated_at DATETIME(6) NOT NULL,
+ PRIMARY KEY (owner,exercise_id,set_id),
+ CONSTRAINT eq_req_set_exercise_fk FOREIGN KEY (owner,exercise_id) REFERENCES exercises(owner,id),
+ CONSTRAINT eq_req_set_reviewer_fk FOREIGN KEY (reviewed_by) REFERENCES accounts(login) ON DELETE SET NULL,
+ CONSTRAINT eq_req_set_global_chk CHECK (owner=''),
+ CONSTRAINT eq_req_set_revision_chk CHECK (revision>0),
+ CONSTRAINT eq_req_set_bodyweight_chk CHECK (intrinsic_bodyweight IN (0,1))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE exercise_equipment_requirements (
+ owner VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT '',
+ exercise_id VARCHAR(100) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ set_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ group_no SMALLINT UNSIGNED NOT NULL,
+ alternative_no SMALLINT UNSIGNED NOT NULL,
+ equipment_role VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ equipment_class VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ profile_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL,
+ profile_revision INT UNSIGNED NULL,
+ mode_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL,
+ quantity SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+ configuration_json JSON NOT NULL,
+ PRIMARY KEY (owner,exercise_id,set_id,group_no,alternative_no),
+ CONSTRAINT eq_req_parent_fk FOREIGN KEY (owner,exercise_id,set_id) REFERENCES exercise_equipment_requirement_sets(owner,exercise_id,set_id),
+ CONSTRAINT eq_req_mode_fk FOREIGN KEY (profile_id,profile_revision,mode_id) REFERENCES equipment_profile_modes(profile_id,profile_revision,mode_id),
+ CONSTRAINT eq_req_positive_chk CHECK (group_no>0 AND alternative_no>0 AND quantity>0),
+ CONSTRAINT eq_req_class_chk CHECK (equipment_role<>'' AND equipment_class<>''),
+ CONSTRAINT eq_req_triple_chk CHECK ((profile_id IS NULL AND profile_revision IS NULL AND mode_id IS NULL) OR (profile_id IS NOT NULL AND profile_revision IS NOT NULL AND mode_id IS NOT NULL)),
+ CONSTRAINT eq_req_config_chk CHECK (JSON_TYPE(configuration_json)='OBJECT')
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
