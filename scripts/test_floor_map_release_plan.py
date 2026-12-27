@@ -34,8 +34,12 @@ class FloorMapReleasePlanTest(unittest.TestCase):
         self.assertFalse(result["production_contacted"])
         self.assertEqual(len(result["files"]),len(EXPECTED))
         self.assertTrue(all(len(f["sha256"])==64 for f in result["files"]))
-    def test_unrelated_file(self):
-        self.write("www/mysportdairy.ru/unreviewed.js","no")
+    def test_unrelated_file_is_excluded(self):
+        self.write("lift-diary-private/equipment-compatibility.php","unrelated")
+        result=build_plan(self.repo,self.base,self.commit())
+        self.assertEqual(len(result["files"]),len(EXPECTED))
+    def test_unreviewed_floor_map_file(self):
+        self.write("lift-diary-private/gym-floor-map-geometry.php","unreviewed")
         with self.assertRaisesRegex(ValueError,"unexpected"):
             build_plan(self.repo,self.base,self.commit())
     def test_deleted_asset(self):
@@ -45,9 +49,9 @@ class FloorMapReleasePlanTest(unittest.TestCase):
     def test_wrong_checkout(self):
         with self.assertRaisesRegex(ValueError,"checkout"):
             build_plan(self.repo,self.base,self.base)
-    def test_apache_injection(self):
-        self.write("www/mysportdairy.ru/.htaccess","Header unset Content-Security-Policy")
-        with self.assertRaisesRegex(ValueError,"unexpected"):
+    def test_unexpected_service_worker_asset(self):
+        self.write("www/mysportdairy.ru/sw.js","unreviewed cache change")
+        with self.assertRaisesRegex(ValueError,"change type"):
             build_plan(self.repo,self.base,self.commit())
 
 if __name__=="__main__":
