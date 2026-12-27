@@ -17,11 +17,11 @@ try{
   try{$state=gymFloorMapState($db);
   $variantsState=$state==='ready'?gymFloorMapVariantsState($db):'pending';$db->rollBack();}
   catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
-  echo "GYM_FLOOR_MAP_SCHEMA_STATE=".strtoupper($state)."\nGYM_FLOOR_MAP_PREVIEW_OK\n";
+  echo "GYM_FLOOR_MAP_SCHEMA_STATE=".strtoupper($state)."\nGYM_FLOOR_MAP_VARIANTS_SCHEMA_STATE=".strtoupper($variantsState)."\nGYM_FLOOR_MAP_PREVIEW_OK\n";
  }else{
   gymFloorMapInstall($db);
   gymFloorMapVariantsInstall($db);
-  echo "GYM_FLOOR_MAP_SCHEMA_READY\\nGYM_FLOOR_MAP_VARIANTS_SCHEMA_READY\\n";
+  echo "GYM_FLOOR_MAP_SCHEMA_READY\nGYM_FLOOR_MAP_VARIANTS_SCHEMA_READY\n";
  }
 }catch(Throwable $e){
  fwrite(STDERR,"GYM_FLOOR_MAP_MIGRATION_FAILED (inspect schema before retry)\n");exit(1);
