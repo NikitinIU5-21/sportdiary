@@ -365,3 +365,9 @@ To prevent accidental interpretation as approved compatibility, the matrix now r
 - `direct_compatibility_allowed` → `candidate_direct_compatibility_allowed`.
 
 All modes use `compatibility_status=unverified_legacy_reference`. The summary reports 68 unique legacy candidate exercise IDs, 1 unique review-only exercise ID, 54 legacy-derived pattern references, and **0 confirmed compatibility links**. Repeated historical references are counted separately for audit. No exercise↔equipment link is approved by this matrix.
+
+
+### Post-merge main verification
+- [x] Main CI #52139739251 passed on merge commit `5e59e137347fa63717fd23660a10c1ce6f04535e` (MySQL, PHP/JS, WebKit, desktop, Android, iOS, Python 3.8/3.12).
+- [x] REG.RU publish step was skipped; no production deployment occurred.
+- [x] Requirements schema remains unapplied in production and no catalogue seed data has been written.
