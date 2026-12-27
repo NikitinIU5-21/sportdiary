@@ -202,7 +202,7 @@ def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
     operation = os.environ["OPERATION"]
-    if operation not in {"deletion_schema","backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","backup_inventory_diagnostic","backup_rotation_preview","backup_rotation_apply","backup_daily","gym_club_access_schema","gym_club_access_release","gym_code_aead_release","account_role_preview","account_role_release","club_admin_audit_release","recovery_schema_preview","recovery_schema_apply","recovery_release","motion_calibration_release","motion_wrist_release","club_promo_schema_preview","club_promo_schema_apply","club_promo_release","floor_map_release","staging_inventory","equipment_compatibility_schema_preview"}:
+    if operation not in {"deletion_schema","backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","backup_inventory_diagnostic","backup_rotation_preview","backup_rotation_apply","backup_daily","gym_club_access_schema","gym_club_access_release","gym_code_aead_release","account_role_preview","account_role_release","club_admin_audit_release","recovery_schema_preview","recovery_schema_apply","recovery_release","motion_calibration_release","motion_wrist_release","club_promo_schema_preview","club_promo_schema_apply","club_promo_release","floor_map_release","staging_inventory","equipment_compatibility_schema_preview","equipment_compatibility_schema_apply"}:
         raise RuntimeError("Invalid operation")
     # Temporary removal of manual support-confirmation gate; pinned host verification remains mandatory.
     print("NOTICE: external SSH fingerprint not independently confirmed; strict pinned host verification remains enabled", flush=True)
@@ -466,7 +466,7 @@ def main():
         subprocess.run(["git","merge-base","--is-ancestor",baseline,target],check=True)
         payload.update(baseline_commit=baseline,baseline=manifest(tree(baseline)),
                        role_preview_code=Path("scripts/club_admin_role_preview.php").read_text(encoding="utf-8"))
-    elif operation == "equipment_compatibility_schema_preview":
+    elif operation in {"equipment_compatibility_schema_preview","equipment_compatibility_schema_apply"}:
         baseline = os.environ["BASELINE"]
         target = git("rev-parse","HEAD").decode().strip()
         reviewed_baseline = "2163ab94021f91d8793b9ebba63b76933e0ccb6b"
@@ -477,17 +477,26 @@ def main():
             "lift-diary-private/equipment-compatibility.sql": "2b82cb5d05f8120ea3474d0f6d41dec13b132421",
             "lift-diary-private/migrate-equipment-compatibility.php": "6fcce3aea731baf10b756b8b9e1b1265a70e53a2",
         }
-        if os.environ.get("APPLY") != "false" or baseline != reviewed_baseline or target != os.environ["GITHUB_SHA"]:
-            raise RuntimeError("Equipment compatibility Preview requires the exact reviewed baseline and read-only mode")
+        applying=operation=="equipment_compatibility_schema_apply"
+        if os.environ.get("APPLY") != ("true" if applying else "false") or baseline != reviewed_baseline or target != os.environ["GITHUB_SHA"]:
+            raise RuntimeError("Equipment compatibility schema requires exact reviewed baseline, main SHA and operation mode")
+        if applying:
+            preview_id=os.environ.get("PREVIEW_RUN_ID","")
+            preview_state=os.environ.get("PREVIEW_STATE","")
+            confirmation=os.environ.get("CONFIRMATION","")
+            if preview_id!="52090375510" or preview_state!="PENDING" or confirmation!="APPLY EQUIPMENT COMPATIBILITY SCHEMA":
+                raise RuntimeError("Equipment compatibility Apply requires the exact successful PENDING Preview and explicit confirmation")
         subprocess.run(["git","merge-base","--is-ancestor",baseline,target],check=True)
         old_tree,new_tree=tree(baseline),tree(target)
         old,new=manifest(old_tree),manifest(new_tree)
         changed_paths=sorted(name for name in set(old)|set(new) if old.get(name)!=new.get(name))
         if changed_paths != sorted(reviewed_blobs) or any(new_tree.get(name)!=oid for name,oid in reviewed_blobs.items()):
-            raise RuntimeError("Equipment compatibility Preview source tree differs from the reviewed blobs")
+            raise RuntimeError("Equipment compatibility schema source tree differs from reviewed blobs")
         payload.update(baseline_commit=baseline,target_commit=target,baseline=old,target=new,
                        equipment_compatibility_files={name:Path("lift-diary-private",name).read_text(encoding="utf-8")
                            for name in ["migrate-equipment-compatibility.php","storage.php","validation.php","gym.php","equipment-compatibility.php","equipment-compatibility.sql"]})
+        if applying:
+            payload.update(preview_id=preview_id,preview_state=preview_state,confirmation=confirmation)
     elif operation == "gym_club_access_schema":
         baseline = os.environ["BASELINE"]
         target = git("rev-parse","HEAD").decode().strip()

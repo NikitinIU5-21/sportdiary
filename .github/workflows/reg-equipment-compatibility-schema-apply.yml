@@ -1,0 +1,87 @@
+name: Equipment compatibility schema APPLY REG.RU
+run-name: Equipment compatibility schema APPLY ${{ inputs.baseline }}
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: 'Full SHA of the installed application files on REG.RU'
+        required: true
+        default: '2163ab94021f91d8793b9ebba63b76933e0ccb6b'
+        type: string
+      preview_run_id:
+        description: 'Successful read-only PENDING Preview run ID'
+        required: true
+        default: '52090375510'
+        type: string
+      confirmation:
+        description: 'For production schema installation enter APPLY EQUIPMENT COMPATIBILITY SCHEMA'
+        required: true
+        default: 'NO'
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: reg-production-operations
+  cancel-in-progress: false
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require exact reviewed commit and successful read-only PENDING Preview
+        env:
+          BASELINE: ${{ inputs.baseline }}
+          PREVIEW_ID: ${{ inputs.preview_run_id }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$GITHUB_REF" = 'refs/heads/main'
+          test "$BASELINE" = '2163ab94021f91d8793b9ebba63b76933e0ccb6b'
+          [[ "$PREVIEW_ID" =~ ^[0-9]+$ ]]
+          test "$PREVIEW_ID" = '52090375510'
+          test "$CONFIRMATION" = 'APPLY EQUIPMENT COMPATIBILITY SCHEMA'
+          git merge-base --is-ancestor "$BASELINE" "$GITHUB_SHA"
+          PREVIEW_JSON="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIEW_ID")"
+          echo "$PREVIEW_JSON" | jq -e --arg baseline "$BASELINE" '.head_branch == "main" and .event == "workflow_dispatch" and .status == "completed" and .conclusion == "success" and .path == ".github/workflows/reg-equipment-compatibility-preview.yml" and .display_title == ("Equipment compatibility schema preview " + $baseline) and (.head_sha | test("^[0-9a-f]{40}$"))' >/dev/null
+          PREVIEW_SHA="$(echo "$PREVIEW_JSON" | jq -er '.head_sha')"
+          git merge-base --is-ancestor "$PREVIEW_SHA" "$GITHUB_SHA"
+          gh run view "$PREVIEW_ID" --log > "$RUNNER_TEMP/equipment-compatibility-preview.log"
+          grep -Fq 'EQUIPMENT_COMPATIBILITY_SCHEMA_STATE=PENDING' "$RUNNER_TEMP/equipment-compatibility-preview.log"
+          grep -Fq 'EQUIPMENT_COMPATIBILITY_PREVIEW_OK' "$RUNNER_TEMP/equipment-compatibility-preview.log"
+          grep -Fq 'EQUIPMENT_COMPATIBILITY_PREVIEW_ONLY' "$RUNNER_TEMP/equipment-compatibility-preview.log"
+          grep -Fq 'PRODUCTION_SCHEMA_NOT_MODIFIED' "$RUNNER_TEMP/equipment-compatibility-preview.log"
+          grep -Fq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/equipment-compatibility-preview.log"
+      - name: Validate guarded migration locally
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/reg_driver.py scripts/reg_remote.py
+          python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
+      - name: Apply additive schema after verified full backup
+        env:
+          SSH_HOST: ${{ secrets.REG_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
+          OPERATION: equipment_compatibility_schema_apply
+          APPLY: 'true'
+          BASELINE: ${{ inputs.baseline }}
+          PREVIEW_RUN_ID: ${{ inputs.preview_run_id }}
+          PREVIEW_STATE: PENDING
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          set -euo pipefail
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/equipment-compatibility-apply.log"
+          grep -Fxq 'EQUIPMENT_COMPATIBILITY_SCHEMA_STATE=READY' "$RUNNER_TEMP/equipment-compatibility-apply.log"
+          grep -Fxq 'EQUIPMENT_COMPATIBILITY_SCHEMA_APPLY_OK' "$RUNNER_TEMP/equipment-compatibility-apply.log"
+          grep -Eq '^VERIFIED_BACKUP_ID=.+$' "$RUNNER_TEMP/equipment-compatibility-apply.log"
+          grep -Fxq 'SSH_REMOTE_OPERATION_OK' "$RUNNER_TEMP/equipment-compatibility-apply.log"
+          echo "Eleven additive equipment compatibility tables installed and verified after a checksum-verified full backup." >> "$GITHUB_STEP_SUMMARY"
