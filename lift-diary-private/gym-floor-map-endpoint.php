@@ -56,11 +56,11 @@ function gymFloorMapAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body)
   }
   $variantAction=$body->action??null;
   if($variantAction==='saveVariant'){
-   $room=$body->roomId??null;$name=$body->name??null;$variantId=$body->variantId??null;
-   if(!is_string($room)||!preg_match('/^[a-f0-9]{32}$/D',$room)||!is_string($name)||($variantId!==null&&(!is_string($variantId)||!preg_match('/^[a-f0-9]{32}$/D',$variantId)))||!($body->layout??null) instanceof stdClass||!is_array($body->placements??null))throw new DomainException('Invalid variant',422);
+   $room=$body->roomId??null;$name=$body->name??null;$variantId=$body->variantId??null;$renameOnly=$body->renameOnly??false;
+   if(!is_string($room)||!preg_match('/^[a-f0-9]{32}$/D',$room)||!is_string($name)||!is_bool($renameOnly)||($variantId!==null&&(!is_string($variantId)||!preg_match('/^[a-f0-9]{32}$/D',$variantId)))||(!$renameOnly&&(!($body->layout??null) instanceof stdClass||!is_array($body->placements??null))))throw new DomainException('Invalid variant',422);
    $layout=json_decode(json_encode($body->layout,JSON_THROW_ON_ERROR),true,512,JSON_THROW_ON_ERROR);
    $placements=json_decode(json_encode($body->placements,JSON_THROW_ON_ERROR),true,512,JSON_THROW_ON_ERROR);
-   respond(gymFloorMapVariantSave($db,$user,$gym,$room,$variantId,$name,$layout,$placements));return;
+   respond(gymFloorMapVariantSave($db,$user,$gym,$room,$variantId,$name,$layout,$placements,$renameOnly));return;
   }
   if($variantAction==='deleteVariant'){
    $room=$body->roomId??null;$id=$body->variantId??null;
