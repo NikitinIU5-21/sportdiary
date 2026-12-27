@@ -63,15 +63,23 @@ function gymFloorMapVariantGet(PDO $db,array $user,string $gym,string $room,stri
  $placements=gymFloorMapVariantNormalizePlacements($db,$gym,$room,$placements,true);
  return ['variant'=>['id'=>$row['id'],'name'=>$row['name'],'layout'=>$layout,'placements'=>$placements]];
 }
-function gymFloorMapVariantSave(PDO $db,array $user,string $gym,string $room,?string $variantId,string $name,array $layout,array $placements): array {
+function gymFloorMapVariantSave(PDO $db,array $user,string $gym,string $room,?string $variantId,string $name,array $layout,array $placements,bool $renameOnly=false): array {
  if(gymFloorMapVariantsState($db)!=='ready')throw new DomainException('Saved variants unavailable',503);
- $name=gymFloorMapName($name,120);$layoutJson=json_encode(gymFloorMapGeometry($layout),JSON_THROW_ON_ERROR);
+ $name=gymFloorMapName($name,120);
  if($db->inTransaction())throw new LogicException('Nested variants transaction');
  $db->beginTransaction();
  try{
   $r=query($db,'SELECT r.floor_id FROM gym_floor_rooms r JOIN gym_floor_levels f ON f.id=r.floor_id AND f.gym_id=r.gym_id WHERE r.id=? AND r.gym_id=? AND r.archived_at IS NULL AND f.archived_at IS NULL FOR UPDATE',$room,$gym)->fetch();
   if(!$r)throw new DomainException('Room unavailable',404);
+  if($variantId!==null&&$renameOnly){
+   if(!preg_match('/^[a-f0-9]{32}$/D',$variantId))throw new DomainException('Invalid variant',422);
+   if(!query($db,'SELECT id FROM gym_floor_plan_variants WHERE id=? AND gym_id=? AND room_id=? FOR UPDATE',$variantId,$gym,$room)->fetchColumn())throw new DomainException('Variant unavailable',404);
+   query($db,'UPDATE gym_floor_plan_variants SET name=?,updated_by=?,updated_at=UTC_TIMESTAMP(6) WHERE id=? AND gym_id=? AND room_id=?',$name,$user['login'],$variantId,$gym,$room);
+   $db->commit();return ['variantId'=>$variantId,'name'=>$name,'created'=>false,'renamed'=>true];
+  }
+  if($renameOnly)throw new DomainException('Select an existing variant before renaming',422);
   $normalized=gymFloorMapVariantNormalizePlacements($db,$gym,$room,$placements,true);$placementsJson=json_encode($normalized,JSON_THROW_ON_ERROR);
+  $layoutJson=json_encode(gymFloorMapGeometry($layout),JSON_THROW_ON_ERROR);
   if($variantId!==null){
    if(!preg_match('/^[a-f0-9]{32}$/D',$variantId))throw new DomainException('Invalid variant',422);
    if(!query($db,'SELECT id FROM gym_floor_plan_variants WHERE id=? AND gym_id=? AND room_id=? FOR UPDATE',$variantId,$gym,$room)->fetchColumn())throw new DomainException('Variant unavailable',404);
