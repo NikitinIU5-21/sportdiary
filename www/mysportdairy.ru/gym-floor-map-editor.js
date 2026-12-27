@@ -774,7 +774,7 @@ async function refreshVariants(selectId=null){
 $('variants').onchange=()=>{
  selectedVariantId=$('variants').value||null;selectedVariantLoaded=false;
  const option=$('variants').selectedOptions[0];
- if(selectedVariantId)$('planName').value=option.textContent;
+ if(selectedVariantId)$('planName').value=option.textContent;else $('planName').value='Основной вариант';
  $('loadVariant').disabled=!selectedVariantId;$('deleteVariant').disabled=!selectedVariantId;
 };
 function openRoom(id){const state=session.selectRoom(id,physicalCatalog);selectedVariantId=null;selectedVariantLoaded=false;$('planName').value='Основной вариант';$('variants').replaceChildren(new Option('Загрузка…',''));$('loadVariant').disabled=true;$('deleteVariant').disabled=true;room={wallHeight:3,wallHeights:[],...state.room};if(!room.polygon.length){room.w=12;room.h=18;room.polygon=[{x:0,y:0},{x:12,y:0},{x:12,y:18},{x:0,y:18}];}items=state.items;selected=null;selectedIds.clear();history=[];$('roomW').value=room.w;$('roomH').value=room.h;baseline=signature();render();updateSetup();try{localStorage.setItem(roomStorageKey,id)}catch{}void renderCatalog();void refreshVariants().catch(e=>setStatus(e.message));}
