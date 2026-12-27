@@ -61,6 +61,13 @@
 | `trunk_anti_extension` | Противодействие разгибанию корпуса | Удержание корпуса от переразгибания | Динамическое скручивание |
 | `trunk_anti_rotation` | Противодействие вращению корпуса | Удержание корпуса от вращения | Динамическое вращение |
 
+| `upper_closed_chain_dip` | Отжимание на брусьях | Разгибание локтей и движение плечевого пояса при подъёме собственного тела в закрытой цепи | Вертикальный жим над головой |
+| `single_leg_squat` | Одноногий/разножный присед | Приседательное движение с преимущественной нагрузкой на одну ногу, например сплит-присед | Выпад с шагом и переносом стопы |
+| `lunge` | Выпад | Шаг вперёд/назад/в сторону с последующим сгибанием ног и возвратом | Сплит-присед без шага |
+| `hip_flexion` | Сгибание бедра | Подъём бедра/ноги за счёт тазобедренного сустава | Скручивание корпуса |
+| `scapular_elevation` | Подъём лопаток | Подъём плечевого пояса/лопаток вверх против сопротивления | Отведение плеча |
+| `wrist_flexion` | Сгибание запястья | Сгибание кисти в лучезапястном суставе против сопротивления | Сгибание локтя |
+
 ### Что намеренно не входит в v0.1
 
 - Анатомические группы/мышцы: остаются в текущем анатомическом справочнике.
@@ -206,3 +213,33 @@ Before seeding support-equipment relationships, design a normalized requirement-
 - Candidate evaluation should match all requirements in a set against the equipment available in a club, rather than treating each component as a complete substitute.
 
 This is a design finding only. No SQL migration or production change is included in this PR. Do not work around the gap by creating false standalone compatibility rows.
+
+
+### Proposed requirement-set schema (design only)
+
+The current single-profile compatibility row remains suitable for a standalone machine mode. Compound equipment must be represented separately:
+
+- Requirement set = one valid equipment recipe for an exercise variant.
+- Groups inside a set are combined with **AND**: every group must be satisfied.
+- Alternatives inside the same group are combined with **OR**: any one alternative is sufficient.
+- Each alternative identifies a required equipment role and may narrow it to a profile revision/mode; it may also specify quantity and configuration.
+- The club evaluator checks the complete set against the club's enabled equipment instances and configurations. It must not infer that a support item alone provides resistance.
+
+Proposed logical records (not executable migration):
+
+```text
+exercise_equipment_requirement_sets
+  owner, exercise_id, set_id, label, status, revision
+
+exercise_equipment_requirements
+  owner, exercise_id, set_id, group_no, alternative_no,
+  equipment_role, profile_id?, profile_revision?, mode_id?,
+  quantity, configuration_json
+```
+
+Example: dumbbell bench press:
+- Group 1: free-weight dumbbells (one alternative).
+- Group 2: adjustable bench (one alternative).
+Both groups are required. A barbell bench press could be a separate requirement set with barbell + bench/rack. This avoids marking a bench as a standalone substitute for dumbbells or a barbell.
+
+Do not create this migration until the requirement semantics, profile roles, and club inventory representation have been reviewed. No production schema changes are part of PR #235.
