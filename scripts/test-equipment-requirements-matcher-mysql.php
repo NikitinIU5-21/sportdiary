@@ -43,13 +43,16 @@ try{
  matcherInsertProfile($db,'req-profile-dumbbell','dumbbell','free_weight',['free_weight','free_weight_alt']);
  matcherInsertProfile($db,'req-profile-bench','bench','support',['flat_bench']);
  matcherInsertProfile($db,'req-profile-adjustable','adjustable_bench','support',['adjustable_bench']);
+ matcherInsertProfile($db,'req-profile-single','single_dumbbell','free_weight',['single_dumbbell']);
  matcherInsertEquipment($db,$gym,'req-dumbbells','Dumbbells',2,true);
  matcherInsertEquipment($db,$gym,'req-bench','Bench',1,true);
  matcherInsertEquipment($db,$gym,'req-adjustable-bench','Adjustable bench',1,true);
+ matcherInsertEquipment($db,$gym,'req-single-dumbbell','Single dumbbell',1,true);
  matcherInsertEquipment($db,$otherGym,'req-other-dumbbells','Other dumbbells',2,true);
  matcherLink($db,'req-dumbbells','req-profile-dumbbell',['free_weight','free_weight_alt']);
  matcherLink($db,'req-bench','req-profile-bench',['flat_bench']);
  matcherLink($db,'req-adjustable-bench','req-profile-adjustable',['adjustable_bench']);
+ matcherLink($db,'req-single-dumbbell','req-profile-single',['single_dumbbell']);
  matcherLink($db,'req-other-dumbbells','req-profile-dumbbell',['free_weight']);
  matcherSet($db,'req-dumbbell-press','main',[
   ['group'=>1,'alt'=>1,'role'=>'free_weight','class'=>'dumbbell','profile'=>'req-profile-dumbbell','mode'=>'free_weight','quantity'=>2],
@@ -65,8 +68,8 @@ try{
   ['group'=>2,'alt'=>2,'role'=>'support','class'=>'adjustable_bench','quantity'=>1]
  ]);
  matcherSet($db,'req-no-double-use','main',[
-  ['group'=>1,'alt'=>1,'role'=>'free_weight','class'=>'dumbbell','quantity'=>1],
-  ['group'=>2,'alt'=>1,'role'=>'free_weight','class'=>'dumbbell','quantity'=>1]
+  ['group'=>1,'alt'=>1,'role'=>'free_weight','class'=>'single_dumbbell','quantity'=>1],
+  ['group'=>2,'alt'=>1,'role'=>'free_weight','class'=>'single_dumbbell','quantity'=>1]
  ]);
  matcherSet($db,'req-config-unknown','main',[
   ['group'=>1,'alt'=>1,'role'=>'free_weight','class'=>'dumbbell','quantity'=>2,'config'=>['grip'=>'neutral']]
