@@ -41,7 +41,7 @@ $proposalId=bin2hex(random_bytes(16));
 query($db,'INSERT INTO equipment_catalog_proposals(id,gym_id,equipment_id,proposer_login,proposal_type,payload,status,reviewed_by,reviewed_at,review_reason,created_at,updated_at) VALUES(?,?,?, ?,\'new_profile\',JSON_OBJECT(),\'approved\',?,?,\'fixture\',?,?)',$proposalId,$gym,$equipment,$owner,$owner,$now,$now,$now);
 query($db,'INSERT INTO equipment_catalog_audit(actor_login,action,entity_type,entity_id,reason,metadata,created_at) VALUES(?,?,?,?,?,JSON_OBJECT(),?)',$owner,'profile.approve','equipment_profile',$profile,'Fixture',$now);
 query($db,"INSERT INTO exercise_equipment_requirement_sets(owner,exercise_id,set_id,label,status,intrinsic_bodyweight,revision,reviewed_by,reviewed_at,created_at,updated_at) VALUES('',?,'purge-requirement','Fixture requirement','approved',0,1,?,?,?,?)", $exercise,$owner,$now,$now,$now);
-query($db,"INSERT INTO exercise_equipment_requirements(owner,exercise_id,set_id,group_no,alternative_no,equipment_role,equipment_class,quantity,configuration_json) VALUES('','?','purge-requirement',1,1,'machine','machine',1,JSON_OBJECT())",$exercise);
+query($db,"INSERT INTO exercise_equipment_requirements(owner,exercise_id,set_id,group_no,alternative_no,equipment_role,equipment_class,quantity,configuration_json) VALUES('',?,'purge-requirement',1,1,'machine','machine',1,JSON_OBJECT())",$exercise);
 
 query($db,"INSERT INTO gym_promotions(gym_id,title,body,cta,updated_at) VALUES(?,?,?, ?,?) ON DUPLICATE KEY UPDATE title=VALUES(title)",$gym,'Fixture promotion','Fixture body','Fixture CTA',$now);
 query($db,"INSERT INTO gym_promo_daily(gym_id,day,placement,impressions,clicks) VALUES(?,'2026-01-01','qr',2,1) ON DUPLICATE KEY UPDATE impressions=2,clicks=1",$gym);
