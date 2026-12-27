@@ -175,3 +175,8 @@ Keep QR passport behavior unchanged in this release.
 
 ## Implementation supersession
 The current implementation uses atomic club-wide publication, not independent room publication. See CLUB-FLOOR-MAP-DATA-MODEL.md for the implemented schema and current acceptance status. QR cards remain unchanged.
+
+
+## REG.RU release validation: ES modules
+
+The guarded REG.RU release validator explicitly allows reviewed application file extensions. The floor-map client is shipped as `www/mysportdairy.ru/gym-floor-map-client.mjs`; `.mjs` must therefore be present in the validator's extension allowlist. Without it, Preview stops with `Manual review required` even when the file is part of the exact reviewed floor-map package. This is a validation-policy correction only: unknown extensions remain blocked, package manifests and SHA checks remain mandatory, and Preview remains read-only. Regression coverage is in `scripts/test_reg_remote.py`.
