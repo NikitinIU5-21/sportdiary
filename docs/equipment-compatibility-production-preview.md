@@ -5,11 +5,11 @@ The equipment compatibility catalogue has a dedicated production Preview. Do not
 ## Reviewed source pair
 
 - Installed production baseline: `2163ab94021f91d8793b9ebba63b76933e0ccb6b`
-- Reviewed application target: `03791c53e0343af0cc4df1e11b0d06905460ca9c`
+- Reviewed application source: exact five changed application paths and their Git blob IDs are pinned in `scripts/reg_driver.py`; this remains valid when the reviewed PR is merged and `main` receives a new merge SHA.
 - Dedicated workflow: `.github/workflows/reg-equipment-compatibility-preview.yml`
 - Remote operation: `equipment_compatibility_schema_preview`
 
-The driver and remote guard pin both commits and the exact changed application-file set. The operation rejects Apply mode, arbitrary file additions, source checksum mismatches, installed-file drift, and an incomplete prior deployment.
+The driver pins the exact production baseline, exact changed application-file set, and exact reviewed Git blob IDs. It accepts the current `main` SHA only after checking that its application tree contains precisely those reviewed changes; this allows the reviewed PR merge commit without weakening the source lock. The operation rejects Apply mode, arbitrary file additions, source checksum mismatches, installed-file drift, and an incomplete prior deployment.
 
 ## What Preview does
 
