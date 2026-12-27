@@ -74,14 +74,14 @@
   "equipment_profile_modes|profile_id|equipment_profile_revisions|profile_id|RESTRICT|RESTRICT;equipment_profile_modes|profile_revision|equipment_profile_revisions|revision|RESTRICT|RESTRICT",
   "equipment_profile_revisions|created_by|accounts|login|RESTRICT|SET NULL",
   "equipment_profile_revisions|profile_id|equipment_profiles|id|RESTRICT|RESTRICT",
-  "exercise_equipment_compatibility|exercise_id|exercises|id|RESTRICT|RESTRICT;exercise_equipment_compatibility|owner|exercises|owner|RESTRICT|RESTRICT",
-  "exercise_equipment_compatibility|mode_id|equipment_profile_modes|mode_id|RESTRICT|RESTRICT;exercise_equipment_compatibility|profile_id|equipment_profile_modes|profile_id|RESTRICT|RESTRICT;exercise_equipment_compatibility|profile_revision|equipment_profile_modes|profile_revision|RESTRICT|RESTRICT",
   "exercise_equipment_compatibility|reviewed_by|accounts|login|RESTRICT|SET NULL",
-  "exercise_movement_patterns|exercise_id|exercises|id|RESTRICT|RESTRICT;exercise_movement_patterns|owner|exercises|owner|RESTRICT|RESTRICT",
   "exercise_movement_patterns|pattern_id|movement_patterns|id|RESTRICT|RESTRICT",
   "gym_equipment_mode_config|equipment_id|gym_equipment_profile_links|equipment_id|RESTRICT|RESTRICT;gym_equipment_mode_config|profile_id|gym_equipment_profile_links|profile_id|RESTRICT|RESTRICT;gym_equipment_mode_config|profile_revision|gym_equipment_profile_links|profile_revision|RESTRICT|RESTRICT",
-  "gym_equipment_mode_config|mode_id|equipment_profile_modes|mode_id|RESTRICT|RESTRICT;gym_equipment_mode_config|profile_id|equipment_profile_modes|profile_id|RESTRICT|RESTRICT;gym_equipment_mode_config|profile_revision|equipment_profile_modes|profile_revision|RESTRICT|RESTRICT",
   "gym_equipment_profile_links|equipment_id|gym_equipment|id|RESTRICT|RESTRICT",
   "gym_equipment_profile_links|profile_id|equipment_profile_revisions|profile_id|RESTRICT|RESTRICT;gym_equipment_profile_links|profile_revision|equipment_profile_revisions|revision|RESTRICT|RESTRICT",
-  "gym_equipment_profile_links|reviewed_by|accounts|login|RESTRICT|SET NULL"
+  "gym_equipment_profile_links|reviewed_by|accounts|login|RESTRICT|SET NULL",
+  "exercise_equipment_compatibility|owner|exercises|owner|RESTRICT|RESTRICT;exercise_equipment_compatibility|exercise_id|exercises|id|RESTRICT|RESTRICT",
+  "exercise_equipment_compatibility|profile_id|equipment_profile_modes|profile_id|RESTRICT|RESTRICT;exercise_equipment_compatibility|profile_revision|equipment_profile_modes|profile_revision|RESTRICT|RESTRICT;exercise_equipment_compatibility|mode_id|equipment_profile_modes|mode_id|RESTRICT|RESTRICT",
+  "exercise_movement_patterns|owner|exercises|owner|RESTRICT|RESTRICT;exercise_movement_patterns|exercise_id|exercises|id|RESTRICT|RESTRICT",
+  "gym_equipment_mode_config|profile_id|equipment_profile_modes|profile_id|RESTRICT|RESTRICT;gym_equipment_mode_config|profile_revision|equipment_profile_modes|profile_revision|RESTRICT|RESTRICT;gym_equipment_mode_config|mode_id|equipment_profile_modes|mode_id|RESTRICT|RESTRICT"
 ]
