@@ -30,6 +30,9 @@ function matcherLink(PDO $db,string $equipment,string $profile,array $modes):voi
 function matcherExercise(PDO $db,string $id):void{
  query($db,"INSERT INTO exercises(owner,id,name,canonical,muscle,description,archived,revision) VALUES('',?,?,?,'Руки','Fixture',0,1)",$id,$id,$id);
 }
+function matcherCompatibility(PDO $db,string $exercise,string $profile,string $mode,string $matchClass):void{
+ query($db,"INSERT INTO exercise_equipment_compatibility(owner,exercise_id,profile_id,profile_revision,mode_id,status,match_class,reason_codes,evidence,provenance,reviewed_by,reviewed_at,revision,created_at,updated_at) VALUES('',?,?,1,?,'confirmed',?,JSON_ARRAY(),JSON_OBJECT(),'curator_reviewed',NULL,NULL,1,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",$exercise,$profile,$mode,$matchClass);
+}
 function matcherSet(PDO $db,string $exercise,string $set,array $requirements,bool $bodyweight=false):void{
  query($db,"INSERT INTO exercise_equipment_requirement_sets(owner,exercise_id,set_id,label,status,intrinsic_bodyweight,revision,created_at,updated_at) VALUES('',?,?,?,'approved',?,1,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",$exercise,$set,$set,(int)$bodyweight);
  foreach($requirements as $r)query($db,"INSERT INTO exercise_equipment_requirements(owner,exercise_id,set_id,group_no,alternative_no,equipment_role,equipment_class,profile_id,profile_revision,mode_id,quantity,configuration_json) VALUES('',?,?,?,?,?,?,?,?,?,?,CAST(? AS JSON))",$exercise,$set,$r['group'],$r['alt'],$r['role'],$r['class'],$r['profile']??null,isset($r['profile'])?1:null,$r['mode']??null,$r['quantity']??1,json_encode($r['config']??new stdClass(),JSON_THROW_ON_ERROR));
@@ -39,7 +42,7 @@ try{
  $gym='req-match-gym';$otherGym='req-match-other';
  query($db,'INSERT INTO gym_locations(id,name,location,archived,revision) VALUES(?,?,?,0,1)', $gym,'Matcher fixture','');
  query($db,'INSERT INTO gym_locations(id,name,location,archived,revision) VALUES(?,?,?,0,1)', $otherGym,'Matcher other fixture','');
- matcherExercise($db,'req-dumbbell-press');matcherExercise($db,'req-one-dumbbell');matcherExercise($db,'req-alternative-bench');matcherExercise($db,'req-no-double-use');matcherExercise($db,'req-config-unknown');matcherExercise($db,'req-bodyweight-only');matcherExercise($db,'req-empty-invalid');
+ matcherExercise($db,'req-dumbbell-press');matcherExercise($db,'req-one-dumbbell');matcherExercise($db,'req-alternative-bench');matcherExercise($db,'req-no-double-use');matcherExercise($db,'req-config-unknown');matcherExercise($db,'req-bodyweight-only');matcherExercise($db,'req-empty-invalid');matcherExercise($db,'req-direct-compat');matcherExercise($db,'req-partial-compat');
  matcherInsertProfile($db,'req-profile-dumbbell','dumbbell','free_weight',['free_weight','free_weight_alt']);
  matcherInsertProfile($db,'req-profile-bench','bench','support',['flat_bench']);
  matcherInsertProfile($db,'req-profile-adjustable','adjustable_bench','support',['adjustable_bench']);
@@ -54,6 +57,9 @@ try{
  matcherLink($db,'req-adjustable-bench','req-profile-adjustable',['adjustable_bench']);
  matcherLink($db,'req-single-dumbbell','req-profile-single',['single_dumbbell']);
  matcherLink($db,'req-other-dumbbells','req-profile-dumbbell',['free_weight']);
+ matcherCompatibility($db,'req-dumbbell-press','req-profile-dumbbell','free_weight','exact');
+ matcherCompatibility($db,'req-direct-compat','req-profile-dumbbell','free_weight','exact');
+ matcherCompatibility($db,'req-partial-compat','req-profile-dumbbell','free_weight','partial');
  matcherSet($db,'req-dumbbell-press','main',[
   ['group'=>1,'alt'=>1,'role'=>'free_weight','class'=>'dumbbell','profile'=>'req-profile-dumbbell','mode'=>'free_weight','quantity'=>2],
   ['group'=>2,'alt'=>1,'role'=>'support','class'=>'bench','profile'=>'req-profile-bench','mode'=>'flat_bench','quantity'=>1]
@@ -86,8 +92,11 @@ try{
  matcherCheck(!isset($result['matches']['req-config-unknown']),'Unreviewed non-empty configuration was auto-matched');
  matcherCheck(!in_array('req-bodyweight-only',$result['managed'],true),'Intrinsic bodyweight-only exercise was treated as requiring gym equipment');
  matcherCheck(in_array('req-empty-invalid',$result['managed'],true),'Invalid empty approved requirement fell back to legacy links');
+ matcherCheck(in_array('req-direct-compat',$result['managed'],true)&&isset($result['matches']['req-direct-compat']),'Approved standalone compatibility was not matched');
+ matcherCheck(in_array('req-partial-compat',$result['managed'],true)&&!isset($result['matches']['req-partial-compat']),'Partial compatibility was exposed as full availability');
  $other=equipmentRequirementsGymMatches($db,$otherGym);
  matcherCheck(!isset($other['matches']['req-dumbbell-press']),'Equipment from another club leaked into match');
+ matcherCheck(isset($other['matches']['req-direct-compat']),'Standalone approved profile/mode was not reusable in another club');
  query($db,'UPDATE gym_equipment_instances SET presence_confirmed=0 WHERE equipment_id=? ORDER BY inventory_no DESC LIMIT 1','req-dumbbells');
  $missing=equipmentRequirementsGymMatches($db,$gym);
  matcherCheck(!isset($missing['matches']['req-dumbbell-press']),'Unconfirmed physical instance was counted');
