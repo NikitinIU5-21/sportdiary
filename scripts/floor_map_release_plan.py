@@ -8,6 +8,8 @@ from pathlib import Path
 
 ROOTS = ("www/mysportdairy.ru/", "lift-diary-private/")
 EXPECTED = [
+    "lift-diary-private/account-purge.php",
+    "lift-diary-private/account-purge-fk-contract.json",
     "lift-diary-private/gym-floor-map-endpoint.php",
     "lift-diary-private/gym-floor-map-variants.php",
     "lift-diary-private/gym-floor-map-variants.sql",
@@ -40,7 +42,7 @@ def build_plan(repo, baseline, reviewed):
     if len(tokens) % 2:
         raise ValueError("Unexpected diff format")
     changed_all = {path: status for status, path in zip(tokens[::2], tokens[1::2])}
-    scope = lambda p: p.startswith("lift-diary-private/gym-floor-map") or p == "lift-diary-private/migrate-gym-floor-map.php" or p.startswith("www/mysportdairy.ru/gym-floor-map") or p == "www/mysportdairy.ru/sw.js"
+    scope = lambda p: p in {"lift-diary-private/account-purge.php", "lift-diary-private/account-purge-fk-contract.json"} or p.startswith("lift-diary-private/gym-floor-map") or p == "lift-diary-private/migrate-gym-floor-map.php" or p.startswith("www/mysportdairy.ru/gym-floor-map") or p == "www/mysportdairy.ru/sw.js"
     changed = {path: status for path, status in changed_all.items() if scope(path)}
     if set(changed) != set(EXPECTED):
         unexpected = sorted(set(changed) - set(EXPECTED))
