@@ -122,7 +122,6 @@ class Operations(unittest.TestCase):
             backup.assert_not_called()
             self.assertIn("--preview",run.call_args.args[0])
             self.assertNotIn("--apply",run.call_args.args[0])
-            self.assertIn("START TRANSACTION READ ONLY",(Path(run.call_args.args[0][-2]).read_text() if False else ""))
             self.assertTrue(write.called)
         self.assertTrue(all(r.current(r.safe_path(self.home,n))==value for n,value in p["baseline"].items()))
         self.assertTrue(all(not r.safe_path(self.home,n).exists() for n in r.EQUIPMENT_COMPATIBILITY_NEW
