@@ -761,7 +761,7 @@ function selectFloor(id){floorSelect.value=id;session.roomId=null;const rooms=se
 function options(el,rows,selectedId){el.replaceChildren(new Option('Выберите…',''));for(const r of rows)el.add(new Option(r.name,r.id));el.value=selectedId||'';}
 function sync(){options(floorSelect,session.draft.map.floors,floorSelect.value);options(roomSelect,session.draft.map.rooms.filter(r=>r.floor_id===floorSelect.value),session.roomId);}
 const roomStorageKey='lift.floor-map.last-room:'+session.client.gym;
-let selectedVariantId=null;
+let selectedVariantId=null,selectedVariantLoaded=false;
 async function refreshVariants(selectId=null){
  const select=$('variants');if(!select||!session.roomId)return;
  const data=await session.listVariants();select.replaceChildren(new Option(data.variants.length?'Выберите вариант…':'Нет сохранённых вариантов',''));
@@ -772,12 +772,12 @@ async function refreshVariants(selectId=null){
  $('loadVariant').disabled=!select.value;$('deleteVariant').disabled=!select.value;
 }
 $('variants').onchange=()=>{
- selectedVariantId=$('variants').value||null;
+ selectedVariantId=$('variants').value||null;selectedVariantLoaded=false;
  const option=$('variants').selectedOptions[0];
  if(selectedVariantId)$('planName').value=option.textContent;
  $('loadVariant').disabled=!selectedVariantId;$('deleteVariant').disabled=!selectedVariantId;
 };
-function openRoom(id){const state=session.selectRoom(id,physicalCatalog);selectedVariantId=null;$('planName').value='Основной вариант';$('variants').replaceChildren(new Option('Загрузка…',''));$('loadVariant').disabled=true;$('deleteVariant').disabled=true;room={wallHeight:3,wallHeights:[],...state.room};if(!room.polygon.length){room.w=12;room.h=18;room.polygon=[{x:0,y:0},{x:12,y:0},{x:12,y:18},{x:0,y:18}];}items=state.items;selected=null;selectedIds.clear();history=[];$('roomW').value=room.w;$('roomH').value=room.h;baseline=signature();render();updateSetup();try{localStorage.setItem(roomStorageKey,id)}catch{}void renderCatalog();void refreshVariants().catch(e=>setStatus(e.message));}
+function openRoom(id){const state=session.selectRoom(id,physicalCatalog);selectedVariantId=null;selectedVariantLoaded=false;$('planName').value='Основной вариант';$('variants').replaceChildren(new Option('Загрузка…',''));$('loadVariant').disabled=true;$('deleteVariant').disabled=true;room={wallHeight:3,wallHeights:[],...state.room};if(!room.polygon.length){room.w=12;room.h=18;room.polygon=[{x:0,y:0},{x:12,y:0},{x:12,y:18},{x:0,y:18}];}items=state.items;selected=null;selectedIds.clear();history=[];$('roomW').value=room.w;$('roomH').value=room.h;baseline=signature();render();updateSetup();try{localStorage.setItem(roomStorageKey,id)}catch{}void renderCatalog();void refreshVariants().catch(e=>setStatus(e.message));}
 function allowSwitch(){if(!changed()&&!session.dirty)return true;setStatus('Сначала сохраните изменения или перезагрузите страницу для отмены');return false;}
 floorSelect.onchange=()=>{if(!allowSwitch()){floorSelect.value=session.draft.map.rooms.find(r=>r.id===session.roomId)?.floor_id||'';sync();return;}selectFloor(floorSelect.value);};
 roomSelect.onchange=()=>{if(!allowSwitch()){roomSelect.value=session.roomId||'';return;}if(roomSelect.value)try{openRoom(roomSelect.value)}catch(e){roomSelect.value=session.roomId||'';setStatus(e.message)}else session.roomId=null;updateSetup();};
@@ -788,7 +788,9 @@ $('saveVariant').onclick=async()=>{
  try{
   if(!session.roomId)return setStatus('Выберите помещение');
   const name=$('planName').value.trim();if(!name)return setStatus('Введите название варианта');
-  const result=await session.saveVariant(name,selectedVariantId,room,items);
+  const renameOnly=Boolean(selectedVariantId&&!selectedVariantLoaded);
+  const result=await session.saveVariant(name,selectedVariantId,room,items,renameOnly);
+  if(!renameOnly)selectedVariantLoaded=true;
   selectedVariantId=result.variantId;$('planName').value=result.name;await refreshVariants(selectedVariantId);
   setStatus(result.created?'Вариант сохранён':'Вариант переименован и обновлён');
  }catch(e){setStatus(e.message||'Не удалось сохранить вариант');}
@@ -798,7 +800,7 @@ $('loadVariant').onclick=async()=>{
   if(!selectedVariantId||!session.roomId)return;
   if(!allowSwitch())return;
   const state=await session.loadVariant(selectedVariantId,physicalCatalog);
-  room={wallHeight:3,wallHeights:[],...state.room};items=state.items;selected=null;selectedIds.clear();history=[];
+  selectedVariantLoaded=true;room={wallHeight:3,wallHeights:[],...state.room};items=state.items;selected=null;selectedIds.clear();history=[];
   $('roomW').value=room.w;$('roomH').value=room.h;render();updateSetup();
   setStatus('Вариант загружен в редактор. Сохраните черновик, чтобы применить его к текущей планировке.');
  }catch(e){setStatus(e.message||'Не удалось загрузить вариант');}
@@ -807,7 +809,7 @@ $('deleteVariant').onclick=async()=>{
  try{
   if(!selectedVariantId||!session.roomId)return;
   if(!confirm('Удалить выбранный вариант планировки?'))return;
-  await session.deleteVariant(selectedVariantId);selectedVariantId=null;$('planName').value='Основной вариант';await refreshVariants();setStatus('Вариант удалён');
+  await session.deleteVariant(selectedVariantId);selectedVariantId=null;selectedVariantLoaded=false;$('planName').value='Основной вариант';await refreshVariants();setStatus('Вариант удалён');
  }catch(e){setStatus(e.message||'Не удалось удалить вариант');}
 };
 for(const id of ['saveVariant','variants','planName'])$(id).disabled=true;
