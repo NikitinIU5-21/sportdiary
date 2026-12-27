@@ -2755,6 +2755,8 @@ def dispatch(home,store,payload):
         equipment_compatibility_schema_preview(home,store,payload)
     elif mode == "equipment_compatibility_schema_apply":
         equipment_compatibility_schema_apply(home,store,payload)
+    elif mode == "equipment_compatibility_schema_apply":
+        equipment_compatibility_schema_apply(home,store,payload)
     elif mode == "gym_club_access_schema":
         gym_club_access_schema(home,store,payload)
     elif mode == "account_role_preview":
