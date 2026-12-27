@@ -480,6 +480,12 @@ def main():
         applying=operation=="equipment_compatibility_schema_apply"
         if os.environ.get("APPLY") != ("true" if applying else "false") or baseline != reviewed_baseline or target != os.environ["GITHUB_SHA"]:
             raise RuntimeError("Equipment compatibility schema requires exact reviewed baseline, main SHA and operation mode")
+        if applying:
+            preview_id=os.environ.get("PREVIEW_RUN_ID","")
+            preview_state=os.environ.get("PREVIEW_STATE","")
+            confirmation=os.environ.get("CONFIRMATION","")
+            if preview_id!="52090375510" or preview_state!="PENDING" or confirmation!="APPLY EQUIPMENT COMPATIBILITY SCHEMA":
+                raise RuntimeError("Equipment compatibility Apply requires the exact successful PENDING Preview and explicit confirmation")
         subprocess.run(["git","merge-base","--is-ancestor",baseline,target],check=True)
         old_tree,new_tree=tree(baseline),tree(target)
         old,new=manifest(old_tree),manifest(new_tree)
@@ -490,11 +496,6 @@ def main():
                        equipment_compatibility_files={name:Path("lift-diary-private",name).read_text(encoding="utf-8")
                            for name in ["migrate-equipment-compatibility.php","storage.php","validation.php","gym.php","equipment-compatibility.php","equipment-compatibility.sql"]})
         if applying:
-            preview_id=os.environ.get("PREVIEW_RUN_ID","")
-            preview_state=os.environ.get("PREVIEW_STATE","")
-            confirmation=os.environ.get("CONFIRMATION","")
-            if preview_id!="52090375510" or preview_state!="PENDING" or confirmation!="APPLY EQUIPMENT COMPATIBILITY SCHEMA":
-                raise RuntimeError("Equipment compatibility Apply requires the exact successful PENDING Preview and explicit confirmation")
             payload.update(preview_id=preview_id,preview_state=preview_state,confirmation=confirmation)
     elif operation == "gym_club_access_schema":
         baseline = os.environ["BASELINE"]
