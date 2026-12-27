@@ -90,6 +90,7 @@ jobs:
           if [ "$APPLY" = true ]; then
             grep -Eq '^VERIFIED_BACKUP_ID=.+$' "$RUNNER_TEMP/floor-map-release.log"
             grep -Fxq FLOOR_MAP_SCHEMA_READY "$RUNNER_TEMP/floor-map-release.log"
+  grep -Fxq FLOOR_MAP_VARIANTS_SCHEMA_READY "$RUNNER_TEMP/floor-map-release.log"
             grep -Fxq "DEPLOYED_COMMIT=$GITHUB_SHA" "$RUNNER_TEMP/floor-map-release.log"
           else
             grep -Fxq PREVIEW_ONLY "$RUNNER_TEMP/floor-map-release.log"
