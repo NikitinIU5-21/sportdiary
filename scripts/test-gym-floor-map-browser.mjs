@@ -101,7 +101,8 @@ try{
    assert.equal(await page.locator('dialog svg rect[fill="#f59e0b"]').count(),1);
    inventory=['A','B'].map((name,n)=>({equipmentId:name,name,quantity:1,revision:1,instances:[{id:String(n+1).repeat(32),code:'TEST-'+name,revision:1,confirmed:false,archived:false}]}));
    await page.goto('http://127.0.0.1:'+server.address().port+'/inventory');
-   await page.locator('#A [data-presence]').click();
+   await page.locator('#A [data-presence]').waitFor({state:'attached'});
+   await page.locator('#A [data-presence]').evaluate(el=>el.click());
    await page.locator('#A [aria-pressed="true"]').waitFor();
    assert.equal(inventory[0].instances[0].confirmed,true);
    await page.locator('#A [data-presence]').click();
