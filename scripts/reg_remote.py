@@ -1588,7 +1588,11 @@ def run_gym_club_access_schema(home,store,payload,apply):
         print("GYM_CLUB_ACCESS_PREVIEW_OK",flush=True)
         return state
 
-def equipment_compatibility_schema_preview(home,store,payload):
+EQUIPMENT_COMPATIBILITY_PREVIEW_RUN_ID = "52090375510"
+EQUIPMENT_COMPATIBILITY_APPLY_CONFIRMATION = "APPLY EQUIPMENT COMPATIBILITY SCHEMA"
+
+
+def equipment_compatibility_schema_preview(home,store,payload,emit=True):
     # This operation is intentionally Preview-only. It never uploads application files,
     # creates a backup, or invokes the install mode of the equipment migration.
     require(set(payload)=={"operation","apply","baseline_commit","target_commit","baseline","target","equipment_compatibility_files"}
@@ -1638,10 +1642,57 @@ def equipment_compatibility_schema_preview(home,store,payload):
     state=states[0].split("=",1)[1]
     require(all(current(safe_path(home,name))==value for name,value in old.items()),
             "Installed baseline changed during equipment compatibility Preview")
-    print("EQUIPMENT_COMPATIBILITY_SCHEMA_STATE="+state,flush=True)
-    print("EQUIPMENT_COMPATIBILITY_PREVIEW_OK",flush=True)
-    print("EQUIPMENT_COMPATIBILITY_PREVIEW_ONLY",flush=True)
-    print("PRODUCTION_SCHEMA_NOT_MODIFIED",flush=True)
+    if emit:
+        print("EQUIPMENT_COMPATIBILITY_SCHEMA_STATE="+state,flush=True)
+        print("EQUIPMENT_COMPATIBILITY_PREVIEW_OK",flush=True)
+        print("EQUIPMENT_COMPATIBILITY_PREVIEW_ONLY",flush=True)
+        print("PRODUCTION_SCHEMA_NOT_MODIFIED",flush=True)
+    return state
+
+
+def equipment_compatibility_schema_apply(home,store,payload):
+    required={"operation","apply","baseline_commit","target_commit","baseline","target",
+              "equipment_compatibility_files","preview_id","preview_state","confirmation"}
+    require(set(payload)==required and payload.get("operation")=="equipment_compatibility_schema_apply"
+            and payload.get("apply") is True
+            and payload.get("preview_id")==EQUIPMENT_COMPATIBILITY_PREVIEW_RUN_ID
+            and payload.get("preview_state")=="PENDING"
+            and payload.get("confirmation")==EQUIPMENT_COMPATIBILITY_APPLY_CONFIRMATION,
+            "Explicit confirmed equipment compatibility schema Apply required")
+    preview={k:v for k,v in payload.items() if k not in {"preview_id","preview_state","confirmation"}}
+    preview.update(operation="equipment_compatibility_schema_preview",apply=False)
+    state=equipment_compatibility_schema_preview(home,store,preview,emit=False)
+    require(state==payload["preview_state"],"Equipment compatibility schema state changed since reviewed Preview")
+    require(state=="PENDING","Equipment compatibility Apply only accepts the reviewed PENDING state")
+    health()
+    dest=backup(home,store)
+    verify_backup(dest)
+    print("VERIFIED_BACKUP_ID="+dest.name,flush=True)
+    require(equipment_compatibility_schema_preview(home,store,preview,emit=False)==state,
+            "Equipment compatibility schema changed after backup")
+    files=payload["equipment_compatibility_files"]
+    config=home/ROOTS[1]/"config.php"
+    require(config.is_file() and not config.is_symlink(),"Missing server config")
+    with tempfile.TemporaryDirectory(prefix=".equipment-compatibility-apply-",dir=store) as tmp:
+        target=Path(tmp)
+        for name in sorted(EQUIPMENT_COMPATIBILITY_BUNDLE):
+            atomic_write(target/name,files[name].encode("utf-8"))
+        try:
+            p=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0",
+                              str(target/"migrate-equipment-compatibility.php"),"--apply",str(config)],
+                             stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=240,check=True)
+            lines=p.stdout.decode("utf-8","replace").splitlines()
+        except Exception:
+            raise RuntimeError("Equipment compatibility schema Apply interrupted; verified full backup exists; manual schema inspection required before retry") from None
+    require(lines==["EQUIPMENT_COMPATIBILITY_SCHEMA_READY"],
+            "Equipment compatibility schema Apply returned an invalid result; manual schema inspection required")
+    require(all(current(safe_path(home,name))==value for name,value in manifest(payload["baseline"]).items()),
+            "Installed application baseline changed during equipment compatibility Apply")
+    require(equipment_compatibility_schema_preview(home,store,preview,emit=False)=="READY",
+            "Equipment compatibility schema post-Apply verification failed; verified backup exists")
+    health()
+    print("EQUIPMENT_COMPATIBILITY_SCHEMA_STATE=READY",flush=True)
+    print("EQUIPMENT_COMPATIBILITY_SCHEMA_APPLY_OK",flush=True)
 
 
 def gym_club_access_schema(home,store,payload):
@@ -2702,6 +2753,8 @@ def dispatch(home,store,payload):
         migration_preview(home,store,payload)
     elif mode == "equipment_compatibility_schema_preview":
         equipment_compatibility_schema_preview(home,store,payload)
+    elif mode == "equipment_compatibility_schema_apply":
+        equipment_compatibility_schema_apply(home,store,payload)
     elif mode == "gym_club_access_schema":
         gym_club_access_schema(home,store,payload)
     elif mode == "account_role_preview":
