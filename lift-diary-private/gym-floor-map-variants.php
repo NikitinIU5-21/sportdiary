@@ -73,7 +73,7 @@ function gymFloorMapVariantSave(PDO $db,array $user,string $gym,string $room,?st
   if(!$r)throw new DomainException('Room unavailable',404);
   if(!$renameOnly){
    if($expectedRevision===null||$expectedRevision<0)throw new DomainException('Draft revision required',422);
-   $stored=query($db,'SELECT draft_revision FROM gym_floor_plans WHERE gym_id=? AND room_id=? FOR UPDATE',$gym,$room)->fetchColumn();
+   $stored=query($db,'SELECT draft_revision FROM gym_floor_map_state WHERE gym_id=? FOR UPDATE' ,$gym)->fetchColumn();
    $current=$stored===false?0:(int)$stored;
    if($current!==$expectedRevision)throw new DomainException('Draft changed; reload before saving this variant',409);
   }
