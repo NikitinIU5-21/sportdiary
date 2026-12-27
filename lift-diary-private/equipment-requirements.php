@@ -70,15 +70,15 @@ function equipmentRequirementsState(PDO $db):string {
  }
  $fks=$db->query("SELECT k.CONSTRAINT_NAME,k.COLUMN_NAME,k.REFERENCED_TABLE_NAME,k.REFERENCED_COLUMN_NAME,r.UPDATE_RULE,r.DELETE_RULE FROM information_schema.KEY_COLUMN_USAGE k JOIN information_schema.REFERENTIAL_CONSTRAINTS r ON r.CONSTRAINT_SCHEMA=k.CONSTRAINT_SCHEMA AND r.TABLE_NAME=k.TABLE_NAME AND r.CONSTRAINT_NAME=k.CONSTRAINT_NAME WHERE k.TABLE_SCHEMA=DATABASE() AND k.TABLE_NAME IN ($names) AND k.REFERENCED_TABLE_NAME IS NOT NULL ORDER BY k.CONSTRAINT_NAME,k.ORDINAL_POSITION")->fetchAll(PDO::FETCH_NUM);
  $want=[
-  ['eq_req_mode_fk','profile_id','equipment_profile_modes','profile_id','RESTRICT','RESTRICT'],
-  ['eq_req_mode_fk','profile_revision','equipment_profile_modes','profile_revision','RESTRICT','RESTRICT'],
-  ['eq_req_mode_fk','mode_id','equipment_profile_modes','mode_id','RESTRICT','RESTRICT'],
-  ['eq_req_parent_fk','owner','exercise_equipment_requirement_sets','owner','RESTRICT','RESTRICT'],
-  ['eq_req_parent_fk','exercise_id','exercise_equipment_requirement_sets','exercise_id','RESTRICT','RESTRICT'],
-  ['eq_req_parent_fk','set_id','exercise_equipment_requirement_sets','set_id','RESTRICT','RESTRICT'],
-  ['eq_req_set_exercise_fk','owner','exercises','owner','RESTRICT','RESTRICT'],
-  ['eq_req_set_exercise_fk','exercise_id','exercises','id','RESTRICT','RESTRICT'],
-  ['eq_req_set_reviewer_fk','reviewed_by','accounts','login','RESTRICT','SET NULL']
+  ['eq_req_mode_fk','profile_id','equipment_profile_modes','profile_id','NO ACTION','NO ACTION'],
+  ['eq_req_mode_fk','profile_revision','equipment_profile_modes','profile_revision','NO ACTION','NO ACTION'],
+  ['eq_req_mode_fk','mode_id','equipment_profile_modes','mode_id','NO ACTION','NO ACTION'],
+  ['eq_req_parent_fk','owner','exercise_equipment_requirement_sets','owner','NO ACTION','NO ACTION'],
+  ['eq_req_parent_fk','exercise_id','exercise_equipment_requirement_sets','exercise_id','NO ACTION','NO ACTION'],
+  ['eq_req_parent_fk','set_id','exercise_equipment_requirement_sets','set_id','NO ACTION','NO ACTION'],
+  ['eq_req_set_exercise_fk','owner','exercises','owner','NO ACTION','NO ACTION'],
+  ['eq_req_set_exercise_fk','exercise_id','exercises','id','NO ACTION','NO ACTION'],
+  ['eq_req_set_reviewer_fk','reviewed_by','accounts','login','NO ACTION','SET NULL']
  ];
  if($fks!==$want)throw new RuntimeException('Requirements foreign key contract mismatch actual='.json_encode($fks,JSON_UNESCAPED_SLASHES).' expected='.json_encode($want,JSON_UNESCAPED_SLASHES));
  return 'ready';
