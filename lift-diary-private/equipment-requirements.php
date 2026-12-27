@@ -49,7 +49,8 @@ function equipmentRequirementsState(PDO $db):string {
  $clauses=[];
  foreach($checks as $check){
   $clause=strtolower(preg_replace('/[\\s`()]+/u','',$check['CHECK_CLAUSE'])??'');
-  $clause=str_replace(['_ascii','_utf8mb4'],'',$clause);
+  $clause=str_replace(['_ascii','_utf8mb4'], '', $clause);
+  $clause=str_replace(chr(92),'',$clause);
   $clauses[$check['CONSTRAINT_NAME']]=$clause;
  }
  $wantedChecks=[
