@@ -71,7 +71,7 @@ function gymFloorMapVariantSave(PDO $db,array $user,string $gym,string $room,?st
  try{
   $r=query($db,'SELECT r.floor_id FROM gym_floor_rooms r JOIN gym_floor_levels f ON f.id=r.floor_id AND f.gym_id=r.gym_id WHERE r.id=? AND r.gym_id=? AND r.archived_at IS NULL AND f.archived_at IS NULL FOR UPDATE',$room,$gym)->fetch();
   if(!$r)throw new DomainException('Room unavailable',404);
-  $normalized=gymFloorMapVariantNormalizePlacements($db,$gym,$room,$placements);$placementsJson=json_encode($normalized,JSON_THROW_ON_ERROR);
+  $normalized=gymFloorMapVariantNormalizePlacements($db,$gym,$room,$placements,true);$placementsJson=json_encode($normalized,JSON_THROW_ON_ERROR);
   if($variantId!==null){
    if(!preg_match('/^[a-f0-9]{32}$/D',$variantId))throw new DomainException('Invalid variant',422);
    if(!query($db,'SELECT id FROM gym_floor_plan_variants WHERE id=? AND gym_id=? AND room_id=? FOR UPDATE',$variantId,$gym,$room)->fetchColumn())throw new DomainException('Variant unavailable',404);
