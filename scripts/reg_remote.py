@@ -32,20 +32,16 @@ CLUB_SCHEMA_FILES = {ROOTS[1]+"/"+n for n in ("gym-club-access.sql","migrate-gym
 EQUIPMENT_COMPATIBILITY_REVIEWED_BASELINE = "2163ab94021f91d8793b9ebba63b76933e0ccb6b"
 EQUIPMENT_COMPATIBILITY_REVIEWED_TARGET = "03791c53e0343af0cc4df1e11b0d06905460ca9c"
 EQUIPMENT_COMPATIBILITY_REVIEWED_CHANGED = {
-    ".github/workflows/mysql-migration-tests.yml",
     "lift-diary-private/account-purge-fk-contract.json",
     "lift-diary-private/account-purge.php",
     "lift-diary-private/equipment-compatibility.php",
     "lift-diary-private/equipment-compatibility.sql",
     "lift-diary-private/migrate-equipment-compatibility.php",
-    "scripts/test-account-purge-club-access.php",
-    "scripts/test-equipment-compatibility-mysql.php",
 }
 EQUIPMENT_COMPATIBILITY_NEW = {
     "lift-diary-private/equipment-compatibility.php",
     "lift-diary-private/equipment-compatibility.sql",
     "lift-diary-private/migrate-equipment-compatibility.php",
-    "scripts/test-equipment-compatibility-mysql.php",
 }
 EQUIPMENT_COMPATIBILITY_BUNDLE = {
     "migrate-equipment-compatibility.php", "storage.php", "validation.php",
