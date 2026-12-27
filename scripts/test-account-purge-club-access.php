@@ -81,8 +81,6 @@ clubPurgeCheck(($plan['counts']['gym_access_challenges']??0)===1,'Challenge acto
 try{accountPurgeFixture($db,$owner,str_repeat('0',64));throw new RuntimeException('Invalid digest unexpectedly accepted');}catch(DomainException $e){}
 clubPurgeCheck((bool)query($db,'SELECT 1 FROM accounts WHERE login=?',$owner)->fetchColumn(),'Rejected digest removed account');
 clubPurgeCheck((int)query($db,'SELECT COUNT(*) FROM gym_memberships WHERE account_login=?',$owner)->fetchColumn()===1,'Rejected digest removed membership');
-clubPurgeCheck((int)query($db,"SELECT COUNT(*) FROM exercise_equipment_requirement_sets WHERE exercise_id=? AND set_id='purge-requirement'",$exercise)->fetchColumn()===1,'Global requirement was removed by account purge');
-clubPurgeCheck(query($db,"SELECT reviewed_by FROM exercise_equipment_requirement_sets WHERE exercise_id=? AND set_id='purge-requirement'",$exercise)->fetchColumn()===null,'Global requirement reviewer was not anonymized by SET NULL');
 clubPurgeCheck(accountPurgePlan($db,$owner)['digest']===$plan['digest'],'Rejected digest changed purge plan');
 // A schema change invalidates an already reviewed plan, even when counts stay equal.
 $db->exec('ALTER TABLE gym_memberships ADD COLUMN fixture_purge_schema_probe INT NULL');
@@ -148,6 +146,8 @@ clubPurgeCheck(query($db,'SELECT redeemed_by FROM gym_access_codes WHERE id=?',$
 $result=accountPurgeFixture($db,$owner,$plan['digest']);
 clubPurgeCheck($result['purged']===true,'Account purge did not complete');
 clubPurgeCheck(!query($db,'SELECT 1 FROM accounts WHERE login=?',$owner)->fetchColumn(),'Account row remains after purge');
+clubPurgeCheck((int)query($db,"SELECT COUNT(*) FROM exercise_equipment_requirement_sets WHERE exercise_id=? AND set_id='purge-requirement'",$exercise)->fetchColumn()===1,'Global requirement was removed by account purge');
+clubPurgeCheck(query($db,"SELECT reviewed_by FROM exercise_equipment_requirement_sets WHERE exercise_id=? AND set_id='purge-requirement'",$exercise)->fetchColumn()===null,'Global requirement reviewer was not anonymized by SET NULL');
 clubPurgeCheck((int)query($db,'SELECT COUNT(*) FROM gym_memberships WHERE account_login=?',$owner)->fetchColumn()===0,'Club membership remains after purge');
 clubPurgeCheck((int)query($db,'SELECT COUNT(*) FROM gym_club_staff WHERE account_login=? OR granted_by=? OR revoked_by=?',$owner,$owner,$owner)->fetchColumn()===0,'Club staff account reference remains');
 $code=query($db,'SELECT issued_by,redeemed_by,revoked_by,redeemed_at,revoked_at FROM gym_access_codes WHERE id=?',$codeId)->fetch();
