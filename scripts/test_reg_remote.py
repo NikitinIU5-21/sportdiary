@@ -137,6 +137,19 @@ class Operations(unittest.TestCase):
                     r.equipment_compatibility_schema_preview(self.home,self.store,bad)
             run.assert_not_called()
 
+    def test_equipment_compatibility_driver_refuses_apply_before_ssh(self):
+        import os
+        with patch.dict(os.environ,{"GITHUB_REF":"refs/heads/main",
+                                    "OPERATION":"equipment_compatibility_schema_preview",
+                                    "BASELINE":r.EQUIPMENT_COMPATIBILITY_REVIEWED_BASELINE,
+                                    "GITHUB_SHA":r.EQUIPMENT_COMPATIBILITY_REVIEWED_TARGET,
+                                    "APPLY":"true"},clear=True), \\
+             patch.object(d,"git",return_value=r.EQUIPMENT_COMPATIBILITY_REVIEWED_TARGET.encode()), \\
+             patch.object(d.subprocess,"run") as run:
+            with self.assertRaisesRegex(RuntimeError,"exact reviewed commits and read-only mode"):
+                d.main()
+            run.assert_not_called()
+
     def test_equipment_compatibility_preview_workflow_is_pinned_and_read_only(self):
         root=Path(__file__).resolve().parents[1]
         workflow=(root/".github/workflows/reg-equipment-compatibility-preview.yml").read_text(encoding="utf-8")
