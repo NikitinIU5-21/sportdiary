@@ -40,6 +40,7 @@ function equipmentRequirementsGymMatches(PDO $db,string $gymId):array {
   JOIN gym_equipment e ON e.id=i.equipment_id
   JOIN gym_locations g ON g.id=e.gym_id
   JOIN gym_equipment_profile_links l ON l.equipment_id=e.id AND l.status='confirmed'
+  JOIN equipment_profiles ep ON ep.id=l.profile_id AND ep.status='active'
   JOIN equipment_profile_revisions r ON r.profile_id=l.profile_id AND r.revision=l.profile_revision AND r.status='approved'
   JOIN equipment_profile_modes m ON m.profile_id=r.profile_id AND m.profile_revision=r.revision AND m.status='approved'
   JOIN gym_equipment_mode_config c ON c.equipment_id=e.id AND c.profile_id=m.profile_id
