@@ -167,7 +167,7 @@ class Operations(unittest.TestCase):
 
     def test_equipment_compatibility_apply_requires_exact_preview_and_confirmation(self):
         p=self.equipment_compatibility_apply_payload()
-        with patch.object(r,"equipment_compatibility_schema_preview") as preview, \\
+        with patch.object(r,"equipment_compatibility_schema_preview") as preview, \
              patch.object(r,"backup") as backup,patch.object(r.subprocess,"run") as run:
             bad=[
                 {**p,"confirmation":"NO"},
@@ -201,9 +201,9 @@ class Operations(unittest.TestCase):
         def ddl(*args,**kwargs):
             events.append("ddl")
             self.assertEqual(args[0][-2],"--apply")
-            return subprocess.CompletedProcess([],0,b"EQUIPMENT_COMPATIBILITY_SCHEMA_READY\\n")
-        with patch.object(r,"equipment_compatibility_schema_preview",side_effect=preview), \\
-             patch.object(r,"backup",side_effect=backup),patch.object(r,"verify_backup",side_effect=verify), \\
+            return subprocess.CompletedProcess([],0,b"EQUIPMENT_COMPATIBILITY_SCHEMA_READY\n")
+        with patch.object(r,"equipment_compatibility_schema_preview",side_effect=preview), \
+             patch.object(r,"backup",side_effect=backup),patch.object(r,"verify_backup",side_effect=verify), \
              patch.object(r,"health"),patch.object(r.subprocess,"run",side_effect=ddl):
             r.equipment_compatibility_schema_apply(self.home,self.store,p)
         self.assertEqual(events,["preview","backup","verified","preview","ddl","preview"])
@@ -212,15 +212,15 @@ class Operations(unittest.TestCase):
 
     def test_equipment_compatibility_apply_aborts_on_preview_drift_or_backup_failure(self):
         p=self.equipment_compatibility_apply_payload()
-        with patch.object(r,"equipment_compatibility_schema_preview",return_value="READY"), \\
+        with patch.object(r,"equipment_compatibility_schema_preview",return_value="READY"), \
              patch.object(r,"backup") as backup,patch.object(r.subprocess,"run") as run:
             with self.assertRaisesRegex(RuntimeError,"since reviewed Preview"):
                 r.equipment_compatibility_schema_apply(self.home,self.store,p)
             backup.assert_not_called()
             run.assert_not_called()
-        with patch.object(r,"equipment_compatibility_schema_preview",return_value="PENDING"), \\
-             patch.object(r,"backup",side_effect=lambda *a:self.fake_backup()), \\
-             patch.object(r,"verify_backup",side_effect=RuntimeError("checksum mismatch")), \\
+        with patch.object(r,"equipment_compatibility_schema_preview",return_value="PENDING"), \
+             patch.object(r,"backup",side_effect=lambda *a:self.fake_backup()), \
+             patch.object(r,"verify_backup",side_effect=RuntimeError("checksum mismatch")), \
              patch.object(r,"health"),patch.object(r.subprocess,"run") as run:
             with self.assertRaisesRegex(RuntimeError,"checksum"):
                 r.equipment_compatibility_schema_apply(self.home,self.store,p)
@@ -244,7 +244,7 @@ class Operations(unittest.TestCase):
                                     "BASELINE":r.EQUIPMENT_COMPATIBILITY_REVIEWED_BASELINE,
                                     "GITHUB_SHA":"b"*40,"APPLY":"true",
                                     "PREVIEW_RUN_ID":"52090375510","PREVIEW_STATE":"PENDING",
-                                    "CONFIRMATION":"NO"},clear=True), \\
+                                    "CONFIRMATION":"NO"},clear=True), \
              patch.object(d,"git",return_value=b"b"*40),patch.object(d.subprocess,"run") as run:
             with self.assertRaisesRegex(RuntimeError,"exact successful PENDING Preview and explicit confirmation"):
                 d.main()
