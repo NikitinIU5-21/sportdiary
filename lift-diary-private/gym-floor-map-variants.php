@@ -63,7 +63,7 @@ function gymFloorMapVariantGet(PDO $db,array $user,string $gym,string $room,stri
  $placements=gymFloorMapVariantNormalizePlacements($db,$gym,$room,$placements,true);
  return ['variant'=>['id'=>$row['id'],'name'=>$row['name'],'layout'=>$layout,'placements'=>$placements]];
 }
-function gymFloorMapVariantSave(PDO $db,array $user,string $gym,string $room,?string $variantId,string $name,array $layout,array $placements,bool $renameOnly=false): array {
+function gymFloorMapVariantSave(PDO $db,array $user,string $gym,string $room,?string $variantId,string $name,array $layout,array $placements,bool $renameOnly=false,?int $expectedRevision=null): array {
  if(gymFloorMapVariantsState($db)!=='ready')throw new DomainException('Saved variants unavailable',503);
  $name=gymFloorMapName($name,120);
  if($db->inTransaction())throw new LogicException('Nested variants transaction');
@@ -71,6 +71,12 @@ function gymFloorMapVariantSave(PDO $db,array $user,string $gym,string $room,?st
  try{
   $r=query($db,'SELECT r.floor_id FROM gym_floor_rooms r JOIN gym_floor_levels f ON f.id=r.floor_id AND f.gym_id=r.gym_id WHERE r.id=? AND r.gym_id=? AND r.archived_at IS NULL AND f.archived_at IS NULL FOR UPDATE',$room,$gym)->fetch();
   if(!$r)throw new DomainException('Room unavailable',404);
+  if(!$renameOnly){
+   if($expectedRevision===null||$expectedRevision<0)throw new DomainException('Draft revision required',422);
+   $stored=query($db,'SELECT draft_revision FROM gym_floor_plans WHERE gym_id=? AND room_id=? FOR UPDATE',$gym,$room)->fetchColumn();
+   $current=$stored===false?0:(int)$stored;
+   if($current!==$expectedRevision)throw new DomainException('Draft changed; reload before saving this variant',409);
+  }
   if($variantId!==null&&$renameOnly){
    if(!preg_match('/^[a-f0-9]{32}$/D',$variantId))throw new DomainException('Invalid variant',422);
    if(!query($db,'SELECT id FROM gym_floor_plan_variants WHERE id=? AND gym_id=? AND room_id=? FOR UPDATE',$variantId,$gym,$room)->fetchColumn())throw new DomainException('Variant unavailable',404);
