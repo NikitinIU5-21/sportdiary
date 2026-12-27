@@ -471,7 +471,7 @@ def main():
         target = git("rev-parse","HEAD").decode().strip()
         reviewed_baseline = "2163ab94021f91d8793b9ebba63b76933e0ccb6b"
         reviewed_target = "03791c53e0343af0cc4df1e11b0d06905460ca9c"
-        reviewed_changed = [".github/workflows/mysql-migration-tests.yml","lift-diary-private/account-purge-fk-contract.json","lift-diary-private/account-purge.php","lift-diary-private/equipment-compatibility.php","lift-diary-private/equipment-compatibility.sql","lift-diary-private/migrate-equipment-compatibility.php","scripts/test-account-purge-club-access.php","scripts/test-equipment-compatibility-mysql.php"]
+        reviewed_changed = ["lift-diary-private/account-purge-fk-contract.json","lift-diary-private/account-purge.php","lift-diary-private/equipment-compatibility.php","lift-diary-private/equipment-compatibility.sql","lift-diary-private/migrate-equipment-compatibility.php"]
         if os.environ.get("APPLY") != "false" or baseline != reviewed_baseline or target != reviewed_target or target != os.environ["GITHUB_SHA"]:
             raise RuntimeError("Equipment compatibility Preview requires the exact reviewed commits and read-only mode")
         subprocess.run(["git","merge-base","--is-ancestor",baseline,target],check=True)
