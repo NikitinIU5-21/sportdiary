@@ -16,7 +16,7 @@ function matcherInsertEquipment(PDO $db,string $gym,string $id,string $name,int 
  $data=json_encode(['name'=>$name,'brand'=>'Fixture','model'=>'','zone'=>'','notes'=>'','setup'=>'','groups'=>['Другое'],'resistance'=>'Свободные веса','quantity'=>$quantity,'verified'=>$verified,'exerciseIds'=>[],'photos'=>[]],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
  query($db,'INSERT INTO gym_equipment(id,gym_id,data,photos,archived,revision) VALUES(?,?,?,JSON_ARRAY(),0,1)',$id,$gym,$data);
  $batch='12345678-1234-4123-8123-123456789012';
- for($n=1;$n<=$quantity;$n++)query($db,'INSERT INTO gym_equipment_instances(id,equipment_id,batch_key,batch_pos,zone,archived,presence_confirmed) VALUES(?,?,?,?,?,0,1)',str_repeat(dechex($n),32),$id,$batch,$n,'');
+ for($n=1;$n<=$quantity;$n++)query($db,'INSERT INTO gym_equipment_instances(id,equipment_id,batch_key,batch_pos,zone,archived,presence_confirmed) VALUES(?,?,?,?,?,0,1)',substr(hash('sha256',$id.':'.$n),0,32),$id,$batch,$n,'');
 }
 function matcherInsertProfile(PDO $db,string $id,string $class,string $role,array $modes):void{
  query($db,"INSERT INTO equipment_profiles(id,manufacturer,model,profile_kind,status,current_revision,created_at,updated_at) VALUES(?,'Fixture',?,'capability_class','draft',1,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",$id,$class);
