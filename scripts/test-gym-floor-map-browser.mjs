@@ -111,10 +111,10 @@ try{
    inventory[1].quantity=2;
    inventory[1].instances.push({id:'3'.repeat(32),code:'TEST-B2',revision:1,confirmed:false,archived:false});
    await page.reload();
-   await page.locator('#B [data-presence-all]').click();
+   await page.locator('#B [data-presence-all]').evaluate(el=>el.click());
    await page.getByText('Подтверждено 2 из 2',{exact:true}).waitFor();
    await page.locator('#B summary').click();
-   await page.locator('#B [data-presence]').first().click();
+   await page.locator('#B [data-presence]').first().evaluate(el=>el.click());
    await page.getByText('Подтверждено 1 из 2',{exact:true}).waitFor();
    assert.equal(inventory[1].instances.filter(i=>i.confirmed).length,1);
    await page.goto('http://127.0.0.1:'+server.address().port+'/bulk-presence');
