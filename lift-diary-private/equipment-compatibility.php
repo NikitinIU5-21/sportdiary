@@ -25,11 +25,11 @@ function equipmentCompatibilityState(PDO $db): string {
   'equipment_catalog_audit'=>['id'=>'bigint unsigned','actor_login'=>'varchar(48)','action'=>'varchar(64)','entity_type'=>'varchar(64)','entity_id'=>'varchar(128)','previous_revision'=>'int unsigned','new_revision'=>'int unsigned','reason'=>'varchar(1000)','metadata'=>'json','created_at'=>'datetime(6)']
  ];
  $nullable=[
-  'equipment_profiles'=>[], 'equipment_profile_revisions'=>[], 'equipment_profile_modes'=>[], 'equipment_mode_patterns'=>[],
+  'equipment_profiles'=>[], 'equipment_profile_revisions'=>['created_by'], 'equipment_profile_modes'=>[], 'equipment_mode_patterns'=>[],
   'exercise_movement_patterns'=>[], 'gym_equipment_profile_links'=>['reviewed_by','reviewed_at'],
   'gym_equipment_mode_config'=>[], 'exercise_equipment_compatibility'=>['reviewed_by','reviewed_at'],
-  'equipment_catalog_proposals'=>['equipment_id','reviewed_by','reviewed_at'],
-  'equipment_catalog_audit'=>['previous_revision','new_revision']
+  'equipment_catalog_proposals'=>['equipment_id','proposer_login','reviewed_by','reviewed_at'],
+  'equipment_catalog_audit'=>['actor_login','previous_revision','new_revision']
  ];
  $nullable['movement_patterns']=[];
  $actual=[];
