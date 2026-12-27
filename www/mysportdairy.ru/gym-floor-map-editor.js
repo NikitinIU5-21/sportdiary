@@ -785,24 +785,30 @@ button('Добавить этаж',async()=>{if(!allowSwitch())return;const name
 button('Добавить помещение',async()=>{if(!allowSwitch()||!floorSelect.value)return;const name=prompt('Название помещения');if(!name)return;const r=await session.client.write('createRoom',{floorId:floorSelect.value,name});await session.load();sync();roomSelect.value=r.result.id;openRoom(r.result.id);});
 button('Опубликовать карту',async()=>{if(!allowSwitch()||!confirm('Опубликовать карту всего клуба?'))return;await session.publish();setStatus('Карта опубликована');});
 $('saveVariant').onclick=async()=>{
- if(!session.roomId)return setStatus('Выберите помещение');
- const name=$('planName').value.trim();if(!name)return setStatus('Введите название варианта');
- const result=await session.saveVariant(name,selectedVariantId,room,items);
- selectedVariantId=result.variantId;$('planName').value=result.name;await refreshVariants(selectedVariantId);
- setStatus(result.created?'Вариант сохранён':'Вариант переименован и обновлён');
+ try{
+  if(!session.roomId)return setStatus('Выберите помещение');
+  const name=$('planName').value.trim();if(!name)return setStatus('Введите название варианта');
+  const result=await session.saveVariant(name,selectedVariantId,room,items);
+  selectedVariantId=result.variantId;$('planName').value=result.name;await refreshVariants(selectedVariantId);
+  setStatus(result.created?'Вариант сохранён':'Вариант переименован и обновлён');
+ }catch(e){setStatus(e.message||'Не удалось сохранить вариант');}
 };
 $('loadVariant').onclick=async()=>{
- if(!selectedVariantId||!session.roomId)return;
- if(!allowSwitch())return;
- const state=await session.loadVariant(selectedVariantId,physicalCatalog);
- room={wallHeight:3,wallHeights:[],...state.room};items=state.items;selected=null;selectedIds.clear();history=[];
- $('roomW').value=room.w;$('roomH').value=room.h;render();updateSetup();
- setStatus('Вариант загружен в редактор. Сохраните черновик, чтобы применить его к текущей планировке.');
+ try{
+  if(!selectedVariantId||!session.roomId)return;
+  if(!allowSwitch())return;
+  const state=await session.loadVariant(selectedVariantId,physicalCatalog);
+  room={wallHeight:3,wallHeights:[],...state.room};items=state.items;selected=null;selectedIds.clear();history=[];
+  $('roomW').value=room.w;$('roomH').value=room.h;render();updateSetup();
+  setStatus('Вариант загружен в редактор. Сохраните черновик, чтобы применить его к текущей планировке.');
+ }catch(e){setStatus(e.message||'Не удалось загрузить вариант');}
 };
 $('deleteVariant').onclick=async()=>{
- if(!selectedVariantId||!session.roomId)return;
- if(!confirm('Удалить выбранный вариант планировки?'))return;
- await session.deleteVariant(selectedVariantId);selectedVariantId=null;$('planName').value='Основной вариант';await refreshVariants();setStatus('Вариант удалён');
+ try{
+  if(!selectedVariantId||!session.roomId)return;
+  if(!confirm('Удалить выбранный вариант планировки?'))return;
+  await session.deleteVariant(selectedVariantId);selectedVariantId=null;$('planName').value='Основной вариант';await refreshVariants();setStatus('Вариант удалён');
+ }catch(e){setStatus(e.message||'Не удалось удалить вариант');}
 };
 for(const id of ['saveVariant','variants','planName'])$(id).disabled=true;
 $('loadVariant').disabled=true;$('deleteVariant').disabled=true;
