@@ -4,6 +4,8 @@ declare(strict_types=1);
 ob_start();
 require __DIR__.'/../lift-diary-private/api.php';
 require __DIR__.'/../lift-diary-private/gym-floor-map.php';
+require_once __DIR__.'/../lift-diary-private/gym-floor-map-variants.php';
+require_once __DIR__.'/../lift-diary-private/gym-floor-map-draft.php';
 require_once __DIR__.'/../lift-diary-private/gym-instances.php';
 
 function floorMapCheck(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
