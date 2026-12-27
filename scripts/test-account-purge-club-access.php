@@ -172,6 +172,8 @@ query($db,'DELETE FROM equipment_profile_modes WHERE profile_id=?',$profile);
 query($db,'DELETE FROM equipment_profile_revisions WHERE profile_id=?',$profile);
 query($db,'DELETE FROM equipment_profiles WHERE id=?',$profile);
 query($db,'DELETE FROM movement_patterns WHERE id=?',$pattern);
+query($db,'DELETE FROM exercise_equipment_requirements WHERE owner=\'\' AND exercise_id=?',$exercise);
+query($db,'DELETE FROM exercise_equipment_requirement_sets WHERE owner=\'\' AND exercise_id=?',$exercise);
 query($db,'DELETE FROM exercises WHERE owner=\'\' AND id=?',$exercise);
 query($db,'DELETE FROM gym_equipment WHERE id=?',$equipment);
 $staff=query($db,'SELECT granted_by,revoked_by,revoked_at FROM gym_club_staff WHERE gym_id=? AND account_login=?',$gym,$other)->fetch();
