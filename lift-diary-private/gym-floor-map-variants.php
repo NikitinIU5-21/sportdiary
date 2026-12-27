@@ -20,7 +20,7 @@ function gymFloorMapVariantsState(PDO $db): string {
  $indexes=[];
  foreach(query($db,"SELECT INDEX_NAME,COLUMN_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_floor_plan_variants' ORDER BY INDEX_NAME,SEQ_IN_INDEX")->fetchAll() as $r)$indexes[$r['INDEX_NAME']][]=$r['COLUMN_NAME'];
  $want=['PRIMARY'=>['id'],'gym_floor_plan_variants_room_name'=>['room_id','name'],'gym_floor_plan_variants_gym_room_updated'=>['gym_id','room_id','updated_at']];
- if($indexes!==$want)throw new RuntimeException('Variants index contract mismatch');
+ foreach($want as $name=>$columns){if(($indexes[$name]??null)!==$columns)throw new RuntimeException('Variants index contract mismatch');}if(count($indexes)!==count($want))throw new RuntimeException('Unexpected variants index');
  $fk=[];
  foreach(query($db,"SELECT CONSTRAINT_NAME,COLUMN_NAME,REFERENCED_TABLE_NAME,REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_floor_plan_variants' AND REFERENCED_TABLE_NAME IS NOT NULL ORDER BY CONSTRAINT_NAME,ORDINAL_POSITION")->fetchAll(PDO::FETCH_NUM) as $r)$fk[]=implode(':',$r);
  sort($fk);
