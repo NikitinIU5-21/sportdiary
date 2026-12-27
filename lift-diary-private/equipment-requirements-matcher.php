@@ -25,6 +25,10 @@ function equipmentRequirementsGymMatches(PDO $db,string $gymId):array {
   FROM exercise_equipment_requirements WHERE owner='' ORDER BY exercise_id,set_id,group_no,alternative_no")->fetchAll(PDO::FETCH_ASSOC);
  $bySet=[];
  foreach($requirements as $row)$bySet[$row['exercise_id'].'|'.$row['set_id']][(int)$row['group_no']][]=$row;
+ $managed=[];
+ foreach($sets as $set)if(!empty($bySet[$set['exercise_id'].'|'.$set['set_id']]))$managed[$set['exercise_id']]=true;
+ $instanceTable=(int)query($db,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_equipment_instances'")->fetchColumn()===1;
+ if(!$instanceTable)return ['state'=>'ready','managed'=>array_keys($managed),'matches'=>[]];
  $instances=[];
  $rows=query($db,"SELECT i.id AS instance_id,e.id AS equipment_id,
   r.equipment_class,JSON_UNQUOTE(JSON_EXTRACT(r.profile_data,'$.equipment_role')) AS equipment_role,
@@ -50,12 +54,12 @@ function equipmentRequirementsGymMatches(PDO $db,string $gymId):array {
   ];
   $instances[$id]['modes'][$row['mode_id']]=true;
  }
- $managed=[];$matches=[];
+ $matches=[];
  foreach($sets as $set){
   $exerciseId=$set['exercise_id'];$setId=$set['set_id'];
   $groups=$bySet[$exerciseId.'|'.$setId]??[];
   if(!$groups)continue; // bodyweight-only exercises remain on the existing no-gear path.
-  $managed[$exerciseId]=true;
+
   $options=[];
   $invalid=false;
   foreach($groups as $groupNo=>$alternatives){
