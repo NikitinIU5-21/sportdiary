@@ -117,7 +117,10 @@ function accountPurgeContentDigest(PDO $db,string $owner,array $inventory): stri
         'gym_club_staff'=>['account_login','granted_by','revoked_by'],
         'gym_access_codes'=>['issued_by','redeemed_by','revoked_by'],
         'gym_access_challenges'=>['consumed_by'],'club_admin_audit'=>['actor_login','target_login'],
-        'gym_floor_plans'=>['updated_by'],'gym_floor_plan_revisions'=>['created_by','published_by'],'gym_equipment_placements'=>['updated_by'],'gym_equipment_presence_audit'=>['actor_login']];
+        'gym_floor_plans'=>['updated_by'],'gym_floor_plan_revisions'=>['created_by','published_by'],'gym_equipment_placements'=>['updated_by'],'gym_equipment_presence_audit'=>['actor_login'],
+        'equipment_profile_revisions'=>['created_by'],'gym_equipment_profile_links'=>['reviewed_by'],
+        'exercise_equipment_compatibility'=>['reviewed_by'],'equipment_catalog_proposals'=>['proposer_login','reviewed_by'],
+        'equipment_catalog_audit'=>['actor_login']];
     ksort($filters);
     $ctx=hash_init('sha256');
     foreach($filters as $table=>$columns){
