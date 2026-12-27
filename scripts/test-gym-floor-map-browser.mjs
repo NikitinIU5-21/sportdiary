@@ -103,10 +103,10 @@ try{
    await page.goto('http://127.0.0.1:'+server.address().port+'/inventory');
    await page.locator('#A [data-presence]').waitFor({state:'attached'});
    await page.locator('#A [data-presence]').evaluate(el=>el.click());
-   await page.locator('#A [aria-pressed="true"]').waitFor();
+   await page.waitForFunction(()=>document.querySelector('#A [data-presence]')?.getAttribute('aria-pressed')==='true');
    assert.equal(inventory[0].instances[0].confirmed,true);
    await page.locator('#A [data-presence]').evaluate(el=>el.click());
-   await page.locator('#A [aria-pressed="false"]').waitFor();
+   await page.waitForFunction(()=>document.querySelector('#A [data-presence]')?.getAttribute('aria-pressed')==='false');
    assert.equal(inventory[0].instances[0].confirmed,false);
    inventory[1].quantity=2;
    inventory[1].instances.push({id:'3'.repeat(32),code:'TEST-B2',revision:1,confirmed:false,archived:false});
