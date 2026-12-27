@@ -9,7 +9,7 @@ require_once __DIR__.'/equipment-requirements.php';
  * an approved global requirement.
  */
 function equipmentRequirementsGymMatches(PDO $db,string $gymId):array {
- if(!function_exists('gymId')||!gymId($gymId))return ['managed'=>[],'matches'=>[]];
+ if(!function_exists('gymId')||!gymId($gymId))return ['state'=>'invalid','managed'=>[],'matches'=>[]];
  $baseState=equipmentCompatibilityState($db);
  if($baseState==='pending')return ['state'=>'pending','managed'=>[],'matches'=>[]];
  $state=equipmentRequirementsState($db);
