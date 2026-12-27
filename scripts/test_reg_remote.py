@@ -116,7 +116,7 @@ class Operations(unittest.TestCase):
     def test_equipment_compatibility_schema_preview_is_read_only_and_exact(self):
         p=self.equipment_compatibility_preview_payload()
         with patch.object(r.subprocess,"run",return_value=subprocess.CompletedProcess([],0,
-                b"EQUIPMENT_COMPATIBILITY_SCHEMA_STATE=PENDING\\nEQUIPMENT_COMPATIBILITY_PREVIEW_OK\\n")) as run, \\
+                b"EQUIPMENT_COMPATIBILITY_SCHEMA_STATE=PENDING\\nEQUIPMENT_COMPATIBILITY_PREVIEW_OK\\n")) as run, \
              patch.object(r,"backup") as backup,patch.object(r,"atomic_write",wraps=r.atomic_write) as write:
             r.dispatch(self.home,self.store,p)
             backup.assert_not_called()
@@ -143,8 +143,8 @@ class Operations(unittest.TestCase):
                                     "OPERATION":"equipment_compatibility_schema_preview",
                                     "BASELINE":r.EQUIPMENT_COMPATIBILITY_REVIEWED_BASELINE,
                                     "GITHUB_SHA":r.EQUIPMENT_COMPATIBILITY_REVIEWED_TARGET,
-                                    "APPLY":"true"},clear=True), \\
-             patch.object(d,"git",return_value=r.EQUIPMENT_COMPATIBILITY_REVIEWED_TARGET.encode()), \\
+                                    "APPLY":"true"},clear=True), \
+             patch.object(d,"git",return_value=r.EQUIPMENT_COMPATIBILITY_REVIEWED_TARGET.encode()), \
              patch.object(d.subprocess,"run") as run:
             with self.assertRaisesRegex(RuntimeError,"exact reviewed commits and read-only mode"):
                 d.main()
