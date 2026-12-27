@@ -83,7 +83,9 @@ try{
  matcherCheck(isset($result['matches']['req-alternative-bench']),'OR alternative for adjustable bench did not match');
  matcherCheck(!isset($result['matches']['req-one-dumbbell']),'Insufficient dumbbell quantity was accepted');
  matcherCheck(!isset($result['matches']['req-no-double-use']),'One physical item was counted twice across AND groups');
- matcherCheck(!isset($result['matches']['req-config-unknown']),'Unreviewed non-empty configuration was auto-matched');\n matcherCheck(!in_array('req-bodyweight-only',$result['managed'],true),'Intrinsic bodyweight-only exercise was treated as requiring gym equipment');\n matcherCheck(in_array('req-empty-invalid',$result['managed'],true),'Invalid empty approved requirement fell back to legacy links');
+ matcherCheck(!isset($result['matches']['req-config-unknown']),'Unreviewed non-empty configuration was auto-matched');
+ matcherCheck(!in_array('req-bodyweight-only',$result['managed'],true),'Intrinsic bodyweight-only exercise was treated as requiring gym equipment');
+ matcherCheck(in_array('req-empty-invalid',$result['managed'],true),'Invalid empty approved requirement fell back to legacy links');
  $other=equipmentRequirementsGymMatches($db,$otherGym);
  matcherCheck(!isset($other['matches']['req-dumbbell-press']),'Equipment from another club leaked into match');
  query($db,'UPDATE gym_equipment_instances SET presence_confirmed=0 WHERE equipment_id=? ORDER BY inventory_no DESC LIMIT 1','req-dumbbells');
