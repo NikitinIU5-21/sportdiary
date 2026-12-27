@@ -516,7 +516,9 @@ def run_floor_map_migration(home,store,blobs,apply=False):
     require(config.is_file() and not config.is_symlink(),"Missing server config")
     with tempfile.TemporaryDirectory(prefix=".floor-map-install-",dir=store) as tmp:
         folder=Path(tmp)
-        for name in ("gym-floor-map.php","gym-floor-map.sql","gym-floor-map-variants.php","gym-floor-map-variants.sql","migrate-gym-floor-map.php"):
+        for name in ("gym-floor-map.php","gym-floor-map.sql"):
+            atomic_copy(folder/name,safe_path(home,ROOTS[1]+"/"+name),0o600)
+        for name in ("gym-floor-map-variants.php","gym-floor-map-variants.sql","migrate-gym-floor-map.php"):
             atomic_copy(folder/name,blobs[ROOTS[1]+"/"+name],0o600)
         for name in ("storage.php","validation.php","gym.php"):
             atomic_copy(folder/name,safe_path(home,ROOTS[1]+"/"+name),0o600)
