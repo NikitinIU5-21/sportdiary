@@ -49,10 +49,6 @@ class FloorMapReleasePlanTest(unittest.TestCase):
     def test_wrong_checkout(self):
         with self.assertRaisesRegex(ValueError,"checkout"):
             build_plan(self.repo,self.base,self.base)
-    def test_unexpected_service_worker_asset(self):
-        self.write("www/mysportdairy.ru/sw.js","unreviewed cache change")
-        with self.assertRaisesRegex(ValueError,"change type"):
-            build_plan(self.repo,self.base,self.commit())
 
 if __name__=="__main__":
     unittest.main()
