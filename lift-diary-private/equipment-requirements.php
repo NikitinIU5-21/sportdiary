@@ -63,7 +63,7 @@ function equipmentRequirementsState(PDO $db):string {
  ];
  if(count($clauses)!==count($wantedChecks))throw new RuntimeException('Requirements CHECK constraint count mismatch');
  foreach($wantedChecks as $name=>[$fragment,$table]){
-  if(!isset($clauses[$name])||$clauses[$name]!==$fragment)throw new RuntimeException('Requirements CHECK expression mismatch');
+  if(!isset($clauses[$name])||$clauses[$name]!==$fragment)throw new RuntimeException('Requirements CHECK expression mismatch: '.$name.' actual='.($clauses[$name]??'<missing>').' expected='.$fragment);
   $found=$db->query("SELECT TABLE_NAME FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA=DATABASE() AND CONSTRAINT_NAME=".$db->quote($name))->fetchColumn();
   if($found!==$table)throw new RuntimeException('Requirements CHECK table mismatch');
  }
