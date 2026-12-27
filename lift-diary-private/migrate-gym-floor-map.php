@@ -20,7 +20,8 @@ try{
   echo "GYM_FLOOR_MAP_SCHEMA_STATE=".strtoupper($state)."\nGYM_FLOOR_MAP_PREVIEW_OK\n";
  }else{
   gymFloorMapInstall($db);
-  echo "GYM_FLOOR_MAP_SCHEMA_READY\n";
+  gymFloorMapVariantsInstall($db);
+  echo "GYM_FLOOR_MAP_SCHEMA_READY\\nGYM_FLOOR_MAP_VARIANTS_SCHEMA_READY\\n";
  }
 }catch(Throwable $e){
  fwrite(STDERR,"GYM_FLOOR_MAP_MIGRATION_FAILED (inspect schema before retry)\n");exit(1);
