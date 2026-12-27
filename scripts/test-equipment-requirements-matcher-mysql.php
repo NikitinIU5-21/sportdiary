@@ -74,6 +74,8 @@ try{
  matcherSet($db,'req-config-unknown','main',[
   ['group'=>1,'alt'=>1,'role'=>'free_weight','class'=>'dumbbell','quantity'=>2,'config'=>['grip'=>'neutral']]
  ]);
+ matcherSet($db,'req-bodyweight-only','main',[],true);
+ matcherSet($db,'req-empty-invalid','main',[],false);
  $result=equipmentRequirementsGymMatches($db,$gym);
  matcherCheck(in_array('req-dumbbell-press',$result['managed'],true),'Approved exercise not marked managed');
  matcherCheck(isset($result['matches']['req-dumbbell-press']),'Complete dumbbells + bench requirement did not match');
