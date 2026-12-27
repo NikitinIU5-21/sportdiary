@@ -202,7 +202,7 @@ def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
     operation = os.environ["OPERATION"]
-    if operation not in {"deletion_schema","backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","backup_inventory_diagnostic","backup_rotation_preview","backup_rotation_apply","backup_daily","gym_club_access_schema","gym_club_access_release","gym_code_aead_release","account_role_preview","account_role_release","club_admin_audit_release","recovery_schema_preview","recovery_schema_apply","recovery_release","motion_calibration_release","motion_wrist_release","club_promo_schema_preview","club_promo_schema_apply","club_promo_release","floor_map_release","staging_inventory"}:
+    if operation not in {"deletion_schema","backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","backup_inventory_diagnostic","backup_rotation_preview","backup_rotation_apply","backup_daily","gym_club_access_schema","gym_club_access_release","gym_code_aead_release","account_role_preview","account_role_release","club_admin_audit_release","recovery_schema_preview","recovery_schema_apply","recovery_release","motion_calibration_release","motion_wrist_release","club_promo_schema_preview","club_promo_schema_apply","club_promo_release","floor_map_release","staging_inventory","equipment_compatibility_schema_preview"}:
         raise RuntimeError("Invalid operation")
     # Temporary removal of manual support-confirmation gate; pinned host verification remains mandatory.
     print("NOTICE: external SSH fingerprint not independently confirmed; strict pinned host verification remains enabled", flush=True)
@@ -466,6 +466,22 @@ def main():
         subprocess.run(["git","merge-base","--is-ancestor",baseline,target],check=True)
         payload.update(baseline_commit=baseline,baseline=manifest(tree(baseline)),
                        role_preview_code=Path("scripts/club_admin_role_preview.php").read_text(encoding="utf-8"))
+    elif operation == "equipment_compatibility_schema_preview":
+        baseline = os.environ["BASELINE"]
+        target = git("rev-parse","HEAD").decode().strip()
+        reviewed_baseline = "2163ab94021f91d8793b9ebba63b76933e0ccb6b"
+        reviewed_target = "03791c53e0343af0cc4df1e11b0d06905460ca9c"
+        reviewed_changed = [".github/workflows/mysql-migration-tests.yml","lift-diary-private/account-purge-fk-contract.json","lift-diary-private/account-purge.php","lift-diary-private/equipment-compatibility.php","lift-diary-private/equipment-compatibility.sql","lift-diary-private/migrate-equipment-compatibility.php","scripts/test-account-purge-club-access.php","scripts/test-equipment-compatibility-mysql.php"]
+        if os.environ.get("APPLY") != "false" or baseline != reviewed_baseline or target != reviewed_target or target != os.environ["GITHUB_SHA"]:
+            raise RuntimeError("Equipment compatibility Preview requires the exact reviewed commits and read-only mode")
+        subprocess.run(["git","merge-base","--is-ancestor",baseline,target],check=True)
+        old,new=manifest(tree(baseline)),manifest(tree(target))
+        changed_paths=sorted(name for name in set(old)|set(new) if old.get(name)!=new.get(name))
+        if changed_paths != sorted(reviewed_changed):
+            raise RuntimeError("Equipment compatibility Preview source tree differs from the reviewed file set")
+        payload.update(baseline_commit=baseline,target_commit=target,baseline=old,target=new,
+                       equipment_compatibility_files={name:Path("lift-diary-private",name).read_text(encoding="utf-8")
+                           for name in ["migrate-equipment-compatibility.php","storage.php","validation.php","gym.php","equipment-compatibility.php","equipment-compatibility.sql"]})
     elif operation == "gym_club_access_schema":
         baseline = os.environ["BASELINE"]
         target = git("rev-parse","HEAD").decode().strip()
