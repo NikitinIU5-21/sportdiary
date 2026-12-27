@@ -36,6 +36,7 @@ if($initial==='pending'){
  $count=(int)query($db,'SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('.GYM_FLOOR_MAP_TABLES.')')->fetchColumn();
  floorMapCheck($count===0,'Preview created floor map tables');
 }
+if($variantsInitial==='pending'){$count=(int)query($db,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_floor_plan_variants'")->fetchColumn();floorMapCheck($count===0,'Preview created variants table');}
 if($initial==='pending'||$variantsInitial==='pending'){$applied=floorMapCli('--apply');floorMapCheck(str_contains($applied,'GYM_FLOOR_MAP_SCHEMA_READY')&&str_contains($applied,'GYM_FLOOR_MAP_VARIANTS_SCHEMA_READY'),'Apply did not report both schemas ready');}
 floorMapCheck(gymFloorMapState($db)==='ready','Floor map schema not ready after installation');
 floorMapCheck(gymFloorMapVariantsState($db)==='ready','Floor map variants schema not ready after installation');
