@@ -1,5 +1,5 @@
 {
-  "schema_version": "0.2-draft",
+  "schema_version": "0.3-draft",
   "generated_at": "2026-12-27",
   "status": "draft_not_for_import",
   "source": "scripts/gym-inventory-005-028.json + exercise pattern mapping draft",
@@ -20,11 +20,14 @@
           "compatibility_status": "suggested",
           "confidence": 0.96,
           "notes": "Кандидатный режим мультижима; проверить траекторию и высоту рукоятей.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "upper_horizontal_push"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         },
         {
           "mode_id": "incline_press",
@@ -36,11 +39,14 @@
           "compatibility_status": "suggested",
           "confidence": 0.9,
           "notes": "Отдельный режим только если конструкция реально меняет траекторию жима вверх.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "upper_incline_push"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         },
         {
           "mode_id": "vertical_press",
@@ -52,16 +58,20 @@
           "compatibility_status": "suggested",
           "confidence": 0.85,
           "notes": "Требуется физически подтвердить, что это отдельный режим именно этого экземпляра.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "upper_vertical_push"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         }
       ],
       "equipment_role": "resistance_machine",
       "resistance_source": "built_in_resistance",
-      "compatibility_model": "direct"
+      "compatibility_model": "direct",
+      "physical_verification_status": "pending"
     },
     {
       "equipment_id": "boomerang-006",
@@ -79,16 +89,20 @@
           "compatibility_status": "suggested",
           "confidence": 0.98,
           "notes": "По названию и технике карточки; угол/направление каретки неизвестны.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "upper_horizontal_pull"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         }
       ],
       "equipment_role": "resistance_machine",
       "resistance_source": "linear_carriage",
-      "compatibility_model": "direct"
+      "compatibility_model": "direct",
+      "physical_verification_status": "pending"
     },
     {
       "equipment_id": "boomerang-007",
@@ -106,16 +120,20 @@
           "compatibility_status": "suggested",
           "confidence": 0.98,
           "notes": "Проверить реальную траекторию и положение рукоятей.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "upper_horizontal_push"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         }
       ],
       "equipment_role": "resistance_machine",
       "resistance_source": "weight_stack",
-      "compatibility_model": "direct"
+      "compatibility_model": "direct",
+      "physical_verification_status": "pending"
     },
     {
       "equipment_id": "boomerang-008",
@@ -133,16 +151,20 @@
           "compatibility_status": "suggested",
           "confidence": 0.93,
           "notes": "Проверить упоры и траекторию; не смешивать с тягой верхнего блока.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "shoulder_extension"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         }
       ],
       "equipment_role": "resistance_machine",
       "resistance_source": "plate_loaded_lever",
-      "compatibility_model": "direct"
+      "compatibility_model": "direct",
+      "physical_verification_status": "pending"
     },
     {
       "equipment_id": "boomerang-009",
@@ -162,12 +184,16 @@
           "notes": "Legacy exercise ext-ad53... имеет слишком общее описание. Не создавать compatibility до проверки траектории и карточки упражнения.",
           "supported_pattern_ids": [],
           "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [],
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         }
       ],
       "equipment_role": "resistance_machine",
       "resistance_source": "lever_resistance",
-      "compatibility_model": "direct"
+      "compatibility_model": "direct",
+      "physical_verification_status": "pending"
     },
     {
       "equipment_id": "boomerang-010",
@@ -185,11 +211,14 @@
           "compatibility_status": "suggested",
           "confidence": 0.98,
           "notes": "Подтвердить конфигурацию рычагов.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "shoulder_horizontal_adduction"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         },
         {
           "mode_id": "rear_delt_fly",
@@ -201,16 +230,20 @@
           "compatibility_status": "suggested",
           "confidence": 0.98,
           "notes": "Подтвердить разворот/перестановку рычагов.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "shoulder_horizontal_abduction"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         }
       ],
       "equipment_role": "resistance_machine",
       "resistance_source": "weight_stack_or_lever",
-      "compatibility_model": "direct"
+      "compatibility_model": "direct",
+      "physical_verification_status": "pending"
     },
     {
       "equipment_id": "boomerang-011",
@@ -236,7 +269,10 @@
           "compatibility_status": "suggested",
           "confidence": 0.85,
           "notes": "Свободные штанги поддерживают несколько паттернов; не ограничивать профиль одним primary. Уточнить допустимые нагрузки/длины.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "supported_exercise_patterns_not_intrinsic_machine_modes",
+          "legacy_candidate_pattern_ids": [
             "elbow_flexion",
             "upper_vertical_push",
             "upper_horizontal_pull",
@@ -245,13 +281,14 @@
             "lunge",
             "single_leg_squat"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "supported_exercise_patterns_not_intrinsic_machine_modes"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         }
       ],
       "equipment_role": "free_weight_set",
       "resistance_source": "external_free_weight",
-      "compatibility_model": "direct"
+      "compatibility_model": "direct",
+      "physical_verification_status": "pending"
     },
     {
       "equipment_id": "boomerang-012",
@@ -269,11 +306,14 @@
           "compatibility_status": "suggested",
           "confidence": 0.99,
           "notes": "Записывается величина помощи, не внешнее отягощение.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "upper_vertical_pull"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         },
         {
           "mode_id": "assisted_dip",
@@ -285,16 +325,20 @@
           "compatibility_status": "suggested",
           "confidence": 0.97,
           "notes": "Отдельный режим; помощь записывается по отдельной семантике.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "upper_closed_chain_dip"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         }
       ],
       "equipment_role": "assisted_bodyweight_machine",
       "resistance_source": "counterweight_assistance",
-      "compatibility_model": "direct_with_assistance_semantics"
+      "compatibility_model": "direct_with_assistance_semantics",
+      "physical_verification_status": "pending"
     },
     {
       "equipment_id": "boomerang-013",
@@ -313,18 +357,22 @@
           "compatibility_status": "suggested",
           "confidence": 0.97,
           "notes": "Скамья — вспомогательная опора; профиль должен учитывать отдельно используемый гриф/гантель как источник сопротивления.",
-          "supported_pattern_ids": [
-            "elbow_flexion"
-          ],
+          "supported_pattern_ids": [],
           "direct_compatibility_allowed": false,
           "required_companion_equipment": true,
           "compatibility_note": "Не создавать самостоятельную exercise↔equipment compatibility только по этому предмету. Требуется учесть источник сопротивления/комплект оборудования.",
-          "pattern_semantics": "supported_exercise_patterns_not_intrinsic_machine_modes"
+          "pattern_semantics": "supported_exercise_patterns_not_intrinsic_machine_modes",
+          "legacy_candidate_pattern_ids": [
+            "elbow_flexion"
+          ],
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         }
       ],
       "equipment_role": "support_equipment",
       "resistance_source": "no_intrinsic_resistance",
-      "compatibility_model": "requires_companion_resistance"
+      "compatibility_model": "requires_companion_resistance",
+      "physical_verification_status": "pending"
     },
     {
       "equipment_id": "boomerang-014",
@@ -342,16 +390,20 @@
           "compatibility_status": "suggested",
           "confidence": 0.99,
           "notes": "Подтвердить модель, упоры, стопоры и ход каретки.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "squat"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         }
       ],
       "equipment_role": "resistance_machine",
       "resistance_source": "plate_loaded_sled",
-      "compatibility_model": "direct"
+      "compatibility_model": "direct",
+      "physical_verification_status": "pending"
     },
     {
       "equipment_id": "boomerang-015",
@@ -375,22 +427,26 @@
           "compatibility_status": "suggested",
           "confidence": 0.88,
           "notes": "Профиль грифов/аксессуаров. Реальные паттерны определяются упражнением; масса и геометрия каждого грифа пока неизвестны.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": false,
+          "required_companion_equipment": true,
+          "compatibility_note": "Не создавать самостоятельную exercise↔equipment compatibility только по этому предмету. Требуется учесть источник сопротивления/комплект оборудования.",
+          "pattern_semantics": "supported_exercise_patterns_not_intrinsic_machine_modes",
+          "legacy_candidate_pattern_ids": [
             "elbow_flexion",
             "upper_horizontal_pull",
             "hip_hinge",
             "upper_vertical_push",
             "elbow_extension"
           ],
-          "direct_compatibility_allowed": false,
-          "required_companion_equipment": true,
-          "compatibility_note": "Не создавать самостоятельную exercise↔equipment compatibility только по этому предмету. Требуется учесть источник сопротивления/комплект оборудования.",
-          "pattern_semantics": "supported_exercise_patterns_not_intrinsic_machine_modes"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         }
       ],
       "equipment_role": "attachment_accessory",
       "resistance_source": "not_confirmed",
-      "compatibility_model": "not_standalone"
+      "compatibility_model": "not_standalone",
+      "physical_verification_status": "pending"
     },
     {
       "equipment_id": "boomerang-016",
@@ -411,16 +467,20 @@
           "compatibility_status": "suggested",
           "confidence": 0.99,
           "notes": "Хваты и одноручная рукоять — варианты конфигурации, не отдельные паттерны.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "upper_vertical_pull"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         }
       ],
       "equipment_role": "resistance_machine",
       "resistance_source": "weight_stack_cable",
-      "compatibility_model": "direct"
+      "compatibility_model": "direct",
+      "physical_verification_status": "pending"
     },
     {
       "equipment_id": "boomerang-017",
@@ -444,7 +504,12 @@
           "compatibility_status": "suggested",
           "confidence": 0.9,
           "notes": "Угол скамьи — параметр конфигурации. Для гантельных упражнений источник сопротивления — гантели, не скамья.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": false,
+          "required_companion_equipment": true,
+          "compatibility_note": "Не создавать самостоятельную exercise↔equipment compatibility только по этому предмету. Требуется учесть источник сопротивления/комплект оборудования.",
+          "pattern_semantics": "supported_exercise_patterns_not_intrinsic_machine_modes",
+          "legacy_candidate_pattern_ids": [
             "upper_horizontal_push",
             "upper_incline_push",
             "shoulder_horizontal_adduction",
@@ -453,15 +518,14 @@
             "elbow_flexion",
             "elbow_extension"
           ],
-          "direct_compatibility_allowed": false,
-          "required_companion_equipment": true,
-          "compatibility_note": "Не создавать самостоятельную exercise↔equipment compatibility только по этому предмету. Требуется учесть источник сопротивления/комплект оборудования.",
-          "pattern_semantics": "supported_exercise_patterns_not_intrinsic_machine_modes"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         }
       ],
       "equipment_role": "support_equipment",
       "resistance_source": "no_intrinsic_resistance",
-      "compatibility_model": "requires_companion_resistance"
+      "compatibility_model": "requires_companion_resistance",
+      "physical_verification_status": "pending"
     },
     {
       "equipment_id": "boomerang-018",
@@ -481,7 +545,10 @@
           "notes": "Для ext-ad53... описание слишком общее, автоматическую связь удерживаем в needs_review.",
           "supported_pattern_ids": [],
           "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [],
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         },
         {
           "mode_id": "rear_delt",
@@ -493,16 +560,20 @@
           "compatibility_status": "suggested",
           "confidence": 0.96,
           "notes": "Проверить реальную перестановку/геометрию рукоятей.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "shoulder_horizontal_abduction"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         }
       ],
       "equipment_role": "resistance_machine",
       "resistance_source": "weight_stack_or_lever",
-      "compatibility_model": "direct"
+      "compatibility_model": "direct",
+      "physical_verification_status": "pending"
     },
     {
       "equipment_id": "boomerang-019",
@@ -520,11 +591,14 @@
           "compatibility_status": "suggested",
           "confidence": 0.97,
           "notes": "Требуется скамья, совместимая с направляющими и страховочные ограничители.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "upper_horizontal_push"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         },
         {
           "mode_id": "smith_incline_press",
@@ -536,11 +610,14 @@
           "compatibility_status": "suggested",
           "confidence": 0.97,
           "notes": "Требуется подтверждение угла скамьи.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "upper_incline_push"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         },
         {
           "mode_id": "smith_squat",
@@ -552,11 +629,14 @@
           "compatibility_status": "suggested",
           "confidence": 0.97,
           "notes": "Траектория направляющих и расположение стоп влияют на допустимость.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "squat"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         },
         {
           "mode_id": "smith_vertical_press",
@@ -568,11 +648,14 @@
           "compatibility_status": "suggested",
           "confidence": 0.97,
           "notes": "Проверить скамью и ограничители.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "upper_vertical_push"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         },
         {
           "mode_id": "smith_split_squat",
@@ -584,11 +667,14 @@
           "compatibility_status": "suggested",
           "confidence": 0.94,
           "notes": "Проверить устойчивость стойки и безопасную установку.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "single_leg_squat"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         },
         {
           "mode_id": "smith_reverse_lunge",
@@ -600,16 +686,20 @@
           "compatibility_status": "suggested",
           "confidence": 0.94,
           "notes": "Проверить возможность безопасного шага назад.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "lunge"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         }
       ],
       "equipment_role": "guided_barbell_machine",
       "resistance_source": "guided_external_load",
-      "compatibility_model": "direct_with_barbell_semantics"
+      "compatibility_model": "direct_with_barbell_semantics",
+      "physical_verification_status": "pending"
     },
     {
       "equipment_id": "boomerang-020",
@@ -629,11 +719,14 @@
           "compatibility_status": "suggested",
           "confidence": 0.99,
           "notes": "Хват и пауза — варианты выполнения.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "upper_vertical_pull"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         },
         {
           "mode_id": "bodyweight_dip",
@@ -646,11 +739,14 @@
           "compatibility_status": "suggested",
           "confidence": 0.98,
           "notes": "Наклон корпуса меняет акцент, базовый паттерн отдельный от вертикального жима.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "upper_closed_chain_dip"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         },
         {
           "mode_id": "supported_knee_raise",
@@ -666,16 +762,20 @@
           "compatibility_status": "suggested",
           "confidence": 0.9,
           "notes": "Проверить, какие варианты поддерживает конструкция; петли — аксессуар, не доказательство наличия локтевых упоров.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "hip_flexion"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         }
       ],
       "equipment_role": "bodyweight_station",
       "resistance_source": "bodyweight",
-      "compatibility_model": "direct_bodyweight"
+      "compatibility_model": "direct_bodyweight",
+      "physical_verification_status": "pending"
     },
     {
       "equipment_id": "boomerang-021",
@@ -693,16 +793,20 @@
           "compatibility_status": "suggested",
           "confidence": 0.99,
           "notes": "Проверить ось колена и положение валика.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "knee_flexion"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         }
       ],
       "equipment_role": "resistance_machine",
       "resistance_source": "weight_stack",
-      "compatibility_model": "direct"
+      "compatibility_model": "direct",
+      "physical_verification_status": "pending"
     },
     {
       "equipment_id": "boomerang-022",
@@ -721,18 +825,22 @@
           "compatibility_status": "suggested",
           "confidence": 0.96,
           "notes": "Опорный профиль; гриф и страховочные упоры проверяются отдельно.",
-          "supported_pattern_ids": [
-            "upper_horizontal_push"
-          ],
+          "supported_pattern_ids": [],
           "direct_compatibility_allowed": false,
           "required_companion_equipment": true,
           "compatibility_note": "Не создавать самостоятельную exercise↔equipment compatibility только по этому предмету. Требуется учесть источник сопротивления/комплект оборудования.",
-          "pattern_semantics": "supported_exercise_patterns_not_intrinsic_machine_modes"
+          "pattern_semantics": "supported_exercise_patterns_not_intrinsic_machine_modes",
+          "legacy_candidate_pattern_ids": [
+            "upper_horizontal_push"
+          ],
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         }
       ],
       "equipment_role": "support_and_rack",
       "resistance_source": "no_intrinsic_resistance",
-      "compatibility_model": "requires_companion_resistance"
+      "compatibility_model": "requires_companion_resistance",
+      "physical_verification_status": "pending"
     },
     {
       "equipment_id": "boomerang-023",
@@ -750,16 +858,20 @@
           "compatibility_status": "suggested",
           "confidence": 0.97,
           "notes": "Проверить ось рычага и подушку.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "elbow_flexion"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         }
       ],
       "equipment_role": "resistance_machine",
       "resistance_source": "plate_loaded_or_selectorized_unknown",
-      "compatibility_model": "direct"
+      "compatibility_model": "direct",
+      "physical_verification_status": "pending"
     },
     {
       "equipment_id": "boomerang-024",
@@ -777,16 +889,20 @@
           "compatibility_status": "suggested",
           "confidence": 0.98,
           "notes": "Проверить положение упоров и траекторию.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "shoulder_abduction"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         }
       ],
       "equipment_role": "resistance_machine",
       "resistance_source": "weight_stack",
-      "compatibility_model": "direct"
+      "compatibility_model": "direct",
+      "physical_verification_status": "pending"
     },
     {
       "equipment_id": "boomerang-025",
@@ -804,16 +920,20 @@
           "compatibility_status": "suggested",
           "confidence": 0.97,
           "notes": "Проверить точную модель и траекторию рычагов.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "shoulder_horizontal_adduction"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         }
       ],
       "equipment_role": "resistance_machine",
       "resistance_source": "plate_loaded_or_selectorized_unknown",
-      "compatibility_model": "direct"
+      "compatibility_model": "direct",
+      "physical_verification_status": "pending"
     },
     {
       "equipment_id": "boomerang-026",
@@ -831,18 +951,22 @@
           "compatibility_status": "suggested",
           "confidence": 0.97,
           "notes": "Опорный профиль; проверить угол и фиксацию ног.",
-          "supported_pattern_ids": [
-            "trunk_flexion"
-          ],
+          "supported_pattern_ids": [],
           "direct_compatibility_allowed": false,
           "required_companion_equipment": true,
           "compatibility_note": "Не создавать самостоятельную exercise↔equipment compatibility только по этому предмету. Требуется учесть источник сопротивления/комплект оборудования.",
-          "pattern_semantics": "supported_exercise_patterns_not_intrinsic_machine_modes"
+          "pattern_semantics": "supported_exercise_patterns_not_intrinsic_machine_modes",
+          "legacy_candidate_pattern_ids": [
+            "trunk_flexion"
+          ],
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         }
       ],
       "equipment_role": "support_equipment",
       "resistance_source": "bodyweight_or_external_load",
-      "compatibility_model": "requires_companion_resistance"
+      "compatibility_model": "requires_companion_resistance",
+      "physical_verification_status": "pending"
     },
     {
       "equipment_id": "boomerang-027",
@@ -861,16 +985,20 @@
           "compatibility_status": "suggested",
           "confidence": 0.99,
           "notes": "Высокая постановка стоп — вариант упражнения, не отдельный профиль.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "leg_press"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         }
       ],
       "equipment_role": "resistance_machine",
       "resistance_source": "plate_loaded_sled",
-      "compatibility_model": "direct"
+      "compatibility_model": "direct",
+      "physical_verification_status": "pending"
     },
     {
       "equipment_id": "boomerang-028",
@@ -889,11 +1017,14 @@
           "compatibility_status": "suggested",
           "confidence": 0.95,
           "notes": "Высота блоков/линия тяги задаются конфигурацией.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "shoulder_horizontal_adduction"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         },
         {
           "mode_id": "cable_shoulder_extension",
@@ -905,11 +1036,14 @@
           "compatibility_status": "suggested",
           "confidence": 0.97,
           "notes": "Отдельно от вертикальной тяги с выраженным сгибанием локтя.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "shoulder_extension"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         },
         {
           "mode_id": "cable_shoulder_abduction",
@@ -921,11 +1055,14 @@
           "compatibility_status": "suggested",
           "confidence": 0.98,
           "notes": "Высота нижнего блока и сторона задаются конфигурацией.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "shoulder_abduction"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         },
         {
           "mode_id": "cable_elbow_extension",
@@ -939,11 +1076,14 @@
           "compatibility_status": "suggested",
           "confidence": 0.98,
           "notes": "Положение тела/рукоять могут быть параметрами упражнения.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "elbow_extension"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         },
         {
           "mode_id": "cable_trunk_flexion",
@@ -955,16 +1095,20 @@
           "compatibility_status": "suggested",
           "confidence": 0.99,
           "notes": "Проверить возможность безопасной фиксации/позиционирования.",
-          "supported_pattern_ids": [
+          "supported_pattern_ids": [],
+          "direct_compatibility_allowed": true,
+          "pattern_semantics": "machine_operating_mode_patterns",
+          "legacy_candidate_pattern_ids": [
             "trunk_flexion"
           ],
-          "direct_compatibility_allowed": true,
-          "pattern_semantics": "machine_operating_mode_patterns"
+          "pattern_evidence_status": "unverified_legacy_links",
+          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field."
         }
       ],
       "equipment_role": "cable_station",
       "resistance_source": "weight_stack_cable",
-      "compatibility_model": "direct"
+      "compatibility_model": "direct",
+      "physical_verification_status": "pending"
     }
   ],
   "summary": {
@@ -990,7 +1134,9 @@
       "boomerang-017",
       "boomerang-022",
       "boomerang-026"
-    ]
+    ],
+    "confirmed_pattern_mappings": 0,
+    "legacy_candidate_pattern_mappings": 54
   },
   "governance": "No profile, mode, equipment link, mode configuration, or exercise compatibility is approved. Only platform super-admin approves global profiles and compatibility. Club admins may submit proposals and configure local mode availability after profile approval.",
   "limitations": [
@@ -1006,6 +1152,7 @@
     "Support equipment must be represented as a requirement in a multi-equipment set alongside the actual resistance source.",
     "Do not create a direct exercise_equipment_compatibility row for support-only or accessory-only items.",
     "A single mode may support multiple pattern IDs. Do not force multi-use free weights or benches into one primary pattern.",
-    "All profile and mode data remains draft and requires physical verification."
+    "All profile and mode data remains draft and requires physical verification.",
+    "IMPORTANT: the earlier supported_pattern_ids values were derived from legacy exerciseIds, not independently verified equipment mechanics. They are retained only as legacy_candidate_pattern_ids for audit and are not approved capability claims. supported_pattern_ids is intentionally empty until the physical mode is independently verified by the platform super-admin."
   ]
 }
