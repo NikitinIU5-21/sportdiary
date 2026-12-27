@@ -48,21 +48,22 @@ function equipmentRequirementsState(PDO $db):string {
  $checks=$db->query("SELECT tc.TABLE_NAME,tc.CONSTRAINT_NAME,cc.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS tc JOIN information_schema.CHECK_CONSTRAINTS cc ON cc.CONSTRAINT_SCHEMA=tc.CONSTRAINT_SCHEMA AND cc.CONSTRAINT_NAME=tc.CONSTRAINT_NAME WHERE tc.TABLE_SCHEMA=DATABASE() AND tc.TABLE_NAME IN ($names) AND tc.CONSTRAINT_TYPE='CHECK' AND tc.ENFORCED='YES'")->fetchAll(PDO::FETCH_ASSOC);
  $clauses=[];
  foreach($checks as $check){
-  $clause=strtolower(str_replace(['`',' ','\\n','\\r','\\t'],'',$check['CHECK_CLAUSE']));
+  $clause=strtolower(preg_replace('/[\\s`()]+/u','',$check['CHECK_CLAUSE'])??'');
+  $clause=str_replace(['_ascii','_utf8mb4'],'',$clause);
   $clauses[$check['CONSTRAINT_NAME']]=$clause;
  }
  $wantedChecks=[
   'eq_req_set_global_chk'=>["owner=''",'exercise_equipment_requirement_sets'],
   'eq_req_set_revision_chk'=>['revision>0','exercise_equipment_requirement_sets'],
-  'eq_req_set_bodyweight_chk'=>['intrinsic_bodyweightin(0,1)','exercise_equipment_requirement_sets'],
+  'eq_req_set_bodyweight_chk'=>['intrinsic_bodyweightin0,1','exercise_equipment_requirement_sets'],
   'eq_req_positive_chk'=>['group_no>0andalternative_no>0andquantity>0','exercise_equipment_requirements'],
   'eq_req_class_chk'=>["equipment_role<>''andequipment_class<>''",'exercise_equipment_requirements'],
-  'eq_req_triple_chk'=>['profile_idisnullandprofile_revisionisnullandmode_idisnull','exercise_equipment_requirements'],
-  'eq_req_config_chk'=>["json_type(configuration_json)='object'",'exercise_equipment_requirements']
+  'eq_req_triple_chk'=>['profile_idisnullandprofile_revisionisnullandmode_idisnullorprofile_idisnotnullandprofile_revisionisnotnullandmode_idisnotnull','exercise_equipment_requirements'],
+  'eq_req_config_chk'=>["json_typeconfiguration_json='object'",'exercise_equipment_requirements']
  ];
  if(count($clauses)!==count($wantedChecks))throw new RuntimeException('Requirements CHECK constraint count mismatch');
  foreach($wantedChecks as $name=>[$fragment,$table]){
-  if(!isset($clauses[$name])||!str_contains($clauses[$name],$fragment))throw new RuntimeException('Requirements CHECK expression mismatch');
+  if(!isset($clauses[$name])||$clauses[$name]!==$fragment)throw new RuntimeException('Requirements CHECK expression mismatch');
   $found=$db->query("SELECT TABLE_NAME FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA=DATABASE() AND CONSTRAINT_NAME=".$db->quote($name))->fetchColumn();
   if($found!==$table)throw new RuntimeException('Requirements CHECK table mismatch');
  }
