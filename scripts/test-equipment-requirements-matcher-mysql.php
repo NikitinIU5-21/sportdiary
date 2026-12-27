@@ -43,6 +43,7 @@ try{
  query($db,'INSERT INTO gym_locations(id,name,location,archived,revision) VALUES(?,?,?,0,1)', $gym,'Matcher fixture','');
  query($db,'INSERT INTO gym_locations(id,name,location,archived,revision) VALUES(?,?,?,0,1)', $otherGym,'Matcher other fixture','');
  matcherExercise($db,'req-dumbbell-press');matcherExercise($db,'req-one-dumbbell');matcherExercise($db,'req-alternative-bench');matcherExercise($db,'req-no-double-use');matcherExercise($db,'req-config-unknown');matcherExercise($db,'req-bodyweight-only');matcherExercise($db,'req-empty-invalid');matcherExercise($db,'req-direct-compat');matcherExercise($db,'req-partial-compat');
+ matcherExercise($db,'req-legacy-card-count');matcherExercise($db,'req-or-sets');
  matcherInsertProfile($db,'req-profile-dumbbell','dumbbell','free_weight',['free_weight','free_weight_alt']);
  matcherInsertProfile($db,'req-profile-bench','bench','support',['flat_bench']);
  matcherInsertProfile($db,'req-profile-adjustable','adjustable_bench','support',['adjustable_bench']);
@@ -57,6 +58,9 @@ try{
  matcherLink($db,'req-adjustable-bench','req-profile-adjustable',['adjustable_bench']);
  matcherLink($db,'req-single-dumbbell','req-profile-single',['single_dumbbell']);
  matcherLink($db,'req-other-dumbbells','req-profile-dumbbell',['free_weight']);
+ // Deliberately inconsistent legacy metadata: one physical row, ten advertised items.
+ // It must never inflate quantity, even when multiple modes are available.
+ query($db,"UPDATE gym_equipment SET data=JSON_SET(data,'$.quantity',10,'$.notes','10 dumbbells') WHERE id='req-single-dumbbell'");
  matcherCompatibility($db,'req-dumbbell-press','req-profile-dumbbell','free_weight','exact');
  matcherCompatibility($db,'req-direct-compat','req-profile-dumbbell','free_weight','exact');
  matcherCompatibility($db,'req-partial-compat','req-profile-dumbbell','free_weight','partial');
@@ -80,6 +84,22 @@ try{
  matcherSet($db,'req-config-unknown','main',[
   ['group'=>1,'alt'=>1,'role'=>'free_weight','class'=>'dumbbell','quantity'=>2,'config'=>['grip'=>'neutral']]
  ]);
+ matcherSet($db,'req-legacy-card-count','main',[
+  ['group'=>1,'alt'=>1,'role'=>'free_weight','class'=>'single_dumbbell','quantity'=>2]
+ ]);
+ matcherSet($db,'req-or-sets','a_unavailable',[
+  ['group'=>1,'alt'=>1,'role'=>'free_weight','class'=>'single_dumbbell','quantity'=>2]
+ ]);
+ matcherSet($db,'req-or-sets','b_available',[
+  ['group'=>1,'alt'=>1,'role'=>'free_weight','class'=>'single_dumbbell','quantity'=>1],
+  ['group'=>2,'alt'=>1,'role'=>'support','class'=>'bench','quantity'=>1]
+ ]);
+ // Force the allocator to backtrack: first group can use A or B, second must use A.
+ $allocation=equipmentRequirementsAllocateInstances([
+  ['group_no'=>1,'alternatives'=>[['candidates'=>['A','B'],'quantity'=>1]]],
+  ['group_no'=>2,'alternatives'=>[['candidates'=>['A'],'quantity'=>1]]]
+ ],['A'=>[],'B'=>[]]);
+ matcherCheck($allocation!==null&&count(array_unique($allocation))===2,'Allocator did not backtrack to find distinct physical items');
  matcherSet($db,'req-bodyweight-only','main',[],true);
  matcherSet($db,'req-empty-invalid','main',[],false);
  $result=equipmentRequirementsGymMatches($db,$gym);
@@ -90,6 +110,8 @@ try{
  matcherCheck(!isset($result['matches']['req-one-dumbbell']),'Insufficient dumbbell quantity was accepted');
  matcherCheck(!isset($result['matches']['req-no-double-use']),'One physical item was counted twice across AND groups');
  matcherCheck(!isset($result['matches']['req-config-unknown']),'Unreviewed non-empty configuration was auto-matched');
+ matcherCheck(in_array('req-legacy-card-count',$result['managed'],true)&&!isset($result['matches']['req-legacy-card-count']),'Legacy card quantity or notes inflated physical instance count');
+ matcherCheck(isset($result['matches']['req-or-sets']),'A failed execution alternative prevented a different complete approved set from matching');
  matcherCheck(!in_array('req-bodyweight-only',$result['managed'],true),'Intrinsic bodyweight-only exercise was treated as requiring gym equipment');
  matcherCheck(in_array('req-empty-invalid',$result['managed'],true),'Invalid empty approved requirement fell back to legacy links');
  matcherCheck(in_array('req-direct-compat',$result['managed'],true)&&isset($result['matches']['req-direct-compat']),'Approved standalone compatibility was not matched');
@@ -101,9 +123,14 @@ try{
  $missing=equipmentRequirementsGymMatches($db,$gym);
  matcherCheck(!isset($missing['matches']['req-dumbbell-press']),'Unconfirmed physical instance was counted');
  query($db,'UPDATE gym_equipment_instances SET presence_confirmed=1 WHERE equipment_id=?','req-dumbbells');
+ query($db,'UPDATE gym_equipment_instances SET archived=1 WHERE equipment_id=? ORDER BY inventory_no DESC LIMIT 1','req-dumbbells');
+ $archived=equipmentRequirementsGymMatches($db,$gym);
+ matcherCheck(!isset($archived['matches']['req-dumbbell-press']),'Archived physical instance was counted');
+ query($db,'UPDATE gym_equipment_instances SET archived=0 WHERE equipment_id=?','req-dumbbells');
  query($db,'UPDATE gym_equipment_mode_config SET enabled=0 WHERE equipment_id=? AND mode_id=?','req-bench','flat_bench');
  $disabled=equipmentRequirementsGymMatches($db,$gym);
  matcherCheck(!isset($disabled['matches']['req-dumbbell-press']),'Disabled mode was counted');
+ matcherCheck(!isset($disabled['matches']['req-or-sets']),'Execution alternatives were accepted without any complete set');
  query($db,'UPDATE gym_equipment_mode_config SET enabled=1 WHERE equipment_id=? AND mode_id=?','req-bench','flat_bench');
  query($db,"UPDATE gym_equipment SET data=JSON_SET(data,'$.verified',false) WHERE id='req-bench'");
  $unverified=equipmentRequirementsGymMatches($db,$gym);
