@@ -181,3 +181,28 @@ Added `docs/equipment-equipment-mode-matrix-draft-2026-12-27.json`.
 - Auxiliary supports and free-weight accessories are not treated as ordinary single-movement machines; their exercise associations need the resistance source and configuration to be considered.
 - All entries remain draft. Candidate modes are not confirmed as physically available on the specific club instance, and exercise compatibility is not approved.
 - Two especially important physical checks remain: the additional press trajectories on the HOIST multi-press, and the actual support/strap configuration on the pull-up/dip/press station.
+
+## Quality review: equipment roles and multi-pattern support
+
+The first mode matrix exposed a modeling issue: not every inventory item is a resistance machine, and a single `primary_pattern_id` is insufficient for multi-use equipment.
+
+The matrix is now version `0.2-draft`:
+
+- Every equipment profile has an explicit `equipment_role`, `resistance_source`, and `compatibility_model`.
+- A mode carries `supported_pattern_ids` rather than a single primary pattern.
+- Free-weight sets and accessories can support several movement patterns; this does not imply the bar or handle itself defines one movement.
+- Benches, Scott bench, bench/rack, and decline ab bench are marked as support equipment. They must not receive standalone exercise↔equipment compatibility records without the actual resistance source.
+- Removable bars/accessories are marked non-standalone until their physical function and companion equipment are confirmed.
+- The Smith machine and assisted bodyweight station retain distinct machine modes and special resistance/assistance semantics.
+- For support/accessory profiles, `direct_compatibility_allowed=false`; compatibility requires a multi-equipment requirement set (e.g. dumbbell + adjustable bench).
+
+### Data-model gap identified before production seeding
+
+The current `exercise_equipment_compatibility` table points to one profile and one mode. That is sufficient for a standalone machine but cannot express a compound requirement such as “dumbbell + adjustable bench” or “barbell + rack + bench”.
+
+Before seeding support-equipment relationships, design a normalized requirement-set model, for example:
+- `exercise_equipment_requirement_sets`: one requirement group per exercise/variant, with AND/OR semantics.
+- `exercise_equipment_requirements`: required equipment roles/profiles and quantities within a group.
+- Candidate evaluation should match all requirements in a set against the equipment available in a club, rather than treating each component as a complete substitute.
+
+This is a design finding only. No SQL migration or production change is included in this PR. Do not work around the gap by creating false standalone compatibility rows.
