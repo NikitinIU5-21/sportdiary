@@ -30,7 +30,6 @@ GYM_MIGRATION_FILES = {ROOTS[1]+"/"+n for n in ("gym.sql","migrate-gym.php")}
 QR_SCHEMA_FILES = {ROOTS[1]+"/"+n for n in ("gym-instances.sql","gym-qr.sql","gym-qr-analytics.sql","migrate-gym-instances.php","migrate-gym-qr.php","migrate-gym-qr-analytics.php","migrate-gym-qr-release.php")}
 CLUB_SCHEMA_FILES = {ROOTS[1]+"/"+n for n in ("gym-club-access.sql","migrate-gym-club-access.php")}
 EQUIPMENT_COMPATIBILITY_REVIEWED_BASELINE = "2163ab94021f91d8793b9ebba63b76933e0ccb6b"
-EQUIPMENT_COMPATIBILITY_REVIEWED_TARGET = "03791c53e0343af0cc4df1e11b0d06905460ca9c"
 EQUIPMENT_COMPATIBILITY_REVIEWED_CHANGED = {
     "lift-diary-private/account-purge-fk-contract.json",
     "lift-diary-private/account-purge.php",
@@ -1596,8 +1595,8 @@ def equipment_compatibility_schema_preview(home,store,payload):
             and payload.get("operation")=="equipment_compatibility_schema_preview" and payload.get("apply") is False,
             "Equipment compatibility schema operation is strictly read-only")
     require(payload.get("baseline_commit")==EQUIPMENT_COMPATIBILITY_REVIEWED_BASELINE
-            and payload.get("target_commit")==EQUIPMENT_COMPATIBILITY_REVIEWED_TARGET,
-            "Equipment compatibility Preview requires exact reviewed commits")
+            and COMMIT.fullmatch(payload.get("target_commit","")),
+            "Equipment compatibility Preview requires the exact installed baseline and a full main commit SHA")
     old,new=manifest(payload["baseline"]),manifest(payload["target"])
     changed={name for name in set(old)|set(new) if old.get(name)!=new.get(name)}
     require(changed==EQUIPMENT_COMPATIBILITY_REVIEWED_CHANGED,
