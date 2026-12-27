@@ -127,6 +127,7 @@ try{
    await page.getByRole('button',{name:'Выбрать все',exact:true}).click();
    await page.getByRole('button',{name:'Подтвердить выбранные',exact:true}).click();
    await page.getByText('Подтверждено 2 из 2',{exact:true}).waitFor();
+   await page.locator('[data-simple-presence="A"] summary').click();
    await page.locator('[data-simple-presence="A"] [aria-pressed="true"]').waitFor();
    assert.equal(inventory.every(m=>m.instances.every(i=>i.confirmed)),true);
    assert.deepEqual(errors,[]);
