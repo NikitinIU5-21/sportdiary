@@ -13,22 +13,36 @@ function equipmentRequirementsGymMatches(PDO $db,string $gymId):array {
  $baseState=equipmentCompatibilityState($db);
  if($baseState==='pending')return ['state'=>'pending','managed'=>[],'matches'=>[]];
  $state=equipmentRequirementsState($db);
- if($state==='pending')return ['state'=>'pending','managed'=>[],'matches'=>[]];
- $sets=query($db,"SELECT s.exercise_id,s.set_id,s.intrinsic_bodyweight
-  FROM exercise_equipment_requirement_sets s
-  JOIN exercises e ON e.owner=s.owner AND e.id=s.exercise_id
-  WHERE s.owner='' AND s.status='approved' AND e.archived=0
-  ORDER BY s.exercise_id,s.set_id")->fetchAll(PDO::FETCH_ASSOC);
- if(!$sets)return ['state'=>'ready','managed'=>[],'matches'=>[]];
- $requirements=query($db,"SELECT exercise_id,set_id,group_no,alternative_no,equipment_role,equipment_class,
-  profile_id,profile_revision,mode_id,quantity,configuration_json
-  FROM exercise_equipment_requirements WHERE owner='' ORDER BY exercise_id,set_id,group_no,alternative_no")->fetchAll(PDO::FETCH_ASSOC);
+ $sets=[];$requirements=[];
+ if($state==='ready'){
+  $sets=query($db,"SELECT s.exercise_id,s.set_id,s.intrinsic_bodyweight
+   FROM exercise_equipment_requirement_sets s
+   JOIN exercises e ON e.owner=s.owner AND e.id=s.exercise_id
+   WHERE s.owner='' AND s.status='approved' AND e.archived=0
+   ORDER BY s.exercise_id,s.set_id")->fetchAll(PDO::FETCH_ASSOC);
+  $requirements=query($db,"SELECT exercise_id,set_id,group_no,alternative_no,equipment_role,equipment_class,
+   profile_id,profile_revision,mode_id,quantity,configuration_json
+   FROM exercise_equipment_requirements WHERE owner='' ORDER BY exercise_id,set_id,group_no,alternative_no")->fetchAll(PDO::FETCH_ASSOC);
+ }
  $bySet=[];
  foreach($requirements as $row)$bySet[$row['exercise_id'].'|'.$row['set_id']][(int)$row['group_no']][]=$row;
- $managed=[];
+ $managed=[];$requirementManaged=[];
  foreach($sets as $set){
   $hasGroups=!empty($bySet[$set['exercise_id'].'|'.$set['set_id']]);
-  if($hasGroups||!(bool)$set['intrinsic_bodyweight'])$managed[$set['exercise_id']]=true;
+  if($hasGroups||!(bool)$set['intrinsic_bodyweight']){
+   $managed[$set['exercise_id']]=true;
+   $requirementManaged[$set['exercise_id']]=true;
+  }
+ }
+ $directRows=query($db,"SELECT c.exercise_id,c.profile_id,c.profile_revision,c.mode_id,c.match_class
+  FROM exercise_equipment_compatibility c
+  JOIN exercises e ON e.owner=c.owner AND e.id=c.exercise_id
+  WHERE c.owner='' AND c.status='confirmed' AND e.archived=0
+  ORDER BY c.exercise_id,c.profile_id,c.profile_revision,c.mode_id")->fetchAll(PDO::FETCH_ASSOC);
+ $directByExercise=[];
+ foreach($directRows as $direct){
+  $managed[$direct['exercise_id']]=true;
+  $directByExercise[$direct['exercise_id']][]=$direct;
  }
  $instanceTable=(int)query($db,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_equipment_instances'")->fetchColumn()===1;
  if(!$instanceTable)return ['state'=>'ready','managed'=>array_keys($managed),'matches'=>[]];
@@ -59,6 +73,20 @@ function equipmentRequirementsGymMatches(PDO $db,string $gymId):array {
   $instances[$id]['modes'][$row['mode_id']]=true;
  }
  $matches=[];
+ foreach($directByExercise as $exerciseId=>$directAlternatives){
+  if(isset($requirementManaged[$exerciseId]))continue;
+  foreach($directAlternatives as $direct){
+   if(!in_array($direct['match_class'],['exact','strong'],true))continue;
+   foreach($instances as $item){
+    if($item['profile_id']!==$direct['profile_id']||$item['profile_revision']!==(int)$direct['profile_revision']||!isset($item['modes'][$direct['mode_id']]))continue;
+    $matches[$exerciseId]['equipment_ids'][]=$item['equipment_id'];
+   }
+  }
+  if(isset($matches[$exerciseId])){
+   $matches[$exerciseId]['equipment_ids']=array_values(array_unique($matches[$exerciseId]['equipment_ids']));
+   sort($matches[$exerciseId]['equipment_ids'],SORT_STRING);
+  }
+ }
  foreach($sets as $set){
   $exerciseId=$set['exercise_id'];$setId=$set['set_id'];
   $groups=$bySet[$exerciseId.'|'.$setId]??[];
