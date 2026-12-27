@@ -26,7 +26,10 @@ function equipmentRequirementsGymMatches(PDO $db,string $gymId):array {
  $bySet=[];
  foreach($requirements as $row)$bySet[$row['exercise_id'].'|'.$row['set_id']][(int)$row['group_no']][]=$row;
  $managed=[];
- foreach($sets as $set)if(!empty($bySet[$set['exercise_id'].'|'.$set['set_id']]))$managed[$set['exercise_id']]=true;
+ foreach($sets as $set){
+  $hasGroups=!empty($bySet[$set['exercise_id'].'|'.$set['set_id']]);
+  if($hasGroups||!(bool)$set['intrinsic_bodyweight'])$managed[$set['exercise_id']]=true;
+ }
  $instanceTable=(int)query($db,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_equipment_instances'")->fetchColumn()===1;
  if(!$instanceTable)return ['state'=>'ready','managed'=>array_keys($managed),'matches'=>[]];
  $instances=[];
