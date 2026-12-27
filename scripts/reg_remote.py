@@ -528,8 +528,8 @@ def run_floor_map_migration(home,store,blobs,apply=False):
         if apply:
             require(lines==["GYM_FLOOR_MAP_SCHEMA_READY","GYM_FLOOR_MAP_VARIANTS_SCHEMA_READY"],"Invalid floor map Apply result")
             return "ready"
-        require(len(lines)==2 and lines[0] in {"GYM_FLOOR_MAP_SCHEMA_STATE=PENDING","GYM_FLOOR_MAP_SCHEMA_STATE=READY"} and lines[1]=="GYM_FLOOR_MAP_PREVIEW_OK","Invalid floor map Preview result")
-        return lines[0].split("=")[1].lower()
+        require(len(lines)==3 and lines[0] in {"GYM_FLOOR_MAP_SCHEMA_STATE=PENDING","GYM_FLOOR_MAP_SCHEMA_STATE=READY"} and lines[1] in {"GYM_FLOOR_MAP_VARIANTS_SCHEMA_STATE=PENDING","GYM_FLOOR_MAP_VARIANTS_SCHEMA_STATE=READY"} and lines[2]=="GYM_FLOOR_MAP_PREVIEW_OK","Invalid floor map Preview result")
+        return "pending" if lines[0].endswith("PENDING") or lines[1].endswith("PENDING") else "ready"
 
 def run_gym_migration(home,store,blobs,apply=False):
     """Run only the reviewed first-install bundle; DB credentials remain on host."""
