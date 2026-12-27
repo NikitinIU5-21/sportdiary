@@ -116,7 +116,7 @@ class Operations(unittest.TestCase):
     def test_equipment_compatibility_schema_preview_is_read_only_and_exact(self):
         p=self.equipment_compatibility_preview_payload()
         with patch.object(r.subprocess,"run",return_value=subprocess.CompletedProcess([],0,
-                b"EQUIPMENT_COMPATIBILITY_SCHEMA_STATE=PENDING\\nEQUIPMENT_COMPATIBILITY_PREVIEW_OK\\n")) as run, \
+                b"EQUIPMENT_COMPATIBILITY_SCHEMA_STATE=PENDING\nEQUIPMENT_COMPATIBILITY_PREVIEW_OK\n")) as run, \
              patch.object(r,"backup") as backup,patch.object(r,"atomic_write",wraps=r.atomic_write) as write:
             r.dispatch(self.home,self.store,p)
             backup.assert_not_called()
