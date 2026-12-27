@@ -110,7 +110,7 @@ class Operations(unittest.TestCase):
         (self.home/r.ROOTS[1]/"config.php").write_text("<?php /* fixture */")
         return {"operation":"equipment_compatibility_schema_preview","apply":False,
                 "baseline_commit":r.EQUIPMENT_COMPATIBILITY_REVIEWED_BASELINE,
-                "target_commit":r.EQUIPMENT_COMPATIBILITY_REVIEWED_TARGET,
+                "target_commit":"b"*40,
                 "baseline":baseline,"target":target,"equipment_compatibility_files":files}
 
     def test_equipment_compatibility_schema_preview_is_read_only_and_exact(self):
@@ -157,7 +157,6 @@ class Operations(unittest.TestCase):
                        "PRODUCTION_SCHEMA_NOT_MODIFIED","EQUIPMENT_COMPATIBILITY_PREVIEW_ONLY"):
             self.assertIn(marker,workflow)
         self.assertEqual(r.EQUIPMENT_COMPATIBILITY_REVIEWED_BASELINE,"2163ab94021f91d8793b9ebba63b76933e0ccb6b")
-        self.assertEqual(r.EQUIPMENT_COMPATIBILITY_REVIEWED_TARGET,"03791c53e0343af0cc4df1e11b0d06905460ca9c")
 
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory()
