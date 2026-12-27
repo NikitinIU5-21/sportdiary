@@ -332,7 +332,7 @@ def manifest(obj):
 def current(p):
     return digest(p) if p.exists() else None
 
-FLOOR_MAP_FILES = set(["lift-diary-private/gym-floor-map-endpoint.php","lift-diary-private/gym-floor-map-variants.php","lift-diary-private/gym-floor-map-variants.sql","lift-diary-private/migrate-gym-floor-map.php","www/mysportdairy.ru/gym-floor-map-client.mjs","www/mysportdairy.ru/gym-floor-map-editor-session.mjs","www/mysportdairy.ru/gym-floor-map-editor.js","www/mysportdairy.ru/sw.js"])
+FLOOR_MAP_FILES = set(["lift-diary-private/account-purge.php","lift-diary-private/account-purge-fk-contract.json","lift-diary-private/gym-floor-map-endpoint.php","lift-diary-private/gym-floor-map-variants.php","lift-diary-private/gym-floor-map-variants.sql","lift-diary-private/migrate-gym-floor-map.php","www/mysportdairy.ru/gym-floor-map-client.mjs","www/mysportdairy.ru/gym-floor-map-editor-session.mjs","www/mysportdairy.ru/gym-floor-map-editor.js","www/mysportdairy.ru/sw.js"])
 FLOOR_MAP_NEW = set(["lift-diary-private/gym-floor-map-variants.php","lift-diary-private/gym-floor-map-variants.sql"])
 
 def plan(home, payload):
