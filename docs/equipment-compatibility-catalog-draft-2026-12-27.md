@@ -300,3 +300,20 @@ Recommend two additive tables (logical names exercise_equipment_requirement_sets
 
 ### CI regression and correction
 CI 52107454103 passed the base and new requirements schema tests, but account purge rejected the two unreviewed tables. Added only the two global tables and their four exact FK signatures to the existing purge contract; validate requirements schema when present and bind reviewer rows to the purge content digest. Reviewer FK uses SET NULL; global requirements remain intact. Unknown tables/FKs remain blocked. Full rerun pending; no production changes.
+
+
+## Runtime equipment requirement resolver — first implementation
+
+Added `lift-diary-private/equipment-requirements-matcher.php` and integrated it into the member-facing `gymList` response.
+
+- Only approved global requirement sets are evaluated.
+- A club item is eligible only when its equipment card is verified and active, its physical instance is not archived and has `presence_confirmed=1`, its club profile link is `confirmed`, its global profile is `active`, its revision and mode are `approved`, and the club has enabled that mode.
+- Role and equipment class are read from approved profile metadata (`profile_data.equipment_role` and `equipment_class`).
+- Requirements use AND across groups, OR across alternatives, and quantity counts distinct physical instance IDs. One instance cannot satisfy two separate groups, and multiple modes on one instance do not inflate quantity.
+- OR across approved requirement sets is supported.
+- An approved exercise requirement set with equipment rows takes precedence over old manual `exerciseIds`; those legacy links cannot bypass a failed approved requirement. If the requirements schema is absent, old behavior remains. A malformed/partial requirements schema fails closed for club equipment exercise links.
+- Non-empty `configuration_json` currently returns no automatic match until a typed configuration evaluator is approved; no guessing.
+- Bodyweight-only sets with no equipment rows remain on the existing no-equipment path. Empty approved sets without the bodyweight flag are blocked from legacy fallback.
+- Added a MySQL fixture test for quantity, AND/OR, club isolation, presence confirmation, disabled modes, unverified equipment, double-count prevention, and unknown configuration. Wired it into `mysql-migration-tests.yml`.
+
+CI note: full CI #52108186848 succeeded on earlier head `173dabda9d0ba4d52cf76ffbc92bd110fc1e2665`, before the stricter schema validator, account-purge fixture extension and runtime matcher. Current head must still receive a fresh CI run. Attempts to create temporary validation PRs #238 and #239 did not produce workflow runs; both were closed without merge. PR #235 remains Draft. No production schema or application changes have been made.
