@@ -142,11 +142,11 @@ class Operations(unittest.TestCase):
         with patch.dict(os.environ,{"GITHUB_REF":"refs/heads/main",
                                     "OPERATION":"equipment_compatibility_schema_preview",
                                     "BASELINE":r.EQUIPMENT_COMPATIBILITY_REVIEWED_BASELINE,
-                                    "GITHUB_SHA":r.EQUIPMENT_COMPATIBILITY_REVIEWED_TARGET,
+                                    "GITHUB_SHA":"b"*40,
                                     "APPLY":"true"},clear=True), \
-             patch.object(d,"git",return_value=r.EQUIPMENT_COMPATIBILITY_REVIEWED_TARGET.encode()), \
+             patch.object(d,"git",return_value=b"b"*40), \
              patch.object(d.subprocess,"run") as run:
-            with self.assertRaisesRegex(RuntimeError,"exact reviewed commits and read-only mode"):
+            with self.assertRaisesRegex(RuntimeError,"exact reviewed baseline and read-only mode"):
                 d.main()
             run.assert_not_called()
 
