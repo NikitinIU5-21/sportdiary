@@ -470,15 +470,21 @@ def main():
         baseline = os.environ["BASELINE"]
         target = git("rev-parse","HEAD").decode().strip()
         reviewed_baseline = "2163ab94021f91d8793b9ebba63b76933e0ccb6b"
-        reviewed_target = "03791c53e0343af0cc4df1e11b0d06905460ca9c"
-        reviewed_changed = ["lift-diary-private/account-purge-fk-contract.json","lift-diary-private/account-purge.php","lift-diary-private/equipment-compatibility.php","lift-diary-private/equipment-compatibility.sql","lift-diary-private/migrate-equipment-compatibility.php"]
-        if os.environ.get("APPLY") != "false" or baseline != reviewed_baseline or target != reviewed_target or target != os.environ["GITHUB_SHA"]:
-            raise RuntimeError("Equipment compatibility Preview requires the exact reviewed commits and read-only mode")
+        reviewed_blobs = {
+            "lift-diary-private/account-purge-fk-contract.json": "10c1c3ea429a6c17d2416dc0810eee7b7914bb1f",
+            "lift-diary-private/account-purge.php": "702a903c5f20effc592b22caf9e91712b68790be",
+            "lift-diary-private/equipment-compatibility.php": "0b219573306a70201522448793361d78ef2ff4d8",
+            "lift-diary-private/equipment-compatibility.sql": "2b82cb5d05f8120ea3474d0f6d41dec13b132421",
+            "lift-diary-private/migrate-equipment-compatibility.php": "6fcce3aea731baf10b756b8b9e1b1265a70e53a2",
+        }
+        if os.environ.get("APPLY") != "false" or baseline != reviewed_baseline or target != os.environ["GITHUB_SHA"]:
+            raise RuntimeError("Equipment compatibility Preview requires the exact reviewed baseline and read-only mode")
         subprocess.run(["git","merge-base","--is-ancestor",baseline,target],check=True)
-        old,new=manifest(tree(baseline)),manifest(tree(target))
+        old_tree,new_tree=tree(baseline),tree(target)
+        old,new=manifest(old_tree),manifest(new_tree)
         changed_paths=sorted(name for name in set(old)|set(new) if old.get(name)!=new.get(name))
-        if changed_paths != sorted(reviewed_changed):
-            raise RuntimeError("Equipment compatibility Preview source tree differs from the reviewed file set")
+        if changed_paths != sorted(reviewed_blobs) or any(new_tree.get(name)!=oid for name,oid in reviewed_blobs.items()):
+            raise RuntimeError("Equipment compatibility Preview source tree differs from the reviewed blobs")
         payload.update(baseline_commit=baseline,target_commit=target,baseline=old,target=new,
                        equipment_compatibility_files={name:Path("lift-diary-private",name).read_text(encoding="utf-8")
                            for name in ["migrate-equipment-compatibility.php","storage.php","validation.php","gym.php","equipment-compatibility.php","equipment-compatibility.sql"]})
