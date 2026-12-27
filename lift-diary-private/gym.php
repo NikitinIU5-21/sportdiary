@@ -56,10 +56,28 @@ function gymList(PDO $db,bool $admin,?array $gymIds=null): void {
   foreach(query($db,'SELECT equipment_id,COUNT(*) AS n FROM gym_equipment_instances WHERE archived=0 AND presence_confirmed=1 GROUP BY equipment_id')->fetchAll() as $p)$presence[$p['equipment_id']]=(int)$p['n'];
  }
  $active=gymActiveExercises($db);$machines=[];
+ $requirementsByGym=[];
+ if(!$admin){
+  require_once __DIR__.'/equipment-requirements-matcher.php';
+  foreach($gyms as $gymRow){
+   try{$requirementsByGym[$gymRow['id']]=equipmentRequirementsGymMatches($db,$gymRow['id']);}
+   catch(Throwable $e){error_log('Equipment requirements matcher unavailable: '.$e::class);$requirementsByGym[$gymRow['id']]=['state'=>'invalid','managed'=>[],'matches'=>[]];}
+  }
+ }
  foreach($gyms as &$g){$g['archived']=(bool)$g['archived'];$g['revision']=(int)$g['revision'];}unset($g);
  foreach($rows as $r){$data=json_decode($r['data'],true,flags:JSON_THROW_ON_ERROR);
   if(!$admin&&$presence!==null)$data['quantity']=min((int)$data['quantity'],$presence[$r['id']]??0);
-  if(!$admin)$data['exerciseIds']=!empty($data['verified'])?array_values(array_filter($data['exerciseIds'],fn($id)=>isset($active[$id]))):[];
+  if(!$admin){
+   $compat=$requirementsByGym[$r['gym_id']]??['state'=>'pending','managed'=>[],'matches'=>[]];
+   if($compat['state']==='invalid')$data['exerciseIds']=[];
+   else{
+    $managed=array_fill_keys($compat['managed'],true);
+    $data['exerciseIds']=!empty($data['verified'])?array_values(array_filter($data['exerciseIds'],fn($id)=>isset($active[$id])&&!isset($managed[$id]))):[];
+    foreach($compat['matches'] as $exerciseId=>$match)
+     if(isset($active[$exerciseId])&&in_array($r['id'],$match['equipment_ids'],true))$data['exerciseIds'][]=$exerciseId;
+    $data['exerciseIds']=array_values(array_unique($data['exerciseIds']));
+   }
+  }
   $machines[]=$data+['id'=>$r['id'],'gymId'=>$r['gym_id'],'archived'=>(bool)$r['archived'],'revision'=>(int)$r['revision'],'photoCount'=>(int)$r['photo_count']];
  }
  if(!$admin){
