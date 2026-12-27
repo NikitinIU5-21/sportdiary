@@ -1,0 +1,1577 @@
+{
+  "status": "review_only_not_for_import",
+  "version": "0.1",
+  "source_commit": "cca28ecd5eb6fa9abd27cc744035cc9da5232fb6",
+  "sources": {
+    "inventory": {
+      "path": "scripts/gym-inventory-005-028.json",
+      "blob": "4f54756d5baec6052893559fa59410a542b3dded"
+    },
+    "matrix": {
+      "path": "docs/equipment-equipment-mode-matrix-draft-2026-12-27.json",
+      "blob": "beb6cf6aabb54e099ee1360a3f711286dd7807e5",
+      "version": "0.5-draft"
+    },
+    "exercise_mapping": {
+      "path": "docs/equipment-exercise-pattern-mapping-draft-2026-12-27.json",
+      "blob": "e71a2ba0bdc5e15f99e6f51a71b0c22bec446acc"
+    }
+  },
+  "evidence_limit": "Repository inventory snapshot only. No live inventory, photo, manufacturer manual or independent physical inspection in this review. verified=true is not mode/compatibility approval.",
+  "excluded": [
+    "boomerang-011",
+    "boomerang-015"
+  ],
+  "profiles": [
+    {
+      "equipment_id": "boomerang-005",
+      "profile_candidate": "capability_boomerang-005",
+      "profile_kind": "capability_class",
+      "equipment_role": "resistance_machine",
+      "resistance_source": "built_in_resistance",
+      "inventory_evidence": {
+        "name": "HOIST HD-1500 — мультижим",
+        "brand": "HOIST",
+        "model": "HD-1500 Multi-Press",
+        "notes": "21 позиция; таблица производителя различает горизонтальный и нейтральный хват. Номинал в фунтах, фактическое усилие зависит от хвата.",
+        "setup": "Настроить сиденье и рычаг под выбранное движение.",
+        "resistance": "Весовой стек",
+        "verified": true,
+        "quantity": 1
+      },
+      "approval_status": "pending_super_admin",
+      "modes": [
+        {
+          "mode_id": "horizontal_press",
+          "name": "Горизонтальный жим",
+          "review_route": "candidate",
+          "physical_check": "Рабочая траектория вперёд на уровне груди; опора спины. Отдельно проверить положение рычагов для этого режима.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "upper_horizontal_push"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "default-chest-press",
+              "exercise_name": "Жим от груди в тренажёре",
+              "pattern_hypothesis": "upper_horizontal_push",
+              "technique_evidence": "Настрой сиденье так, чтобы рукояти оказались примерно на уровне середины груди.\nУпрись стопами в пол, спиной в спинку и возьмись за рукояти.\nВыжми рукояти вперёд без рывка, не поднимая плечи к ушам.\nВерни рукояти до комфортного растяжения груди и сохраняй опору спиной.",
+              "review_status": "pending_super_admin",
+              "route": "candidate",
+              "exercise_specific_check": "Рабочая траектория вперёд на уровне груди; опора спины. Отдельно проверить положение рычагов для этого режима.",
+              "approved": false
+            }
+          ]
+        },
+        {
+          "mode_id": "incline_press",
+          "name": "Наклонный жим вверх",
+          "review_route": "hold",
+          "physical_check": "Карточка мультижима не доказывает восходящую траекторию. Фото/инструкция конкретного положения рычагов и спинки.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "upper_incline_push"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "gym-lever-incline-press",
+              "exercise_name": "Жим на верх груди в рычажном тренажёре",
+              "pattern_hypothesis": "upper_incline_push",
+              "technique_evidence": "Выберите тренажёр с восходящей траекторией жима. Настройте сиденье, прижмите спину к опоре, поставьте стопы на пол. Выжмите рукояти вперёд-вверх без рывка и плавно верните до комфортного растяжения. Не переносите рабочий вес с другого тренажёра без проверки.",
+              "review_status": "pending_super_admin",
+              "route": "hold",
+              "exercise_specific_check": "Карточка мультижима не доказывает восходящую траекторию. Фото/инструкция конкретного положения рычагов и спинки.",
+              "approved": false
+            }
+          ]
+        },
+        {
+          "mode_id": "vertical_press",
+          "name": "Вертикальный жим",
+          "review_route": "hold",
+          "physical_check": "Карточка мультижима не доказывает жим над головой. Проверить самостоятельный режим, положение сиденья и амплитуду.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "upper_vertical_push"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "ext-cf65d9d6cb775e113868",
+              "exercise_name": "Жим в тренажёре на плечи",
+              "pattern_hypothesis": "upper_vertical_push",
+              "technique_evidence": "Настройте сиденье, возьмите рукояти у плеч. Выжмите вверх и опустите в комфортной амплитуде.",
+              "review_status": "pending_super_admin",
+              "route": "hold",
+              "exercise_specific_check": "Карточка мультижима не доказывает жим над головой. Проверить самостоятельный режим, положение сиденья и амплитуду.",
+              "approved": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "equipment_id": "boomerang-006",
+      "profile_candidate": "capability_boomerang-006",
+      "profile_kind": "capability_class",
+      "equipment_role": "resistance_machine",
+      "resistance_source": "linear_carriage",
+      "inventory_evidence": {
+        "name": "Наклонная линейная тяга с упором грудью",
+        "brand": "",
+        "model": "Incline Linear Row",
+        "notes": "Масса каретки и угол неизвестны.",
+        "setup": "Стопы на платформе, грудь на опоре; плавно тянуть рукояти.",
+        "resistance": "Свободные диски",
+        "verified": true,
+        "quantity": 1
+      },
+      "approval_status": "pending_super_admin",
+      "modes": [
+        {
+          "mode_id": "chest_supported_horizontal_row",
+          "name": "Горизонтальная тяга с упором грудью",
+          "review_route": "compound",
+          "physical_check": "Платформа, нагрудная опора, линейный ход рукоятей к туловищу, направление каретки; отдельно проверить совместимые диски для нагруженного варианта.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "upper_horizontal_pull"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "gym-linear-chest-supported-row",
+              "exercise_name": "Тяга с упором грудью на линейном тренажёре",
+              "pattern_hypothesis": "upper_horizontal_pull",
+              "technique_evidence": "Встаньте на платформу, прижмите грудь к опоре. Потяните рукояти к туловищу, плавно верните без рывка.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "Платформа, нагрудная опора, линейный ход рукоятей к туловищу, направление каретки; отдельно проверить совместимые диски для нагруженного варианта.",
+              "approved": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "equipment_id": "boomerang-007",
+      "profile_candidate": "capability_boomerang-007",
+      "profile_kind": "capability_class",
+      "equipment_role": "resistance_machine",
+      "resistance_source": "weight_stack",
+      "inventory_evidence": {
+        "name": "Life Fitness — жим от груди сидя",
+        "brand": "Life Fitness",
+        "model": "Chest Press",
+        "notes": "Отметки 5–131, добавочный груз 2.5; единицы уточнить.",
+        "setup": "Рукояти на высоте середины груди, спина на опоре.",
+        "resistance": "Весовой стек",
+        "verified": true,
+        "quantity": 1
+      },
+      "approval_status": "pending_super_admin",
+      "modes": [
+        {
+          "mode_id": "seated_chest_press",
+          "name": "Жим от груди сидя",
+          "review_route": "candidate",
+          "physical_check": "Рукояти на середине груди и опора спины; проверить фактический ход вперёд.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "upper_horizontal_push"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "default-chest-press",
+              "exercise_name": "Жим от груди в тренажёре",
+              "pattern_hypothesis": "upper_horizontal_push",
+              "technique_evidence": "Настрой сиденье так, чтобы рукояти оказались примерно на уровне середины груди.\nУпрись стопами в пол, спиной в спинку и возьмись за рукояти.\nВыжми рукояти вперёд без рывка, не поднимая плечи к ушам.\nВерни рукояти до комфортного растяжения груди и сохраняй опору спиной.",
+              "review_status": "pending_super_admin",
+              "route": "candidate",
+              "exercise_specific_check": "Рукояти на середине груди и опора спины; проверить фактический ход вперёд.",
+              "approved": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "equipment_id": "boomerang-008",
+      "profile_candidate": "capability_boomerang-008",
+      "profile_kind": "capability_class",
+      "equipment_role": "resistance_machine",
+      "resistance_source": "plate_loaded_lever",
+      "inventory_evidence": {
+        "name": "Hammer Strength — пуловер",
+        "brand": "Hammer Strength",
+        "model": "PL-PO (предварительно)",
+        "notes": "Начальное сопротивление экземпляра неизвестно.",
+        "setup": "Настроить сиденье, пояс и локтевые упоры; плавное движение.",
+        "resistance": "Свободные диски",
+        "verified": true,
+        "quantity": 1
+      },
+      "approval_status": "pending_super_admin",
+      "modes": [
+        {
+          "mode_id": "lever_pullover",
+          "name": "Пуловер рычажный",
+          "review_route": "compound",
+          "physical_check": "Локтевые упоры, пояс, дуга движения плеча к туловищу; отдельно проверить диски для нагруженного варианта.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "shoulder_extension"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "gym-lever-pullover",
+              "exercise_name": "Пуловер в рычажном тренажёре",
+              "pattern_hypothesis": "shoulder_extension",
+              "technique_evidence": "Настройте сиденье и пояс, расположите локти на упорах. Опустите рычаг к туловищу по дуге, плавно верните в комфортной амплитуде.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "Локтевые упоры, пояс, дуга движения плеча к туловищу; отдельно проверить диски для нагруженного варианта.",
+              "approved": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "equipment_id": "boomerang-009",
+      "profile_candidate": "capability_boomerang-009",
+      "profile_kind": "capability_class",
+      "equipment_role": "resistance_machine",
+      "resistance_source": "lever_resistance",
+      "inventory_evidence": {
+        "name": "Рычажная тяга сидя с упором грудью",
+        "brand": "",
+        "model": "Plate Loaded Seated Row",
+        "notes": "Нейтральный и прямой хват; независимость рычагов не подтверждена.",
+        "setup": "Настроить сиденье и упор, тянуть без раскачивания.",
+        "resistance": "Свободные диски",
+        "verified": true,
+        "quantity": 1
+      },
+      "approval_status": "pending_super_admin",
+      "modes": [
+        {
+          "mode_id": "seated_lever_row_unverified",
+          "name": "Рычажная тяга сидя",
+          "review_route": "hold",
+          "physical_check": "Опора груди и тяга к туловищу описаны; проверить геометрию, рычаги и уточнить слишком общую карточку упражнения. Диски отдельно.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "ext-ad53b953d70798b69014",
+              "exercise_name": "Тяга на рычажном тренажёре",
+              "pattern_hypothesis": "upper_horizontal_pull",
+              "technique_evidence": "Настройте сиденье и опоры рычажного тренажёра. Тяните рукояти к туловищу и контролируйте возврат.",
+              "review_status": "pending_super_admin",
+              "route": "hold",
+              "exercise_specific_check": "Уточнить карточку техники и траекторию. Одинаковая широкая группа мышц не основание для связи.",
+              "approved": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "equipment_id": "boomerang-010",
+      "profile_candidate": "capability_boomerang-010",
+      "profile_kind": "capability_class",
+      "equipment_role": "resistance_machine",
+      "resistance_source": "weight_stack_or_lever",
+      "inventory_evidence": {
+        "name": "Бабочка / обратная бабочка",
+        "brand": "Flex Fitness (предварительно)",
+        "model": "Pec Fly / Rear Delt",
+        "notes": "Локальная шкала 5–100, заводские отметки расходятся.",
+        "setup": "Настроить сиденье и исходное положение рычагов под режим.",
+        "resistance": "Весовой стек",
+        "verified": true,
+        "quantity": 1
+      },
+      "approval_status": "pending_super_admin",
+      "modes": [
+        {
+          "mode_id": "pec_fly",
+          "name": "Сведение рук",
+          "review_route": "candidate",
+          "physical_check": "Спиной к опоре; сведение рычагов по дуге перед грудью. Проверить стартовые положения.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "shoulder_horizontal_adduction"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "default-pec-deck",
+              "exercise_name": "Сведение рук в тренажёре",
+              "pattern_hypothesis": "shoulder_horizontal_adduction",
+              "technique_evidence": "Отрегулируй сиденье, чтобы рукояти были примерно на уровне груди.\nОпирайся спиной на спинку и слегка согни локти.\nСведи рукояти по дуге перед грудью, не поднимая плечи.\nПлавно разведи руки до комфортного растяжения, сохраняя опору спиной.",
+              "review_status": "pending_super_admin",
+              "route": "candidate",
+              "exercise_specific_check": "Спиной к опоре; сведение рычагов по дуге перед грудью. Проверить стартовые положения.",
+              "approved": false
+            }
+          ]
+        },
+        {
+          "mode_id": "rear_delt_fly",
+          "name": "Обратные разведения",
+          "review_route": "candidate",
+          "physical_check": "Лицом к опоре; обратное разведение на высоте плеч. Проверить предусмотренную перестановку.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "shoulder_horizontal_abduction"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "default-reverse-pec-deck",
+              "exercise_name": "Обратные разведения в тренажёре",
+              "pattern_hypothesis": "shoulder_horizontal_abduction",
+              "technique_evidence": "Сядь лицом к спинке и настрой рукояти примерно на уровне плеч.\nУпрись грудью в опору и слегка согни локти.\nРазведи руки назад по дуге, не поднимая плечи к ушам.\nПлавно верни рукояти к исходному положению без удара груза.",
+              "review_status": "pending_super_admin",
+              "route": "candidate",
+              "exercise_specific_check": "Лицом к опоре; обратное разведение на высоте плеч. Проверить предусмотренную перестановку.",
+              "approved": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "equipment_id": "boomerang-012",
+      "profile_candidate": "capability_boomerang-012",
+      "profile_kind": "capability_class",
+      "equipment_role": "assisted_bodyweight_machine",
+      "resistance_source": "counterweight_assistance",
+      "inventory_evidence": {
+        "name": "Гравитрон — подтягивания и брусья",
+        "brand": "",
+        "model": "Assisted Pull-Up / Dip",
+        "notes": "Противовес 5–90, шаг 5; единицы не подтверждены. Больше помощи — легче.",
+        "setup": "Выбрать помощь, контролировать подвижную платформу при входе и выходе.",
+        "resistance": "Весовой стек",
+        "verified": true,
+        "quantity": 1
+      },
+      "approval_status": "pending_super_admin",
+      "modes": [
+        {
+          "mode_id": "assisted_pullup",
+          "name": "Подтягивания с противовесом",
+          "review_route": "candidate",
+          "physical_check": "Перекладина и подвижная опора; проверить направление противовеса, доступный хват и платформу.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "upper_vertical_pull"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "default-assisted-pullup",
+              "exercise_name": "Подтягивания в гравитроне",
+              "pattern_hypothesis": "upper_vertical_pull",
+              "technique_evidence": "Выбери противовес и поставь колени или стопы на опору гравитрона.\nИз выпрямленных рук потяни локти вниз и подними грудь к перекладине.\nПлавно опустись до выпрямления рук, удерживая опору под контролем.\nВ дневнике записывай выбранный противовес. Чем он больше, тем легче подтягиваться.",
+              "review_status": "pending_super_admin",
+              "route": "candidate",
+              "exercise_specific_check": "Перекладина и подвижная опора; проверить направление противовеса, доступный хват и платформу.",
+              "approved": false
+            }
+          ]
+        },
+        {
+          "mode_id": "assisted_dip",
+          "name": "Отжимания на брусьях с противовесом",
+          "review_route": "candidate",
+          "physical_check": "Брусья и подвижная опора противовеса; проверить реальную конфигурацию отдельно от подтягивания.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "upper_closed_chain_dip"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "gym-assisted-dip",
+              "exercise_name": "Отжимания на брусьях в гравитроне",
+              "pattern_hypothesis": "upper_closed_chain_dip",
+              "technique_evidence": "Выберите противовес, контролируйте платформу, плавно согните и разогните руки. Записывайте помощь, а не дополнительное отягощение.",
+              "review_status": "pending_super_admin",
+              "route": "candidate",
+              "exercise_specific_check": "Брусья и подвижная опора противовеса; проверить реальную конфигурацию отдельно от подтягивания.",
+              "approved": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "equipment_id": "boomerang-013",
+      "profile_candidate": "capability_boomerang-013",
+      "profile_kind": "capability_class",
+      "equipment_role": "support_equipment",
+      "resistance_source": "no_intrinsic_resistance",
+      "inventory_evidence": {
+        "name": "Скамья Скотта",
+        "brand": "",
+        "model": "Preacher Curl Bench",
+        "notes": "Регулируемое сиденье, упор плеч и держатели грифа.",
+        "setup": "Настроить сиденье, не отрывать плечи от подушки.",
+        "resistance": "Свободные веса",
+        "verified": true,
+        "quantity": 1
+      },
+      "approval_status": "pending_super_admin",
+      "modes": [
+        {
+          "mode_id": "preacher_curl_support",
+          "name": "Скамья Скотта — опора для сгибаний",
+          "review_route": "compound",
+          "physical_check": "Упор плеча и регулируемое сиденье; требуется отдельный источник сопротивления согласно технике.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "elbow_flexion"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "default-preacher-curl",
+              "exercise_name": "Сгибание рук на скамье Скотта",
+              "pattern_hypothesis": "elbow_flexion",
+              "technique_evidence": "Настрой сиденье так, чтобы верх рук полностью лежал на подушке скамьи Скотта.\nВозьми EZ-гриф снизу и согни локти, не отрывая плеч от опоры.\nМедленно опусти гриф почти до выпрямления локтей.\nНачинай следующий повтор плавно, без отбива или рывка снизу.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "1 скамья Скотта + 1 подходящая EZ-штанга (либо отдельный EZ-гриф с подтверждёнными совместимыми дисками и замками для нагруженного варианта).",
+              "approved": false
+            },
+            {
+              "exercise_id": "ext-ce146a95c50a0568713f",
+              "exercise_name": "Сгибание руки с гантелью на скамье Скотта",
+              "pattern_hypothesis": "elbow_flexion",
+              "technique_evidence": "Оприте плечо на скамью Скотта. Согните локоть с гантелью и медленно разогните.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "1 скамья Скотта + 1 гантель.",
+              "approved": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "equipment_id": "boomerang-014",
+      "profile_candidate": "capability_boomerang-014",
+      "profile_kind": "capability_class",
+      "equipment_role": "resistance_machine",
+      "resistance_source": "plate_loaded_sled",
+      "inventory_evidence": {
+        "name": "HOIST — гакк-приседания",
+        "brand": "HOIST",
+        "model": "Hack Squat",
+        "notes": "Артикул и масса пустой каретки не подтверждены.",
+        "setup": "Проверить стопоры; сохранять опору спины и стоп.",
+        "resistance": "Свободные диски",
+        "verified": true,
+        "quantity": 1
+      },
+      "approval_status": "pending_super_admin",
+      "modes": [
+        {
+          "mode_id": "hack_squat",
+          "name": "Гакк-присед",
+          "review_route": "compound",
+          "physical_check": "Плечевые и спинные упоры, платформа, ход каретки, стопоры; диски для нагруженного варианта отдельно.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "squat"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "default-hack-squat",
+              "exercise_name": "Гакк-приседания",
+              "pattern_hypothesis": "squat",
+              "technique_evidence": "Обопрись спиной и плечами о подушки тренажёра. Поставь стопы на платформу.\nСними стопоры и плавно сгибай колени, направляя их по линии носков.\nОпустись настолько, насколько можешь сохранять опору спиной и всей стопой.\nОттолкнись платформой и выпрями ноги без резкого запирания коленей.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "Плечевые и спинные упоры, платформа, ход каретки, стопоры; диски для нагруженного варианта отдельно.",
+              "approved": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "equipment_id": "boomerang-016",
+      "profile_candidate": "capability_boomerang-016",
+      "profile_kind": "capability_class",
+      "equipment_role": "resistance_machine",
+      "resistance_source": "weight_stack_cable",
+      "inventory_evidence": {
+        "name": "Верхний блок — вертикальная тяга",
+        "brand": "",
+        "model": "Lat Pulldown",
+        "notes": "Шкала до 100, шаг 5, минимум и единицы уточнить.",
+        "setup": "Зафиксировать бёдра, тянуть к груди, плавно возвращать.",
+        "resistance": "Весовой стек",
+        "verified": true,
+        "quantity": 1
+      },
+      "approval_status": "pending_super_admin",
+      "modes": [
+        {
+          "mode_id": "lat_pulldown",
+          "name": "Вертикальная тяга верхнего блока",
+          "review_route": "compound",
+          "physical_check": "Верхний трос, фиксация бёдер; для каждого хвата подтвердить отдельную подходящую рукоять.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "upper_vertical_pull"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "pulldown",
+              "exercise_name": "Тяга верхнего блока",
+              "pattern_hypothesis": "upper_vertical_pull",
+              "technique_evidence": "Зафиксируй бёдра под валиком и возьмись за рукоять хватом сверху чуть шире плеч.\nСлегка отклонись назад и потяни локти вниз к бокам.\nПодведи рукоять к верхней части груди, сохраняя положение корпуса.\nПлавно выпрями руки и не тяни рукоять за голову.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "1 станция верхней тяги + 1 подходящая рукоять для хвата сверху.",
+              "approved": false
+            },
+            {
+              "exercise_id": "ext-ef53eae2a2b7befb88bd",
+              "exercise_name": "Тяга верхнего блока к груди широким хватом",
+              "pattern_hypothesis": "upper_vertical_pull",
+              "technique_evidence": "Возьмитесь за широкую рукоять верхнего блока. Потяните к верхней части груди и плавно верните вверх.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "1 станция + 1 широкая рукоять.",
+              "approved": false
+            },
+            {
+              "exercise_id": "default-neutral-pulldown",
+              "exercise_name": "Тяга верхнего блока нейтральным хватом",
+              "pattern_hypothesis": "upper_vertical_pull",
+              "technique_evidence": "Установи рукоять, при которой ладони смотрят друг на друга, и зафиксируй бёдра.\nСлегка отклони корпус и направь локти вниз вдоль боков.\nПодведи рукоять к верхней части груди в комфортной амплитуде.\nПлавно выпрями руки, удерживая корпус без раскачки.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "1 станция + 1 рукоять нейтрального хвата.",
+              "approved": false
+            },
+            {
+              "exercise_id": "ext-04a256e1603d780e64b4",
+              "exercise_name": "Тяга верхнего блока одной рукой",
+              "pattern_hypothesis": "upper_vertical_pull",
+              "technique_evidence": "Сядьте у верхнего блока с одиночной рукоятью. Потяните локоть вниз к боку и верните руку вверх.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "1 станция + 1 одиночная рукоять.",
+              "approved": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "equipment_id": "boomerang-017",
+      "profile_candidate": "capability_boomerang-017",
+      "profile_kind": "capability_class",
+      "equipment_role": "support_equipment",
+      "resistance_source": "no_intrinsic_resistance",
+      "inventory_evidence": {
+        "name": "Регулируемая универсальная скамья",
+        "brand": "",
+        "model": "",
+        "notes": "7 отверстий спинки и 3 сиденья; углы не подтверждены.",
+        "setup": "Проверить фиксацию штифтов и устойчивость; регулировать без нагрузки.",
+        "resistance": "Свободные веса",
+        "verified": true,
+        "quantity": 1
+      },
+      "approval_status": "pending_super_admin",
+      "modes": [
+        {
+          "mode_id": "adjustable_bench_support",
+          "name": "Регулируемая скамья — опора",
+          "review_route": "compound",
+          "physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "upper_horizontal_push",
+            "upper_incline_push",
+            "shoulder_horizontal_adduction",
+            "upper_horizontal_pull",
+            "upper_vertical_push",
+            "elbow_flexion",
+            "elbow_extension"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "default-dumbbell-bench",
+              "exercise_name": "Жим гантелей лёжа",
+              "pattern_hypothesis": "upper_horizontal_push",
+              "technique_evidence": "Ляг на горизонтальную скамью, поставь стопы на пол и сведи лопатки.\nОпускай гантели по сторонам груди, держа предплечья примерно вертикально.\nВыжми гантели вверх над грудью по сходящейся траектории.\nСохраняй опору плечами и тазом. Не сталкивай гантели вверху.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "1 горизонтальная скамья + 2 отдельные гантели, подходящие как пара.",
+              "approved": false
+            },
+            {
+              "exercise_id": "default-incline-dumbbell",
+              "exercise_name": "Жим гантелей на наклонной скамье",
+              "pattern_hypothesis": "upper_incline_push",
+              "technique_evidence": "Установи спинку под углом около 30° и поставь стопы на пол.\nОпускай гантели по сторонам верхней части груди, удерживая запястья над локтями.\nВыжми гантели вверх, слегка сближая их над грудью.\nСохраняй опору на спинку и избегай чрезмерного прогиба в пояснице.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "1 скамья с подтверждённым наклоном около 30° + 2 отдельные подходящие гантели.",
+              "approved": false
+            },
+            {
+              "exercise_id": "default-dumbbell-fly",
+              "exercise_name": "Разведение гантелей лёжа",
+              "pattern_hypothesis": "shoulder_horizontal_adduction",
+              "technique_evidence": "Ляг на скамью и подними гантели над грудью ладонями друг к другу.\nСлегка согни локти и сохраняй этот угол по ходу движения.\nРазводи руки по дуге до комфортного растяжения груди.\nПо той же дуге сведи гантели над грудью. Избегай глубокого провала плеч.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "1 горизонтальная скамья + 2 отдельные подходящие гантели.",
+              "approved": false
+            },
+            {
+              "exercise_id": "default-dumbbell-row",
+              "exercise_name": "Тяга гантели одной рукой",
+              "pattern_hypothesis": "upper_horizontal_pull",
+              "technique_evidence": "Обопрись рукой и коленом на скамью. Вторую стопу поставь на пол.\nУдерживай спину ровно и веди локоть рабочей руки к тазу.\nПодтяни гантель к боку без разворота плеч и таза.\nПлавно опусти гантель, затем повтори с другой стороны.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "1 устойчивая скамья + 1 гантель.",
+              "approved": false
+            },
+            {
+              "exercise_id": "default-seated-dumbbell-press",
+              "exercise_name": "Жим гантелей сидя",
+              "pattern_hypothesis": "upper_vertical_push",
+              "technique_evidence": "Сядь со спинкой почти вертикально, поставь стопы на пол и подними гантели к плечам.\nДержи локти чуть впереди корпуса и выжми гантели над головой.\nСохраняй опору спиной и не своди гантели ударом.\nПлавно опусти гантели до уровня плеч или до комфортной глубины.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "1 скамья с почти вертикальной спинкой + 2 отдельные подходящие гантели.",
+              "approved": false
+            },
+            {
+              "exercise_id": "default-incline-dumbbell-curl",
+              "exercise_name": "Сгибание рук с гантелями на наклонной скамье",
+              "pattern_hypothesis": "elbow_flexion",
+              "technique_evidence": "Установи спинку под углом 45–60°, обопрись спиной и опусти руки по бокам.\nСогни локти, разворачивая ладони вверх по ходу подъёма.\nДержи плечи на месте и не выводи локти вперёд.\nПлавно опусти гантели до комфортного растяжения.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "1 скамья с подтверждённым диапазоном 45–60° + 2 отдельные гантели для описанного двуручного варианта.",
+              "approved": false
+            },
+            {
+              "exercise_id": "default-skullcrusher",
+              "exercise_name": "Французский жим лёжа",
+              "pattern_hypothesis": "elbow_extension",
+              "technique_evidence": "Ляг на скамью и подними EZ-гриф над плечами. Слегка наклони плечи к голове.\nСгибай локти, плавно опуская гриф к макушке или чуть за неё.\nСохраняй положение плеч и не разводи локти резко в стороны.\nРазогни руки до исходного положения без рывка.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "1 горизонтальная скамья + 1 подходящая EZ-штанга либо EZ-гриф с соответствующими дисками/замками при нагрузке; не считать агрегат 015 доступным грифом.",
+              "approved": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "equipment_id": "boomerang-018",
+      "profile_candidate": "capability_boomerang-018",
+      "profile_kind": "capability_class",
+      "equipment_role": "resistance_machine",
+      "resistance_source": "weight_stack_or_lever",
+      "inventory_evidence": {
+        "name": "CYBEX VR2 — горизонтальная тяга / задние дельты",
+        "brand": "CYBEX",
+        "model": "VR2 Dual Axis Row / Rear Delt",
+        "notes": "10–290, шаг 20; вероятно lb, единицы уточнить. Для задних дельт существенно меньшее сопротивление.",
+        "setup": "Горизонтальные рукояти на уровне плеч; грудь на опоре.",
+        "resistance": "Весовой стек",
+        "verified": true,
+        "quantity": 1
+      },
+      "approval_status": "pending_super_admin",
+      "modes": [
+        {
+          "mode_id": "horizontal_row",
+          "name": "Горизонтальная тяга",
+          "review_route": "hold",
+          "physical_check": "Грудная опора и горизонтальная тяга; проверить линию локтей и рукояти, уточнить общую карточку упражнения.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "ext-ad53b953d70798b69014",
+              "exercise_name": "Тяга на рычажном тренажёре",
+              "pattern_hypothesis": "upper_horizontal_pull",
+              "technique_evidence": "Настройте сиденье и опоры рычажного тренажёра. Тяните рукояти к туловищу и контролируйте возврат.",
+              "review_status": "pending_super_admin",
+              "route": "hold",
+              "exercise_specific_check": "Уточнить карточку техники и траекторию. Одинаковая широкая группа мышц не основание для связи.",
+              "approved": false
+            }
+          ]
+        },
+        {
+          "mode_id": "rear_delt",
+          "name": "Обратное разведение на заднюю дельту",
+          "review_route": "candidate",
+          "physical_check": "Положение рукоятей и движение локтей наружу на уровне плеч; отличить от обычной тяги и обратной бабочки.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "shoulder_horizontal_abduction"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "gym-dual-axis-rear-delt-row",
+              "exercise_name": "Тяга на задние дельты в рычажном тренажёре",
+              "pattern_hypothesis": "shoulder_horizontal_abduction",
+              "technique_evidence": "Прижмите грудь к опоре, возьмитесь за горизонтальные рукояти. Ведите локти наружу и назад на уровне плеч; используйте меньший вес, чем при обычной тяге.",
+              "review_status": "pending_super_admin",
+              "route": "candidate",
+              "exercise_specific_check": "Положение рукоятей и движение локтей наружу на уровне плеч; отличить от обычной тяги и обратной бабочки.",
+              "approved": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "equipment_id": "boomerang-019",
+      "profile_candidate": "capability_boomerang-019",
+      "profile_kind": "capability_class",
+      "equipment_role": "guided_barbell_machine",
+      "resistance_source": "guided_external_load",
+      "inventory_evidence": {
+        "name": "Машина Смита",
+        "brand": "",
+        "model": "Smith Machine",
+        "notes": "Маркировка 18 кг; значение начального сопротивления требует проверки.",
+        "setup": "Проверить ограничители и крюки, симметрично установить диски.",
+        "resistance": "Свободные диски",
+        "verified": true,
+        "quantity": 1
+      },
+      "approval_status": "pending_super_admin",
+      "modes": [
+        {
+          "mode_id": "smith_horizontal_press",
+          "name": "Жим лёжа в Смите",
+          "review_route": "compound",
+          "physical_check": "Фиксированная траектория грифа и ограничители; отдельная горизонтальная скамья и совместимые диски при нагрузке.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "upper_horizontal_push"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "ext-bf79ab56edbe2ead7eb6",
+              "exercise_name": "Жим в Смите лёжа",
+              "pattern_hypothesis": "upper_horizontal_push",
+              "technique_evidence": "Настройте скамью и ограничители Смита. Опустите гриф к груди и выжмите вверх без отбива.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "Фиксированная траектория грифа и ограничители; отдельная горизонтальная скамья и совместимые диски при нагрузке.",
+              "approved": false
+            }
+          ]
+        },
+        {
+          "mode_id": "smith_incline_press",
+          "name": "Наклонный жим в Смите",
+          "review_route": "compound",
+          "physical_check": "Направляющие и ограничители; отдельная наклонная скамья подходящего угла и диски при нагрузке.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "upper_incline_push"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "ext-f004d6751cf05b29e7a8",
+              "exercise_name": "Жим в Смите на наклонной скамье",
+              "pattern_hypothesis": "upper_incline_push",
+              "technique_evidence": "Наклоните скамью и настройте ограничители. Опустите гриф к верхней части груди, затем выжмите вверх.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "Направляющие и ограничители; отдельная наклонная скамья подходящего угла и диски при нагрузке.",
+              "approved": false
+            }
+          ]
+        },
+        {
+          "mode_id": "smith_squat",
+          "name": "Присед в Смите",
+          "review_route": "compound",
+          "physical_check": "Гриф на направляющих, ход и стопоры, безопасная позиция стоп; отдельно диски при нагрузке.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "squat"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "ext-dfdc79caf76cced79ff6",
+              "exercise_name": "Приседания в Смите",
+              "pattern_hypothesis": "squat",
+              "technique_evidence": "Настройте высоту грифа и ограничители Смита. Присядьте в комфортной глубине и встаньте.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "Гриф на направляющих, ход и стопоры, безопасная позиция стоп; отдельно диски при нагрузке.",
+              "approved": false
+            }
+          ]
+        },
+        {
+          "mode_id": "smith_vertical_press",
+          "name": "Вертикальный жим в Смите",
+          "review_route": "compound",
+          "physical_check": "Направляющие и ограничители; отдельная подходящая скамья для сидячего жима и диски при нагрузке.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "upper_vertical_push"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "ext-e8e7eba9407529011c43",
+              "exercise_name": "Жим в Смите сидя",
+              "pattern_hypothesis": "upper_vertical_push",
+              "technique_evidence": "Настройте скамью и ограничители Смита. Выжмите гриф от плеч вверх, затем опустите.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "Направляющие и ограничители; отдельная подходящая скамья для сидячего жима и диски при нагрузке.",
+              "approved": false
+            }
+          ]
+        },
+        {
+          "mode_id": "smith_split_squat",
+          "name": "Сплит-присед в Смите",
+          "review_route": "compound",
+          "physical_check": "Направляющие, стопоры, доступное пространство для разножки; диски при нагрузке.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "single_leg_squat"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "ext-683a0db86f4ce21390e0",
+              "exercise_name": "Сплит-приседания в Смите",
+              "pattern_hypothesis": "single_leg_squat",
+              "technique_evidence": "Настройте ограничители Смита, встаньте в разножку. Согните оба колена и поднимитесь.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "Направляющие, стопоры, доступное пространство для разножки; диски при нагрузке.",
+              "approved": false
+            }
+          ]
+        },
+        {
+          "mode_id": "smith_reverse_lunge",
+          "name": "Выпад назад в Смите",
+          "review_route": "compound",
+          "physical_check": "Направляющие, стопоры и свободное место для шага назад; диски при нагрузке.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "lunge"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "ext-3891a46dc4129ba35d76",
+              "exercise_name": "Выпады назад в Смите",
+              "pattern_hypothesis": "lunge",
+              "technique_evidence": "Настройте ограничения Смита, шагните назад. Согните оба колена и вернитесь, устойчиво опираясь на стопу.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "Направляющие, стопоры и свободное место для шага назад; диски при нагрузке.",
+              "approved": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "equipment_id": "boomerang-020",
+      "profile_candidate": "capability_boomerang-020",
+      "profile_kind": "capability_class",
+      "equipment_role": "bodyweight_station",
+      "resistance_source": "bodyweight",
+      "inventory_evidence": {
+        "name": "Турник, брусья и пресс",
+        "brand": "",
+        "model": "Power Tower",
+        "notes": "Петли STECTER — аксессуары; без противовеса.",
+        "setup": "Проверить крепления и устойчивость, не раскачиваться.",
+        "resistance": "Собственный вес",
+        "verified": true,
+        "quantity": 1
+      },
+      "approval_status": "pending_super_admin",
+      "modes": [
+        {
+          "mode_id": "pullup",
+          "name": "Подтягивания на турнике",
+          "review_route": "candidate",
+          "physical_check": "Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "upper_vertical_pull"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "ext-b64491861d8ad75533b3",
+              "exercise_name": "Подтягивания широким хватом",
+              "pattern_hypothesis": "upper_vertical_pull",
+              "technique_evidence": "Возьмитесь за перекладину чуть шире плеч. Ведите локти вниз, подтянитесь и плавно опуститесь.",
+              "review_status": "pending_super_admin",
+              "route": "candidate",
+              "exercise_specific_check": "Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект.",
+              "approved": false
+            },
+            {
+              "exercise_id": "ext-f5ab30e9abf389ed364b",
+              "exercise_name": "Подтягивания обратным хватом",
+              "pattern_hypothesis": "upper_vertical_pull",
+              "technique_evidence": "Возьмитесь за перекладину ладонями к себе. Подтянитесь без рывка и опуститесь контролируемо.",
+              "review_status": "pending_super_admin",
+              "route": "candidate",
+              "exercise_specific_check": "Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект.",
+              "approved": false
+            },
+            {
+              "exercise_id": "ext-c1e9a4ec064cb9769069",
+              "exercise_name": "Подтягивания с паузой вверху",
+              "pattern_hypothesis": "upper_vertical_pull",
+              "technique_evidence": "Подтянитесь без рывка, удержитесь короткое время в верхней позиции и плавно опуститесь.",
+              "review_status": "pending_super_admin",
+              "route": "candidate",
+              "exercise_specific_check": "Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект.",
+              "approved": false
+            }
+          ]
+        },
+        {
+          "mode_id": "bodyweight_dip",
+          "name": "Отжимания на брусьях",
+          "review_route": "candidate",
+          "physical_check": "Пара неподвижных брусьев, расстояние и устойчивость, свободная траектория; без противовеса.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "upper_closed_chain_dip"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "ext-b3de4054f2055b6a9fb2",
+              "exercise_name": "Отжимания на брусьях с наклоном корпуса",
+              "pattern_hypothesis": "upper_closed_chain_dip",
+              "technique_evidence": "Опритесь на брусья, слегка наклонитесь вперёд. Согните локти и выжмите корпус вверх без раскачивания.",
+              "review_status": "pending_super_admin",
+              "route": "candidate",
+              "exercise_specific_check": "Пара неподвижных брусьев, расстояние и устойчивость, свободная траектория; без противовеса.",
+              "approved": false
+            },
+            {
+              "exercise_id": "ext-43f76148764efaa39b94",
+              "exercise_name": "Отжимания на брусьях вертикальным корпусом",
+              "pattern_hypothesis": "upper_closed_chain_dip",
+              "technique_evidence": "Опритесь на брусья, держите корпус ближе к вертикали. Согните локти и выжмите себя вверх.",
+              "review_status": "pending_super_admin",
+              "route": "candidate",
+              "exercise_specific_check": "Пара неподвижных брусьев, расстояние и устойчивость, свободная траектория; без противовеса.",
+              "approved": false
+            }
+          ]
+        },
+        {
+          "mode_id": "supported_knee_raise",
+          "name": "Подъём ног/коленей в упоре",
+          "review_route": "hold",
+          "physical_check": "Отдельно различить упор предплечьями/спиной, вис на перекладине и локтевые петли. Не применять один режим ко всем пяти упражнениям.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "hip_flexion"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "default-supported-knee-raise",
+              "exercise_name": "Подъём коленей в упоре",
+              "pattern_hypothesis": "hip_flexion",
+              "technique_evidence": "Обопрись предплечьями и спиной на стойку, плечи удерживай опущенными.\nПодними согнутые колени и немного подкрути таз к рёбрам.\nСделай короткую паузу вверху без маха ногами.\nПлавно опусти ноги и останови раскачку перед следующим повтором.",
+              "review_status": "pending_super_admin",
+              "route": "hold",
+              "exercise_specific_check": "Упор предплечьями и спиной: подтвердить оба упора, не подменять висом.",
+              "approved": false
+            },
+            {
+              "exercise_id": "ext-46c8a914332e7d20d6a3",
+              "exercise_name": "Подъём коленей в висе",
+              "pattern_hypothesis": "hip_flexion",
+              "technique_evidence": "Повисните на перекладине. Поднимите согнутые колени без раскачивания, затем опустите.",
+              "review_status": "pending_super_admin",
+              "route": "hold",
+              "exercise_specific_check": "Вис на перекладине, а не упор. Предложить отдельный режим только после проверки свободного виса.",
+              "approved": false
+            },
+            {
+              "exercise_id": "ext-5774f88170fd48f35367",
+              "exercise_name": "Подъём прямых ног в висе",
+              "pattern_hypothesis": "hip_flexion",
+              "technique_evidence": "Повисните на перекладине. Поднимите прямые ноги в контролируемой амплитуде и опустите без раскачивания.",
+              "review_status": "pending_super_admin",
+              "route": "hold",
+              "exercise_specific_check": "Вис на перекладине и пространство для прямых ног. Не утверждать режим упора.",
+              "approved": false
+            },
+            {
+              "exercise_id": "gym-supported-straight-leg-raise",
+              "exercise_name": "Подъём прямых ног в упоре",
+              "pattern_hypothesis": "hip_flexion",
+              "technique_evidence": "Опритесь предплечьями и спиной. Плавно поднимите ноги с комфортным углом коленей, контролируя таз, затем опустите без раскачивания.",
+              "review_status": "pending_super_admin",
+              "route": "hold",
+              "exercise_specific_check": "Упоры предплечий и спины, свободный ход прямых ног.",
+              "approved": false
+            },
+            {
+              "exercise_id": "gym-ab-strap-knee-raise",
+              "exercise_name": "Подъём коленей в локтевых петлях",
+              "pattern_hypothesis": "hip_flexion",
+              "technique_evidence": "Проверьте крепления петель, разместите в них руки. Поднимите согнутые колени с контролируемым подкручиванием таза и медленно опустите.",
+              "review_status": "pending_super_admin",
+              "route": "hold",
+              "exercise_specific_check": "Перекладина/крепления и две отдельные подтверждённые локтевые петли; описанное наличие петель не равно подтверждённому количеству и состоянию.",
+              "approved": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "equipment_id": "boomerang-021",
+      "profile_candidate": "capability_boomerang-021",
+      "profile_kind": "capability_class",
+      "equipment_role": "resistance_machine",
+      "resistance_source": "weight_stack",
+      "inventory_evidence": {
+        "name": "Сгибание ног лёжа",
+        "brand": "",
+        "model": "Lying Leg Curl",
+        "notes": "Отметки 5–100, шаг 5; единицы уточнить.",
+        "setup": "Совместить ось с коленями, валик над пятками, не отрывать таз.",
+        "resistance": "Весовой стек",
+        "verified": true,
+        "quantity": 1
+      },
+      "approval_status": "pending_super_admin",
+      "modes": [
+        {
+          "mode_id": "lying_leg_curl",
+          "name": "Сгибание колена лёжа",
+          "review_route": "candidate",
+          "physical_check": "Лежачая опора, совпадение коленной оси и рычага, валик над пятками.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "knee_flexion"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "default-leg-curl",
+              "exercise_name": "Сгибание ног лёжа в тренажёре",
+              "pattern_hypothesis": "knee_flexion",
+              "technique_evidence": "Ляг животом на скамью, совмести колени с осью тренажёра и настрой валик над пятками.\nПрижми таз к опоре и потяни пятки к ягодицам.\nОстановись, прежде чем таз начнёт подниматься или поясница прогибаться.\nПлавно выпрями ноги и не бросай груз.",
+              "review_status": "pending_super_admin",
+              "route": "candidate",
+              "exercise_specific_check": "Лежачая опора, совпадение коленной оси и рычага, валик над пятками.",
+              "approved": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "equipment_id": "boomerang-022",
+      "profile_candidate": "capability_boomerang-022",
+      "profile_kind": "capability_class",
+      "equipment_role": "support_and_rack",
+      "resistance_source": "no_intrinsic_resistance",
+      "inventory_evidence": {
+        "name": "Горизонтальная скамья со стойками",
+        "brand": "",
+        "model": "Flat Barbell Bench Press Station",
+        "notes": "Масса грифа неизвестна; страховочные упоры не подтверждены.",
+        "setup": "Проверить высоту крюков, использовать страховщика или подходящие ограничители.",
+        "resistance": "Свободные веса",
+        "verified": true,
+        "quantity": 1
+      },
+      "approval_status": "pending_super_admin",
+      "modes": [
+        {
+          "mode_id": "bench_press_support",
+          "name": "Горизонтальная скамья и стойки",
+          "review_route": "compound",
+          "physical_check": "Горизонтальная скамья и стойки; отдельно совместимый гриф и при нагрузке диски/замки, проверить страховку.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "upper_horizontal_push"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "bench",
+              "exercise_name": "Жим штанги лёжа",
+              "pattern_hypothesis": "upper_horizontal_push",
+              "technique_evidence": "Поставь стопы на пол, сведи лопатки и возьмись за гриф чуть шире плеч.\nНа вдохе опусти гриф к нижней части груди, удерживая запястья над локтями.\nВыжми штангу вверх и немного назад, к линии плеч.\nДержи таз на скамье и не отбивай гриф от груди.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "Станция со стойками + 1 совместимый прямой гриф/штанга; диски и замки для нагруженного разборного варианта; проверка безопасной установки.",
+              "approved": false
+            },
+            {
+              "exercise_id": "default-close-grip-bench",
+              "exercise_name": "Жим штанги узким хватом",
+              "pattern_hypothesis": "upper_horizontal_push",
+              "technique_evidence": "Ляг на скамью, поставь стопы на пол и возьми гриф примерно на ширине плеч.\nПлавно опусти гриф к нижней части груди, удерживая локти ближе к бокам.\nСохраняй запястья над предплечьями и не отбивай гриф от груди.\nВыжми штангу вверх, удерживая лопатки и таз на скамье.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "Станция со стойками + 1 совместимый прямой гриф/штанга, возможность узкого хвата; диски и замки для нагруженного разборного варианта.",
+              "approved": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "equipment_id": "boomerang-023",
+      "profile_candidate": "capability_boomerang-023",
+      "profile_kind": "capability_class",
+      "equipment_role": "resistance_machine",
+      "resistance_source": "plate_loaded_or_selectorized_unknown",
+      "inventory_evidence": {
+        "name": "Hammer Strength — сгибание рук на бицепс",
+        "brand": "Hammer Strength",
+        "model": "PL-BI (предварительно)",
+        "notes": "Начальное сопротивление данного экземпляра не подтверждено.",
+        "setup": "Настроить сиденье, опереть плечи, сгибать руки без рывков.",
+        "resistance": "Свободные диски",
+        "verified": true,
+        "quantity": 1
+      },
+      "approval_status": "pending_super_admin",
+      "modes": [
+        {
+          "mode_id": "lever_preacher_curl",
+          "name": "Сгибание рук на бицепс в рычажном тренажёре",
+          "review_route": "compound",
+          "physical_check": "Опора плеч и ось сгибания локтя, независимость рычагов не предполагается; диски отдельно.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "elbow_flexion"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "gym-lever-preacher-curl",
+              "exercise_name": "Сгибание рук на бицепс в рычажном тренажёре",
+              "pattern_hypothesis": "elbow_flexion",
+              "technique_evidence": "Настройте сиденье, опереть плечи на подушку, совместите локти с осью. Сгибайте руки без отрыва плеч и медленно возвращайте.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "Опора плеч и ось сгибания локтя, независимость рычагов не предполагается; диски отдельно.",
+              "approved": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "equipment_id": "boomerang-024",
+      "profile_candidate": "capability_boomerang-024",
+      "profile_kind": "capability_class",
+      "equipment_role": "resistance_machine",
+      "resistance_source": "weight_stack",
+      "inventory_evidence": {
+        "name": "Дельта-машина",
+        "brand": "",
+        "model": "Seated Lateral Raise",
+        "notes": "Отметки 5–80, шаг 5, единицы не подтверждены.",
+        "setup": "Настроить сиденье и рычаги; поднимать локти в стороны без раскачивания.",
+        "resistance": "Весовой стек",
+        "verified": true,
+        "quantity": 1
+      },
+      "approval_status": "pending_super_admin",
+      "modes": [
+        {
+          "mode_id": "lateral_raise",
+          "name": "Отведение плеча в стороны",
+          "review_route": "candidate",
+          "physical_check": "Сиденье, положение валиков, движение локтей в стороны; проверить ограничение траектории.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "shoulder_abduction"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "gym-machine-lateral-raise",
+              "exercise_name": "Разведение рук в стороны в тренажёре (дельта-машина)",
+              "pattern_hypothesis": "shoulder_abduction",
+              "technique_evidence": "Настройте сиденье и рычаги, разместите руки на валиках. Поднимите локти в стороны до комфортной высоты, плавно опустите.",
+              "review_status": "pending_super_admin",
+              "route": "candidate",
+              "exercise_specific_check": "Сиденье, положение валиков, движение локтей в стороны; проверить ограничение траектории.",
+              "approved": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "equipment_id": "boomerang-025",
+      "profile_candidate": "capability_boomerang-025",
+      "profile_kind": "capability_class",
+      "equipment_role": "resistance_machine",
+      "resistance_source": "plate_loaded_or_selectorized_unknown",
+      "inventory_evidence": {
+        "name": "Impulse — сведение рук стоя",
+        "brand": "Impulse",
+        "model": "IFP1206 (предварительно)",
+        "notes": "Начальное сопротивление не подтверждено.",
+        "setup": "Встать устойчиво, мягко согнуть локти и свести рукояти по дуге.",
+        "resistance": "Свободные диски",
+        "verified": true,
+        "quantity": 1
+      },
+      "approval_status": "pending_super_admin",
+      "modes": [
+        {
+          "mode_id": "standing_lever_chest_fly",
+          "name": "Сведение рук стоя",
+          "review_route": "compound",
+          "physical_check": "Стоячая платформа и сведение рычагов по дуге перед грудью; диски отдельно.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "shoulder_horizontal_adduction"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "gym-standing-lever-chest-fly",
+              "exercise_name": "Сведение рук стоя в рычажном тренажёре",
+              "pattern_hypothesis": "shoulder_horizontal_adduction",
+              "technique_evidence": "Встаньте устойчиво на платформу, слегка согните локти. Сведите рукояти по дуге перед грудью, плавно верните.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "Стоячая платформа и сведение рычагов по дуге перед грудью; диски отдельно.",
+              "approved": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "equipment_id": "boomerang-026",
+      "profile_candidate": "capability_boomerang-026",
+      "profile_kind": "capability_class",
+      "equipment_role": "support_equipment",
+      "resistance_source": "bodyweight_or_external_load",
+      "inventory_evidence": {
+        "name": "Nautilus — регулируемая скамья для пресса",
+        "brand": "Nautilus",
+        "model": "F3 (предварительно)",
+        "notes": "4 пронумерованных положения; углы неизвестны.",
+        "setup": "Проверить фиксацию, выполнять скручивания без рывков.",
+        "resistance": "Собственный вес",
+        "verified": true,
+        "quantity": 1
+      },
+      "approval_status": "pending_super_admin",
+      "modes": [
+        {
+          "mode_id": "decline_crunch_support",
+          "name": "Наклонная скамья для скручиваний",
+          "review_route": "support",
+          "physical_check": "Наклонная скамья с фиксацией ног и угла; собственный вес не отдельный предмет. Не выдавать прямую совместимость сопротивления.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "trunk_flexion"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "default-decline-crunch",
+              "exercise_name": "Скручивания на наклонной скамье",
+              "pattern_hypothesis": "trunk_flexion",
+              "technique_evidence": "Зафиксируй ноги на наклонной скамье и скрести руки на груди.\nНа выдохе приподними лопатки, приближая рёбра к тазу.\nСделай короткую паузу, сохраняя поясницу на скамье.\nПлавно опусти плечи и не тяни голову руками.",
+              "review_status": "pending_super_admin",
+              "route": "support",
+              "exercise_specific_check": "Наклонная скамья с фиксацией ног и угла; собственный вес не отдельный предмет. Не выдавать прямую совместимость сопротивления.",
+              "approved": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "equipment_id": "boomerang-027",
+      "profile_candidate": "capability_boomerang-027",
+      "profile_kind": "capability_class",
+      "equipment_role": "resistance_machine",
+      "resistance_source": "plate_loaded_sled",
+      "inventory_evidence": {
+        "name": "HOIST — наклонный жим ногами",
+        "brand": "HOIST",
+        "model": "CF-3355",
+        "notes": "Масса пустой каретки не подтверждена.",
+        "setup": "Проверить стопоры, симметрично загрузить диски, сохранять опору таза.",
+        "resistance": "Свободные диски",
+        "verified": true,
+        "quantity": 1
+      },
+      "approval_status": "pending_super_admin",
+      "modes": [
+        {
+          "mode_id": "leg_press",
+          "name": "Жим ногами",
+          "review_route": "compound",
+          "physical_check": "Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "leg_press"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "default-leg-press",
+              "exercise_name": "Жим ногами",
+              "pattern_hypothesis": "leg_press",
+              "technique_evidence": "Поставь стопы на платформу примерно на ширине плеч. Прижми таз и спину к опоре.\nСними стопоры и плавно сгибай колени по направлению носков.\nОпусти платформу до момента, пока таз сохраняет контакт со спинкой.\nОттолкнись всей стопой и выпрями ноги без резкого запирания коленей.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
+              "approved": false
+            },
+            {
+              "exercise_id": "ext-1374fa862034b12b4e3c",
+              "exercise_name": "Жим ногами с высокой постановкой стоп",
+              "pattern_hypothesis": "leg_press",
+              "technique_evidence": "Поставьте стопы выше на платформе, таз прижат. Опустите платформу в комфортной глубине и выжмите.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
+              "approved": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "equipment_id": "boomerang-028",
+      "profile_candidate": "capability_boomerang-028",
+      "profile_kind": "capability_class",
+      "equipment_role": "cable_station",
+      "resistance_source": "weight_stack_cable",
+      "inventory_evidence": {
+        "name": "Четырёхблочный кроссовер",
+        "brand": "",
+        "model": "Cable Crossover",
+        "notes": "Четыре видимые стойки; сфотографированный стек 5–80, шаг 5. Остальные стеки и единицы уточнить.",
+        "setup": "Выбрать верхний/нижний выход и рукоять; проверить карабины. Не суммировать стеки автоматически.",
+        "resistance": "Весовой стек",
+        "verified": true,
+        "quantity": 1
+      },
+      "approval_status": "pending_super_admin",
+      "modes": [
+        {
+          "mode_id": "cable_horizontal_adduction",
+          "name": "Сведение рук на блоках",
+          "review_route": "compound",
+          "physical_check": "Для двух рук проверить две подходящие точки выхода, возможность одновременной независимой работы и две отдельные рукояти; не выводить количество стеков из числа стоек.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "shoulder_horizontal_adduction"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "ext-4e2b5b19485f5b1cecf3",
+              "exercise_name": "Сведение рук на нижних блоках",
+              "pattern_hypothesis": "shoulder_horizontal_adduction",
+              "technique_evidence": "Возьмите нижние рукояти блоков. С небольшим сгибанием локтей сведите руки вперёд и вверх.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "Два пригодных нижних выхода одновременно + 2 отдельные одиночные рукояти; независимость сопротивления не подтверждена.",
+              "approved": false
+            },
+            {
+              "exercise_id": "ext-d7a67524a8bb74b478f0",
+              "exercise_name": "Сведение рук на верхних блоках",
+              "pattern_hypothesis": "shoulder_horizontal_adduction",
+              "technique_evidence": "Возьмите верхние рукояти. Сведите руки перед нижней частью груди, сохраняя мягкий сгиб локтя.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "Два пригодных верхних выхода одновременно + 2 отдельные одиночные рукояти; независимость сопротивления не подтверждена.",
+              "approved": false
+            }
+          ]
+        },
+        {
+          "mode_id": "cable_shoulder_extension",
+          "name": "Тяга блока прямыми руками",
+          "review_route": "compound",
+          "physical_check": "Верхний выход, подходящая отдельная рукоять и свободная дуга до бёдер.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "shoulder_extension"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "default-straight-arm-pulldown",
+              "exercise_name": "Тяга верхнего блока прямыми руками",
+              "pattern_hypothesis": "shoulder_extension",
+              "technique_evidence": "Возьми рукоять верхнего блока хватом сверху и отойди на шаг.\nСлегка наклонись, согни локти и удерживай их угол.\nОпусти рукоять по дуге к бёдрам, не прижимая её весом тела.\nПлавно подними руки до комфортного растяжения, сохраняя положение корпуса.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "Верхний выход + 1 подходящая рукоять для хвата сверху.",
+              "approved": false
+            }
+          ]
+        },
+        {
+          "mode_id": "cable_shoulder_abduction",
+          "name": "Подъём руки в сторону на блоке",
+          "review_route": "compound",
+          "physical_check": "Нижний выход, отдельная одиночная рукоять и свободная боковая траектория.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "shoulder_abduction"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "default-cable-lateral-raise",
+              "exercise_name": "Подъём руки в сторону на нижнем блоке",
+              "pattern_hypothesis": "shoulder_abduction",
+              "technique_evidence": "Встань боком к нижнему блоку и возьми рукоять дальней рукой.\nСлегка согни локоть и веди руку в сторону и немного вперёд.\nПодними руку примерно до уровня плеча без наклона корпуса.\nПлавно опусти рукоять и повтори движение другой рукой.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "Нижний выход + 1 одиночная рукоять.",
+              "approved": false
+            }
+          ]
+        },
+        {
+          "mode_id": "cable_elbow_extension",
+          "name": "Разгибание локтя на блоке",
+          "review_route": "compound",
+          "physical_check": "Линия троса для варианта, отдельная прямая/канатная рукоять; для жима из-за головы проверить высоту выхода и пространство.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "elbow_extension"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "default-triceps-pushdown",
+              "exercise_name": "Разгибание рук на верхнем блоке",
+              "pattern_hypothesis": "elbow_extension",
+              "technique_evidence": "Прикрепи прямую рукоять к верхнему блоку и возьми её хватом сверху.\nПрижми локти к бокам и слегка наклонись от тазобедренных суставов.\nРазогни локти, опуская рукоять к бёдрам, без давления корпусом.\nПлавно согни руки, оставляя плечи на месте.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "Верхний выход + 1 прямая рукоять.",
+              "approved": false
+            },
+            {
+              "exercise_id": "default-rope-pushdown",
+              "exercise_name": "Разгибание рук на блоке с канатом",
+              "pattern_hypothesis": "elbow_extension",
+              "technique_evidence": "Прикрепи канат к верхнему блоку, возьми его за концы и прижми локти к бокам.\nРазогни локти и потяни концы каната вниз к бёдрам.\nЧуть разведи концы каната внизу, удерживая плечи неподвижными.\nПлавно согни локти и не помогай себе наклоном корпуса.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "Верхний выход + 1 канатная рукоять.",
+              "approved": false
+            },
+            {
+              "exercise_id": "default-overhead-triceps-rope",
+              "exercise_name": "Разгибание рук с канатом из-за головы",
+              "pattern_hypothesis": "elbow_extension",
+              "technique_evidence": "Встань спиной к блоку с канатом, выставь одну ногу и слегка наклонись вперёд.\nУдерживай локти направленными вперёд, а концы каната за головой.\nРазогни локти, вытягивая руки вперёд и вверх.\nМедленно согни руки за головой и сохраняй положение плеч и поясницы.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "Подходящая линия троса + 1 канатная рукоять + пространство для стойки спиной к блоку.",
+              "approved": false
+            }
+          ]
+        },
+        {
+          "mode_id": "cable_trunk_flexion",
+          "name": "Скручивание корпуса на блоке",
+          "review_route": "compound",
+          "physical_check": "Верхний выход, отдельная канатная рукоять и место для положения на коленях.",
+          "approved_pattern_ids": [],
+          "pattern_hypotheses": [
+            "trunk_flexion"
+          ],
+          "pattern_provenance": "Legacy links and draft exercise technique mapping; hypotheses only.",
+          "links": [
+            {
+              "exercise_id": "default-cable-crunch",
+              "exercise_name": "Скручивания на верхнем блоке",
+              "pattern_hypothesis": "trunk_flexion",
+              "technique_evidence": "Встань на колени перед верхним блоком и держи концы каната рядом с головой.\nНа выдохе приблизь рёбра к тазу, скручивая корпус.\nСохраняй таз почти неподвижным, не тяни канат руками.\nМедленно вернись до нейтрального положения корпуса.",
+              "review_status": "pending_super_admin",
+              "route": "compound",
+              "exercise_specific_check": "Верхний выход + 1 канатная рукоять.",
+              "approved": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "profiles": 22,
+    "modes": 38,
+    "mode_exercise_rows": 60,
+    "unique_exercises": 58,
+    "links_by_review_route": {
+      "candidate": 14,
+      "compound": 36,
+      "hold": 9,
+      "support": 1
+    },
+    "approved_links": 0,
+    "approved_patterns": 0
+  }
+}
