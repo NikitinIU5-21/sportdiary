@@ -334,3 +334,40 @@ The read-only club resolver now also consumes the existing `exercise_equipment_c
 - If an exercise has an approved compound requirement set with equipment rows, that complete set takes precedence; a standalone direct row cannot bypass missing companion equipment.
 - When the two new requirement tables are not installed yet but the existing 11-table compatibility schema is ready, standalone compatibility can still be evaluated. Only a missing base compatibility schema falls back to legacy manual links.
 - Matcher fixture now covers both standalone and compound paths, including partial compatibility and cross-club reuse.
+
+
+## Current authoritative status — 2026-12-27
+
+- PR #235 was squash-merged into main as `5e59e137347fa63717fd23660a10c1ce6f04535e`.
+- Full PR CI #52138804089 passed on reviewed head `a811e03a63e4192fcca10f1380018d0803a41456`, including MySQL matcher/account-purge fixtures, PHP/JS, WebKit, desktop, Android, iOS, and Python 3.8/3.12.
+- Post-merge main CI #52139739251 is still running at the time of this update.
+- The requirements schema has not been installed in production. No requirements data has been seeded and no production application deployment was performed by this work.
+- The resolver is read-only and uses the existing confirmed standalone compatibility table plus approved compound requirement sets when the two new tables are present. Until those tables are installed, standalone compatibility can still be evaluated against the existing 11-table schema; otherwise legacy manual links remain as fallback.
+- Global candidate profiles/mappings remain drafts and require platform super-admin review before any seed or approval.
+
+### Pattern provenance correction — matrix v0.3
+
+The earlier `supported_pattern_ids` values in matrix v0.2 were derived from legacy equipment `exerciseIds` and candidate exercise-pattern mappings. They were not independent evidence of the equipment's physical mechanics. Matrix v0.3 therefore:
+- moves those values to `legacy_candidate_pattern_ids`;
+- leaves `supported_pattern_ids` empty until independent physical verification;
+- marks every equipment profile as pending physical verification;
+- explicitly prohibits seeding/approving compatibility from legacy-derived candidates alone.
+
+This correction prevents circular reasoning: an old exercise link cannot be used as evidence to prove that the same equipment mode supports that exercise.
+
+
+### Matrix v0.4 — explicit legacy-reference fields
+
+To prevent accidental interpretation as approved compatibility, the matrix now renames:
+- `exercise_ids` → `legacy_candidate_exercise_ids`;
+- `review_exercise_ids` → `review_only_legacy_exercise_ids`;
+- `confidence` → `legacy_reference_confidence`;
+- `direct_compatibility_allowed` → `candidate_direct_compatibility_allowed`.
+
+All modes use `compatibility_status=unverified_legacy_reference`. The summary reports 68 unique legacy candidate exercise IDs, 1 unique review-only exercise ID, 54 legacy-derived pattern references, and **0 confirmed compatibility links**. Repeated historical references are counted separately for audit. No exercise↔equipment link is approved by this matrix.
+
+
+### Post-merge main verification
+- [x] Main CI #52139739251 passed on merge commit `5e59e137347fa63717fd23660a10c1ce6f04535e` (MySQL, PHP/JS, WebKit, desktop, Android, iOS, Python 3.8/3.12).
+- [x] REG.RU publish step was skipped; no production deployment occurred.
+- [x] Requirements schema remains unapplied in production and no catalogue seed data has been written.
