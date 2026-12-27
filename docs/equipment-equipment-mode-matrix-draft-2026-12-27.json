@@ -1,5 +1,5 @@
 {
-  "schema_version": "0.4-draft",
+  "schema_version": "0.5-draft",
   "generated_at": "2026-12-27",
   "status": "draft_not_for_import",
   "source": "scripts/gym-inventory-005-028.json + exercise pattern mapping draft",
@@ -246,51 +246,6 @@
       "physical_verification_status": "pending"
     },
     {
-      "equipment_id": "boomerang-011",
-      "profile_candidate": "capability_boomerang-011",
-      "profile_kind": "capability_class",
-      "profile_status": "draft",
-      "modes": [
-        {
-          "mode_id": "fixed_barbell_free_weight",
-          "name": "Фиксированные штанги — свободный вес",
-          "compatibility_status": "unverified_legacy_reference",
-          "notes": "Свободные штанги поддерживают несколько паттернов; не ограничивать профиль одним primary. Уточнить допустимые нагрузки/длины.",
-          "supported_pattern_ids": [],
-          "pattern_semantics": "supported_exercise_patterns_not_intrinsic_machine_modes",
-          "legacy_candidate_pattern_ids": [
-            "elbow_flexion",
-            "upper_vertical_push",
-            "upper_horizontal_pull",
-            "scapular_elevation",
-            "wrist_flexion",
-            "lunge",
-            "single_leg_squat"
-          ],
-          "pattern_evidence_status": "unverified_legacy_links",
-          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field.",
-          "legacy_candidate_exercise_ids": [
-            "default-barbell-curl",
-            "default-overhead-press",
-            "default-barbell-row",
-            "ext-3b9eb4e0b44dfce01041",
-            "ext-40356dc760b80cae37b9",
-            "ext-89ae0ef7d0fb544016cb",
-            "ext-e4b32dc7adcb27e8d670",
-            "ext-695bee99dc90f1be2b38",
-            "ext-79cdfc034d87d087fce8"
-          ],
-          "review_only_legacy_exercise_ids": [],
-          "legacy_reference_confidence": 0.85,
-          "candidate_direct_compatibility_allowed": true
-        }
-      ],
-      "equipment_role": "free_weight_set",
-      "resistance_source": "external_free_weight",
-      "compatibility_model": "direct",
-      "physical_verification_status": "pending"
-    },
-    {
       "equipment_id": "boomerang-012",
       "profile_candidate": "capability_boomerang-012",
       "profile_kind": "capability_class",
@@ -403,49 +358,6 @@
       "equipment_role": "resistance_machine",
       "resistance_source": "plate_loaded_sled",
       "compatibility_model": "direct",
-      "physical_verification_status": "pending"
-    },
-    {
-      "equipment_id": "boomerang-015",
-      "profile_candidate": "capability_boomerang-015",
-      "profile_kind": "capability_class",
-      "profile_status": "draft",
-      "modes": [
-        {
-          "mode_id": "removable_barbell_accessories",
-          "name": "Съёмные прямые и EZ/W-грифы",
-          "compatibility_status": "unverified_legacy_reference",
-          "notes": "Профиль грифов/аксессуаров. Реальные паттерны определяются упражнением; масса и геометрия каждого грифа пока неизвестны.",
-          "supported_pattern_ids": [],
-          "required_companion_equipment": true,
-          "compatibility_note": "Не создавать самостоятельную exercise↔equipment compatibility только по этому предмету. Требуется учесть источник сопротивления/комплект оборудования.",
-          "pattern_semantics": "supported_exercise_patterns_not_intrinsic_machine_modes",
-          "legacy_candidate_pattern_ids": [
-            "elbow_flexion",
-            "upper_horizontal_pull",
-            "hip_hinge",
-            "upper_vertical_push",
-            "elbow_extension"
-          ],
-          "pattern_evidence_status": "unverified_legacy_links",
-          "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field.",
-          "legacy_candidate_exercise_ids": [
-            "default-barbell-curl",
-            "default-ez-curl",
-            "default-barbell-row",
-            "default-deadlift",
-            "default-overhead-press",
-            "default-preacher-curl",
-            "default-skullcrusher"
-          ],
-          "review_only_legacy_exercise_ids": [],
-          "legacy_reference_confidence": 0.88,
-          "candidate_direct_compatibility_allowed": false
-        }
-      ],
-      "equipment_role": "attachment_accessory",
-      "resistance_source": "not_confirmed",
-      "compatibility_model": "not_standalone",
       "physical_verification_status": "pending"
     },
     {
@@ -1113,14 +1025,12 @@
   ],
   "summary": {
     "equipment_instances": 24,
-    "profiles": 24,
-    "modes": 40,
+    "profiles": 22,
+    "modes": 38,
     "equipment_role_counts": {
       "resistance_machine": 14,
-      "free_weight_set": 1,
       "assisted_bodyweight_machine": 1,
       "support_equipment": 3,
-      "attachment_accessory": 1,
       "guided_barbell_machine": 1,
       "bodyweight_station": 1,
       "support_and_rack": 1,
@@ -1128,17 +1038,17 @@
     },
     "direct_compatibility_excluded_instances": [
       "boomerang-013",
-      "boomerang-015",
       "boomerang-017",
       "boomerang-022",
       "boomerang-026"
     ],
     "confirmed_pattern_mappings": 0,
-    "legacy_candidate_pattern_mappings": 54,
-    "legacy_candidate_exercise_ids": 68,
+    "legacy_candidate_pattern_mappings": 42,
+    "legacy_candidate_exercise_ids": 57,
     "review_only_legacy_exercise_ids": 1,
     "confirmed_compatibility_links": 0,
-    "legacy_exercise_references_total": 76
+    "legacy_exercise_references_total": 60,
+    "excluded_aggregate_records": 2
   },
   "governance": "No profile, mode, equipment link, mode configuration, or exercise compatibility is approved. Only platform super-admin approves global profiles and compatibility. Club admins may submit proposals and configure local mode availability after profile approval.",
   "limitations": [
@@ -1156,6 +1066,107 @@
     "A single mode may support multiple pattern IDs. Do not force multi-use free weights or benches into one primary pattern.",
     "All profile and mode data remains draft and requires physical verification.",
     "IMPORTANT: the earlier supported_pattern_ids values were derived from legacy exerciseIds, not independently verified equipment mechanics. They are retained only as legacy_candidate_pattern_ids for audit and are not approved capability claims. supported_pattern_ids is intentionally empty until the physical mode is independently verified by the platform super-admin.",
-    "Matrix v0.4 stores legacy exercise references only as legacy_candidate_exercise_ids/review_only_legacy_exercise_ids. These are historical hints, not exercise↔equipment compatibility. No exercise IDs in this file are approved or published."
+    "Matrix v0.4 stores legacy exercise references only as legacy_candidate_exercise_ids/review_only_legacy_exercise_ids. These are historical hints, not exercise↔equipment compatibility. No exercise IDs in this file are approved or published.",
+    "Aggregate records 011 and 015 are historical anomalies only; no profile or compatibility may be approved from them. Source inventory remains unchanged."
+  ],
+  "legacy_inventory_anomalies": [
+    {
+      "equipment_id": "boomerang-011",
+      "status": "excluded_from_profile_and_compatibility_approval",
+      "reason": "Aggregated inventory violates one physical item = one instance; enumerate actual individual items before proposing profiles.",
+      "historical_record": {
+        "equipment_id": "boomerang-011",
+        "profile_candidate": "capability_boomerang-011",
+        "profile_kind": "capability_class",
+        "profile_status": "rejected_aggregate",
+        "modes": [
+          {
+            "mode_id": "fixed_barbell_free_weight",
+            "name": "Фиксированные штанги — свободный вес",
+            "compatibility_status": "unverified_legacy_reference",
+            "notes": "Свободные штанги поддерживают несколько паттернов; не ограничивать профиль одним primary. Уточнить допустимые нагрузки/длины.",
+            "supported_pattern_ids": [],
+            "pattern_semantics": "supported_exercise_patterns_not_intrinsic_machine_modes",
+            "legacy_candidate_pattern_ids": [
+              "elbow_flexion",
+              "upper_vertical_push",
+              "upper_horizontal_pull",
+              "scapular_elevation",
+              "wrist_flexion",
+              "lunge",
+              "single_leg_squat"
+            ],
+            "pattern_evidence_status": "unverified_legacy_links",
+            "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field.",
+            "legacy_candidate_exercise_ids": [
+              "default-barbell-curl",
+              "default-overhead-press",
+              "default-barbell-row",
+              "ext-3b9eb4e0b44dfce01041",
+              "ext-40356dc760b80cae37b9",
+              "ext-89ae0ef7d0fb544016cb",
+              "ext-e4b32dc7adcb27e8d670",
+              "ext-695bee99dc90f1be2b38",
+              "ext-79cdfc034d87d087fce8"
+            ],
+            "review_only_legacy_exercise_ids": [],
+            "legacy_reference_confidence": 0.85,
+            "candidate_direct_compatibility_allowed": false
+          }
+        ],
+        "equipment_role": "free_weight_set",
+        "resistance_source": "external_free_weight",
+        "compatibility_model": "direct",
+        "physical_verification_status": "blocked_pending_atomic_inventory"
+      }
+    },
+    {
+      "equipment_id": "boomerang-015",
+      "status": "excluded_from_profile_and_compatibility_approval",
+      "reason": "Aggregated inventory violates one physical item = one instance; enumerate actual individual items before proposing profiles.",
+      "historical_record": {
+        "equipment_id": "boomerang-015",
+        "profile_candidate": "capability_boomerang-015",
+        "profile_kind": "capability_class",
+        "profile_status": "rejected_aggregate",
+        "modes": [
+          {
+            "mode_id": "removable_barbell_accessories",
+            "name": "Съёмные прямые и EZ/W-грифы",
+            "compatibility_status": "unverified_legacy_reference",
+            "notes": "Профиль грифов/аксессуаров. Реальные паттерны определяются упражнением; масса и геометрия каждого грифа пока неизвестны.",
+            "supported_pattern_ids": [],
+            "required_companion_equipment": true,
+            "compatibility_note": "Не создавать самостоятельную exercise↔equipment compatibility только по этому предмету. Требуется учесть источник сопротивления/комплект оборудования.",
+            "pattern_semantics": "supported_exercise_patterns_not_intrinsic_machine_modes",
+            "legacy_candidate_pattern_ids": [
+              "elbow_flexion",
+              "upper_horizontal_pull",
+              "hip_hinge",
+              "upper_vertical_push",
+              "elbow_extension"
+            ],
+            "pattern_evidence_status": "unverified_legacy_links",
+            "pattern_evidence_note": "Derived from legacy exerciseIds plus candidate exercise-pattern mappings; not independent physical evidence. Do not seed or approve compatibility from this field.",
+            "legacy_candidate_exercise_ids": [
+              "default-barbell-curl",
+              "default-ez-curl",
+              "default-barbell-row",
+              "default-deadlift",
+              "default-overhead-press",
+              "default-preacher-curl",
+              "default-skullcrusher"
+            ],
+            "review_only_legacy_exercise_ids": [],
+            "legacy_reference_confidence": 0.88,
+            "candidate_direct_compatibility_allowed": false
+          }
+        ],
+        "equipment_role": "attachment_accessory",
+        "resistance_source": "not_confirmed",
+        "compatibility_model": "not_standalone",
+        "physical_verification_status": "blocked_pending_atomic_inventory"
+      }
+    }
   ]
 }
