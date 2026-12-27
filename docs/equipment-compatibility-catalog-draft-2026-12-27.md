@@ -150,24 +150,11 @@
 
 ## Дополнительная сверка старых связей оборудования
 
-По `scripts/gym-inventory-005-028.json`:
+По `scripts/gym-inventory-005-028.json` найдено 69 уникальных `exerciseIds` в старых связях оборудования.
 
-- Найдено 69 уникальных `exerciseIds` в старых связях оборудования.
-- 60 ID присутствуют в трёх проверенных статических источниках каталога.
-- 9 ID отсутствуют в этих источниках и требуют поиска авторитетного источника карточек до классификации:
-  - `gym-linear-chest-supported-row`
-  - `gym-lever-pullover`
-  - `gym-assisted-dip`
-  - `gym-dual-axis-rear-delt-row`
-  - `gym-supported-straight-leg-raise`
-  - `gym-ab-strap-knee-raise`
-  - `gym-lever-preacher-curl`
-  - `gym-machine-lateral-raise`
-  - `gym-standing-lever-chest-fly`
+Первичная проверка только трёх файлов глобального каталога показала 9 отсутствующих ID. Последующая проверка самого inventory выявила, что все девять полных определений находятся в массиве `exercises` внутри `scripts/gym-inventory-005-028.json`. Следовательно, это не потерянные карточки: их нельзя создавать повторно. Все 69 ID включены в отдельную предварительную классификацию.
 
-Это не доказательство отсутствия карточек в production: эти ID могут поступать из иного источника или быть клубными/динамическими записями. До установления источника нельзя создавать их дубликаты или переносить связи.
-
-60 найденных карточек также не получают автоматического подтверждения: каждая связь должна быть пересмотрена по инструкции упражнения и режиму оборудования. В частности, универсальные штанги, скамьи, Smith machine и кабельная станция не должны превращаться в широкие списки совместимости только по факту наличия в старом `exerciseIds`.
+Legacy-связи не получают автоматического подтверждения: каждая связь должна быть пересмотрена по технике упражнения и фактическому режиму оборудования. Универсальные штанги, скамьи, Smith machine и кабельная станция не должны превращаться в широкие списки совместимости только по факту наличия в старом `exerciseIds`.
 
 ## Exercise-to-pattern mapping draft — first batch
 
@@ -181,3 +168,16 @@ The 69 unique exercise IDs referenced by legacy Boomerang inventory links have n
 - This is exercise→pattern classification only. It does **not** approve any exercise↔equipment compatibility and does not migrate old `exerciseIds`.
 
 Next review must inspect the low-confidence rows and confirm the vocabulary. Only after that should equipment operating modes be connected to these patterns and candidate compatibility suggestions be generated.
+
+
+## Candidate equipment profile and mode matrix — first Boomerang pass
+
+Added `docs/equipment-equipment-mode-matrix-draft-2026-12-27.json`.
+
+- Coverage: all 24 equipment instances (`boomerang-005…028`).
+- 40 candidate operating modes across 24 capability-class profile candidates.
+- 68 exercise IDs appear in candidate mode associations; 1 generic exercise ID is explicitly held for review and excluded from suggested compatibility.
+- Multi-mode devices are split into distinct modes, for example the assisted pull-up/dip station, pec/rear-delt machine, Smith machine, and cable crossover.
+- Auxiliary supports and free-weight accessories are not treated as ordinary single-movement machines; their exercise associations need the resistance source and configuration to be considered.
+- All entries remain draft. Candidate modes are not confirmed as physically available on the specific club instance, and exercise compatibility is not approved.
+- Two especially important physical checks remain: the additional press trajectories on the HOIST multi-press, and the actual support/strap configuration on the pull-up/dip/press station.
