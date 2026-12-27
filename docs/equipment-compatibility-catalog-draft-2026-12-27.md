@@ -286,3 +286,7 @@ No migration executed or executable migration added; next implementation should 
 
 ## Binding owner decision — atomic inventory (supersedes earlier bundle proposals)
 One physical equipment item = one inventory instance. Each fixed barbell, removable bar, dumbbell and handle is recorded separately with its own characteristics; identical items may share a profile. Existing aggregated entries 011 and 015 are nonconforming legacy anomalies, not supported inventory semantics. Do not implement bundle/component inventory, infer component counts from notes, or add schema for aggregated inventory. Suspend the proposed two-table compound compatibility migration pending explicit confirmation whether exercise requirements involving multiple separate physical items remain in scope. Multi-mode physical machines remain supported. Correct legacy inventory separately after review; no production edits authorized here.
+
+
+## Approved owner decision — exercise requirements, not inventory bundles
+Owner approved automatic evaluation of simultaneous requirements against individual physical items (e.g. two dumbbells and a bench). No inventory bundles, bundle builder, or extra club-admin workflow. Global exercise requirements are owned by platform super-admin. First assess reuse of existing eleven tables; add schema only if necessary. Earlier suspension of compound requirement semantics is lifted, but inventory bundle support remains rejected. No production changes authorized.
