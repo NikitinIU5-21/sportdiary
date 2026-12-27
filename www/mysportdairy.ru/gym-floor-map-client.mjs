@@ -9,6 +9,18 @@ export class FloorMapClient {
   return data;
  }
  async load(){if(this.busy)throw new Error('Операция уже выполняется');this.busy=true;try{const data=await this.request();this.revision=data.draftRevision;return data;}finally{this.busy=false;}}
+ async listVariants(roomId){if(this.busy)throw new Error('Операция уже выполняется');return this.request({action:'variants',roomId});}
+ async getVariant(roomId,variantId){if(this.busy)throw new Error('Операция уже выполняется');return this.request({action:'variant',roomId,variantId});}
+ async saveVariant(roomId,variantId,name,layout,placements){
+  if(this.busy)throw new Error('Операция уже выполняется');this.busy=true;
+  try{return await this.request({}, {gym:this.gym,action:'saveVariant',roomId,variantId,name,layout,placements});}
+  finally{this.busy=false;}
+ }
+ async deleteVariant(roomId,variantId){
+  if(this.busy)throw new Error('Операция уже выполняется');this.busy=true;
+  try{return await this.request({}, {gym:this.gym,action:'deleteVariant',roomId,variantId});}
+  finally{this.busy=false;}
+ }
  async write(action,fields={}){
   if(this.busy||!Number.isInteger(this.revision))throw new Error('Сначала загрузите черновик');
   this.busy=true;
