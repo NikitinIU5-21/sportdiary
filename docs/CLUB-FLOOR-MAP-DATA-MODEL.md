@@ -432,7 +432,7 @@ CI #1727 and browser #47 passed on 0e2f8c5. Final review identified changed-mode
 
 - The editor's existing **Варианты планировки** panel now uses server-persisted snapshots scoped to the selected club and room.
 - A variant stores the room geometry and the physical equipment placements as a snapshot; it does not replace the live draft or published revision when saved.
-- **Сохранить вариант** creates a variant when none is selected. When a saved variant is selected, the same action updates that record, including its name; it never creates a duplicate during rename.
+- **Сохранить вариант** creates a variant when none is selected. Selecting an existing variant and changing its name updates only that record's name and preserves its snapshot. After **Загрузить**, saving changes updates that same variant's snapshot; it never creates a duplicate during rename.
 - Selecting an entry in the dropdown only selects it and fills the name field. **Загрузить** copies the selected snapshot into the editor and marks the draft dirty; the user must explicitly save the draft before publishing.
 - **Удалить** removes only the selected variant. Variant names are unique within a room (case-insensitive database collation).
 - Variants are isolated by gym and room. API operations reuse the existing club-management ACL, validate room ownership and active physical equipment, and reject duplicate names or stale/missing variant IDs.
