@@ -77,7 +77,7 @@ try{
    assert.equal(placements.length,1);assert.equal(placements[0].instance_id,instanceId);assert.equal(published,null);
    await page.locator('#planName').fill('Основной вариант');
    await page.locator('#saveVariant').click();
-   await page.locator('#variants option').filter({hasText:'Основной вариант'}).waitFor();
+   await page.waitForFunction(()=>[...document.querySelector('#variants').options].some(o=>o.textContent==='Основной вариант'));
    assert.equal(variants.length,1);const savedVariantId=variants[0].id;const savedVariantLayout=JSON.stringify(variants[0].layout);
    await page.locator('#planName').fill('План силовой зоны');
    await page.locator('#saveVariant').click();
