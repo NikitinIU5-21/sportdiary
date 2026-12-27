@@ -354,3 +354,14 @@ The earlier `supported_pattern_ids` values in matrix v0.2 were derived from lega
 - explicitly prohibits seeding/approving compatibility from legacy-derived candidates alone.
 
 This correction prevents circular reasoning: an old exercise link cannot be used as evidence to prove that the same equipment mode supports that exercise.
+
+
+### Matrix v0.4 — explicit legacy-reference fields
+
+To prevent accidental interpretation as approved compatibility, the matrix now renames:
+- `exercise_ids` → `legacy_candidate_exercise_ids`;
+- `review_exercise_ids` → `review_only_legacy_exercise_ids`;
+- `confidence` → `legacy_reference_confidence`;
+- `direct_compatibility_allowed` → `candidate_direct_compatibility_allowed`.
+
+All modes use `compatibility_status=unverified_legacy_reference`. The summary reports 68 unique legacy candidate exercise IDs, 1 unique review-only exercise ID, 54 legacy-derived pattern references, and **0 confirmed compatibility links**. Repeated historical references are counted separately for audit. No exercise↔equipment link is approved by this matrix.
