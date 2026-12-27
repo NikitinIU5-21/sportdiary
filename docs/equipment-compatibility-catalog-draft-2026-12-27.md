@@ -317,3 +317,11 @@ Added `lift-diary-private/equipment-requirements-matcher.php` and integrated it 
 - Added a MySQL fixture test for quantity, AND/OR, club isolation, presence confirmation, disabled modes, unverified equipment, double-count prevention, and unknown configuration. Wired it into `mysql-migration-tests.yml`.
 
 CI note: full CI #52108186848 succeeded on earlier head `173dabda9d0ba4d52cf76ffbc92bd110fc1e2665`, before the stricter schema validator, account-purge fixture extension and runtime matcher. Current head must still receive a fresh CI run. Attempts to create temporary validation PRs #238 and #239 did not produce workflow runs; both were closed without merge. PR #235 remains Draft. No production schema or application changes have been made.
+
+
+### Merge-base refresh and matcher review — 2026-12-27
+- Merged current `main` into the feature branch with a two-parent merge commit `42114286cd7124848d4da3556c5bce58212d959f`; preserved the newer floor-map account-purge allowlist/actor handling and added the two requirements tables/FK signatures. PR #235 is no longer conflicted.
+- Implemented read-only matcher and `gymList` integration. Availability requires an active global equipment profile, approved profile revision and mode, confirmed club profile link, enabled local mode, verified equipment card, and distinct nonarchived presence-confirmed physical instances.
+- Matcher fixture covers OR alternatives, AND groups, quantities, cross-club isolation, multiple modes not inflating physical count, presence confirmation, disabled mode, unverified equipment, non-empty unreviewed configuration, bodyweight-only and invalid empty sets.
+- Current branch head has moved after merge commit; run #52135943911 on merge commit was cancelled when subsequent commits updated the branch. A fresh CI on the final head is required before review/merge.
+- PR #235 remains Draft; no production deployment or schema Apply.
