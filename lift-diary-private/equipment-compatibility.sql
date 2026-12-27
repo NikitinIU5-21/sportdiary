@@ -91,7 +91,7 @@ CREATE TABLE gym_equipment_profile_links (
  KEY gym_equipment_profile_link_profile (profile_id,profile_revision),
  CONSTRAINT gym_equipment_profile_link_equipment_fk FOREIGN KEY (equipment_id) REFERENCES gym_equipment(id),
  CONSTRAINT gym_equipment_profile_link_profile_fk FOREIGN KEY (profile_id,profile_revision) REFERENCES equipment_profile_revisions(profile_id,revision),
- CONSTRAINT gym_equipment_profile_link_reviewer_fk FOREIGN KEY (reviewed_by) REFERENCES accounts(login) ON DELETE SET NULL
+ CONSTRAINT gym_equipment_profile_link_reviewer_fk FOREIGN KEY (reviewed_by) REFERENCES accounts(login) ON DELETE SET NULL ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE gym_equipment_mode_config (
@@ -127,7 +127,7 @@ CREATE TABLE exercise_equipment_compatibility (
  KEY exercise_equipment_compatibility_mode (profile_id,profile_revision,mode_id,status),
  CONSTRAINT exercise_equipment_compatibility_exercise_fk FOREIGN KEY (owner,exercise_id) REFERENCES exercises(owner,id),
  CONSTRAINT exercise_equipment_compatibility_mode_fk FOREIGN KEY (profile_id,profile_revision,mode_id) REFERENCES equipment_profile_modes(profile_id,profile_revision,mode_id),
- CONSTRAINT exercise_equipment_compatibility_reviewer_fk FOREIGN KEY (reviewed_by) REFERENCES accounts(login),
+ CONSTRAINT exercise_equipment_compatibility_reviewer_fk FOREIGN KEY (reviewed_by) REFERENCES accounts(login) ON DELETE SET NULL,
  CONSTRAINT exercise_equipment_compatibility_global_owner_chk CHECK (owner='')
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -150,7 +150,7 @@ CREATE TABLE equipment_catalog_proposals (
  CONSTRAINT equipment_catalog_proposals_gym_fk FOREIGN KEY (gym_id) REFERENCES gym_locations(id),
  CONSTRAINT equipment_catalog_proposals_equipment_fk FOREIGN KEY (equipment_id) REFERENCES gym_equipment(id),
  CONSTRAINT equipment_catalog_proposals_proposer_fk FOREIGN KEY (proposer_login) REFERENCES accounts(login) ON DELETE SET NULL,
- CONSTRAINT equipment_catalog_proposals_reviewer_fk FOREIGN KEY (reviewed_by) REFERENCES accounts(login)
+ CONSTRAINT equipment_catalog_proposals_reviewer_fk FOREIGN KEY (reviewed_by) REFERENCES accounts(login) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE equipment_catalog_audit (
