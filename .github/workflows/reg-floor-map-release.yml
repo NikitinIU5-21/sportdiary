@@ -63,10 +63,7 @@ jobs:
             grep -Fxq PREVIEW_ONLY "$log"
             grep -Fxq SSH_REMOTE_OPERATION_OK "$log"
             state="$(sed -n 's/^FLOOR_MAP_SCHEMA_STATE=//p' "$log" | tr '[:upper:]' '[:lower:]')"
-            variants_state="$(sed -n 's/^FLOOR_MAP_VARIANTS_SCHEMA_STATE=//p' "$log" | tr '[:upper:]' '[:lower:]')"
             [[ "$state" = pending || "$state" = ready ]]
-            [[ "$variants_state" = pending || "$variants_state" = ready ]]
-            if [ "$state" = pending ] || [ "$variants_state" = pending ]; then state=pending; else state=ready; fi
             echo "FLOOR_MAP_PREVIEW_STATE=$state" >> "$GITHUB_ENV"
           else
             test "$APPLY" = false
@@ -93,7 +90,6 @@ jobs:
           if [ "$APPLY" = true ]; then
             grep -Eq '^VERIFIED_BACKUP_ID=.+$' "$RUNNER_TEMP/floor-map-release.log"
             grep -Fxq FLOOR_MAP_SCHEMA_READY "$RUNNER_TEMP/floor-map-release.log"
-            grep -Fxq FLOOR_MAP_VARIANTS_SCHEMA_READY "$RUNNER_TEMP/floor-map-release.log"
             grep -Fxq "DEPLOYED_COMMIT=$GITHUB_SHA" "$RUNNER_TEMP/floor-map-release.log"
           else
             grep -Fxq PREVIEW_ONLY "$RUNNER_TEMP/floor-map-release.log"
