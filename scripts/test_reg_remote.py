@@ -77,6 +77,76 @@ class Operations(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 d.validate_release_migrations("deploy",invalid)
 
+    def equipment_compatibility_preview_payload(self):
+        names=r.EQUIPMENT_COMPATIBILITY_BUNDLE
+        source_root=Path(__file__).resolve().parents[1]/"lift-diary-private"
+        files={name:(source_root/name).read_text(encoding="utf-8") for name in names}
+        baseline={}
+        target={}
+        # These support files already exist on production and must remain byte-identical.
+        for name in ("storage.php","validation.php","gym.php"):
+            path=r.ROOTS[1]+"/"+name
+            data=files[name].encode()
+            baseline[path]=h(data);target[path]=h(data)
+        # Exact reviewed existing files changed by this schema-only source commit.
+        for name in ("account-purge-fk-contract.json","account-purge.php"):
+            path=r.ROOTS[1]+"/"+name
+            old=b"old reviewed production source"
+            baseline[path]=h(old);target[path]=h(b"new reviewed source")
+            r.safe_path(self.home,path).write_bytes(old)
+        for name in ("equipment-compatibility.php","equipment-compatibility.sql","migrate-equipment-compatibility.php"):
+            path=r.ROOTS[1]+"/"+name
+            target[path]=h(files[name].encode())
+        for path,value in baseline.items():
+            dest=r.safe_path(self.home,path)
+            if not dest.exists():
+                dest.parent.mkdir(parents=True,exist_ok=True)
+                # The support files must match the source bundle exactly.
+                name=path.rsplit("/",1)[1]
+                dest.write_bytes(files[name].encode())
+        for path in r.EQUIPMENT_COMPATIBILITY_NEW:
+            if path.startswith(r.ROOTS[1]+"/"):
+                self.assertFalse(r.safe_path(self.home,path).exists())
+        (self.home/r.ROOTS[1]/"config.php").write_text("<?php /* fixture */")
+        return {"operation":"equipment_compatibility_schema_preview","apply":False,
+                "baseline_commit":r.EQUIPMENT_COMPATIBILITY_REVIEWED_BASELINE,
+                "target_commit":r.EQUIPMENT_COMPATIBILITY_REVIEWED_TARGET,
+                "baseline":baseline,"target":target,"equipment_compatibility_files":files}
+
+    def test_equipment_compatibility_schema_preview_is_read_only_and_exact(self):
+        p=self.equipment_compatibility_preview_payload()
+        with patch.object(r.subprocess,"run",return_value=subprocess.CompletedProcess([],0,
+                b"EQUIPMENT_COMPATIBILITY_SCHEMA_STATE=PENDING\\nEQUIPMENT_COMPATIBILITY_PREVIEW_OK\\n")) as run, \\
+             patch.object(r,"backup") as backup,patch.object(r,"atomic_write",wraps=r.atomic_write) as write:
+            r.dispatch(self.home,self.store,p)
+            backup.assert_not_called()
+            self.assertIn("--preview",run.call_args.args[0])
+            self.assertNotIn("--apply",run.call_args.args[0])
+            self.assertIn("START TRANSACTION READ ONLY",(Path(run.call_args.args[0][-2]).read_text() if False else ""))
+            self.assertTrue(write.called)
+        self.assertTrue(all(r.current(r.safe_path(self.home,n))==value for n,value in p["baseline"].items()))
+        self.assertTrue(all(not r.safe_path(self.home,n).exists() for n in r.EQUIPMENT_COMPATIBILITY_NEW
+                            if n.startswith(r.ROOTS[1]+"/")))
+
+    def test_equipment_compatibility_schema_preview_rejects_apply_drift_and_unreviewed_files(self):
+        p=self.equipment_compatibility_preview_payload()
+        with patch.object(r.subprocess,"run") as run:
+            for bad in ({**p,"apply":True},{**p,"blobs":{}},
+                        {**p,"target":{**p["target"],r.ROOTS[1]+"/unreviewed.php":h(b"x")}},
+                        {**p,"equipment_compatibility_files":{**p["equipment_compatibility_files"],"equipment-compatibility.sql":"CREATE TABLE unsafe (id INT)"}}):
+                with self.assertRaises(RuntimeError):
+                    r.equipment_compatibility_schema_preview(self.home,self.store,bad)
+            run.assert_not_called()
+
+    def test_equipment_compatibility_preview_workflow_is_pinned_and_read_only(self):
+        root=Path(__file__).resolve().parents[1]
+        workflow=(root/".github/workflows/reg-equipment-compatibility-preview.yml").read_text(encoding="utf-8")
+        for marker in ("OPERATION: equipment_compatibility_schema_preview","APPLY: 'false'",
+                       "PRODUCTION_SCHEMA_NOT_MODIFIED","EQUIPMENT_COMPATIBILITY_PREVIEW_ONLY"):
+            self.assertIn(marker,workflow)
+        self.assertEqual(r.EQUIPMENT_COMPATIBILITY_REVIEWED_BASELINE,"2163ab94021f91d8793b9ebba63b76933e0ccb6b")
+        self.assertEqual(r.EQUIPMENT_COMPATIBILITY_REVIEWED_TARGET,"03791c53e0343af0cc4df1e11b0d06905460ca9c")
+
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
