@@ -268,3 +268,17 @@ Candidate examples (not approved):
 Acceptance tests: missing bench, wrong bar type, disabled mode, unconfirmed link, wrong club, insufficient quantity, unknown configuration, empty set, partial FK triple, non-global exercise, retired revision, and unauthorized approval must not yield availability; valid complete set and alternative path must succeed. Existing standalone behavior must remain unchanged.
 
 Open before migration: verify how club inventory represents quantities, paired dumbbells and accessory attachments; confirm role/class vocabulary and intrinsic bodyweight representation. No SQL, API, seed or production changes in this design review.
+
+
+### Inventory verification and migration boundary
+
+Verified main gym.sql and gym-instances.sql: gym_equipment is a club catalogue entry; gym_equipment_instances tracks physical instances with archived and presence_confirmed flags. Inventory 011 has quantity=1 but notes list ten fixed barbells of distinct weights. Inventory 015 has quantity=1 with unknown individual bar dimensions/masses; 017 has unknown bench angles; 020 mentions straps but attachment details are unknown; 022 lacks confirmed safety stops; 026 has unknown angles. Thus instance count is not component count. No verified dumbbell pair count is established by these entries.
+
+For MVP reuse existing confirmed, nonarchived instance records and reviewed profile metadata. Do not infer component quantity from instance count or parse free-text notes into confirmed capabilities. Unknown components/configuration yield needs_review. Bodyweight is an intrinsic exercise property, not an inventory record; decline crunch can match a verified suitable bench without external weights. Proposed two-table schema can express equipment requirements without changing inventory; structured component evidence is a prerequisite for confirming compound matches, not a prerequisite for drafting the tables.
+
+Migration candidate (review only, not executable):
+- sets: global owner/exercise FK, set_id, label, status, revision, intrinsic_bodyweight BOOLEAN default false, reviewed_by account FK, reviewed_at, created_at, updated_at.
+- requirements: parent set FK, group_no, alternative_no, equipment_role, equipment_class, nullable complete profile/revision/mode FK triple, quantity, configuration_json. Positive group/alternative/quantity checks; complete-or-null triple check; global owner inherited from parent.
+- Approval validates nonempty groups, resistance source or intrinsic bodyweight, reviewed profile/class/configuration; no automatic availability from unknown inventory. Existing standalone table remains unchanged.
+
+No migration executed or executable migration added; next implementation should use a separate additive migration and tests, without re-running the existing 11-table installation.
