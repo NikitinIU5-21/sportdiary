@@ -1,0 +1,609 @@
+{
+  "status": "review_candidates_only",
+  "source": "boomerang-final-photo-review-2026-12-28.md",
+  "owner_decision": "boomerang-owner-final-decisions-2026-12-28.md",
+  "candidates": [
+    {
+      "row": 1,
+      "card": "005",
+      "mode": "horizontal_press",
+      "exercise_id": "default-chest-press",
+      "decision": "direct",
+      "physical_checks": "Заводская схема Chest Press видна на IMG_0046; проверить ход относительно туловища и настройку опоры, не переносить положение рычагов из других режимов.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 2,
+      "card": "005",
+      "mode": "incline_press",
+      "exercise_id": "gym-lever-incline-press",
+      "decision": "conditional",
+      "physical_checks": "Предложить пересмотр hold: IMG_0046 показывает заводской Incline Press; физически проверить настройку, восходящий ход относительно туловища и совпадение с техникой. До решения hold.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 3,
+      "card": "005",
+      "mode": "vertical_press",
+      "exercise_id": "ext-cf65d9d6cb775e113868",
+      "decision": "conditional",
+      "physical_checks": "Предложить пересмотр hold: IMG_0046 показывает заводской Shoulder Press; физически проверить вертикальный ход относительно туловища, настройку, амплитуду и совпадение с техникой. До решения hold.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 4,
+      "card": "006",
+      "mode": "chest_supported_horizontal_row",
+      "exercise_id": "gym-linear-chest-supported-row",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: Платформа, нагрудная опора, линейный ход рукоятей к туловищу, направление каретки; отдельно проверить совместимые диски для нагруженного варианта.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 5,
+      "card": "007",
+      "mode": "seated_chest_press",
+      "exercise_id": "default-chest-press",
+      "decision": "direct",
+      "physical_checks": "Проверить конфигурацию и представить на ручное решение: Рукояти на середине груди и опора спины; проверить фактический ход вперёд.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 6,
+      "card": "008",
+      "mode": "lever_pullover",
+      "exercise_id": "gym-lever-pullover",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: Локтевые упоры, пояс, дуга движения плеча к туловищу; отдельно проверить диски для нагруженного варианта.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 8,
+      "card": "010",
+      "mode": "pec_fly",
+      "exercise_id": "default-pec-deck",
+      "decision": "direct",
+      "physical_checks": "Проверить конфигурацию и представить на ручное решение: Спиной к опоре; сведение рычагов по дуге перед грудью. Проверить стартовые положения.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 9,
+      "card": "010",
+      "mode": "rear_delt_fly",
+      "exercise_id": "default-reverse-pec-deck",
+      "decision": "direct",
+      "physical_checks": "Проверить конфигурацию и представить на ручное решение: Лицом к опоре; обратное разведение на высоте плеч. Проверить предусмотренную перестановку.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 10,
+      "card": "012",
+      "mode": "assisted_pullup",
+      "exercise_id": "default-assisted-pullup",
+      "decision": "direct",
+      "physical_checks": "Проверить конфигурацию и представить на ручное решение: Перекладина и подвижная опора; проверить направление противовеса, доступный хват и платформу.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 11,
+      "card": "012",
+      "mode": "assisted_dip",
+      "exercise_id": "gym-assisted-dip",
+      "decision": "direct",
+      "physical_checks": "Проверить конфигурацию и представить на ручное решение: Брусья и подвижная опора противовеса; проверить реальную конфигурацию отдельно от подтягивания.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 12,
+      "card": "013",
+      "mode": "preacher_curl_support",
+      "exercise_id": "default-preacher-curl",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: 1 скамья Скотта + 1 подходящая EZ-штанга (либо отдельный EZ-гриф с подтверждёнными совместимыми дисками и замками для нагруженного варианта).",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 13,
+      "card": "013",
+      "mode": "preacher_curl_support",
+      "exercise_id": "ext-ce146a95c50a0568713f",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: 1 скамья Скотта + 1 гантель.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 14,
+      "card": "014",
+      "mode": "hack_squat",
+      "exercise_id": "default-hack-squat",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: Плечевые и спинные упоры, платформа, ход каретки, стопоры; диски для нагруженного варианта отдельно.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 15,
+      "card": "016",
+      "mode": "lat_pulldown",
+      "exercise_id": "pulldown",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: 1 станция верхней тяги + 1 подходящая рукоять для хвата сверху.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 16,
+      "card": "016",
+      "mode": "lat_pulldown",
+      "exercise_id": "ext-ef53eae2a2b7befb88bd",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: 1 станция + 1 широкая рукоять.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 17,
+      "card": "016",
+      "mode": "lat_pulldown",
+      "exercise_id": "default-neutral-pulldown",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: 1 станция + 1 рукоять нейтрального хвата.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 18,
+      "card": "016",
+      "mode": "lat_pulldown",
+      "exercise_id": "ext-04a256e1603d780e64b4",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: 1 станция + 1 одиночная рукоять.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 19,
+      "card": "017",
+      "mode": "adjustable_bench_support",
+      "exercise_id": "default-dumbbell-bench",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: 1 горизонтальная скамья + 2 отдельные гантели, подходящие как пара.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 20,
+      "card": "017",
+      "mode": "adjustable_bench_support",
+      "exercise_id": "default-incline-dumbbell",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: 1 скамья с подтверждённым наклоном около 30° + 2 отдельные подходящие гантели.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 21,
+      "card": "017",
+      "mode": "adjustable_bench_support",
+      "exercise_id": "default-dumbbell-fly",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: 1 горизонтальная скамья + 2 отдельные подходящие гантели.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 22,
+      "card": "017",
+      "mode": "adjustable_bench_support",
+      "exercise_id": "default-dumbbell-row",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: 1 устойчивая скамья + 1 гантель.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 23,
+      "card": "017",
+      "mode": "adjustable_bench_support",
+      "exercise_id": "default-seated-dumbbell-press",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: 1 скамья с почти вертикальной спинкой + 2 отдельные подходящие гантели.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 24,
+      "card": "017",
+      "mode": "adjustable_bench_support",
+      "exercise_id": "default-incline-dumbbell-curl",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: 1 скамья с подтверждённым диапазоном 45–60° + 2 отдельные гантели для описанного двуручного варианта.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 25,
+      "card": "017",
+      "mode": "adjustable_bench_support",
+      "exercise_id": "default-skullcrusher",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: 1 горизонтальная скамья + 1 подходящая EZ-штанга либо EZ-гриф с соответствующими дисками/замками при нагрузке; не считать агрегат 015 доступным грифом.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 27,
+      "card": "018",
+      "mode": "rear_delt",
+      "exercise_id": "gym-dual-axis-rear-delt-row",
+      "decision": "direct",
+      "physical_checks": "IMG_0075 показывает отдельный заводской REAR DELT; проверить движение локтей наружу на уровне плеч и хват, не считать обратной бабочкой.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 28,
+      "card": "019",
+      "mode": "smith_horizontal_press",
+      "exercise_id": "ext-bf79ab56edbe2ead7eb6",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: Фиксированная траектория грифа и ограничители; отдельная горизонтальная скамья и совместимые диски при нагрузке.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 29,
+      "card": "019",
+      "mode": "smith_incline_press",
+      "exercise_id": "ext-f004d6751cf05b29e7a8",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: Направляющие и ограничители; отдельная наклонная скамья подходящего угла и диски при нагрузке.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 30,
+      "card": "019",
+      "mode": "smith_squat",
+      "exercise_id": "ext-dfdc79caf76cced79ff6",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: Гриф на направляющих, ход и стопоры, безопасная позиция стоп; отдельно диски при нагрузке.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 31,
+      "card": "019",
+      "mode": "smith_vertical_press",
+      "exercise_id": "ext-e8e7eba9407529011c43",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: Направляющие и ограничители; отдельная подходящая скамья для сидячего жима и диски при нагрузке.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 32,
+      "card": "019",
+      "mode": "smith_split_squat",
+      "exercise_id": "ext-683a0db86f4ce21390e0",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: Направляющие, стопоры, доступное пространство для разножки; диски при нагрузке.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 33,
+      "card": "019",
+      "mode": "smith_reverse_lunge",
+      "exercise_id": "ext-3891a46dc4129ba35d76",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: Направляющие, стопоры и свободное место для шага назад; диски при нагрузке.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 34,
+      "card": "020",
+      "mode": "pullup",
+      "exercise_id": "ext-b64491861d8ad75533b3",
+      "decision": "direct",
+      "physical_checks": "Проверить конфигурацию и представить на ручное решение: Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 35,
+      "card": "020",
+      "mode": "pullup",
+      "exercise_id": "ext-f5ab30e9abf389ed364b",
+      "decision": "direct",
+      "physical_checks": "Проверить конфигурацию и представить на ручное решение: Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 36,
+      "card": "020",
+      "mode": "pullup",
+      "exercise_id": "ext-c1e9a4ec064cb9769069",
+      "decision": "direct",
+      "physical_checks": "Проверить конфигурацию и представить на ручное решение: Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 37,
+      "card": "020",
+      "mode": "bodyweight_dip",
+      "exercise_id": "ext-b3de4054f2055b6a9fb2",
+      "decision": "direct",
+      "physical_checks": "Проверить конфигурацию и представить на ручное решение: Пара неподвижных брусьев, расстояние и устойчивость, свободная траектория; без противовеса.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 38,
+      "card": "020",
+      "mode": "bodyweight_dip",
+      "exercise_id": "ext-43f76148764efaa39b94",
+      "decision": "direct",
+      "physical_checks": "Проверить конфигурацию и представить на ручное решение: Пара неподвижных брусьев, расстояние и устойчивость, свободная траектория; без противовеса.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 39,
+      "card": "020",
+      "mode": "supported_knee_raise",
+      "exercise_id": "default-supported-knee-raise",
+      "decision": "conditional",
+      "physical_checks": "Удержать до устранения пробела: Упор предплечьями и спиной: подтвердить оба упора, не подменять висом.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 42,
+      "card": "020",
+      "mode": "supported_knee_raise",
+      "exercise_id": "gym-supported-straight-leg-raise",
+      "decision": "conditional",
+      "physical_checks": "Удержать до устранения пробела: Упоры предплечий и спины, свободный ход прямых ног.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 44,
+      "card": "021",
+      "mode": "lying_leg_curl",
+      "exercise_id": "default-leg-curl",
+      "decision": "direct",
+      "physical_checks": "Проверить конфигурацию и представить на ручное решение: Лежачая опора, совпадение коленной оси и рычага, валик над пятками.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 45,
+      "card": "022",
+      "mode": "bench_press_support",
+      "exercise_id": "bench",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: Станция со стойками + 1 совместимый прямой гриф/штанга; диски и замки для нагруженного разборного варианта; проверка безопасной установки.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 46,
+      "card": "022",
+      "mode": "bench_press_support",
+      "exercise_id": "default-close-grip-bench",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: Станция со стойками + 1 совместимый прямой гриф/штанга, возможность узкого хвата; диски и замки для нагруженного разборного варианта.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 47,
+      "card": "023",
+      "mode": "lever_preacher_curl",
+      "exercise_id": "gym-lever-preacher-curl",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: Опора плеч и ось сгибания локтя, независимость рычагов не предполагается; диски отдельно.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 48,
+      "card": "024",
+      "mode": "lateral_raise",
+      "exercise_id": "gym-machine-lateral-raise",
+      "decision": "direct",
+      "physical_checks": "Проверить конфигурацию и представить на ручное решение: Сиденье, положение валиков, движение локтей в стороны; проверить ограничение траектории.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 49,
+      "card": "025",
+      "mode": "standing_lever_chest_fly",
+      "exercise_id": "gym-standing-lever-chest-fly",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: Стоячая платформа и сведение рычагов по дуге перед грудью; диски отдельно.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 50,
+      "card": "026",
+      "mode": "decline_crunch_support",
+      "exercise_id": "default-decline-crunch",
+      "decision": "support",
+      "physical_checks": "Только опора: Наклонная скамья с фиксацией ног и угла; собственный вес не отдельный предмет. Не выдавать прямую совместимость сопротивления.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 51,
+      "card": "027",
+      "mode": "leg_press",
+      "exercise_id": "default-leg-press",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 52,
+      "card": "027",
+      "mode": "leg_press",
+      "exercise_id": "ext-1374fa862034b12b4e3c",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 53,
+      "card": "028",
+      "mode": "cable_horizontal_adduction",
+      "exercise_id": "ext-4e2b5b19485f5b1cecf3",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: Два пригодных нижних выхода одновременно + 2 отдельные одиночные рукояти; независимость сопротивления не подтверждена.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 54,
+      "card": "028",
+      "mode": "cable_horizontal_adduction",
+      "exercise_id": "ext-d7a67524a8bb74b478f0",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: Два пригодных верхних выхода одновременно + 2 отдельные одиночные рукояти; независимость сопротивления не подтверждена.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 55,
+      "card": "028",
+      "mode": "cable_shoulder_extension",
+      "exercise_id": "default-straight-arm-pulldown",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: Верхний выход + 1 подходящая рукоять для хвата сверху.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 56,
+      "card": "028",
+      "mode": "cable_shoulder_abduction",
+      "exercise_id": "default-cable-lateral-raise",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: Нижний выход + 1 одиночная рукоять.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 57,
+      "card": "028",
+      "mode": "cable_elbow_extension",
+      "exercise_id": "default-triceps-pushdown",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: Верхний выход + 1 прямая рукоять.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 58,
+      "card": "028",
+      "mode": "cable_elbow_extension",
+      "exercise_id": "default-rope-pushdown",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: Верхний выход + 1 канатная рукоять.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 59,
+      "card": "028",
+      "mode": "cable_elbow_extension",
+      "exercise_id": "default-overhead-triceps-rope",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: Подходящая линия троса + 1 канатная рукоять + пространство для стойки спиной к блоку.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 60,
+      "card": "028",
+      "mode": "cable_trunk_flexion",
+      "exercise_id": "default-cable-crunch",
+      "decision": "conditional",
+      "physical_checks": "Сохранить условный маршрут: Верхний выход + 1 канатная рукоять.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    }
+  ],
+  "excluded": [
+    {
+      "row": 7,
+      "card": "009",
+      "mode": "seated_lever_row_unverified",
+      "exercise_id": "ext-ad53b953d70798b69014",
+      "decision": "deferred",
+      "physical_checks": "Удержать до устранения пробела: Уточнить карточку техники и траекторию. Одинаковая широкая группа мышц не основание для связи.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 26,
+      "card": "018",
+      "mode": "horizontal_row",
+      "exercise_id": "ext-ad53b953d70798b69014",
+      "decision": "deferred",
+      "physical_checks": "IMG_0075/0076 подтверждают заводской ROW; оставить hold: обобщённая карточка техники не определяет конкретный вариант тяги. Сверить хват, опору, траекторию и технику, не подменять rear delt.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 40,
+      "card": "020",
+      "mode": "supported_knee_raise",
+      "exercise_id": "ext-46c8a914332e7d20d6a3",
+      "decision": "separate_mode_candidate",
+      "physical_checks": "Удержать до устранения пробела: Вис на перекладине, а не упор. Предложить отдельный режим только после проверки свободного виса.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 41,
+      "card": "020",
+      "mode": "supported_knee_raise",
+      "exercise_id": "ext-5774f88170fd48f35367",
+      "decision": "separate_mode_candidate",
+      "physical_checks": "Удержать до устранения пробела: Вис на перекладине и пространство для прямых ног. Не утверждать режим упора.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    },
+    {
+      "row": 43,
+      "card": "020",
+      "mode": "supported_knee_raise",
+      "exercise_id": "gym-ab-strap-knee-raise",
+      "decision": "separate_mode_candidate",
+      "physical_checks": "Удержать до устранения пробела: Перекладина/крепления и две отдельные подтверждённые локтевые петли; описанное наличие петель не равно подтверждённому количеству и состоянию.",
+      "runtime_approved": false,
+      "physical_confirmed": false
+    }
+  ]
+}
