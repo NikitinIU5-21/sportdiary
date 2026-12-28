@@ -10,18 +10,6 @@ function equipmentCharacteristicMatches(array $characteristics,array $condition)
    case 'weight_kg':
     if(!equipmentPositiveNumber($actual)||!equipmentPositiveNumber($expected)||(float)$actual!==(float)$expected)return false;
     break;
-   case 'bench_angle_deg':
-    if(!is_array($actual)||!is_int($expected)&&!is_float($expected)||!is_finite((float)$expected)||$expected < -90||$expected > 90)return false;
-    $found=false;
-    foreach($actual as $angle){if((is_int($angle)||is_float($angle))&&(float)$angle===(float)$expected)$found=true;}
-    if(!$found)return false;
-    break;
-   case 'sleeve_diameter_mm':
-   case 'hole_diameter_mm':
-   case 'cable_outputs':
-    if(!equipmentPositiveNumber($actual)||!equipmentPositiveNumber($expected)||(float)$actual!==(float)$expected)return false;
-    break;
-   case 'connector_type':
    case 'handle_type':
    case 'bar_shape':
     if(!is_string($actual)||!is_string($expected)||$expected===''||$actual!==$expected)return false;
