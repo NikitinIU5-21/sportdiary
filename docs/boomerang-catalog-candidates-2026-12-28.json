@@ -11,7 +11,11 @@
       "decision": "direct",
       "physical_checks": "Заводская схема Chest Press видна на IMG_0046; проверить ход относительно туловища и настройку опоры, не переносить положение рычагов из других режимов.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-005",
+      "profile_candidate": "capability_boomerang-005",
+      "profile_approved": false,
+      "equipment_role": "resistance_machine"
     },
     {
       "row": 2,
@@ -21,7 +25,11 @@
       "decision": "conditional",
       "physical_checks": "Предложить пересмотр hold: IMG_0046 показывает заводской Incline Press; физически проверить настройку, восходящий ход относительно туловища и совпадение с техникой. До решения hold.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-005",
+      "profile_candidate": "capability_boomerang-005",
+      "profile_approved": false,
+      "equipment_role": "resistance_machine"
     },
     {
       "row": 3,
@@ -31,7 +39,11 @@
       "decision": "conditional",
       "physical_checks": "Предложить пересмотр hold: IMG_0046 показывает заводской Shoulder Press; физически проверить вертикальный ход относительно туловища, настройку, амплитуду и совпадение с техникой. До решения hold.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-005",
+      "profile_candidate": "capability_boomerang-005",
+      "profile_approved": false,
+      "equipment_role": "resistance_machine"
     },
     {
       "row": 4,
@@ -41,7 +53,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: Платформа, нагрудная опора, линейный ход рукоятей к туловищу, направление каретки; отдельно проверить совместимые диски для нагруженного варианта.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-006",
+      "profile_candidate": "capability_boomerang-006",
+      "profile_approved": false,
+      "equipment_role": "resistance_machine"
     },
     {
       "row": 5,
@@ -51,7 +67,11 @@
       "decision": "direct",
       "physical_checks": "Проверить конфигурацию и представить на ручное решение: Рукояти на середине груди и опора спины; проверить фактический ход вперёд.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-007",
+      "profile_candidate": "capability_boomerang-007",
+      "profile_approved": false,
+      "equipment_role": "resistance_machine"
     },
     {
       "row": 6,
@@ -61,7 +81,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: Локтевые упоры, пояс, дуга движения плеча к туловищу; отдельно проверить диски для нагруженного варианта.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-008",
+      "profile_candidate": "capability_boomerang-008",
+      "profile_approved": false,
+      "equipment_role": "resistance_machine"
     },
     {
       "row": 8,
@@ -71,7 +95,11 @@
       "decision": "direct",
       "physical_checks": "Проверить конфигурацию и представить на ручное решение: Спиной к опоре; сведение рычагов по дуге перед грудью. Проверить стартовые положения.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-010",
+      "profile_candidate": "capability_boomerang-010",
+      "profile_approved": false,
+      "equipment_role": "resistance_machine"
     },
     {
       "row": 9,
@@ -81,7 +109,11 @@
       "decision": "direct",
       "physical_checks": "Проверить конфигурацию и представить на ручное решение: Лицом к опоре; обратное разведение на высоте плеч. Проверить предусмотренную перестановку.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-010",
+      "profile_candidate": "capability_boomerang-010",
+      "profile_approved": false,
+      "equipment_role": "resistance_machine"
     },
     {
       "row": 10,
@@ -91,7 +123,11 @@
       "decision": "direct",
       "physical_checks": "Проверить конфигурацию и представить на ручное решение: Перекладина и подвижная опора; проверить направление противовеса, доступный хват и платформу.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-012",
+      "profile_candidate": "capability_boomerang-012",
+      "profile_approved": false,
+      "equipment_role": "assisted_bodyweight_machine"
     },
     {
       "row": 11,
@@ -101,7 +137,11 @@
       "decision": "direct",
       "physical_checks": "Проверить конфигурацию и представить на ручное решение: Брусья и подвижная опора противовеса; проверить реальную конфигурацию отдельно от подтягивания.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-012",
+      "profile_candidate": "capability_boomerang-012",
+      "profile_approved": false,
+      "equipment_role": "assisted_bodyweight_machine"
     },
     {
       "row": 12,
@@ -111,7 +151,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: 1 скамья Скотта + 1 подходящая EZ-штанга (либо отдельный EZ-гриф с подтверждёнными совместимыми дисками и замками для нагруженного варианта).",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-013",
+      "profile_candidate": "capability_boomerang-013",
+      "profile_approved": false,
+      "equipment_role": "support_equipment"
     },
     {
       "row": 13,
@@ -121,7 +165,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: 1 скамья Скотта + 1 гантель.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-013",
+      "profile_candidate": "capability_boomerang-013",
+      "profile_approved": false,
+      "equipment_role": "support_equipment"
     },
     {
       "row": 14,
@@ -131,7 +179,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: Плечевые и спинные упоры, платформа, ход каретки, стопоры; диски для нагруженного варианта отдельно.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-014",
+      "profile_candidate": "capability_boomerang-014",
+      "profile_approved": false,
+      "equipment_role": "resistance_machine"
     },
     {
       "row": 15,
@@ -141,7 +193,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: 1 станция верхней тяги + 1 подходящая рукоять для хвата сверху.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-016",
+      "profile_candidate": "capability_boomerang-016",
+      "profile_approved": false,
+      "equipment_role": "resistance_machine"
     },
     {
       "row": 16,
@@ -151,7 +207,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: 1 станция + 1 широкая рукоять.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-016",
+      "profile_candidate": "capability_boomerang-016",
+      "profile_approved": false,
+      "equipment_role": "resistance_machine"
     },
     {
       "row": 17,
@@ -161,7 +221,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: 1 станция + 1 рукоять нейтрального хвата.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-016",
+      "profile_candidate": "capability_boomerang-016",
+      "profile_approved": false,
+      "equipment_role": "resistance_machine"
     },
     {
       "row": 18,
@@ -171,7 +235,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: 1 станция + 1 одиночная рукоять.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-016",
+      "profile_candidate": "capability_boomerang-016",
+      "profile_approved": false,
+      "equipment_role": "resistance_machine"
     },
     {
       "row": 19,
@@ -181,7 +249,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: 1 горизонтальная скамья + 2 отдельные гантели, подходящие как пара.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-017",
+      "profile_candidate": "capability_boomerang-017",
+      "profile_approved": false,
+      "equipment_role": "support_equipment"
     },
     {
       "row": 20,
@@ -191,7 +263,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: 1 скамья с подтверждённым наклоном около 30° + 2 отдельные подходящие гантели.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-017",
+      "profile_candidate": "capability_boomerang-017",
+      "profile_approved": false,
+      "equipment_role": "support_equipment"
     },
     {
       "row": 21,
@@ -201,7 +277,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: 1 горизонтальная скамья + 2 отдельные подходящие гантели.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-017",
+      "profile_candidate": "capability_boomerang-017",
+      "profile_approved": false,
+      "equipment_role": "support_equipment"
     },
     {
       "row": 22,
@@ -211,7 +291,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: 1 устойчивая скамья + 1 гантель.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-017",
+      "profile_candidate": "capability_boomerang-017",
+      "profile_approved": false,
+      "equipment_role": "support_equipment"
     },
     {
       "row": 23,
@@ -221,7 +305,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: 1 скамья с почти вертикальной спинкой + 2 отдельные подходящие гантели.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-017",
+      "profile_candidate": "capability_boomerang-017",
+      "profile_approved": false,
+      "equipment_role": "support_equipment"
     },
     {
       "row": 24,
@@ -231,7 +319,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: 1 скамья с подтверждённым диапазоном 45–60° + 2 отдельные гантели для описанного двуручного варианта.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-017",
+      "profile_candidate": "capability_boomerang-017",
+      "profile_approved": false,
+      "equipment_role": "support_equipment"
     },
     {
       "row": 25,
@@ -241,7 +333,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: 1 горизонтальная скамья + 1 подходящая EZ-штанга либо EZ-гриф с соответствующими дисками/замками при нагрузке; не считать агрегат 015 доступным грифом.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-017",
+      "profile_candidate": "capability_boomerang-017",
+      "profile_approved": false,
+      "equipment_role": "support_equipment"
     },
     {
       "row": 27,
@@ -251,7 +347,11 @@
       "decision": "direct",
       "physical_checks": "IMG_0075 показывает отдельный заводской REAR DELT; проверить движение локтей наружу на уровне плеч и хват, не считать обратной бабочкой.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-018",
+      "profile_candidate": "capability_boomerang-018",
+      "profile_approved": false,
+      "equipment_role": "resistance_machine"
     },
     {
       "row": 28,
@@ -261,7 +361,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: Фиксированная траектория грифа и ограничители; отдельная горизонтальная скамья и совместимые диски при нагрузке.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-019",
+      "profile_candidate": "capability_boomerang-019",
+      "profile_approved": false,
+      "equipment_role": "guided_barbell_machine"
     },
     {
       "row": 29,
@@ -271,7 +375,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: Направляющие и ограничители; отдельная наклонная скамья подходящего угла и диски при нагрузке.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-019",
+      "profile_candidate": "capability_boomerang-019",
+      "profile_approved": false,
+      "equipment_role": "guided_barbell_machine"
     },
     {
       "row": 30,
@@ -281,7 +389,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: Гриф на направляющих, ход и стопоры, безопасная позиция стоп; отдельно диски при нагрузке.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-019",
+      "profile_candidate": "capability_boomerang-019",
+      "profile_approved": false,
+      "equipment_role": "guided_barbell_machine"
     },
     {
       "row": 31,
@@ -291,7 +403,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: Направляющие и ограничители; отдельная подходящая скамья для сидячего жима и диски при нагрузке.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-019",
+      "profile_candidate": "capability_boomerang-019",
+      "profile_approved": false,
+      "equipment_role": "guided_barbell_machine"
     },
     {
       "row": 32,
@@ -301,7 +417,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: Направляющие, стопоры, доступное пространство для разножки; диски при нагрузке.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-019",
+      "profile_candidate": "capability_boomerang-019",
+      "profile_approved": false,
+      "equipment_role": "guided_barbell_machine"
     },
     {
       "row": 33,
@@ -311,7 +431,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: Направляющие, стопоры и свободное место для шага назад; диски при нагрузке.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-019",
+      "profile_candidate": "capability_boomerang-019",
+      "profile_approved": false,
+      "equipment_role": "guided_barbell_machine"
     },
     {
       "row": 34,
@@ -321,7 +445,11 @@
       "decision": "direct",
       "physical_checks": "Проверить конфигурацию и представить на ручное решение: Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-020",
+      "profile_candidate": "capability_boomerang-020",
+      "profile_approved": false,
+      "equipment_role": "bodyweight_station"
     },
     {
       "row": 35,
@@ -331,7 +459,11 @@
       "decision": "direct",
       "physical_checks": "Проверить конфигурацию и представить на ручное решение: Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-020",
+      "profile_candidate": "capability_boomerang-020",
+      "profile_approved": false,
+      "equipment_role": "bodyweight_station"
     },
     {
       "row": 36,
@@ -341,7 +473,11 @@
       "decision": "direct",
       "physical_checks": "Проверить конфигурацию и представить на ручное решение: Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-020",
+      "profile_candidate": "capability_boomerang-020",
+      "profile_approved": false,
+      "equipment_role": "bodyweight_station"
     },
     {
       "row": 37,
@@ -351,7 +487,11 @@
       "decision": "direct",
       "physical_checks": "Проверить конфигурацию и представить на ручное решение: Пара неподвижных брусьев, расстояние и устойчивость, свободная траектория; без противовеса.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-020",
+      "profile_candidate": "capability_boomerang-020",
+      "profile_approved": false,
+      "equipment_role": "bodyweight_station"
     },
     {
       "row": 38,
@@ -361,7 +501,11 @@
       "decision": "direct",
       "physical_checks": "Проверить конфигурацию и представить на ручное решение: Пара неподвижных брусьев, расстояние и устойчивость, свободная траектория; без противовеса.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-020",
+      "profile_candidate": "capability_boomerang-020",
+      "profile_approved": false,
+      "equipment_role": "bodyweight_station"
     },
     {
       "row": 39,
@@ -371,7 +515,11 @@
       "decision": "conditional",
       "physical_checks": "Удержать до устранения пробела: Упор предплечьями и спиной: подтвердить оба упора, не подменять висом.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-020",
+      "profile_candidate": "capability_boomerang-020",
+      "profile_approved": false,
+      "equipment_role": "bodyweight_station"
     },
     {
       "row": 42,
@@ -381,7 +529,11 @@
       "decision": "conditional",
       "physical_checks": "Удержать до устранения пробела: Упоры предплечий и спины, свободный ход прямых ног.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-020",
+      "profile_candidate": "capability_boomerang-020",
+      "profile_approved": false,
+      "equipment_role": "bodyweight_station"
     },
     {
       "row": 44,
@@ -391,7 +543,11 @@
       "decision": "direct",
       "physical_checks": "Проверить конфигурацию и представить на ручное решение: Лежачая опора, совпадение коленной оси и рычага, валик над пятками.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-021",
+      "profile_candidate": "capability_boomerang-021",
+      "profile_approved": false,
+      "equipment_role": "resistance_machine"
     },
     {
       "row": 45,
@@ -401,7 +557,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: Станция со стойками + 1 совместимый прямой гриф/штанга; диски и замки для нагруженного разборного варианта; проверка безопасной установки.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-022",
+      "profile_candidate": "capability_boomerang-022",
+      "profile_approved": false,
+      "equipment_role": "support_and_rack"
     },
     {
       "row": 46,
@@ -411,7 +571,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: Станция со стойками + 1 совместимый прямой гриф/штанга, возможность узкого хвата; диски и замки для нагруженного разборного варианта.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-022",
+      "profile_candidate": "capability_boomerang-022",
+      "profile_approved": false,
+      "equipment_role": "support_and_rack"
     },
     {
       "row": 47,
@@ -421,7 +585,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: Опора плеч и ось сгибания локтя, независимость рычагов не предполагается; диски отдельно.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-023",
+      "profile_candidate": "capability_boomerang-023",
+      "profile_approved": false,
+      "equipment_role": "resistance_machine"
     },
     {
       "row": 48,
@@ -431,7 +599,11 @@
       "decision": "direct",
       "physical_checks": "Проверить конфигурацию и представить на ручное решение: Сиденье, положение валиков, движение локтей в стороны; проверить ограничение траектории.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-024",
+      "profile_candidate": "capability_boomerang-024",
+      "profile_approved": false,
+      "equipment_role": "resistance_machine"
     },
     {
       "row": 49,
@@ -441,7 +613,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: Стоячая платформа и сведение рычагов по дуге перед грудью; диски отдельно.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-025",
+      "profile_candidate": "capability_boomerang-025",
+      "profile_approved": false,
+      "equipment_role": "resistance_machine"
     },
     {
       "row": 50,
@@ -451,7 +627,11 @@
       "decision": "support",
       "physical_checks": "Только опора: Наклонная скамья с фиксацией ног и угла; собственный вес не отдельный предмет. Не выдавать прямую совместимость сопротивления.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-026",
+      "profile_candidate": "capability_boomerang-026",
+      "profile_approved": false,
+      "equipment_role": "support_equipment"
     },
     {
       "row": 51,
@@ -461,7 +641,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-027",
+      "profile_candidate": "capability_boomerang-027",
+      "profile_approved": false,
+      "equipment_role": "resistance_machine"
     },
     {
       "row": 52,
@@ -471,7 +655,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-027",
+      "profile_candidate": "capability_boomerang-027",
+      "profile_approved": false,
+      "equipment_role": "resistance_machine"
     },
     {
       "row": 53,
@@ -481,7 +669,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: Два пригодных нижних выхода одновременно + 2 отдельные одиночные рукояти; независимость сопротивления не подтверждена.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-028",
+      "profile_candidate": "capability_boomerang-028",
+      "profile_approved": false,
+      "equipment_role": "cable_station"
     },
     {
       "row": 54,
@@ -491,7 +683,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: Два пригодных верхних выхода одновременно + 2 отдельные одиночные рукояти; независимость сопротивления не подтверждена.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-028",
+      "profile_candidate": "capability_boomerang-028",
+      "profile_approved": false,
+      "equipment_role": "cable_station"
     },
     {
       "row": 55,
@@ -501,7 +697,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: Верхний выход + 1 подходящая рукоять для хвата сверху.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-028",
+      "profile_candidate": "capability_boomerang-028",
+      "profile_approved": false,
+      "equipment_role": "cable_station"
     },
     {
       "row": 56,
@@ -511,7 +711,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: Нижний выход + 1 одиночная рукоять.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-028",
+      "profile_candidate": "capability_boomerang-028",
+      "profile_approved": false,
+      "equipment_role": "cable_station"
     },
     {
       "row": 57,
@@ -521,7 +725,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: Верхний выход + 1 прямая рукоять.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-028",
+      "profile_candidate": "capability_boomerang-028",
+      "profile_approved": false,
+      "equipment_role": "cable_station"
     },
     {
       "row": 58,
@@ -531,7 +739,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: Верхний выход + 1 канатная рукоять.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-028",
+      "profile_candidate": "capability_boomerang-028",
+      "profile_approved": false,
+      "equipment_role": "cable_station"
     },
     {
       "row": 59,
@@ -541,7 +753,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: Подходящая линия троса + 1 канатная рукоять + пространство для стойки спиной к блоку.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-028",
+      "profile_candidate": "capability_boomerang-028",
+      "profile_approved": false,
+      "equipment_role": "cable_station"
     },
     {
       "row": 60,
@@ -551,7 +767,11 @@
       "decision": "conditional",
       "physical_checks": "Сохранить условный маршрут: Верхний выход + 1 канатная рукоять.",
       "runtime_approved": false,
-      "physical_confirmed": false
+      "physical_confirmed": false,
+      "equipment_id": "boomerang-028",
+      "profile_candidate": "capability_boomerang-028",
+      "profile_approved": false,
+      "equipment_role": "cable_station"
     }
   ],
   "excluded": [
