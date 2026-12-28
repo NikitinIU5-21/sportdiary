@@ -117,7 +117,9 @@ function gymAdminSave(PDO $db,stdClass $b,array $user): void {
     if($rev===0){if(query($db,'SELECT id FROM gym_equipment WHERE id=? FOR UPDATE',$id)->fetchColumn())return false;
      $saved=query($db,'INSERT INTO gym_equipment(id,gym_id,data,photos,archived) VALUES(?,?,?,?,?)',$id,$gym,$json,$photos,(int)$archived)->rowCount()===1;
      if($saved&&!$archived)gymProvisionPendingInstances($db,$id,(int)$data['quantity']);return $saved;}
-    $previous=query($db,'SELECT gym_id FROM gym_equipment WHERE id=? FOR UPDATE',$id)->fetchColumn();
+    $previousRow=query($db,'SELECT gym_id,data FROM gym_equipment WHERE id=? FOR UPDATE',$id)->fetch();
+    $previous=$previousRow['gym_id']??false;
+    if($previousRow){$oldData=json_decode($previousRow['data'],true,flags:JSON_THROW_ON_ERROR);if(array_key_exists('characteristics',$oldData)){$data['characteristics']=$oldData['characteristics'];$json=encodeJson($data);}}
     if($previous&&empty($user['admin'])&&$previous!==$gym)gymAccessError('Оборудование не найдено или нет прав.',404);
     if($previous&&$previous!==$gym&&(int)query($db,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_equipment_instances'")->fetchColumn()&&query($db,'SELECT id FROM gym_equipment_instances WHERE equipment_id=? LIMIT 1 FOR UPDATE',$id)->fetchColumn())return false;
     if((int)query($db,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_equipment_instances'")->fetchColumn()){

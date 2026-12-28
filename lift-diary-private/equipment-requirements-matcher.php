@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/equipment-requirements.php';
+require_once __DIR__.'/equipment-characteristics.php';
 
 /**
  * Resolve approved global exercise requirements against confirmed physical items
@@ -47,7 +48,7 @@ function equipmentRequirementsGymMatches(PDO $db,string $gymId):array {
  $instanceTable=(int)query($db,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_equipment_instances'")->fetchColumn()===1;
  if(!$instanceTable)return ['state'=>'ready','managed'=>array_keys($managed),'matches'=>[]];
  $instances=[];
- $rows=query($db,"SELECT i.id AS instance_id,e.id AS equipment_id,
+ $rows=query($db,"SELECT i.id AS instance_id,e.id AS equipment_id,e.data AS equipment_data,
   r.equipment_class,JSON_UNQUOTE(JSON_EXTRACT(r.profile_data,'$.equipment_role')) AS equipment_role,
   r.profile_id,r.revision AS profile_revision,m.mode_id
   FROM gym_equipment_instances i
@@ -66,6 +67,7 @@ function equipmentRequirementsGymMatches(PDO $db,string $gymId):array {
  foreach($rows as $row){
   $id=$row['instance_id'];
   if(!isset($instances[$id]))$instances[$id]=[
+   'characteristics'=>(array)(json_decode($row['equipment_data'],true)['characteristics']??[]),
    'equipment_id'=>$row['equipment_id'],'equipment_role'=>$row['equipment_role'],
    'equipment_class'=>$row['equipment_class'],'profile_id'=>$row['profile_id'],
    'profile_revision'=>(int)$row['profile_revision'],'modes'=>[]
@@ -98,18 +100,21 @@ function equipmentRequirementsGymMatches(PDO $db,string $gymId):array {
    $groupOptions=[];
    foreach($alternatives as $requirement){
     $configuration=json_decode($requirement['configuration_json'],true);
-    // Non-empty configuration has no approved typed evaluator yet: fail closed.
-    if(!is_array($configuration)||$configuration!==[])continue;
+    if(!is_array($configuration))continue;
+    $equalWeight=$configuration['equal_weight']??false;
+    if(!is_bool($equalWeight))continue;
+    unset($configuration['equal_weight']);
     $candidates=[];
     foreach($instances as $instanceId=>$item){
      if($item['equipment_role']!==$requirement['equipment_role']||$item['equipment_class']!==$requirement['equipment_class'])continue;
      if($requirement['profile_id']!==null){
       if($item['profile_id']!==$requirement['profile_id']||$item['profile_revision']!==(int)$requirement['profile_revision']||!isset($item['modes'][$requirement['mode_id']]))continue;
      }elseif(!$item['modes'])continue;
+     if(!equipmentCharacteristicMatches($item['characteristics'],$configuration))continue;
      $candidates[]=$instanceId;
     }
     $quantity=(int)$requirement['quantity'];
-    if(count($candidates)>=$quantity)$groupOptions[]=['candidates'=>$candidates,'quantity'=>$quantity];
+    if(count($candidates)>=$quantity)$groupOptions[]=['candidates'=>$candidates,'quantity'=>$quantity,'equal_weight'=>$equalWeight];
    }
    if(!$groupOptions){$invalid=true;break;}
    $options[]=['alternatives'=>$groupOptions,'group_no'=>(int)$groupNo];
@@ -141,9 +146,10 @@ function equipmentRequirementsAllocateInstances(array $groups,array $instances):
    $need=$alternative['quantity'];
    if(count($candidates)<$need)continue;
    $pick=null;
-   $pick=function(int $start,array $chosen)use(&$pick,&$search,&$steps,$candidates,$need,$used,$selected,$index):?array{
+   $pick=function(int $start,array $chosen)use(&$pick,&$search,&$steps,$candidates,$need,$used,$selected,$index,$alternative,$instances):?array{
     if(++$steps>50000)return null;
     if(count($chosen)===$need){
+     if(!empty($alternative['equal_weight'])&&!equipmentEqualWeight(array_map(static fn(string $id):array=>$instances[$id]['characteristics']??[],$chosen)))return null;
      $nextUsed=$used;$nextSelected=$selected;
      foreach($chosen as $id){$nextUsed[$id]=true;$nextSelected[$id]=true;}
      return $search($index+1,$nextUsed,$nextSelected);

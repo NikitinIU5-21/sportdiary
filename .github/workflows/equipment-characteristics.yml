@@ -1,0 +1,15 @@
+name: Equipment characteristics
+on:
+  pull_request:
+  push:
+    branches:
+      - feature/equipment-typed-characteristics-227
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: php -l lift-diary-private/equipment-characteristics.php
+      - run: php -l lift-diary-private/equipment-requirements-matcher.php
+      - run: php -l lift-diary-private/gym.php
+      - run: php scripts/test-equipment-characteristics.php
