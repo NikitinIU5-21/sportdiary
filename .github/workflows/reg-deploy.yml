@@ -10,6 +10,19 @@ on:
         description: 'Preview exact three missing equipment compatibility files (Issue #227)'
         type: boolean
         default: false
+      restore_missing_compatibility:
+        description: 'Restore ONLY the reviewed three absent files (separate approval required)'
+        type: boolean
+        default: false
+      restore_confirmation:
+        description: 'File-only Apply confirmation'
+        type: string
+      restore_preview_run_id:
+        description: 'Successful file-only Preview run ID on current main'
+        type: string
+      restore_reviewed_sha:
+        description: 'Full reviewed main SHA for file-only Apply'
+        type: string
       apply:
         description: 'Publish changes (unchecked = preview only)'
         type: boolean
@@ -17,6 +30,7 @@ on:
         required: true
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: reg-production-operations
   cancel-in-progress: false
@@ -39,9 +53,27 @@ jobs:
           --health-cmd="mysqladmin ping -h localhost"
           --health-interval=10s --health-timeout=5s --health-retries=12
     steps:
-      - name: Reject Apply for missing compatibility files
-        if: inputs.preview_missing_compatibility && inputs.apply
+      - name: Reject invalid file-only operation combinations
+        if: (inputs.preview_missing_compatibility && (inputs.apply || inputs.restore_missing_compatibility)) || (inputs.restore_missing_compatibility && !inputs.apply)
         run: exit 1
+      - name: Verify reviewed file-only Preview before Apply
+        if: inputs.restore_missing_compatibility
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIEW_RUN_ID: ${{ inputs.restore_preview_run_id }}
+          REVIEWED_SHA: ${{ inputs.restore_reviewed_sha }}
+          CONFIRMATION: ${{ inputs.restore_confirmation }}
+        run: |
+          set -euo pipefail
+          [[ "$PREVIEW_RUN_ID" =~ ^[1-9][0-9]{0,19}$ ]]
+          test "$REVIEWED_SHA" = "$GITHUB_SHA"
+          test "$CONFIRMATION" = RESTORE_THREE_COMPATIBILITY_FILES
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIEW_RUN_ID" > "$RUNNER_TEMP/repair-preview.json"
+          jq -e --arg sha "$GITHUB_SHA" '.conclusion=="success" and .event=="workflow_dispatch" and .head_branch=="main" and .head_sha==$sha and .path==".github/workflows/reg-deploy.yml"' "$RUNNER_TEMP/repair-preview.json"
+          gh run view "$PREVIEW_RUN_ID" --repo "$GITHUB_REPOSITORY" --log > "$RUNNER_TEMP/repair-preview.log"
+          for marker in REFERENCE_COMMIT=ca4fdf3d8e1e3fbb8b00b8b9be6f4862616375f7 MATCHING_BASELINE_FILES=1135 EQUIPMENT_COMPATIBILITY_FILES_PREVIEW_OK PREVIEW_ONLY PRODUCTION_FILES_NOT_MODIFIED SSH_REMOTE_OPERATION_OK; do
+            grep -Eq "[[:space:]]${marker}$" "$RUNNER_TEMP/repair-preview.log"
+          done
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -60,7 +92,7 @@ jobs:
         working-directory: lift-diary-private
       - run: python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
       - name: Export expected schema from isolated MySQL fixture
-        if: inputs.preview_missing_compatibility != true
+        if: inputs.preview_missing_compatibility != true && inputs.restore_missing_compatibility != true
         run: php scripts/export_fixture_schema.php > "$RUNNER_TEMP/lift-expected-schema.json"
       - name: Run deploy on REG.RU
         env:
@@ -70,7 +102,10 @@ jobs:
           SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
           EXPECTED_SCHEMA_PATH: ${{ runner.temp }}/lift-expected-schema.json
-          OPERATION: ${{ inputs.preview_missing_compatibility && 'equipment_compatibility_files_preview' || 'deploy' }}
+          OPERATION: ${{ inputs.restore_missing_compatibility && 'equipment_compatibility_files_apply' || inputs.preview_missing_compatibility && 'equipment_compatibility_files_preview' || 'deploy' }}
+          CONFIRMATION: ${{ inputs.restore_confirmation }}
+          PREVIEW_RUN_ID: ${{ inputs.restore_preview_run_id }}
+          REVIEWED_SHA: ${{ inputs.restore_reviewed_sha }}
           BASELINE: ${{ inputs.baseline }}
           APPLY: ${{ inputs.apply }}
         run: |
@@ -81,4 +116,8 @@ jobs:
               grep -Fxq "$marker" "$RUNNER_TEMP/reg-deploy.log"
             done
           fi
-
+          if [ "$OPERATION" = "equipment_compatibility_files_apply" ]; then
+            for marker in EQUIPMENT_COMPATIBILITY_FILES_APPLY_OK MATCHING_BASELINE_FILES=1138 RESTORED_REFERENCE_COMMIT=ca4fdf3d8e1e3fbb8b00b8b9be6f4862616375f7 SSH_REMOTE_OPERATION_OK; do
+              grep -Fxq "$marker" "$RUNNER_TEMP/reg-deploy.log"
+            done
+          fi

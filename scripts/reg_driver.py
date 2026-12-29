@@ -219,11 +219,23 @@ def missing_compatibility_preview_payload(baseline, target, github_sha, apply):
                                              for name,oid in MISSING_COMPATIBILITY_BLOBS.items()}}
 
 
+def missing_compatibility_apply_payload(baseline,target,github_sha,apply,confirmation,preview_id,reviewed_sha):
+    if (apply!="true" or confirmation!="RESTORE_THREE_COMPATIBILITY_FILES"
+            or not re.fullmatch(r"[1-9][0-9]{0,19}",preview_id)
+            or reviewed_sha!=target):
+        raise RuntimeError("File-only Apply requires explicit confirmation, verified Preview and reviewed main SHA")
+    payload=missing_compatibility_preview_payload(baseline,target,github_sha,"false")
+    if len(payload["expected"])!=1138:
+        raise RuntimeError("Incomplete reviewed reference manifest")
+    payload.update(operation="equipment_compatibility_files_apply",apply=True,confirmation=confirmation)
+    return payload
+
+
 def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
     operation = os.environ["OPERATION"]
-    if operation not in {"deletion_schema","backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","backup_inventory_diagnostic","backup_rotation_preview","backup_rotation_apply","backup_daily","gym_club_access_schema","gym_club_access_release","gym_code_aead_release","account_role_preview","account_role_release","club_admin_audit_release","recovery_schema_preview","recovery_schema_apply","recovery_release","motion_calibration_release","motion_wrist_release","club_promo_schema_preview","club_promo_schema_apply","club_promo_release","floor_map_release","staging_inventory","equipment_compatibility_schema_preview","equipment_compatibility_schema_apply","equipment_compatibility_files_preview"}:
+    if operation not in {"deletion_schema","backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","backup_inventory_diagnostic","backup_rotation_preview","backup_rotation_apply","backup_daily","gym_club_access_schema","gym_club_access_release","gym_code_aead_release","account_role_preview","account_role_release","club_admin_audit_release","recovery_schema_preview","recovery_schema_apply","recovery_release","motion_calibration_release","motion_wrist_release","club_promo_schema_preview","club_promo_schema_apply","club_promo_release","floor_map_release","staging_inventory","equipment_compatibility_schema_preview","equipment_compatibility_schema_apply","equipment_compatibility_files_preview","equipment_compatibility_files_apply"}:
         raise RuntimeError("Invalid operation")
     # Temporary removal of manual support-confirmation gate; pinned host verification remains mandatory.
     print("NOTICE: external SSH fingerprint not independently confirmed; strict pinned host verification remains enabled", flush=True)
@@ -492,6 +504,10 @@ def main():
     elif operation == "equipment_compatibility_files_preview":
         payload = missing_compatibility_preview_payload(os.environ["BASELINE"],git("rev-parse","HEAD").decode().strip(),
                                                         os.environ["GITHUB_SHA"],os.environ.get("APPLY"))
+    elif operation == "equipment_compatibility_files_apply":
+        payload=missing_compatibility_apply_payload(os.environ["BASELINE"],git("rev-parse","HEAD").decode().strip(),
+            os.environ["GITHUB_SHA"],os.environ.get("APPLY"),os.environ.get("CONFIRMATION",""),
+            os.environ.get("PREVIEW_RUN_ID",""),os.environ.get("REVIEWED_SHA",""))
     elif operation in {"equipment_compatibility_schema_preview","equipment_compatibility_schema_apply"}:
         baseline = os.environ["BASELINE"]
         target = git("rev-parse","HEAD").decode().strip()
