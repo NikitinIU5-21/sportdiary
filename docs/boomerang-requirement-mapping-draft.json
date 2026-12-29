@@ -1,6 +1,6 @@
 {
   "status": "review_only_not_for_import",
-  "notes": "Accessory labels are draft semantic tokens, not canonical equipment classes. null means no explicit accessory alternative encoded, not proof none required. Pair token means two distinct equal-weight physical items, not an inventory bundle. All physical checks mandatory. Loaded variants and position-specific simultaneous outlets remain unresolved.",
+  "notes": "Accessory labels are draft semantic tokens, not canonical equipment classes. null means no explicit accessory alternative encoded, not proof none required. Pair token means two distinct equal-weight physical items, not an inventory bundle. All physical checks mandatory. Loaded variants and position-specific simultaneous outlets remain unresolved. Bench types are review labels, not canonical IDs. No numeric angle or outlet parameters. Repeated dumbbell/handle tokens mean distinct instances; equal_weight_required applies to dumbbells only. Club administrator confirms actual suitability.",
   "rows": [
     {
       "row": 1,
@@ -13,7 +13,11 @@
       "physical_check": "Рабочая траектория вперёд на уровне груди; опора спины. Отдельно проверить положение рычагов для этого режима.",
       "exercise_specific_check": "Рабочая траектория вперёд на уровне груди; опора спины. Отдельно проверить положение рычагов для этого режима.",
       "photo_review_check": "Заводская схема Chest Press видна на IMG_0046; проверить ход относительно туловища и настройку опоры, не переносить положение рычагов из других режимов.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 2,
@@ -26,7 +30,11 @@
       "physical_check": "Карточка мультижима не доказывает восходящую траекторию. Фото/инструкция конкретного положения рычагов и спинки.",
       "exercise_specific_check": "Карточка мультижима не доказывает восходящую траекторию. Фото/инструкция конкретного положения рычагов и спинки.",
       "photo_review_check": "Предложить пересмотр hold: IMG_0046 показывает заводской Incline Press; физически проверить настройку, восходящий ход относительно туловища и совпадение с техникой. До решения hold.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 3,
@@ -39,7 +47,11 @@
       "physical_check": "Карточка мультижима не доказывает жим над головой. Проверить самостоятельный режим, положение сиденья и амплитуду.",
       "exercise_specific_check": "Карточка мультижима не доказывает жим над головой. Проверить самостоятельный режим, положение сиденья и амплитуду.",
       "photo_review_check": "Предложить пересмотр hold: IMG_0046 показывает заводской Shoulder Press; физически проверить вертикальный ход относительно туловища, настройку, амплитуду и совпадение с техникой. До решения hold.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 4,
@@ -52,7 +64,11 @@
       "physical_check": "Платформа, нагрудная опора, линейный ход рукоятей к туловищу, направление каретки; отдельно проверить совместимые диски для нагруженного варианта.",
       "exercise_specific_check": "Платформа, нагрудная опора, линейный ход рукоятей к туловищу, направление каретки; отдельно проверить совместимые диски для нагруженного варианта.",
       "photo_review_check": "Сохранить условный маршрут: Платформа, нагрудная опора, линейный ход рукоятей к туловищу, направление каретки; отдельно проверить совместимые диски для нагруженного варианта.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 5,
@@ -65,7 +81,11 @@
       "physical_check": "Рукояти на середине груди и опора спины; проверить фактический ход вперёд.",
       "exercise_specific_check": "Рукояти на середине груди и опора спины; проверить фактический ход вперёд.",
       "photo_review_check": "Проверить конфигурацию и представить на ручное решение: Рукояти на середине груди и опора спины; проверить фактический ход вперёд.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 6,
@@ -78,7 +98,11 @@
       "physical_check": "Локтевые упоры, пояс, дуга движения плеча к туловищу; отдельно проверить диски для нагруженного варианта.",
       "exercise_specific_check": "Локтевые упоры, пояс, дуга движения плеча к туловищу; отдельно проверить диски для нагруженного варианта.",
       "photo_review_check": "Сохранить условный маршрут: Локтевые упоры, пояс, дуга движения плеча к туловищу; отдельно проверить диски для нагруженного варианта.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 8,
@@ -91,7 +115,11 @@
       "physical_check": "Спиной к опоре; сведение рычагов по дуге перед грудью. Проверить стартовые положения.",
       "exercise_specific_check": "Спиной к опоре; сведение рычагов по дуге перед грудью. Проверить стартовые положения.",
       "photo_review_check": "Проверить конфигурацию и представить на ручное решение: Спиной к опоре; сведение рычагов по дуге перед грудью. Проверить стартовые положения.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 9,
@@ -104,7 +132,11 @@
       "physical_check": "Лицом к опоре; обратное разведение на высоте плеч. Проверить предусмотренную перестановку.",
       "exercise_specific_check": "Лицом к опоре; обратное разведение на высоте плеч. Проверить предусмотренную перестановку.",
       "photo_review_check": "Проверить конфигурацию и представить на ручное решение: Лицом к опоре; обратное разведение на высоте плеч. Проверить предусмотренную перестановку.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 10,
@@ -117,7 +149,11 @@
       "physical_check": "Перекладина и подвижная опора; проверить направление противовеса, доступный хват и платформу.",
       "exercise_specific_check": "Перекладина и подвижная опора; проверить направление противовеса, доступный хват и платформу.",
       "photo_review_check": "Проверить конфигурацию и представить на ручное решение: Перекладина и подвижная опора; проверить направление противовеса, доступный хват и платформу.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 11,
@@ -130,7 +166,11 @@
       "physical_check": "Брусья и подвижная опора противовеса; проверить реальную конфигурацию отдельно от подтягивания.",
       "exercise_specific_check": "Брусья и подвижная опора противовеса; проверить реальную конфигурацию отдельно от подтягивания.",
       "photo_review_check": "Проверить конфигурацию и представить на ручное решение: Брусья и подвижная опора противовеса; проверить реальную конфигурацию отдельно от подтягивания.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 12,
@@ -152,7 +192,11 @@
       "physical_check": "Упор плеча и регулируемое сиденье; требуется отдельный источник сопротивления согласно технике.",
       "exercise_specific_check": "1 скамья Скотта + 1 подходящая EZ-штанга (либо отдельный EZ-гриф с подтверждёнными совместимыми дисками и замками для нагруженного варианта).",
       "photo_review_check": "Сохранить условный маршрут: 1 скамья Скотта + 1 подходящая EZ-штанга (либо отдельный EZ-гриф с подтверждёнными совместимыми дисками и замками для нагруженного варианта).",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 13,
@@ -169,7 +213,11 @@
       "physical_check": "Упор плеча и регулируемое сиденье; требуется отдельный источник сопротивления согласно технике.",
       "exercise_specific_check": "1 скамья Скотта + 1 гантель.",
       "photo_review_check": "Сохранить условный маршрут: 1 скамья Скотта + 1 гантель.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 14,
@@ -182,7 +230,11 @@
       "physical_check": "Плечевые и спинные упоры, платформа, ход каретки, стопоры; диски для нагруженного варианта отдельно.",
       "exercise_specific_check": "Плечевые и спинные упоры, платформа, ход каретки, стопоры; диски для нагруженного варианта отдельно.",
       "photo_review_check": "Сохранить условный маршрут: Плечевые и спинные упоры, платформа, ход каретки, стопоры; диски для нагруженного варианта отдельно.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 15,
@@ -199,7 +251,11 @@
       "physical_check": "Верхний трос, фиксация бёдер; для каждого хвата подтвердить отдельную подходящую рукоять.",
       "exercise_specific_check": "1 станция верхней тяги + 1 подходящая рукоять для хвата сверху.",
       "photo_review_check": "Сохранить условный маршрут: 1 станция верхней тяги + 1 подходящая рукоять для хвата сверху.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 16,
@@ -216,7 +272,11 @@
       "physical_check": "Верхний трос, фиксация бёдер; для каждого хвата подтвердить отдельную подходящую рукоять.",
       "exercise_specific_check": "1 станция + 1 широкая рукоять.",
       "photo_review_check": "Сохранить условный маршрут: 1 станция + 1 широкая рукоять.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 17,
@@ -233,7 +293,11 @@
       "physical_check": "Верхний трос, фиксация бёдер; для каждого хвата подтвердить отдельную подходящую рукоять.",
       "exercise_specific_check": "1 станция + 1 рукоять нейтрального хвата.",
       "photo_review_check": "Сохранить условный маршрут: 1 станция + 1 рукоять нейтрального хвата.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 18,
@@ -250,7 +314,11 @@
       "physical_check": "Верхний трос, фиксация бёдер; для каждого хвата подтвердить отдельную подходящую рукоять.",
       "exercise_specific_check": "1 станция + 1 одиночная рукоять.",
       "photo_review_check": "Сохранить условный маршрут: 1 станция + 1 одиночная рукоять.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 19,
@@ -260,14 +328,19 @@
       "route": "conditional",
       "accessory_alternatives": [
         [
-          "equal_weight_dumbbell_pair"
+          "dumbbell",
+          "dumbbell"
         ]
       ],
       "requires_loaded_variant_review": false,
       "physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
       "exercise_specific_check": "1 горизонтальная скамья + 2 отдельные гантели, подходящие как пара.",
       "photo_review_check": "Сохранить условный маршрут: 1 горизонтальная скамья + 2 отдельные гантели, подходящие как пара.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": "flat",
+      "required_separate_bench": false,
+      "equal_weight_required": true,
+      "distinct_physical_items_required": true
     },
     {
       "row": 20,
@@ -277,14 +350,19 @@
       "route": "conditional",
       "accessory_alternatives": [
         [
-          "equal_weight_dumbbell_pair"
+          "dumbbell",
+          "dumbbell"
         ]
       ],
       "requires_loaded_variant_review": false,
       "physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
       "exercise_specific_check": "1 скамья с подтверждённым наклоном около 30° + 2 отдельные подходящие гантели.",
       "photo_review_check": "Сохранить условный маршрут: 1 скамья с подтверждённым наклоном около 30° + 2 отдельные подходящие гантели.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": "incline",
+      "required_separate_bench": false,
+      "equal_weight_required": true,
+      "distinct_physical_items_required": true
     },
     {
       "row": 21,
@@ -294,14 +372,19 @@
       "route": "conditional",
       "accessory_alternatives": [
         [
-          "equal_weight_dumbbell_pair"
+          "dumbbell",
+          "dumbbell"
         ]
       ],
       "requires_loaded_variant_review": false,
       "physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
       "exercise_specific_check": "1 горизонтальная скамья + 2 отдельные подходящие гантели.",
       "photo_review_check": "Сохранить условный маршрут: 1 горизонтальная скамья + 2 отдельные подходящие гантели.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": "flat",
+      "required_separate_bench": false,
+      "equal_weight_required": true,
+      "distinct_physical_items_required": true
     },
     {
       "row": 22,
@@ -318,7 +401,11 @@
       "physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
       "exercise_specific_check": "1 устойчивая скамья + 1 гантель.",
       "photo_review_check": "Сохранить условный маршрут: 1 устойчивая скамья + 1 гантель.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": "stable",
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 23,
@@ -328,14 +415,19 @@
       "route": "conditional",
       "accessory_alternatives": [
         [
-          "equal_weight_dumbbell_pair"
+          "dumbbell",
+          "dumbbell"
         ]
       ],
       "requires_loaded_variant_review": false,
       "physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
       "exercise_specific_check": "1 скамья с почти вертикальной спинкой + 2 отдельные подходящие гантели.",
       "photo_review_check": "Сохранить условный маршрут: 1 скамья с почти вертикальной спинкой + 2 отдельные подходящие гантели.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": "upright",
+      "required_separate_bench": false,
+      "equal_weight_required": true,
+      "distinct_physical_items_required": true
     },
     {
       "row": 24,
@@ -345,14 +437,19 @@
       "route": "conditional",
       "accessory_alternatives": [
         [
-          "equal_weight_dumbbell_pair"
+          "dumbbell",
+          "dumbbell"
         ]
       ],
       "requires_loaded_variant_review": false,
       "physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
       "exercise_specific_check": "1 скамья с подтверждённым диапазоном 45–60° + 2 отдельные гантели для описанного двуручного варианта.",
       "photo_review_check": "Сохранить условный маршрут: 1 скамья с подтверждённым диапазоном 45–60° + 2 отдельные гантели для описанного двуручного варианта.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": "incline",
+      "required_separate_bench": false,
+      "equal_weight_required": true,
+      "distinct_physical_items_required": true
     },
     {
       "row": 25,
@@ -374,7 +471,11 @@
       "physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
       "exercise_specific_check": "1 горизонтальная скамья + 1 подходящая EZ-штанга либо EZ-гриф с соответствующими дисками/замками при нагрузке; не считать агрегат 015 доступным грифом.",
       "photo_review_check": "Сохранить условный маршрут: 1 горизонтальная скамья + 1 подходящая EZ-штанга либо EZ-гриф с соответствующими дисками/замками при нагрузке; не считать агрегат 015 доступным грифом.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": "flat",
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 27,
@@ -387,7 +488,11 @@
       "physical_check": "Положение рукоятей и движение локтей наружу на уровне плеч; отличить от обычной тяги и обратной бабочки.",
       "exercise_specific_check": "Положение рукоятей и движение локтей наружу на уровне плеч; отличить от обычной тяги и обратной бабочки.",
       "photo_review_check": "IMG_0075 показывает отдельный заводской REAR DELT; проверить движение локтей наружу на уровне плеч и хват, не считать обратной бабочкой.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 28,
@@ -400,7 +505,11 @@
       "physical_check": "Фиксированная траектория грифа и ограничители; отдельная горизонтальная скамья и совместимые диски при нагрузке.",
       "exercise_specific_check": "Фиксированная траектория грифа и ограничители; отдельная горизонтальная скамья и совместимые диски при нагрузке.",
       "photo_review_check": "Сохранить условный маршрут: Фиксированная траектория грифа и ограничители; отдельная горизонтальная скамья и совместимые диски при нагрузке.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": "flat",
+      "required_separate_bench": true,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 29,
@@ -413,7 +522,11 @@
       "physical_check": "Направляющие и ограничители; отдельная наклонная скамья подходящего угла и диски при нагрузке.",
       "exercise_specific_check": "Направляющие и ограничители; отдельная наклонная скамья подходящего угла и диски при нагрузке.",
       "photo_review_check": "Сохранить условный маршрут: Направляющие и ограничители; отдельная наклонная скамья подходящего угла и диски при нагрузке.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": "incline",
+      "required_separate_bench": true,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 30,
@@ -426,7 +539,11 @@
       "physical_check": "Гриф на направляющих, ход и стопоры, безопасная позиция стоп; отдельно диски при нагрузке.",
       "exercise_specific_check": "Гриф на направляющих, ход и стопоры, безопасная позиция стоп; отдельно диски при нагрузке.",
       "photo_review_check": "Сохранить условный маршрут: Гриф на направляющих, ход и стопоры, безопасная позиция стоп; отдельно диски при нагрузке.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 31,
@@ -439,7 +556,11 @@
       "physical_check": "Направляющие и ограничители; отдельная подходящая скамья для сидячего жима и диски при нагрузке.",
       "exercise_specific_check": "Направляющие и ограничители; отдельная подходящая скамья для сидячего жима и диски при нагрузке.",
       "photo_review_check": "Сохранить условный маршрут: Направляющие и ограничители; отдельная подходящая скамья для сидячего жима и диски при нагрузке.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": "upright",
+      "required_separate_bench": true,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 32,
@@ -452,7 +573,11 @@
       "physical_check": "Направляющие, стопоры, доступное пространство для разножки; диски при нагрузке.",
       "exercise_specific_check": "Направляющие, стопоры, доступное пространство для разножки; диски при нагрузке.",
       "photo_review_check": "Сохранить условный маршрут: Направляющие, стопоры, доступное пространство для разножки; диски при нагрузке.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 33,
@@ -465,7 +590,11 @@
       "physical_check": "Направляющие, стопоры и свободное место для шага назад; диски при нагрузке.",
       "exercise_specific_check": "Направляющие, стопоры и свободное место для шага назад; диски при нагрузке.",
       "photo_review_check": "Сохранить условный маршрут: Направляющие, стопоры и свободное место для шага назад; диски при нагрузке.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 34,
@@ -478,7 +607,11 @@
       "physical_check": "Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект.",
       "exercise_specific_check": "Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект.",
       "photo_review_check": "Проверить конфигурацию и представить на ручное решение: Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 35,
@@ -491,7 +624,11 @@
       "physical_check": "Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект.",
       "exercise_specific_check": "Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект.",
       "photo_review_check": "Проверить конфигурацию и представить на ручное решение: Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 36,
@@ -504,7 +641,11 @@
       "physical_check": "Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект.",
       "exercise_specific_check": "Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект.",
       "photo_review_check": "Проверить конфигурацию и представить на ручное решение: Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 37,
@@ -517,7 +658,11 @@
       "physical_check": "Пара неподвижных брусьев, расстояние и устойчивость, свободная траектория; без противовеса.",
       "exercise_specific_check": "Пара неподвижных брусьев, расстояние и устойчивость, свободная траектория; без противовеса.",
       "photo_review_check": "Проверить конфигурацию и представить на ручное решение: Пара неподвижных брусьев, расстояние и устойчивость, свободная траектория; без противовеса.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 38,
@@ -530,7 +675,11 @@
       "physical_check": "Пара неподвижных брусьев, расстояние и устойчивость, свободная траектория; без противовеса.",
       "exercise_specific_check": "Пара неподвижных брусьев, расстояние и устойчивость, свободная траектория; без противовеса.",
       "photo_review_check": "Проверить конфигурацию и представить на ручное решение: Пара неподвижных брусьев, расстояние и устойчивость, свободная траектория; без противовеса.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 39,
@@ -543,7 +692,11 @@
       "physical_check": "Отдельно различить упор предплечьями/спиной, вис на перекладине и локтевые петли. Не применять один режим ко всем пяти упражнениям.",
       "exercise_specific_check": "Упор предплечьями и спиной: подтвердить оба упора, не подменять висом.",
       "photo_review_check": "Удержать до устранения пробела: Упор предплечьями и спиной: подтвердить оба упора, не подменять висом.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 42,
@@ -556,7 +709,11 @@
       "physical_check": "Отдельно различить упор предплечьями/спиной, вис на перекладине и локтевые петли. Не применять один режим ко всем пяти упражнениям.",
       "exercise_specific_check": "Упоры предплечий и спины, свободный ход прямых ног.",
       "photo_review_check": "Удержать до устранения пробела: Упоры предплечий и спины, свободный ход прямых ног.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 44,
@@ -569,7 +726,11 @@
       "physical_check": "Лежачая опора, совпадение коленной оси и рычага, валик над пятками.",
       "exercise_specific_check": "Лежачая опора, совпадение коленной оси и рычага, валик над пятками.",
       "photo_review_check": "Проверить конфигурацию и представить на ручное решение: Лежачая опора, совпадение коленной оси и рычага, валик над пятками.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 45,
@@ -591,7 +752,11 @@
       "physical_check": "Горизонтальная скамья и стойки; отдельно совместимый гриф и при нагрузке диски/замки, проверить страховку.",
       "exercise_specific_check": "Станция со стойками + 1 совместимый прямой гриф/штанга; диски и замки для нагруженного разборного варианта; проверка безопасной установки.",
       "photo_review_check": "Сохранить условный маршрут: Станция со стойками + 1 совместимый прямой гриф/штанга; диски и замки для нагруженного разборного варианта; проверка безопасной установки.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 46,
@@ -613,7 +778,11 @@
       "physical_check": "Горизонтальная скамья и стойки; отдельно совместимый гриф и при нагрузке диски/замки, проверить страховку.",
       "exercise_specific_check": "Станция со стойками + 1 совместимый прямой гриф/штанга, возможность узкого хвата; диски и замки для нагруженного разборного варианта.",
       "photo_review_check": "Сохранить условный маршрут: Станция со стойками + 1 совместимый прямой гриф/штанга, возможность узкого хвата; диски и замки для нагруженного разборного варианта.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 47,
@@ -626,7 +795,11 @@
       "physical_check": "Опора плеч и ось сгибания локтя, независимость рычагов не предполагается; диски отдельно.",
       "exercise_specific_check": "Опора плеч и ось сгибания локтя, независимость рычагов не предполагается; диски отдельно.",
       "photo_review_check": "Сохранить условный маршрут: Опора плеч и ось сгибания локтя, независимость рычагов не предполагается; диски отдельно.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 48,
@@ -639,7 +812,11 @@
       "physical_check": "Сиденье, положение валиков, движение локтей в стороны; проверить ограничение траектории.",
       "exercise_specific_check": "Сиденье, положение валиков, движение локтей в стороны; проверить ограничение траектории.",
       "photo_review_check": "Проверить конфигурацию и представить на ручное решение: Сиденье, положение валиков, движение локтей в стороны; проверить ограничение траектории.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 49,
@@ -652,7 +829,11 @@
       "physical_check": "Стоячая платформа и сведение рычагов по дуге перед грудью; диски отдельно.",
       "exercise_specific_check": "Стоячая платформа и сведение рычагов по дуге перед грудью; диски отдельно.",
       "photo_review_check": "Сохранить условный маршрут: Стоячая платформа и сведение рычагов по дуге перед грудью; диски отдельно.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 50,
@@ -665,7 +846,11 @@
       "physical_check": "Наклонная скамья с фиксацией ног и угла; собственный вес не отдельный предмет. Не выдавать прямую совместимость сопротивления.",
       "exercise_specific_check": "Наклонная скамья с фиксацией ног и угла; собственный вес не отдельный предмет. Не выдавать прямую совместимость сопротивления.",
       "photo_review_check": "Только опора: Наклонная скамья с фиксацией ног и угла; собственный вес не отдельный предмет. Не выдавать прямую совместимость сопротивления.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 51,
@@ -678,7 +863,11 @@
       "physical_check": "Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
       "exercise_specific_check": "Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
       "photo_review_check": "Сохранить условный маршрут: Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 52,
@@ -691,7 +880,11 @@
       "physical_check": "Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
       "exercise_specific_check": "Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
       "photo_review_check": "Сохранить условный маршрут: Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 53,
@@ -709,7 +902,11 @@
       "physical_check": "Для двух рук проверить две подходящие точки выхода, возможность одновременной независимой работы и две отдельные рукояти; не выводить количество стеков из числа стоек.",
       "exercise_specific_check": "Два пригодных нижних выхода одновременно + 2 отдельные одиночные рукояти; независимость сопротивления не подтверждена.",
       "photo_review_check": "Сохранить условный маршрут: Два пригодных нижних выхода одновременно + 2 отдельные одиночные рукояти; независимость сопротивления не подтверждена.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 54,
@@ -727,7 +924,11 @@
       "physical_check": "Для двух рук проверить две подходящие точки выхода, возможность одновременной независимой работы и две отдельные рукояти; не выводить количество стеков из числа стоек.",
       "exercise_specific_check": "Два пригодных верхних выхода одновременно + 2 отдельные одиночные рукояти; независимость сопротивления не подтверждена.",
       "photo_review_check": "Сохранить условный маршрут: Два пригодных верхних выхода одновременно + 2 отдельные одиночные рукояти; независимость сопротивления не подтверждена.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 55,
@@ -744,7 +945,11 @@
       "physical_check": "Верхний выход, подходящая отдельная рукоять и свободная дуга до бёдер.",
       "exercise_specific_check": "Верхний выход + 1 подходящая рукоять для хвата сверху.",
       "photo_review_check": "Сохранить условный маршрут: Верхний выход + 1 подходящая рукоять для хвата сверху.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 56,
@@ -761,7 +966,11 @@
       "physical_check": "Нижний выход, отдельная одиночная рукоять и свободная боковая траектория.",
       "exercise_specific_check": "Нижний выход + 1 одиночная рукоять.",
       "photo_review_check": "Сохранить условный маршрут: Нижний выход + 1 одиночная рукоять.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 57,
@@ -778,7 +987,11 @@
       "physical_check": "Линия троса для варианта, отдельная прямая/канатная рукоять; для жима из-за головы проверить высоту выхода и пространство.",
       "exercise_specific_check": "Верхний выход + 1 прямая рукоять.",
       "photo_review_check": "Сохранить условный маршрут: Верхний выход + 1 прямая рукоять.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 58,
@@ -795,7 +1008,11 @@
       "physical_check": "Линия троса для варианта, отдельная прямая/канатная рукоять; для жима из-за головы проверить высоту выхода и пространство.",
       "exercise_specific_check": "Верхний выход + 1 канатная рукоять.",
       "photo_review_check": "Сохранить условный маршрут: Верхний выход + 1 канатная рукоять.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 59,
@@ -812,7 +1029,11 @@
       "physical_check": "Линия троса для варианта, отдельная прямая/канатная рукоять; для жима из-за головы проверить высоту выхода и пространство.",
       "exercise_specific_check": "Подходящая линия троса + 1 канатная рукоять + пространство для стойки спиной к блоку.",
       "photo_review_check": "Сохранить условный маршрут: Подходящая линия троса + 1 канатная рукоять + пространство для стойки спиной к блоку.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     },
     {
       "row": 60,
@@ -829,7 +1050,11 @@
       "physical_check": "Верхний выход, отдельная канатная рукоять и место для положения на коленях.",
       "exercise_specific_check": "Верхний выход + 1 канатная рукоять.",
       "photo_review_check": "Сохранить условный маршрут: Верхний выход + 1 канатная рукоять.",
-      "runtime_approved": false
+      "runtime_approved": false,
+      "bench_type_candidate": null,
+      "required_separate_bench": false,
+      "equal_weight_required": false,
+      "distinct_physical_items_required": true
     }
   ]
 }
