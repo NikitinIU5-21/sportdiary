@@ -14,4 +14,9 @@ Use existing [Deploy REG.RU](../.github/workflows/reg-deploy.yml) on main. Set b
 
 Required Preview markers: `EQUIPMENT_COMPATIBILITY_FILES_PREVIEW_OK`, `PREVIEW_ONLY`, `PRODUCTION_FILES_NOT_MODIFIED`, `SSH_REMOTE_OPERATION_OK`; exactly three `WOULD_ADD` lines. A matching result does not authorize Apply. Any later installation requires separate explicit approval and a fresh verification; no Apply implementation is added here. The 196 previously loaded catalogue records are untouched, including 55 inactive compatibility links; aggregates 011/015 and deferred rows remain excluded. No UI, inventory, schema or availability changes.
 
-Status: pending CI and production read-only Preview; do not report success until run evidence is recorded in Issue #227 / PR.
+## Verified result — 2026-12-29
+
+- PR [#251](https://github.com/NikitinIU5-21/sportdiary/pull/251) merged as `03e6843ea2d6d745a1253ed2f1732f52be29d941` after [CI](https://github.com/NikitinIU5-21/sportdiary/actions/runs/52595415881), [Equipment characteristics](https://github.com/NikitinIU5-21/sportdiary/actions/runs/52595415892) and [account role fixture](https://github.com/NikitinIU5-21/sportdiary/actions/runs/52595415919) passed.
+- [Production read-only Preview 52596236070](https://github.com/NikitinIU5-21/sportdiary/actions/runs/52596236070) succeeded with `preview_missing_compatibility=true`, `apply=false`, reference `ca4fdf3d8e1e3fbb8b00b8b9be6f4862616375f7`.
+- Remote log: `MATCHING_BASELINE_FILES=1135`, exactly three `WOULD_ADD` lines with the SHA-256 values above; `EQUIPMENT_COMPATIBILITY_FILES_PREVIEW_OK`, `PREVIEW_ONLY`, `PRODUCTION_FILES_NOT_MODIFIED`, `SSH_REMOTE_OPERATION_OK` all present. All 184 operation unit tests passed; the isolated schema export step was skipped for this special mode.
+- No production files or database modified. No Apply, migrations, activation or UI changes. The reference remains a partial installed tree; the three files are still missing. A separately approved and reviewed file-only Apply mechanism is required before restoration. Do not treat this successful Preview as authorization or proof of installation.
