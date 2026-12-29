@@ -1,6 +1,12 @@
 name: REG.RU read-only backup diagnostics
 on:
   workflow_dispatch:
+    inputs:
+      baseline:
+        description: 'Full SHA to compare with installed production files (read-only)'
+        required: true
+        type: string
+        default: 'e4cd2227adc1db2c5ad02e07c0e656f7215174df'
 permissions:
   contents: read
   actions: read
@@ -13,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      BASELINE: 'e4cd2227adc1db2c5ad02e07c0e656f7215174df'
+      BASELINE: ${{ inputs.baseline }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,6 +29,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          [[ "$BASELINE" =~ ^[0-9a-f]{40}$ ]]
           git merge-base --is-ancestor "$BASELINE" HEAD
           python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
           python3 -m py_compile scripts/reg_driver.py scripts/reg_remote.py
