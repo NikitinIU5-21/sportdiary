@@ -198,11 +198,32 @@ def validate_release_migrations(operation, migrations):
         raise RuntimeError("Only exact onboarding migration is allowed")
     return migrations
 
+MISSING_COMPATIBILITY_REFERENCE = "ca4fdf3d8e1e3fbb8b00b8b9be6f4862616375f7"
+MISSING_COMPATIBILITY_BLOBS = {
+    "lift-diary-private/equipment-compatibility.php": "0b219573306a70201522448793361d78ef2ff4d8",
+    "lift-diary-private/equipment-compatibility.sql": "2b82cb5d05f8120ea3474d0f6d41dec13b132421",
+    "lift-diary-private/migrate-equipment-compatibility.php": "6fcce3aea731baf10b756b8b9e1b1265a70e53a2",
+}
+
+
+def missing_compatibility_preview_payload(baseline, target, github_sha, apply):
+    if baseline != MISSING_COMPATIBILITY_REFERENCE or target != github_sha or apply != "false":
+        raise RuntimeError("Missing compatibility files require exact reference, main checkout and explicit Preview")
+    subprocess.run(["git","merge-base","--is-ancestor",baseline,target],check=True)
+    entries, main_entries = tree(baseline), tree(target)
+    if any(entries.get(name) != oid or main_entries.get(name) != oid for name,oid in MISSING_COMPATIBILITY_BLOBS.items()):
+        raise RuntimeError("Missing compatibility file blobs differ from reviewed reference")
+    expected = manifest(entries)
+    return {"operation":"equipment_compatibility_files_preview","apply":False,"reference_commit":baseline,
+            "expected":expected,"blobs":{name:base64.b64encode(content(oid)).decode("ascii")
+                                             for name,oid in MISSING_COMPATIBILITY_BLOBS.items()}}
+
+
 def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
     operation = os.environ["OPERATION"]
-    if operation not in {"deletion_schema","backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","backup_inventory_diagnostic","backup_rotation_preview","backup_rotation_apply","backup_daily","gym_club_access_schema","gym_club_access_release","gym_code_aead_release","account_role_preview","account_role_release","club_admin_audit_release","recovery_schema_preview","recovery_schema_apply","recovery_release","motion_calibration_release","motion_wrist_release","club_promo_schema_preview","club_promo_schema_apply","club_promo_release","floor_map_release","staging_inventory","equipment_compatibility_schema_preview","equipment_compatibility_schema_apply"}:
+    if operation not in {"deletion_schema","backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","backup_inventory_diagnostic","backup_rotation_preview","backup_rotation_apply","backup_daily","gym_club_access_schema","gym_club_access_release","gym_code_aead_release","account_role_preview","account_role_release","club_admin_audit_release","recovery_schema_preview","recovery_schema_apply","recovery_release","motion_calibration_release","motion_wrist_release","club_promo_schema_preview","club_promo_schema_apply","club_promo_release","floor_map_release","staging_inventory","equipment_compatibility_schema_preview","equipment_compatibility_schema_apply","equipment_compatibility_files_preview"}:
         raise RuntimeError("Invalid operation")
     # Temporary removal of manual support-confirmation gate; pinned host verification remains mandatory.
     print("NOTICE: external SSH fingerprint not independently confirmed; strict pinned host verification remains enabled", flush=True)
@@ -468,6 +489,9 @@ def main():
         subprocess.run(["git","merge-base","--is-ancestor",baseline,target],check=True)
         payload.update(baseline_commit=baseline,baseline=manifest(tree(baseline)),
                        role_preview_code=Path("scripts/club_admin_role_preview.php").read_text(encoding="utf-8"))
+    elif operation == "equipment_compatibility_files_preview":
+        payload = missing_compatibility_preview_payload(os.environ["BASELINE"],git("rev-parse","HEAD").decode().strip(),
+                                                        os.environ["GITHUB_SHA"],os.environ.get("APPLY"))
     elif operation in {"equipment_compatibility_schema_preview","equipment_compatibility_schema_apply"}:
         baseline = os.environ["BASELINE"]
         target = git("rev-parse","HEAD").decode().strip()
