@@ -37,6 +37,17 @@ function matcherSet(PDO $db,string $exercise,string $set,array $requirements,boo
  query($db,"INSERT INTO exercise_equipment_requirement_sets(owner,exercise_id,set_id,label,status,intrinsic_bodyweight,revision,created_at,updated_at) VALUES('',?,?,?,'approved',?,1,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",$exercise,$set,$set,(int)$bodyweight);
  foreach($requirements as $r)query($db,"INSERT INTO exercise_equipment_requirements(owner,exercise_id,set_id,group_no,alternative_no,equipment_role,equipment_class,profile_id,profile_revision,mode_id,quantity,configuration_json) VALUES('',?,?,?,?,?,?,?,?,?,?,CAST(? AS JSON))",$exercise,$set,$r['group'],$r['alt'],$r['role'],$r['class'],$r['profile']??null,isset($r['profile'])?1:null,$r['mode']??null,$r['quantity']??1,json_encode($r['config']??new stdClass(),JSON_THROW_ON_ERROR));
 }
+// Typed configuration gates: unknown and malformed evidence must fail closed.
+matcherCheck(equipmentCharacteristicMatches(['bench_angle_deg'=>['min'=>-15,'max'=>60]],['bench_angle_deg'=>30]),'Known bench angle did not match');
+matcherCheck(!equipmentCharacteristicMatches(['bench_angle_deg'=>['min'=>0,'max'=>30]],['bench_angle_deg'=>45]),'Unavailable bench angle matched');
+matcherCheck(!equipmentCharacteristicMatches(['bench_angle_deg'=>['min'=>60,'max'=>0]],['bench_angle_deg'=>30]),'Reversed range matched');
+matcherCheck(!equipmentCharacteristicMatches([],['bench_angle_deg'=>0]),'Unknown bench angle matched');
+matcherCheck(equipmentCharacteristicMatches(['simultaneous_cable_outlets'=>2],['simultaneous_cable_outlets'=>2]),'Two outlets did not match');
+matcherCheck(!equipmentCharacteristicMatches(['simultaneous_cable_outlets'=>1],['simultaneous_cable_outlets'=>2]),'Single outlet matched two');
+matcherCheck(!equipmentCharacteristicMatches(['simultaneous_cable_outlets'=>'2'],['simultaneous_cable_outlets'=>2]),'Untyped outlet count matched');
+matcherCheck(equipmentCharacteristicMatches(['cable_outlet_position'=>['upper','lower']],['cable_outlet_position'=>'upper']),'Known upper outlet did not match');
+matcherCheck(!equipmentCharacteristicMatches(['cable_outlet_position'=>['lower']],['cable_outlet_position'=>'upper']),'Wrong outlet position matched');
+matcherCheck(!equipmentCharacteristicMatches([],['cable_outlet_position'=>'upper']),'Unknown outlet position matched');
 $db->beginTransaction();
 try{
  $gym='req-match-gym';$otherGym='req-match-other';
