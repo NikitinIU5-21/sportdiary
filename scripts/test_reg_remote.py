@@ -2253,6 +2253,76 @@ class MissingCompatibilityFilesPreview(unittest.TestCase):
                 d.missing_compatibility_preview_payload(baseline,target,target,"false")
 
 
+    def apply_fixture(self):
+        # Keep the real 1138-entry manifest invariant, using harmless temporary files.
+        for i in range(1134):
+            name="lift-diary-private/test-%04d.php"%i
+            (self.home/name).write_bytes(b"fixture")
+            self.payload["expected"][name]=h(b"fixture")
+        self.store=self.home/".backup-test"
+        self.store.mkdir(mode=0o700)
+        return {**self.payload,"operation":"equipment_compatibility_files_apply","apply":True,
+                "confirmation":"RESTORE_THREE_COMPATIBILITY_FILES"}
+
+    def test_apply_exact_files_and_verified_journal(self):
+        payload=self.apply_fixture()
+        with patch.object(r,"db_dump",side_effect=AssertionError), patch("subprocess.run",side_effect=AssertionError), \
+             patch("sys.stdout",new_callable=io.StringIO) as out:
+            r.dispatch(self.home,self.store,payload)
+        self.assertIn("EQUIPMENT_COMPATIBILITY_FILES_APPLY_OK",out.getvalue())
+        self.assertNotIn("PREVIEW_ONLY",out.getvalue())
+        self.assertEqual((self.home/self.existing).read_bytes(),b"existing")
+        for name,data in self.contents.items():
+            self.assertEqual((self.home/name).read_bytes(),data)
+        journal=r.verify_journal(r.active(self.store))
+        self.assertEqual(journal["state"],"deployed")
+        self.assertEqual(set(journal["files"]),set(self.hashes))
+        self.assertTrue(all(row["before"] is None for row in journal["files"].values()))
+
+    def test_apply_rejects_bad_confirmation_manifest_and_conflict(self):
+        payload=self.apply_fixture()
+        for bad in ({**payload,"confirmation":""},{**payload,"apply":False},
+                    {**payload,"expected":self.hashes}):
+            with self.assertRaises(RuntimeError):
+                r.equipment_compatibility_files_apply(self.home,self.store,bad)
+        first=next(iter(self.hashes))
+        (self.home/first).write_bytes(b"external")
+        with self.assertRaises(RuntimeError):
+            r.equipment_compatibility_files_apply(self.home,self.store,payload)
+        self.assertEqual((self.home/first).read_bytes(),b"external")
+        self.assertIsNone(r.active(self.store))
+
+    def test_apply_mid_write_rolls_back(self):
+        payload=self.apply_fixture()
+        link=r.os.link
+        def fail_second(src,dst):
+            if dst.name==sorted(self.hashes)[1].rsplit("/",1)[1]:
+                raise OSError("injected write failure")
+            return link(src,dst)
+        with patch.object(r.os,"link",side_effect=fail_second), self.assertRaises(OSError):
+            r.equipment_compatibility_files_apply(self.home,self.store,payload)
+        self.assertTrue(all(not (self.home/name).exists() for name in self.hashes))
+        self.assertEqual((self.home/self.existing).read_bytes(),b"existing")
+        self.assertEqual(r.verify_journal(r.active(self.store))["state"],"rolled_back")
+
+    def test_driver_apply_requires_confirmation_preview_and_reviewed_sha(self):
+        baseline=d.MISSING_COMPATIBILITY_REFERENCE
+        target="1"*40
+        preview={**self.payload,"expected":{str(i):"a"*64 for i in range(1138)}}
+        with patch.object(d,"missing_compatibility_preview_payload",return_value=preview) as build:
+            for apply,token,run,sha in (("false","RESTORE_THREE_COMPATIBILITY_FILES","123",target),
+                    ("true","","123",target),("true","RESTORE_THREE_COMPATIBILITY_FILES","",target),
+                    ("true","RESTORE_THREE_COMPATIBILITY_FILES","123","2"*40)):
+                with self.assertRaises(RuntimeError):
+                    d.missing_compatibility_apply_payload(baseline,target,target,apply,token,run,sha)
+            build.assert_not_called()
+            result=d.missing_compatibility_apply_payload(baseline,target,target,"true",
+                    "RESTORE_THREE_COMPATIBILITY_FILES","123",target)
+            self.assertTrue(result["apply"])
+            self.assertEqual(result["operation"],"equipment_compatibility_files_apply")
+            build.assert_called_once_with(baseline,target,target,"false")
+
+
 if __name__=="__main__":
     unittest.main()
 
