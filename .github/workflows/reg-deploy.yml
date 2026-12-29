@@ -6,6 +6,10 @@ on:
         description: 'Full SHA of currently installed release'
         required: true
         type: string
+      preview_missing_compatibility:
+        description: 'Preview exact three missing equipment compatibility files (Issue #227)'
+        type: boolean
+        default: false
       apply:
         description: 'Publish changes (unchecked = preview only)'
         type: boolean
@@ -35,6 +39,9 @@ jobs:
           --health-cmd="mysqladmin ping -h localhost"
           --health-interval=10s --health-timeout=5s --health-retries=12
     steps:
+      - name: Reject Apply for missing compatibility files
+        if: inputs.preview_missing_compatibility && inputs.apply
+        run: exit 1
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -53,6 +60,7 @@ jobs:
         working-directory: lift-diary-private
       - run: python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
       - name: Export expected schema from isolated MySQL fixture
+        if: inputs.preview_missing_compatibility != true
         run: php scripts/export_fixture_schema.php > "$RUNNER_TEMP/lift-expected-schema.json"
       - name: Run deploy on REG.RU
         env:
@@ -62,8 +70,15 @@ jobs:
           SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
           EXPECTED_SCHEMA_PATH: ${{ runner.temp }}/lift-expected-schema.json
-          OPERATION: deploy
+          OPERATION: ${{ inputs.preview_missing_compatibility && 'equipment_compatibility_files_preview' || 'deploy' }}
           BASELINE: ${{ inputs.baseline }}
           APPLY: ${{ inputs.apply }}
-        run: python3 scripts/reg_driver.py
+        run: |
+          set -euo pipefail
+          python3 scripts/reg_driver.py | tee "$RUNNER_TEMP/reg-deploy.log"
+          if [ "$OPERATION" = "equipment_compatibility_files_preview" ]; then
+            for marker in EQUIPMENT_COMPATIBILITY_FILES_PREVIEW_OK PREVIEW_ONLY PRODUCTION_FILES_NOT_MODIFIED SSH_REMOTE_OPERATION_OK; do
+              grep -Fxq "$marker" "$RUNNER_TEMP/reg-deploy.log"
+            done
+          fi
 

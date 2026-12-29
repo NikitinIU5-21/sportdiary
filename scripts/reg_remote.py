@@ -1595,6 +1595,42 @@ EQUIPMENT_COMPATIBILITY_PREVIEW_RUN_ID = "52090375510"
 EQUIPMENT_COMPATIBILITY_APPLY_CONFIRMATION = "APPLY EQUIPMENT COMPATIBILITY SCHEMA"
 
 
+MISSING_COMPATIBILITY_REFERENCE = "ca4fdf3d8e1e3fbb8b00b8b9be6f4862616375f7"
+MISSING_COMPATIBILITY_HASHES = {
+    "lift-diary-private/equipment-compatibility.php": "e017b2664b8c6deb658be2a1179c9486571eb5b2d43b2fb3797d7ecd413d845a",
+    "lift-diary-private/equipment-compatibility.sql": "96117d896f6c80eaaf6905042d1c24c74461c853528484239041e781a00e2d7c",
+    "lift-diary-private/migrate-equipment-compatibility.php": "543621d34399c6641953fa842131e3afd524e87896a40784585be06d1ca775b8",
+}
+
+
+def equipment_compatibility_files_preview(home,payload):
+    """Read-only repair plan; never calls deploy, PHP, SQL, backup or staging."""
+    require(set(payload)=={"operation","apply","reference_commit","expected","blobs"}
+            and payload["operation"]=="equipment_compatibility_files_preview" and payload["apply"] is False,
+            "Invalid missing compatibility Preview payload")
+    require(payload["reference_commit"]==MISSING_COMPATIBILITY_REFERENCE,"Wrong reviewed reference")
+    expected=manifest(payload["expected"])
+    blobs=payload["blobs"]
+    require(isinstance(blobs,dict) and set(blobs)==set(MISSING_COMPATIBILITY_HASHES), "Expected exactly three reviewed blobs")
+    require(all(expected.get(name)==want for name,want in MISSING_COMPATIBILITY_HASHES.items()),"Reference file hash mismatch")
+    for name,want in MISSING_COMPATIBILITY_HASHES.items():
+        require(isinstance(blobs[name],str) and hashlib.sha256(base64.b64decode(blobs[name],validate=True)).hexdigest()==want,
+                "Reviewed blob hash mismatch: "+name)
+    for name,want in expected.items():
+        actual=current(safe_path(home,name))
+        if name in MISSING_COMPATIBILITY_HASHES:
+            require(actual is None,"Expected missing file already exists: "+name)
+        else:
+            require(actual==want,"Installed baseline differs: "+name)
+    print("REFERENCE_COMMIT="+payload["reference_commit"],flush=True)
+    print("MATCHING_BASELINE_FILES="+str(len(expected)-len(MISSING_COMPATIBILITY_HASHES)),flush=True)
+    for name,want in sorted(MISSING_COMPATIBILITY_HASHES.items()):
+        print("WOULD_ADD="+name+"|SHA256="+want,flush=True)
+    print("EQUIPMENT_COMPATIBILITY_FILES_PREVIEW_OK",flush=True)
+    print("PREVIEW_ONLY",flush=True)
+    print("PRODUCTION_FILES_NOT_MODIFIED",flush=True)
+
+
 def equipment_compatibility_schema_preview(home,store,payload,emit=True):
     # This operation is intentionally Preview-only. It never uploads application files,
     # creates a backup, or invokes the install mode of the equipment migration.
@@ -2754,6 +2790,8 @@ def dispatch(home,store,payload):
         deletion_schema_operation(home,store,payload)
     elif mode == "migration_preview":
         migration_preview(home,store,payload)
+    elif mode == "equipment_compatibility_files_preview":
+        equipment_compatibility_files_preview(home,payload)
     elif mode == "equipment_compatibility_schema_preview":
         equipment_compatibility_schema_preview(home,store,payload)
     elif mode == "equipment_compatibility_schema_apply":

@@ -2183,6 +2183,76 @@ class StagingInventory(unittest.TestCase):
             r.staging_inventory(self.home,self.store,{"apply":False,"baseline":{self.baseline_name:h(b"wrong")}})
 
 
+class MissingCompatibilityFilesPreview(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.home=Path(self.tmp.name)
+        self.existing="lift-diary-private/gym.php"
+        self.contents={name:name.encode() for name in r.MISSING_COMPATIBILITY_HASHES}
+        self.hashes={name:h(data) for name,data in self.contents.items()}
+        self.addCleanup(patch.stopall)
+        patch.object(r,"MISSING_COMPATIBILITY_HASHES",self.hashes).start()
+        (self.home/self.existing).parent.mkdir(parents=True)
+        (self.home/self.existing).write_bytes(b"existing")
+        self.payload={"operation":"equipment_compatibility_files_preview","apply":False,
+                      "reference_commit":r.MISSING_COMPATIBILITY_REFERENCE,
+                      "expected":{self.existing:h(b"existing"),**self.hashes},
+                      "blobs":{name:base64.b64encode(data).decode() for name,data in self.contents.items()}}
+
+    def test_exact_missing_files_read_only(self):
+        with patch.object(r,"deploy",side_effect=AssertionError), patch.object(r,"backup",side_effect=AssertionError), \
+             patch.object(r,"atomic_write",side_effect=AssertionError), patch("subprocess.run",side_effect=AssertionError), \
+             patch("sys.stdout",new_callable=io.StringIO) as out:
+            r.dispatch(self.home,None,self.payload)
+        self.assertIn("EQUIPMENT_COMPATIBILITY_FILES_PREVIEW_OK",out.getvalue())
+        self.assertEqual(out.getvalue().count("WOULD_ADD="),3)
+        self.assertEqual((self.home/self.existing).read_bytes(),b"existing")
+        self.assertTrue(all(not (self.home/name).exists() for name in self.hashes))
+
+    def test_rejects_apply_reference_extra_blob_and_changed_bytes(self):
+        first=next(iter(self.hashes))
+        for bad in ({**self.payload,"apply":True},{**self.payload,"reference_commit":"0"*40},
+                    {**self.payload,"blobs":{**self.payload["blobs"],self.existing:"eA=="}},
+                    {**self.payload,"blobs":{**self.payload["blobs"],first:"eA=="}},
+                    {**self.payload,"expected":{self.existing:h(b"existing")}}):
+            with self.subTest(bad=bad), self.assertRaises(RuntimeError):
+                r.equipment_compatibility_files_preview(self.home,bad)
+
+    def test_rejects_any_other_baseline_drift_and_existing_candidate(self):
+        (self.home/self.existing).write_bytes(b"changed")
+        with self.assertRaises(RuntimeError):
+            r.equipment_compatibility_files_preview(self.home,self.payload)
+        (self.home/self.existing).unlink()
+        with self.assertRaises(RuntimeError):
+            r.equipment_compatibility_files_preview(self.home,self.payload)
+        (self.home/self.existing).write_bytes(b"existing")
+        first=next(iter(self.hashes))
+        (self.home/first).write_bytes(self.contents[first])
+        with self.assertRaises(RuntimeError):
+            r.equipment_compatibility_files_preview(self.home,self.payload)
+
+    def test_driver_explicit_preview_and_reviewed_blobs(self):
+        baseline=d.MISSING_COMPATIBILITY_REFERENCE
+        target="1"*40
+        entries={**d.MISSING_COMPATIBILITY_BLOBS,self.existing:"existing"}
+        with patch.object(d,"tree",return_value=entries), patch.object(d,"content",side_effect=lambda oid:oid.encode()), \
+             patch("subprocess.run") as run:
+            payload=d.missing_compatibility_preview_payload(baseline,target,target,"false")
+            self.assertEqual(set(payload["blobs"]),set(d.MISSING_COMPATIBILITY_BLOBS))
+            self.assertEqual(set(payload["expected"]),set(entries))
+            run.assert_called_once_with(["git","merge-base","--is-ancestor",baseline,target],check=True)
+            with self.assertRaises(RuntimeError):
+                d.missing_compatibility_preview_payload(baseline,target,target,"true")
+            with self.assertRaises(RuntimeError):
+                d.missing_compatibility_preview_payload(baseline,target,target,None)
+            with self.assertRaises(RuntimeError):
+                d.missing_compatibility_preview_payload("0"*40,target,target,"false")
+        with patch.object(d,"tree",side_effect=[entries,{}]), patch("subprocess.run"):
+            with self.assertRaises(RuntimeError):
+                d.missing_compatibility_preview_payload(baseline,target,target,"false")
+
+
 if __name__=="__main__":
     unittest.main()
 
