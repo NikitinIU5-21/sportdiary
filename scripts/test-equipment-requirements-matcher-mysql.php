@@ -200,5 +200,31 @@ try{
  query($db,"UPDATE gym_equipment_mode_config SET enabled=0 WHERE equipment_id='req-coarse-bench' AND mode_id='flat_bench'");
  $unsupported=equipmentRequirementsGymMatches($db,$gym);
  matcherCheck(in_array('req-bodyweight-support',$unsupported['managed'],true)&&!isset($unsupported['matches']['req-bodyweight-support']),'Mandatory bodyweight support bypassed');
+
+ // Import the exact offline global draft into this disposable transaction only.
+ $payload=json_decode(file_get_contents(__DIR__.'/../docs/boomerang-global-draft-payload.json'),true,512,JSON_THROW_ON_ERROR);
+ matcherCheck($payload['status']==='offline_draft_only_not_authorized_for_import','Draft payload gate');
+ $before=[$gym=>equipmentRequirementsGymMatches($db,$gym),$otherGym=>equipmentRequirementsGymMatches($db,$otherGym)];
+ $tables=['equipment_profiles'=>21,'equipment_profile_revisions'=>21,'equipment_profile_modes'=>39];
+ $counts=[];
+ foreach($tables as $table=>$expected){
+  matcherCheck(count($payload[$table])===$expected,'Draft count '.$table);
+  $counts[$table]=(int)$db->query('SELECT COUNT(*) FROM '.$table)->fetchColumn();
+ }
+ foreach($payload['equipment_profiles'] as $p){
+  matcherCheck($p['status']==='draft'&&$p['profile_kind']==='capability_class','Inactive profile');
+  query($db,"INSERT INTO equipment_profiles(id,manufacturer,model,profile_kind,status,current_revision,created_at,updated_at) VALUES(?,?,?,?,?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",$p['id'],$p['manufacturer'],$p['model'],$p['profile_kind'],$p['status'],$p['current_revision']);
+ }
+ foreach($payload['equipment_profile_revisions'] as $r){
+  matcherCheck($r['status']==='review','Inactive revision');
+  query($db,"INSERT INTO equipment_profile_revisions(profile_id,revision,display_name,equipment_class,resistance_type,profile_data,status,created_by,created_at) VALUES(?,?,?,?,?,CAST(? AS JSON),?,?,UTC_TIMESTAMP(6))",$r['profile_id'],$r['revision'],$r['display_name'],$r['equipment_class'],$r['resistance_type'],json_encode($r['profile_data'],JSON_THROW_ON_ERROR),$r['status'],$r['created_by']);
+ }
+ foreach($payload['equipment_profile_modes'] as $m){
+  matcherCheck($m['status']==='draft','Inactive mode');
+  query($db,"INSERT INTO equipment_profile_modes(profile_id,profile_revision,mode_id,name,mode_data,status) VALUES(?,?,?,?,CAST(? AS JSON),?)",$m['profile_id'],$m['profile_revision'],$m['mode_id'],$m['name'],json_encode((object)$m['mode_data'],JSON_THROW_ON_ERROR),$m['status']);
+ }
+ foreach($tables as $table=>$expected)matcherCheck((int)$db->query('SELECT COUNT(*) FROM '.$table)->fetchColumn()===$counts[$table]+$expected,'Draft delta '.$table);
+ foreach($before as $club=>$matches)matcherCheck(equipmentRequirementsGymMatches($db,$club)===$matches,'Draft import changed availability');
+ echo "GLOBAL_DRAFT_81_FIXTURE_OK\n";
 }finally{$db->rollBack();}
 echo "EQUIPMENT_REQUIREMENTS_MATCHER_CLUB_SCOPE_QUANTITY_AND_OR_AND_GUARDS_OK\n";
