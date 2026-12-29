@@ -135,5 +135,96 @@ try{
  query($db,"UPDATE gym_equipment SET data=JSON_SET(data,'$.verified',false) WHERE id='req-bench'");
  $unverified=equipmentRequirementsGymMatches($db,$gym);
  matcherCheck(!isset($unverified['matches']['req-dumbbell-press']),'Unverified club equipment was counted');
+
+ // Review records must not hide an otherwise valid legacy exercise in either club.
+ query($db,"UPDATE gym_equipment SET data=JSON_SET(data,'$.verified',true) WHERE id='req-bench'");
+ matcherExercise($db,'req-review-gate');
+ foreach(['req-dumbbells','req-other-dumbbells'] as $card)
+  query($db,"UPDATE gym_equipment SET data=JSON_SET(data,'$.exerciseIds',JSON_ARRAY('req-review-gate')) WHERE id=?",$card);
+ matcherCompatibility($db,'req-review-gate','req-profile-dumbbell','free_weight','exact');
+ query($db,"UPDATE exercise_equipment_compatibility SET status='needs_review' WHERE exercise_id='req-review-gate'");
+ $reviewRequirements=[
+  ['group'=>1,'alt'=>1,'role'=>'free_weight','class'=>'dumbbell','quantity'=>2],
+  ['group'=>2,'alt'=>1,'role'=>'support','class'=>'bench','quantity'=>1]
+ ];
+ matcherSet($db,'req-review-gate','review-route',$reviewRequirements);
+ query($db,"UPDATE exercise_equipment_requirement_sets SET status='review' WHERE exercise_id='req-review-gate'");
+ $legacyVisible=static function(PDO $db,string $gymId,string $exercise):bool{
+  ob_start();
+  try{gymList($db,false,[$gymId]);$body=ob_get_contents();}
+  finally{ob_end_clean();}
+  $result=json_decode($body,true,512,JSON_THROW_ON_ERROR);
+  foreach($result['machines'] as $row)if(in_array($exercise,$row['exerciseIds'],true))return true;
+  return false;
+ };
+ foreach([$gym,$otherGym] as $club){
+  $review=equipmentRequirementsGymMatches($db,$club);
+  matcherCheck(!in_array('req-review-gate',$review['managed'],true),'Review records suppressed legacy fallback');
+  matcherCheck(!isset($review['matches']['req-review-gate']),'Review records activated a runtime link');
+  matcherCheck($legacyVisible($db,$club,'req-review-gate'),'Legacy exercise disappeared during candidate review');
+ }
+ // Demonstrate the global scope of approval using fixtures only: the other club
+ // has no bench. This is the cross-club regression gate, not desired rollout.
+ query($db,"UPDATE exercise_equipment_requirement_sets SET status='approved' WHERE exercise_id='req-review-gate'");
+ matcherCheck($legacyVisible($db,$gym,'req-review-gate'),'Complete approved set is not publicly visible');
+ matcherCheck(!$legacyVisible($db,$otherGym,'req-review-gate'),'Incomplete other-club route wrongly fell back to legacy');
+ matcherSet($db,'req-review-gate','other-reviewed-alternative',[
+  ['group'=>1,'alt'=>1,'role'=>'free_weight','class'=>'dumbbell','quantity'=>2]
+ ]);
+ matcherCheck($legacyVisible($db,$otherGym,'req-review-gate'),'A complete alternative did not restore other-club access');
+ // Coarse bench modes and known equal weights: no angle field or precision model.
+ matcherInsertProfile($db,'req-profile-coarse-bench','adjustable_bench','support',['flat_bench','incline_bench','upright_bench','stable_bench']);
+ matcherInsertEquipment($db,$gym,'req-coarse-bench','Coarse bench',1,true);
+ matcherLink($db,'req-coarse-bench','req-profile-coarse-bench',['flat_bench']);
+ matcherExercise($db,'req-coarse-incline-pair');
+ matcherSet($db,'req-coarse-incline-pair','main',[
+  ['group'=>1,'alt'=>1,'role'=>'support','class'=>'adjustable_bench','profile'=>'req-profile-coarse-bench','mode'=>'incline_bench'],
+  ['group'=>2,'alt'=>1,'role'=>'free_weight','class'=>'dumbbell','quantity'=>2,'config'=>['equal_weight'=>true]]
+ ]);
+ $coarseMatches=static fn(PDO $db,string $gymId):bool=>isset(equipmentRequirementsGymMatches($db,$gymId)['matches']['req-coarse-incline-pair']);
+ matcherCheck(!$coarseMatches($db,$gym),'Flat mode satisfied incline requirement');
+ query($db,"INSERT INTO gym_equipment_mode_config(equipment_id,profile_id,profile_revision,mode_id,enabled,reason,revision) VALUES('req-coarse-bench','req-profile-coarse-bench',1,'incline_bench',1,'fixture',1)");
+ matcherCheck(!$coarseMatches($db,$gym),'Unknown dumbbell weights accepted');
+ query($db,"UPDATE gym_equipment SET data=JSON_SET(data,'$.characteristics',JSON_OBJECT('weight_kg',10)) WHERE id='req-dumbbells'");
+ matcherCheck($coarseMatches($db,$gym),'Two distinct equal known weights plus enabled incline bench rejected');
+ query($db,"UPDATE gym_equipment_profile_links SET status='needs_review' WHERE equipment_id='req-coarse-bench'");
+ matcherCheck(!$coarseMatches($db,$gym),'Unconfirmed local profile link accepted');
+ query($db,"UPDATE gym_equipment_profile_links SET status='confirmed' WHERE equipment_id='req-coarse-bench'");
+ // A bodyweight exercise with required support must not take the no-gear path.
+ matcherExercise($db,'req-bodyweight-support');
+ matcherSet($db,'req-bodyweight-support','main',[
+  ['group'=>1,'alt'=>1,'role'=>'support','class'=>'adjustable_bench','profile'=>'req-profile-coarse-bench','mode'=>'flat_bench']
+ ],true);
+ $supported=equipmentRequirementsGymMatches($db,$gym);
+ matcherCheck(in_array('req-bodyweight-support',$supported['managed'],true)&&isset($supported['matches']['req-bodyweight-support']),'Bodyweight support requirement not matched');
+ query($db,"UPDATE gym_equipment_mode_config SET enabled=0 WHERE equipment_id='req-coarse-bench' AND mode_id='flat_bench'");
+ $unsupported=equipmentRequirementsGymMatches($db,$gym);
+ matcherCheck(in_array('req-bodyweight-support',$unsupported['managed'],true)&&!isset($unsupported['matches']['req-bodyweight-support']),'Mandatory bodyweight support bypassed');
+
+ // Import the exact offline global draft into this disposable transaction only.
+ $payload=json_decode(file_get_contents(__DIR__.'/../docs/boomerang-global-draft-payload.json'),true,512,JSON_THROW_ON_ERROR);
+ matcherCheck($payload['status']==='offline_draft_only_not_authorized_for_import','Draft payload gate');
+ $before=[$gym=>equipmentRequirementsGymMatches($db,$gym),$otherGym=>equipmentRequirementsGymMatches($db,$otherGym)];
+ $tables=['equipment_profiles'=>21,'equipment_profile_revisions'=>21,'equipment_profile_modes'=>39];
+ $counts=[];
+ foreach($tables as $table=>$expected){
+  matcherCheck(count($payload[$table])===$expected,'Draft count '.$table);
+  $counts[$table]=(int)$db->query('SELECT COUNT(*) FROM '.$table)->fetchColumn();
+ }
+ foreach($payload['equipment_profiles'] as $p){
+  matcherCheck($p['status']==='draft'&&$p['profile_kind']==='capability_class','Inactive profile');
+  query($db,"INSERT INTO equipment_profiles(id,manufacturer,model,profile_kind,status,current_revision,created_at,updated_at) VALUES(?,?,?,?,?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",$p['id'],$p['manufacturer'],$p['model'],$p['profile_kind'],$p['status'],$p['current_revision']);
+ }
+ foreach($payload['equipment_profile_revisions'] as $r){
+  matcherCheck($r['status']==='review','Inactive revision');
+  query($db,"INSERT INTO equipment_profile_revisions(profile_id,revision,display_name,equipment_class,resistance_type,profile_data,status,created_by,created_at) VALUES(?,?,?,?,?,CAST(? AS JSON),?,?,UTC_TIMESTAMP(6))",$r['profile_id'],$r['revision'],$r['display_name'],$r['equipment_class'],$r['resistance_type'],json_encode($r['profile_data'],JSON_THROW_ON_ERROR),$r['status'],$r['created_by']);
+ }
+ foreach($payload['equipment_profile_modes'] as $m){
+  matcherCheck($m['status']==='draft','Inactive mode');
+  query($db,"INSERT INTO equipment_profile_modes(profile_id,profile_revision,mode_id,name,mode_data,status) VALUES(?,?,?,?,CAST(? AS JSON),?)",$m['profile_id'],$m['profile_revision'],$m['mode_id'],$m['name'],json_encode((object)$m['mode_data'],JSON_THROW_ON_ERROR),$m['status']);
+ }
+ foreach($tables as $table=>$expected)matcherCheck((int)$db->query('SELECT COUNT(*) FROM '.$table)->fetchColumn()===$counts[$table]+$expected,'Draft delta '.$table);
+ foreach($before as $club=>$matches)matcherCheck(equipmentRequirementsGymMatches($db,$club)===$matches,'Draft import changed availability');
+ echo "GLOBAL_DRAFT_81_FIXTURE_OK\n";
 }finally{$db->rollBack();}
 echo "EQUIPMENT_REQUIREMENTS_MATCHER_CLUB_SCOPE_QUANTITY_AND_OR_AND_GUARDS_OK\n";

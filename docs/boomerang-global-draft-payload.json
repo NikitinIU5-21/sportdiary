@@ -1,0 +1,749 @@
+{
+  "status": "offline_draft_only_not_authorized_for_import",
+  "source_commit": "814793de407cdeae1a051a3c7c224a8280f15c0a",
+  "source_blob": "3e6d250706c9e1d621645bcd873c39178abfab24",
+  "preview_evidence": "https://github.com/NikitinIU5-21/sportdiary/issues/227#issuecomment-8183851089",
+  "notes": [
+    "Generic Russian display labels proposed; manufacturer/model blank for capability classes.",
+    "Required timestamps intentionally omitted; future authorized importer must supply UTC timestamps.",
+    "No SQL, local links, compatibility, requirements, movement patterns or activation. Fresh collision check required before any future write."
+  ],
+  "equipment_profiles": [
+    {
+      "id": "capability_multi_press",
+      "manufacturer": "",
+      "model": "",
+      "profile_kind": "capability_class",
+      "status": "draft",
+      "current_revision": 1
+    },
+    {
+      "id": "capability_chest_supported_linear_row",
+      "manufacturer": "",
+      "model": "",
+      "profile_kind": "capability_class",
+      "status": "draft",
+      "current_revision": 1
+    },
+    {
+      "id": "capability_seated_chest_press",
+      "manufacturer": "",
+      "model": "",
+      "profile_kind": "capability_class",
+      "status": "draft",
+      "current_revision": 1
+    },
+    {
+      "id": "capability_lever_pullover",
+      "manufacturer": "",
+      "model": "",
+      "profile_kind": "capability_class",
+      "status": "draft",
+      "current_revision": 1
+    },
+    {
+      "id": "capability_pec_fly_rear_delt",
+      "manufacturer": "",
+      "model": "",
+      "profile_kind": "capability_class",
+      "status": "draft",
+      "current_revision": 1
+    },
+    {
+      "id": "capability_assisted_pullup_dip",
+      "manufacturer": "",
+      "model": "",
+      "profile_kind": "capability_class",
+      "status": "draft",
+      "current_revision": 1
+    },
+    {
+      "id": "capability_preacher_curl_bench",
+      "manufacturer": "",
+      "model": "",
+      "profile_kind": "capability_class",
+      "status": "draft",
+      "current_revision": 1
+    },
+    {
+      "id": "capability_hack_squat",
+      "manufacturer": "",
+      "model": "",
+      "profile_kind": "capability_class",
+      "status": "draft",
+      "current_revision": 1
+    },
+    {
+      "id": "capability_lat_pulldown",
+      "manufacturer": "",
+      "model": "",
+      "profile_kind": "capability_class",
+      "status": "draft",
+      "current_revision": 1
+    },
+    {
+      "id": "capability_adjustable_bench",
+      "manufacturer": "",
+      "model": "",
+      "profile_kind": "capability_class",
+      "status": "draft",
+      "current_revision": 1
+    },
+    {
+      "id": "capability_dual_axis_row_rear_delt",
+      "manufacturer": "",
+      "model": "",
+      "profile_kind": "capability_class",
+      "status": "draft",
+      "current_revision": 1
+    },
+    {
+      "id": "capability_smith_machine",
+      "manufacturer": "",
+      "model": "",
+      "profile_kind": "capability_class",
+      "status": "draft",
+      "current_revision": 1
+    },
+    {
+      "id": "capability_power_tower",
+      "manufacturer": "",
+      "model": "",
+      "profile_kind": "capability_class",
+      "status": "draft",
+      "current_revision": 1
+    },
+    {
+      "id": "capability_lying_leg_curl",
+      "manufacturer": "",
+      "model": "",
+      "profile_kind": "capability_class",
+      "status": "draft",
+      "current_revision": 1
+    },
+    {
+      "id": "capability_flat_barbell_bench_station",
+      "manufacturer": "",
+      "model": "",
+      "profile_kind": "capability_class",
+      "status": "draft",
+      "current_revision": 1
+    },
+    {
+      "id": "capability_lever_preacher_curl",
+      "manufacturer": "",
+      "model": "",
+      "profile_kind": "capability_class",
+      "status": "draft",
+      "current_revision": 1
+    },
+    {
+      "id": "capability_seated_lateral_raise",
+      "manufacturer": "",
+      "model": "",
+      "profile_kind": "capability_class",
+      "status": "draft",
+      "current_revision": 1
+    },
+    {
+      "id": "capability_standing_lever_chest_fly",
+      "manufacturer": "",
+      "model": "",
+      "profile_kind": "capability_class",
+      "status": "draft",
+      "current_revision": 1
+    },
+    {
+      "id": "capability_decline_crunch_bench",
+      "manufacturer": "",
+      "model": "",
+      "profile_kind": "capability_class",
+      "status": "draft",
+      "current_revision": 1
+    },
+    {
+      "id": "capability_incline_leg_press",
+      "manufacturer": "",
+      "model": "",
+      "profile_kind": "capability_class",
+      "status": "draft",
+      "current_revision": 1
+    },
+    {
+      "id": "capability_cable_crossover",
+      "manufacturer": "",
+      "model": "",
+      "profile_kind": "capability_class",
+      "status": "draft",
+      "current_revision": 1
+    }
+  ],
+  "equipment_profile_revisions": [
+    {
+      "profile_id": "capability_multi_press",
+      "revision": 1,
+      "display_name": "Мультижим",
+      "equipment_class": "multi_press",
+      "resistance_type": "weight_stack",
+      "profile_data": {
+        "equipment_role": "machine"
+      },
+      "status": "review",
+      "created_by": null
+    },
+    {
+      "profile_id": "capability_chest_supported_linear_row",
+      "revision": 1,
+      "display_name": "Наклонная линейная тяга с упором грудью",
+      "equipment_class": "chest_supported_linear_row",
+      "resistance_type": "plate_loaded",
+      "profile_data": {
+        "equipment_role": "machine"
+      },
+      "status": "review",
+      "created_by": null
+    },
+    {
+      "profile_id": "capability_seated_chest_press",
+      "revision": 1,
+      "display_name": "Жим от груди сидя",
+      "equipment_class": "seated_chest_press",
+      "resistance_type": "weight_stack",
+      "profile_data": {
+        "equipment_role": "machine"
+      },
+      "status": "review",
+      "created_by": null
+    },
+    {
+      "profile_id": "capability_lever_pullover",
+      "revision": 1,
+      "display_name": "Рычажный пуловер",
+      "equipment_class": "lever_pullover",
+      "resistance_type": "plate_loaded",
+      "profile_data": {
+        "equipment_role": "machine"
+      },
+      "status": "review",
+      "created_by": null
+    },
+    {
+      "profile_id": "capability_pec_fly_rear_delt",
+      "revision": 1,
+      "display_name": "Бабочка / обратная бабочка",
+      "equipment_class": "pec_fly_rear_delt",
+      "resistance_type": "weight_stack",
+      "profile_data": {
+        "equipment_role": "machine"
+      },
+      "status": "review",
+      "created_by": null
+    },
+    {
+      "profile_id": "capability_assisted_pullup_dip",
+      "revision": 1,
+      "display_name": "Гравитрон",
+      "equipment_class": "assisted_pullup_dip",
+      "resistance_type": "assisted_counterweight",
+      "profile_data": {
+        "equipment_role": "machine"
+      },
+      "status": "review",
+      "created_by": null
+    },
+    {
+      "profile_id": "capability_preacher_curl_bench",
+      "revision": 1,
+      "display_name": "Скамья Скотта",
+      "equipment_class": "preacher_curl_bench",
+      "resistance_type": "none",
+      "profile_data": {
+        "equipment_role": "support"
+      },
+      "status": "review",
+      "created_by": null
+    },
+    {
+      "profile_id": "capability_hack_squat",
+      "revision": 1,
+      "display_name": "Гакк-приседания",
+      "equipment_class": "hack_squat",
+      "resistance_type": "plate_loaded",
+      "profile_data": {
+        "equipment_role": "machine"
+      },
+      "status": "review",
+      "created_by": null
+    },
+    {
+      "profile_id": "capability_lat_pulldown",
+      "revision": 1,
+      "display_name": "Верхний блок",
+      "equipment_class": "lat_pulldown",
+      "resistance_type": "weight_stack",
+      "profile_data": {
+        "equipment_role": "machine"
+      },
+      "status": "review",
+      "created_by": null
+    },
+    {
+      "profile_id": "capability_adjustable_bench",
+      "revision": 1,
+      "display_name": "Регулируемая скамья",
+      "equipment_class": "adjustable_bench",
+      "resistance_type": "none",
+      "profile_data": {
+        "equipment_role": "support"
+      },
+      "status": "review",
+      "created_by": null
+    },
+    {
+      "profile_id": "capability_dual_axis_row_rear_delt",
+      "revision": 1,
+      "display_name": "Горизонтальная тяга / задние дельты",
+      "equipment_class": "dual_axis_row_rear_delt",
+      "resistance_type": "weight_stack",
+      "profile_data": {
+        "equipment_role": "machine"
+      },
+      "status": "review",
+      "created_by": null
+    },
+    {
+      "profile_id": "capability_smith_machine",
+      "revision": 1,
+      "display_name": "Машина Смита",
+      "equipment_class": "smith_machine",
+      "resistance_type": "plate_loaded",
+      "profile_data": {
+        "equipment_role": "machine"
+      },
+      "status": "review",
+      "created_by": null
+    },
+    {
+      "profile_id": "capability_power_tower",
+      "revision": 1,
+      "display_name": "Турник и брусья",
+      "equipment_class": "power_tower",
+      "resistance_type": "none",
+      "profile_data": {
+        "equipment_role": "support"
+      },
+      "status": "review",
+      "created_by": null
+    },
+    {
+      "profile_id": "capability_lying_leg_curl",
+      "revision": 1,
+      "display_name": "Сгибание ног лёжа",
+      "equipment_class": "lying_leg_curl",
+      "resistance_type": "weight_stack",
+      "profile_data": {
+        "equipment_role": "machine"
+      },
+      "status": "review",
+      "created_by": null
+    },
+    {
+      "profile_id": "capability_flat_barbell_bench_station",
+      "revision": 1,
+      "display_name": "Горизонтальная скамья со стойками",
+      "equipment_class": "flat_barbell_bench_station",
+      "resistance_type": "none",
+      "profile_data": {
+        "equipment_role": "support"
+      },
+      "status": "review",
+      "created_by": null
+    },
+    {
+      "profile_id": "capability_lever_preacher_curl",
+      "revision": 1,
+      "display_name": "Рычажное сгибание рук",
+      "equipment_class": "lever_preacher_curl",
+      "resistance_type": "plate_loaded",
+      "profile_data": {
+        "equipment_role": "machine"
+      },
+      "status": "review",
+      "created_by": null
+    },
+    {
+      "profile_id": "capability_seated_lateral_raise",
+      "revision": 1,
+      "display_name": "Дельта-машина",
+      "equipment_class": "seated_lateral_raise",
+      "resistance_type": "weight_stack",
+      "profile_data": {
+        "equipment_role": "machine"
+      },
+      "status": "review",
+      "created_by": null
+    },
+    {
+      "profile_id": "capability_standing_lever_chest_fly",
+      "revision": 1,
+      "display_name": "Рычажное сведение рук стоя",
+      "equipment_class": "standing_lever_chest_fly",
+      "resistance_type": "plate_loaded",
+      "profile_data": {
+        "equipment_role": "machine"
+      },
+      "status": "review",
+      "created_by": null
+    },
+    {
+      "profile_id": "capability_decline_crunch_bench",
+      "revision": 1,
+      "display_name": "Наклонная скамья для пресса",
+      "equipment_class": "decline_crunch_bench",
+      "resistance_type": "none",
+      "profile_data": {
+        "equipment_role": "support"
+      },
+      "status": "review",
+      "created_by": null
+    },
+    {
+      "profile_id": "capability_incline_leg_press",
+      "revision": 1,
+      "display_name": "Наклонный жим ногами",
+      "equipment_class": "incline_leg_press",
+      "resistance_type": "plate_loaded",
+      "profile_data": {
+        "equipment_role": "machine"
+      },
+      "status": "review",
+      "created_by": null
+    },
+    {
+      "profile_id": "capability_cable_crossover",
+      "revision": 1,
+      "display_name": "Кроссовер",
+      "equipment_class": "cable_crossover",
+      "resistance_type": "weight_stack",
+      "profile_data": {
+        "equipment_role": "machine"
+      },
+      "status": "review",
+      "created_by": null
+    }
+  ],
+  "equipment_profile_modes": [
+    {
+      "profile_id": "capability_multi_press",
+      "profile_revision": 1,
+      "mode_id": "horizontal_press",
+      "name": "Горизонтальный жим",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_multi_press",
+      "profile_revision": 1,
+      "mode_id": "incline_press",
+      "name": "Наклонный жим",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_multi_press",
+      "profile_revision": 1,
+      "mode_id": "vertical_press",
+      "name": "Вертикальный жим",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_chest_supported_linear_row",
+      "profile_revision": 1,
+      "mode_id": "chest_supported_horizontal_row",
+      "name": "Горизонтальная тяга с упором грудью",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_seated_chest_press",
+      "profile_revision": 1,
+      "mode_id": "seated_chest_press",
+      "name": "Жим от груди сидя",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_lever_pullover",
+      "profile_revision": 1,
+      "mode_id": "lever_pullover",
+      "name": "Рычажный пуловер",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_pec_fly_rear_delt",
+      "profile_revision": 1,
+      "mode_id": "pec_fly",
+      "name": "Сведение рук",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_pec_fly_rear_delt",
+      "profile_revision": 1,
+      "mode_id": "rear_delt_fly",
+      "name": "Обратное разведение рук",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_assisted_pullup_dip",
+      "profile_revision": 1,
+      "mode_id": "assisted_pullup",
+      "name": "Подтягивания с противовесом",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_assisted_pullup_dip",
+      "profile_revision": 1,
+      "mode_id": "assisted_dip",
+      "name": "Брусья с противовесом",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_preacher_curl_bench",
+      "profile_revision": 1,
+      "mode_id": "preacher_curl_support",
+      "name": "Опора для сгибания рук",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_hack_squat",
+      "profile_revision": 1,
+      "mode_id": "hack_squat",
+      "name": "Гакк-приседания",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_lat_pulldown",
+      "profile_revision": 1,
+      "mode_id": "lat_pulldown",
+      "name": "Вертикальная тяга",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_adjustable_bench",
+      "profile_revision": 1,
+      "mode_id": "adjustable_bench_flat_support",
+      "name": "Горизонтальная опора",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_adjustable_bench",
+      "profile_revision": 1,
+      "mode_id": "adjustable_bench_incline_support",
+      "name": "Наклонная опора",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_adjustable_bench",
+      "profile_revision": 1,
+      "mode_id": "adjustable_bench_stable_support",
+      "name": "Устойчивая опора",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_adjustable_bench",
+      "profile_revision": 1,
+      "mode_id": "adjustable_bench_upright_support",
+      "name": "Вертикальная опора",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_dual_axis_row_rear_delt",
+      "profile_revision": 1,
+      "mode_id": "rear_delt",
+      "name": "Задние дельты",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_smith_machine",
+      "profile_revision": 1,
+      "mode_id": "smith_horizontal_press",
+      "name": "Горизонтальный жим в Смите",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_smith_machine",
+      "profile_revision": 1,
+      "mode_id": "smith_incline_press",
+      "name": "Наклонный жим в Смите",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_smith_machine",
+      "profile_revision": 1,
+      "mode_id": "smith_squat",
+      "name": "Приседания в Смите",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_smith_machine",
+      "profile_revision": 1,
+      "mode_id": "smith_vertical_press",
+      "name": "Вертикальный жим в Смите",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_smith_machine",
+      "profile_revision": 1,
+      "mode_id": "smith_split_squat",
+      "name": "Сплит-приседания в Смите",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_smith_machine",
+      "profile_revision": 1,
+      "mode_id": "smith_reverse_lunge",
+      "name": "Выпады назад в Смите",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_power_tower",
+      "profile_revision": 1,
+      "mode_id": "pullup",
+      "name": "Подтягивания",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_power_tower",
+      "profile_revision": 1,
+      "mode_id": "bodyweight_dip",
+      "name": "Отжимания на брусьях",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_power_tower",
+      "profile_revision": 1,
+      "mode_id": "supported_knee_raise",
+      "name": "Подъём ног с опорой",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_lying_leg_curl",
+      "profile_revision": 1,
+      "mode_id": "lying_leg_curl",
+      "name": "Сгибание ног лёжа",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_flat_barbell_bench_station",
+      "profile_revision": 1,
+      "mode_id": "bench_press_support",
+      "name": "Опора для жима штанги",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_lever_preacher_curl",
+      "profile_revision": 1,
+      "mode_id": "lever_preacher_curl",
+      "name": "Рычажное сгибание рук",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_seated_lateral_raise",
+      "profile_revision": 1,
+      "mode_id": "lateral_raise",
+      "name": "Отведение рук",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_standing_lever_chest_fly",
+      "profile_revision": 1,
+      "mode_id": "standing_lever_chest_fly",
+      "name": "Рычажное сведение рук стоя",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_decline_crunch_bench",
+      "profile_revision": 1,
+      "mode_id": "decline_crunch_support",
+      "name": "Опора для скручиваний",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_incline_leg_press",
+      "profile_revision": 1,
+      "mode_id": "leg_press",
+      "name": "Жим ногами",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_cable_crossover",
+      "profile_revision": 1,
+      "mode_id": "cable_horizontal_adduction",
+      "name": "Горизонтальное приведение плеча",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_cable_crossover",
+      "profile_revision": 1,
+      "mode_id": "cable_shoulder_extension",
+      "name": "Разгибание плеча",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_cable_crossover",
+      "profile_revision": 1,
+      "mode_id": "cable_shoulder_abduction",
+      "name": "Отведение плеча",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_cable_crossover",
+      "profile_revision": 1,
+      "mode_id": "cable_elbow_extension",
+      "name": "Разгибание локтя",
+      "mode_data": {},
+      "status": "draft"
+    },
+    {
+      "profile_id": "capability_cable_crossover",
+      "profile_revision": 1,
+      "mode_id": "cable_trunk_flexion",
+      "name": "Сгибание туловища",
+      "mode_data": {},
+      "status": "draft"
+    }
+  ]
+}
