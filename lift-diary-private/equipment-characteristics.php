@@ -19,17 +19,6 @@ function equipmentCharacteristicMatches(array $characteristics,array $condition)
    case 'has_forearm_support':
     if(!is_bool($expected)||$actual!==$expected)return false;
     break;
-   case 'bench_angle_deg':
-    // Verified inclusive adjustment range, requested exact angle.
-    if(!equipmentFiniteAngle($expected)||!is_array($actual)||!equipmentFiniteAngle($actual['min']??null)||!equipmentFiniteAngle($actual['max']??null)||$actual['min']>$actual['max']||$expected<$actual['min']||$expected>$actual['max'])return false;
-    break;
-   case 'simultaneous_cable_outlets':
-    if(!is_int($actual)||!is_int($expected)||$expected<1||$actual<$expected)return false;
-    break;
-   case 'cable_outlet_position':
-    if(!is_string($expected)||!in_array($expected,['upper','lower','adjustable'],true)||!is_array($actual)||!array_is_list($actual)||!in_array($expected,$actual,true))return false;
-    foreach($actual as $position)if(!in_array($position,['upper','lower','adjustable'],true))return false;
-    break;
    default:return false;
   }
  }
@@ -50,9 +39,4 @@ function equipmentEqualWeight(array $items): bool {
   $weight=(float)$value;
  }
  return true;
-}
-
-/** Known bench angles in degrees, including decline and flat. */
-function equipmentFiniteAngle(mixed $value):bool {
- return (is_int($value)||is_float($value))&&is_finite((float)$value)&&$value>=-90&&$value<=90;
 }
