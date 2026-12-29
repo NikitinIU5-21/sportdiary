@@ -1,13 +1,5 @@
 # Runtime mapping gates — Issue #227
 
-PR #246 is a review ledger, not an import. Existing matcher and requirements tables are reused. Current `equipmentCharacteristicMatches` supports weight_kg, handle_type, bar_shape, has_safety_stops, has_back_support, has_forearm_support; allocator supports equal_weight. Unknown keys fail closed.
+Owner confirmed the minimal matching scope again on 29.12.2026. Follow [minimal matching](equipment-minimal-matching-227.md). Exact angles, cable outlet counts and positions are not new typed characteristics. The experimental extensions and their tests were reverted to main. Use existing profiles, bench types, enabled modes, distinct physical items, equal known dumbbell weights, and existing typed characteristics. Physical configuration and suitability are confirmed by the club administrator; global compatibility remains under super-admin control.
 
-| Rows | Gate |
-|---|---|
-| 19,20,21,23,24 | Two distinct dumbbells, equal known weight; verified bench configuration. |
-| 20,24,29,31 | Required bench angle/configuration is not currently expressible by typed matcher; do not omit it. |
-| 53,54 | Two simultaneous suitable outlets on one crossover must be verified; do not count one machine twice as two physical instances. Two separate handles required. |
-| 39,42 | Forearm and back support checks; verify straight-leg clearance for 42. |
-| 7,26,40,41,43 | Excluded from runtime approval. |
-
-All other source checks remain mandatory. No schema expansion proposed. Typed characteristic extensions and canonical profile/class mapping require review before executable rules are produced. No production data changes or Apply.
+All original physical checks in the 60-row ledger remain mandatory; they are evidence gates, not new engineering parameters. Rows 7/26/40/41/43 remain unapproved. Aggregates 011/015 excluded. The 55-row mapping draft is not executable or importable. No new schema, UI, runtime approvals or Apply.
