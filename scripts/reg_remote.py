@@ -1631,6 +1631,45 @@ def equipment_compatibility_files_preview(home,payload):
     print("PRODUCTION_FILES_NOT_MODIFIED",flush=True)
 
 
+
+def equipment_compatibility_files_apply(home,payload):
+    """Restore only reviewed absent files; never overwrite or execute them."""
+    require(payload.get("apply") is True
+            and payload.get("operation")=="equipment_compatibility_files_apply"
+            and payload.get("confirmation")=="RESTORE_THREE_COMPATIBILITY_FILES",
+            "Explicit file-only Apply confirmation required")
+    preview={k:v for k,v in payload.items() if k!="confirmation"}
+    preview.update(operation="equipment_compatibility_files_preview",apply=False)
+    equipment_compatibility_files_preview(home,preview)
+    expected=manifest(payload["expected"])
+    created=[]
+    try:
+        for name,want in sorted(MISSING_COMPATIBILITY_HASHES.items()):
+            path=safe_path(home,name)
+            data=base64.b64decode(payload["blobs"][name],validate=True)
+            fd,tmp=tempfile.mkstemp(prefix=".lift-restore-",dir=path.parent)
+            try:
+                with os.fdopen(fd,"wb") as out:
+                    os.fchmod(out.fileno(),0o600)
+                    out.write(data)
+                    out.flush()
+                    os.fsync(out.fileno())
+                identity=os.stat(tmp)
+                os.link(tmp,path)
+                created.append((path,identity.st_dev,identity.st_ino))
+            finally:
+                os.unlink(tmp)
+        require(all(current(safe_path(home,name))==want for name,want in expected.items()),
+                "Restored baseline verification failed")
+    except BaseException:
+        for path,dev,ino in reversed(created):
+            info=path.lstat()
+            require((info.st_dev,info.st_ino)==(dev,ino),"Restore rollback conflict: "+str(path))
+            path.unlink()
+        raise
+    print("EQUIPMENT_COMPATIBILITY_FILES_APPLY_OK",flush=True)
+
+
 def equipment_compatibility_schema_preview(home,store,payload,emit=True):
     # This operation is intentionally Preview-only. It never uploads application files,
     # creates a backup, or invokes the install mode of the equipment migration.
