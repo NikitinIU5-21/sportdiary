@@ -6,7 +6,7 @@ on:
       baseline:
         description: 'Full SHA of the installed application files on REG.RU'
         required: true
-        default: '2163ab94021f91d8793b9ebba63b76933e0ccb6b'
+        default: 'ca4fdf3d8e1e3fbb8b00b8b9be6f4862616375f7'
         type: string
 permissions:
   contents: read

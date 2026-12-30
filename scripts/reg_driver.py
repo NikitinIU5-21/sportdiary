@@ -231,6 +231,20 @@ def missing_compatibility_apply_payload(baseline,target,github_sha,apply,confirm
     return payload
 
 
+def restored_compatibility_schema_payload(baseline, target, github_sha, apply):
+    if baseline != MISSING_COMPATIBILITY_REFERENCE or target != github_sha or apply != "false":
+        raise RuntimeError("Restored schema check requires exact reference and explicit Preview")
+    subprocess.run(["git","merge-base","--is-ancestor",baseline,target],check=True)
+    entries=tree(baseline)
+    if len(entries)!=1138 or any(entries.get(name)!=oid for name,oid in MISSING_COMPATIBILITY_BLOBS.items()):
+        raise RuntimeError("Restored reference manifest differs from review")
+    expected=manifest(entries)
+    names=("migrate-equipment-compatibility.php","storage.php","validation.php","gym.php","equipment-compatibility.php","equipment-compatibility.sql")
+    return dict(operation="equipment_compatibility_schema_preview",apply=False,baseline_commit=baseline,
+                target_commit=target,baseline=expected,target=expected,
+                equipment_compatibility_files={name:content(entries["lift-diary-private/"+name]).decode("utf-8") for name in names})
+
+
 def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
@@ -508,6 +522,9 @@ def main():
         payload=missing_compatibility_apply_payload(os.environ["BASELINE"],git("rev-parse","HEAD").decode().strip(),
             os.environ["GITHUB_SHA"],os.environ.get("APPLY"),os.environ.get("CONFIRMATION",""),
             os.environ.get("PREVIEW_RUN_ID",""),os.environ.get("REVIEWED_SHA",""))
+    elif operation == "equipment_compatibility_schema_preview" and os.environ["BASELINE"] == MISSING_COMPATIBILITY_REFERENCE:
+        payload=restored_compatibility_schema_payload(os.environ["BASELINE"],git("rev-parse","HEAD").decode().strip(),
+                                                      os.environ["GITHUB_SHA"],os.environ.get("APPLY"))
     elif operation in {"equipment_compatibility_schema_preview","equipment_compatibility_schema_apply"}:
         baseline = os.environ["BASELINE"]
         target = git("rev-parse","HEAD").decode().strip()
