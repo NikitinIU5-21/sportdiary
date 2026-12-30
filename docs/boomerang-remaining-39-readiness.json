@@ -1,0 +1,2109 @@
+{
+  "status": "review_only_no_new_apply_eligible",
+  "issue": 227,
+  "pr": 254,
+  "date": "2026-12-30",
+  "source_review_blob": "dfe5690f0e0df0e732e5a2a7fd85720ae150cfdf",
+  "production_baseline": "9dc244094066282b5f9572ab969919bae7ec65e8",
+  "production_evidence": {
+    "read_only": true,
+    "known_equipment_cards": 28,
+    "present_per_card": 1,
+    "characteristics_keys_present": 0,
+    "atomic_accessory_cards": 0,
+    "excluded_aggregates": [
+      "boomerang-011",
+      "boomerang-015"
+    ],
+    "existing_confirmed_compatibility": 16,
+    "existing_needs_review": 39,
+    "club_admin_ui_session_only": true
+  },
+  "counts": {
+    "remaining": 39,
+    "legacy": 3,
+    "loading": 13,
+    "accessory": 23,
+    "new_apply_eligible": 0
+  },
+  "legacy": {
+    "current_pairs": {
+      "default-chest-press": [
+        "boomerang-001",
+        "boomerang-002",
+        "boomerang-003",
+        "boomerang-004",
+        "boomerang-005",
+        "boomerang-007"
+      ],
+      "gym-lever-incline-press": [
+        "boomerang-001",
+        "boomerang-005"
+      ]
+    },
+    "candidate_pairs": {
+      "default-chest-press": [
+        "boomerang-005",
+        "boomerang-007"
+      ],
+      "gym-lever-incline-press": [
+        "boomerang-005"
+      ]
+    },
+    "unmapped_cards": [
+      {
+        "equipment_id": "boomerang-001",
+        "name": "Hammer Strength Chest/Back",
+        "decision": "review actual chest press and independent incline mode; no profile link"
+      },
+      {
+        "equipment_id": "boomerang-002",
+        "name": "Hammer Strength decline press",
+        "decision": "review exercise angle; not automatically generic horizontal press"
+      },
+      {
+        "equipment_id": "boomerang-003",
+        "name": "Hammer Strength seated press",
+        "decision": "review actual horizontal press and loading; no profile link"
+      },
+      {
+        "equipment_id": "boomerang-004",
+        "name": "Incline chest press",
+        "decision": "review angle and exercise identity; no profile link"
+      }
+    ],
+    "resolution": "Migrate exact reviewed routes for unmapped cards through the existing profiles/modes and typed requirement tables; if a legacy pair is incorrect, record explicit removal decision and reviewed availability diff. No generic fallback or omitted physical requirements."
+  },
+  "inventory_capture": {
+    "one_physical_item_one_instance": true,
+    "fields": [
+      "physical item identifier",
+      "equipment role and class",
+      "verified presence",
+      "canonical profile and mode",
+      "weight/weight unit when applicable",
+      "loading interface and compatibility where applicable",
+      "handle grip/attachment type when applicable",
+      "configuration evidence"
+    ],
+    "constraints": [
+      "No aggregate 011/015 as an item",
+      "Two matched dumbbells: two distinct physical instances and equal weights",
+      "Compatible plates and collars: quantity and fit verified per loading interface; candidate placeholder quantity is not an approved value",
+      "Fixed bar versus loadable bar: separate alternative requirement sets; actual equipment evidence required",
+      "Retain machine/bench as independent required group where applicable"
+    ]
+  },
+  "rows": [
+    {
+      "row": 1,
+      "exercise_id": "default-chest-press",
+      "equipment_id": "boomerang-005",
+      "profile_id": "capability_multi_press",
+      "profile_revision": 1,
+      "mode_id": "horizontal_press",
+      "route": "direct",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [],
+      "sets": [],
+      "source_physical_check": "Рабочая траектория вперёд на уровне груди; опора спины. Отдельно проверить положение рычагов для этого режима.",
+      "source_exercise_check": "Рабочая траектория вперёд на уровне груди; опора спины. Отдельно проверить положение рычагов для этого режима.",
+      "source_photo_check": "Заводская схема Chest Press видна на IMG_0046; проверить ход относительно туловища и настройку опоры, не переносить положение рычагов из других режимов.",
+      "apply_eligible": false,
+      "hold_reason": "legacy_availability_diff",
+      "next_step": "review unmapped legacy routes; preserve existing availability until reviewed migration"
+    },
+    {
+      "row": 2,
+      "exercise_id": "gym-lever-incline-press",
+      "equipment_id": "boomerang-005",
+      "profile_id": "capability_multi_press",
+      "profile_revision": 1,
+      "mode_id": "incline_press",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [],
+      "sets": [
+        {
+          "set_id": "boomerang-row-2-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "multi_press",
+              "profile_id": "capability_multi_press",
+              "profile_revision": 1,
+              "mode_id": "incline_press",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": false
+        }
+      ],
+      "source_physical_check": "Карточка мультижима не доказывает восходящую траекторию. Фото/инструкция конкретного положения рычагов и спинки.",
+      "source_exercise_check": "Карточка мультижима не доказывает восходящую траекторию. Фото/инструкция конкретного положения рычагов и спинки.",
+      "source_photo_check": "Предложить пересмотр hold: IMG_0046 показывает заводской Incline Press; физически проверить настройку, восходящий ход относительно туловища и совпадение с техникой. До решения hold.",
+      "apply_eligible": false,
+      "hold_reason": "legacy_availability_diff",
+      "next_step": "review unmapped legacy routes; preserve existing availability until reviewed migration"
+    },
+    {
+      "row": 4,
+      "exercise_id": "gym-linear-chest-supported-row",
+      "equipment_id": "boomerang-006",
+      "profile_id": "capability_chest_supported_linear_row",
+      "profile_revision": 1,
+      "mode_id": "chest_supported_horizontal_row",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "loading_item_types_and_quantities_unresolved"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-4-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "chest_supported_linear_row",
+              "profile_id": "capability_chest_supported_linear_row",
+              "profile_revision": 1,
+              "mode_id": "chest_supported_horizontal_row",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": true
+        }
+      ],
+      "source_physical_check": "Платформа, нагрудная опора, линейный ход рукоятей к туловищу, направление каретки; отдельно проверить совместимые диски для нагруженного варианта.",
+      "source_exercise_check": "Платформа, нагрудная опора, линейный ход рукоятей к туловищу, направление каретки; отдельно проверить совместимые диски для нагруженного варианта.",
+      "source_photo_check": "Сохранить условный маршрут: Платформа, нагрудная опора, линейный ход рукоятей к туловищу, направление каретки; отдельно проверить совместимые диски для нагруженного варианта.",
+      "apply_eligible": false,
+      "hold_reason": "loading_item_types_and_quantities_unresolved",
+      "next_step": "verify loading interface and number of individual compatible loading items; preserve existing support groups"
+    },
+    {
+      "row": 5,
+      "exercise_id": "default-chest-press",
+      "equipment_id": "boomerang-007",
+      "profile_id": "capability_seated_chest_press",
+      "profile_revision": 1,
+      "mode_id": "seated_chest_press",
+      "route": "direct",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [],
+      "sets": [],
+      "source_physical_check": "Рукояти на середине груди и опора спины; проверить фактический ход вперёд.",
+      "source_exercise_check": "Рукояти на середине груди и опора спины; проверить фактический ход вперёд.",
+      "source_photo_check": "Проверить конфигурацию и представить на ручное решение: Рукояти на середине груди и опора спины; проверить фактический ход вперёд.",
+      "apply_eligible": false,
+      "hold_reason": "legacy_availability_diff",
+      "next_step": "review unmapped legacy routes; preserve existing availability until reviewed migration"
+    },
+    {
+      "row": 6,
+      "exercise_id": "gym-lever-pullover",
+      "equipment_id": "boomerang-008",
+      "profile_id": "capability_lever_pullover",
+      "profile_revision": 1,
+      "mode_id": "lever_pullover",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "loading_item_types_and_quantities_unresolved"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-6-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "lever_pullover",
+              "profile_id": "capability_lever_pullover",
+              "profile_revision": 1,
+              "mode_id": "lever_pullover",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": true
+        }
+      ],
+      "source_physical_check": "Локтевые упоры, пояс, дуга движения плеча к туловищу; отдельно проверить диски для нагруженного варианта.",
+      "source_exercise_check": "Локтевые упоры, пояс, дуга движения плеча к туловищу; отдельно проверить диски для нагруженного варианта.",
+      "source_photo_check": "Сохранить условный маршрут: Локтевые упоры, пояс, дуга движения плеча к туловищу; отдельно проверить диски для нагруженного варианта.",
+      "apply_eligible": false,
+      "hold_reason": "loading_item_types_and_quantities_unresolved",
+      "next_step": "verify loading interface and number of individual compatible loading items; preserve existing support groups"
+    },
+    {
+      "row": 12,
+      "exercise_id": "default-preacher-curl",
+      "equipment_id": "boomerang-013",
+      "profile_id": "capability_preacher_curl_bench",
+      "profile_revision": 1,
+      "mode_id": "preacher_curl_support",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-12-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "preacher_curl_bench",
+              "profile_id": "capability_preacher_curl_bench",
+              "profile_revision": 1,
+              "mode_id": "preacher_curl_support",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "fixed_ez_bar",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false
+        },
+        {
+          "set_id": "boomerang-row-12-2",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "preacher_curl_bench",
+              "profile_id": "capability_preacher_curl_bench",
+              "profile_revision": 1,
+              "mode_id": "preacher_curl_support",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "ez_bar",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            },
+            {
+              "concept": "compatible_plates",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            },
+            {
+              "concept": "compatible_collars",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false
+        }
+      ],
+      "source_physical_check": "Упор плеча и регулируемое сиденье; требуется отдельный источник сопротивления согласно технике.",
+      "source_exercise_check": "1 скамья Скотта + 1 подходящая EZ-штанга (либо отдельный EZ-гриф с подтверждёнными совместимыми дисками и замками для нагруженного варианта).",
+      "source_photo_check": "Сохранить условный маршрут: 1 скамья Скотта + 1 подходящая EZ-штанга (либо отдельный EZ-гриф с подтверждёнными совместимыми дисками и замками для нагруженного варианта).",
+      "apply_eligible": false,
+      "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
+      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+    },
+    {
+      "row": 13,
+      "exercise_id": "ext-ce146a95c50a0568713f",
+      "equipment_id": "boomerang-013",
+      "profile_id": "capability_preacher_curl_bench",
+      "profile_revision": 1,
+      "mode_id": "preacher_curl_support",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-13-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "preacher_curl_bench",
+              "profile_id": "capability_preacher_curl_bench",
+              "profile_revision": 1,
+              "mode_id": "preacher_curl_support",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "dumbbell",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false
+        }
+      ],
+      "source_physical_check": "Упор плеча и регулируемое сиденье; требуется отдельный источник сопротивления согласно технике.",
+      "source_exercise_check": "1 скамья Скотта + 1 гантель.",
+      "source_photo_check": "Сохранить условный маршрут: 1 скамья Скотта + 1 гантель.",
+      "apply_eligible": false,
+      "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
+      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+    },
+    {
+      "row": 14,
+      "exercise_id": "default-hack-squat",
+      "equipment_id": "boomerang-014",
+      "profile_id": "capability_hack_squat",
+      "profile_revision": 1,
+      "mode_id": "hack_squat",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "loading_item_types_and_quantities_unresolved"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-14-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "hack_squat",
+              "profile_id": "capability_hack_squat",
+              "profile_revision": 1,
+              "mode_id": "hack_squat",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": true
+        }
+      ],
+      "source_physical_check": "Плечевые и спинные упоры, платформа, ход каретки, стопоры; диски для нагруженного варианта отдельно.",
+      "source_exercise_check": "Плечевые и спинные упоры, платформа, ход каретки, стопоры; диски для нагруженного варианта отдельно.",
+      "source_photo_check": "Сохранить условный маршрут: Плечевые и спинные упоры, платформа, ход каретки, стопоры; диски для нагруженного варианта отдельно.",
+      "apply_eligible": false,
+      "hold_reason": "loading_item_types_and_quantities_unresolved",
+      "next_step": "verify loading interface and number of individual compatible loading items; preserve existing support groups"
+    },
+    {
+      "row": 15,
+      "exercise_id": "pulldown",
+      "equipment_id": "boomerang-016",
+      "profile_id": "capability_lat_pulldown",
+      "profile_revision": 1,
+      "mode_id": "lat_pulldown",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-15-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "lat_pulldown",
+              "profile_id": "capability_lat_pulldown",
+              "profile_revision": 1,
+              "mode_id": "lat_pulldown",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "overhand_handle",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false
+        }
+      ],
+      "source_physical_check": "Верхний трос, фиксация бёдер; для каждого хвата подтвердить отдельную подходящую рукоять.",
+      "source_exercise_check": "1 станция верхней тяги + 1 подходящая рукоять для хвата сверху.",
+      "source_photo_check": "Сохранить условный маршрут: 1 станция верхней тяги + 1 подходящая рукоять для хвата сверху.",
+      "apply_eligible": false,
+      "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
+      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+    },
+    {
+      "row": 16,
+      "exercise_id": "ext-ef53eae2a2b7befb88bd",
+      "equipment_id": "boomerang-016",
+      "profile_id": "capability_lat_pulldown",
+      "profile_revision": 1,
+      "mode_id": "lat_pulldown",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-16-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "lat_pulldown",
+              "profile_id": "capability_lat_pulldown",
+              "profile_revision": 1,
+              "mode_id": "lat_pulldown",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "wide_handle",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false
+        }
+      ],
+      "source_physical_check": "Верхний трос, фиксация бёдер; для каждого хвата подтвердить отдельную подходящую рукоять.",
+      "source_exercise_check": "1 станция + 1 широкая рукоять.",
+      "source_photo_check": "Сохранить условный маршрут: 1 станция + 1 широкая рукоять.",
+      "apply_eligible": false,
+      "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
+      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+    },
+    {
+      "row": 17,
+      "exercise_id": "default-neutral-pulldown",
+      "equipment_id": "boomerang-016",
+      "profile_id": "capability_lat_pulldown",
+      "profile_revision": 1,
+      "mode_id": "lat_pulldown",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-17-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "lat_pulldown",
+              "profile_id": "capability_lat_pulldown",
+              "profile_revision": 1,
+              "mode_id": "lat_pulldown",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "neutral_handle",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false
+        }
+      ],
+      "source_physical_check": "Верхний трос, фиксация бёдер; для каждого хвата подтвердить отдельную подходящую рукоять.",
+      "source_exercise_check": "1 станция + 1 рукоять нейтрального хвата.",
+      "source_photo_check": "Сохранить условный маршрут: 1 станция + 1 рукоять нейтрального хвата.",
+      "apply_eligible": false,
+      "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
+      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+    },
+    {
+      "row": 18,
+      "exercise_id": "ext-04a256e1603d780e64b4",
+      "equipment_id": "boomerang-016",
+      "profile_id": "capability_lat_pulldown",
+      "profile_revision": 1,
+      "mode_id": "lat_pulldown",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-18-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "lat_pulldown",
+              "profile_id": "capability_lat_pulldown",
+              "profile_revision": 1,
+              "mode_id": "lat_pulldown",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "single_handle",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false
+        }
+      ],
+      "source_physical_check": "Верхний трос, фиксация бёдер; для каждого хвата подтвердить отдельную подходящую рукоять.",
+      "source_exercise_check": "1 станция + 1 одиночная рукоять.",
+      "source_photo_check": "Сохранить условный маршрут: 1 станция + 1 одиночная рукоять.",
+      "apply_eligible": false,
+      "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
+      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+    },
+    {
+      "row": 19,
+      "exercise_id": "default-dumbbell-bench",
+      "equipment_id": "boomerang-017",
+      "profile_id": "capability_adjustable_bench",
+      "profile_revision": 1,
+      "mode_id": "adjustable_bench_flat_support",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-19-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "adjustable_bench",
+              "profile_id": "capability_adjustable_bench",
+              "profile_revision": 1,
+              "mode_id": "adjustable_bench_flat_support",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "dumbbell",
+              "quantity": 2,
+              "configuration_json": {
+                "equal_weight": true
+              },
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false
+        }
+      ],
+      "source_physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
+      "source_exercise_check": "1 горизонтальная скамья + 2 отдельные гантели, подходящие как пара.",
+      "source_photo_check": "Сохранить условный маршрут: 1 горизонтальная скамья + 2 отдельные гантели, подходящие как пара.",
+      "apply_eligible": false,
+      "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
+      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+    },
+    {
+      "row": 20,
+      "exercise_id": "default-incline-dumbbell",
+      "equipment_id": "boomerang-017",
+      "profile_id": "capability_adjustable_bench",
+      "profile_revision": 1,
+      "mode_id": "adjustable_bench_incline_support",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-20-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "adjustable_bench",
+              "profile_id": "capability_adjustable_bench",
+              "profile_revision": 1,
+              "mode_id": "adjustable_bench_incline_support",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "dumbbell",
+              "quantity": 2,
+              "configuration_json": {
+                "equal_weight": true
+              },
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false
+        }
+      ],
+      "source_physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
+      "source_exercise_check": "1 скамья с подтверждённым наклоном около 30° + 2 отдельные подходящие гантели.",
+      "source_photo_check": "Сохранить условный маршрут: 1 скамья с подтверждённым наклоном около 30° + 2 отдельные подходящие гантели.",
+      "apply_eligible": false,
+      "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
+      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+    },
+    {
+      "row": 21,
+      "exercise_id": "default-dumbbell-fly",
+      "equipment_id": "boomerang-017",
+      "profile_id": "capability_adjustable_bench",
+      "profile_revision": 1,
+      "mode_id": "adjustable_bench_flat_support",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-21-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "adjustable_bench",
+              "profile_id": "capability_adjustable_bench",
+              "profile_revision": 1,
+              "mode_id": "adjustable_bench_flat_support",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "dumbbell",
+              "quantity": 2,
+              "configuration_json": {
+                "equal_weight": true
+              },
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false
+        }
+      ],
+      "source_physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
+      "source_exercise_check": "1 горизонтальная скамья + 2 отдельные подходящие гантели.",
+      "source_photo_check": "Сохранить условный маршрут: 1 горизонтальная скамья + 2 отдельные подходящие гантели.",
+      "apply_eligible": false,
+      "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
+      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+    },
+    {
+      "row": 22,
+      "exercise_id": "default-dumbbell-row",
+      "equipment_id": "boomerang-017",
+      "profile_id": "capability_adjustable_bench",
+      "profile_revision": 1,
+      "mode_id": "adjustable_bench_stable_support",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-22-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "adjustable_bench",
+              "profile_id": "capability_adjustable_bench",
+              "profile_revision": 1,
+              "mode_id": "adjustable_bench_stable_support",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "dumbbell",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false
+        }
+      ],
+      "source_physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
+      "source_exercise_check": "1 устойчивая скамья + 1 гантель.",
+      "source_photo_check": "Сохранить условный маршрут: 1 устойчивая скамья + 1 гантель.",
+      "apply_eligible": false,
+      "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
+      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+    },
+    {
+      "row": 23,
+      "exercise_id": "default-seated-dumbbell-press",
+      "equipment_id": "boomerang-017",
+      "profile_id": "capability_adjustable_bench",
+      "profile_revision": 1,
+      "mode_id": "adjustable_bench_upright_support",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-23-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "adjustable_bench",
+              "profile_id": "capability_adjustable_bench",
+              "profile_revision": 1,
+              "mode_id": "adjustable_bench_upright_support",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "dumbbell",
+              "quantity": 2,
+              "configuration_json": {
+                "equal_weight": true
+              },
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false
+        }
+      ],
+      "source_physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
+      "source_exercise_check": "1 скамья с почти вертикальной спинкой + 2 отдельные подходящие гантели.",
+      "source_photo_check": "Сохранить условный маршрут: 1 скамья с почти вертикальной спинкой + 2 отдельные подходящие гантели.",
+      "apply_eligible": false,
+      "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
+      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+    },
+    {
+      "row": 24,
+      "exercise_id": "default-incline-dumbbell-curl",
+      "equipment_id": "boomerang-017",
+      "profile_id": "capability_adjustable_bench",
+      "profile_revision": 1,
+      "mode_id": "adjustable_bench_incline_support",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-24-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "adjustable_bench",
+              "profile_id": "capability_adjustable_bench",
+              "profile_revision": 1,
+              "mode_id": "adjustable_bench_incline_support",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "dumbbell",
+              "quantity": 2,
+              "configuration_json": {
+                "equal_weight": true
+              },
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false
+        }
+      ],
+      "source_physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
+      "source_exercise_check": "1 скамья с подтверждённым диапазоном 45–60° + 2 отдельные гантели для описанного двуручного варианта.",
+      "source_photo_check": "Сохранить условный маршрут: 1 скамья с подтверждённым диапазоном 45–60° + 2 отдельные гантели для описанного двуручного варианта.",
+      "apply_eligible": false,
+      "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
+      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+    },
+    {
+      "row": 25,
+      "exercise_id": "default-skullcrusher",
+      "equipment_id": "boomerang-017",
+      "profile_id": "capability_adjustable_bench",
+      "profile_revision": 1,
+      "mode_id": "adjustable_bench_flat_support",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-25-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "adjustable_bench",
+              "profile_id": "capability_adjustable_bench",
+              "profile_revision": 1,
+              "mode_id": "adjustable_bench_flat_support",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "fixed_ez_bar",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false
+        },
+        {
+          "set_id": "boomerang-row-25-2",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "adjustable_bench",
+              "profile_id": "capability_adjustable_bench",
+              "profile_revision": 1,
+              "mode_id": "adjustable_bench_flat_support",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "ez_bar",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            },
+            {
+              "concept": "compatible_plates",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            },
+            {
+              "concept": "compatible_collars",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false
+        }
+      ],
+      "source_physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
+      "source_exercise_check": "1 горизонтальная скамья + 1 подходящая EZ-штанга либо EZ-гриф с соответствующими дисками/замками при нагрузке; не считать агрегат 015 доступным грифом.",
+      "source_photo_check": "Сохранить условный маршрут: 1 горизонтальная скамья + 1 подходящая EZ-штанга либо EZ-гриф с соответствующими дисками/замками при нагрузке; не считать агрегат 015 доступным грифом.",
+      "apply_eligible": false,
+      "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
+      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+    },
+    {
+      "row": 28,
+      "exercise_id": "ext-bf79ab56edbe2ead7eb6",
+      "equipment_id": "boomerang-019",
+      "profile_id": "capability_smith_machine",
+      "profile_revision": 1,
+      "mode_id": "smith_horizontal_press",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "loading_item_types_and_quantities_unresolved"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-28-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "smith_machine",
+              "profile_id": "capability_smith_machine",
+              "profile_revision": 1,
+              "mode_id": "smith_horizontal_press",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "support",
+              "equipment_class": "adjustable_bench",
+              "profile_id": "capability_adjustable_bench",
+              "profile_revision": 1,
+              "mode_id": "adjustable_bench_flat_support",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": true
+        }
+      ],
+      "source_physical_check": "Фиксированная траектория грифа и ограничители; отдельная горизонтальная скамья и совместимые диски при нагрузке.",
+      "source_exercise_check": "Фиксированная траектория грифа и ограничители; отдельная горизонтальная скамья и совместимые диски при нагрузке.",
+      "source_photo_check": "Сохранить условный маршрут: Фиксированная траектория грифа и ограничители; отдельная горизонтальная скамья и совместимые диски при нагрузке.",
+      "apply_eligible": false,
+      "hold_reason": "loading_item_types_and_quantities_unresolved",
+      "next_step": "verify loading interface and number of individual compatible loading items; preserve existing support groups"
+    },
+    {
+      "row": 29,
+      "exercise_id": "ext-f004d6751cf05b29e7a8",
+      "equipment_id": "boomerang-019",
+      "profile_id": "capability_smith_machine",
+      "profile_revision": 1,
+      "mode_id": "smith_incline_press",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "loading_item_types_and_quantities_unresolved"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-29-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "smith_machine",
+              "profile_id": "capability_smith_machine",
+              "profile_revision": 1,
+              "mode_id": "smith_incline_press",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "support",
+              "equipment_class": "adjustable_bench",
+              "profile_id": "capability_adjustable_bench",
+              "profile_revision": 1,
+              "mode_id": "adjustable_bench_incline_support",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": true
+        }
+      ],
+      "source_physical_check": "Направляющие и ограничители; отдельная наклонная скамья подходящего угла и диски при нагрузке.",
+      "source_exercise_check": "Направляющие и ограничители; отдельная наклонная скамья подходящего угла и диски при нагрузке.",
+      "source_photo_check": "Сохранить условный маршрут: Направляющие и ограничители; отдельная наклонная скамья подходящего угла и диски при нагрузке.",
+      "apply_eligible": false,
+      "hold_reason": "loading_item_types_and_quantities_unresolved",
+      "next_step": "verify loading interface and number of individual compatible loading items; preserve existing support groups"
+    },
+    {
+      "row": 30,
+      "exercise_id": "ext-dfdc79caf76cced79ff6",
+      "equipment_id": "boomerang-019",
+      "profile_id": "capability_smith_machine",
+      "profile_revision": 1,
+      "mode_id": "smith_squat",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "loading_item_types_and_quantities_unresolved"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-30-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "smith_machine",
+              "profile_id": "capability_smith_machine",
+              "profile_revision": 1,
+              "mode_id": "smith_squat",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": true
+        }
+      ],
+      "source_physical_check": "Гриф на направляющих, ход и стопоры, безопасная позиция стоп; отдельно диски при нагрузке.",
+      "source_exercise_check": "Гриф на направляющих, ход и стопоры, безопасная позиция стоп; отдельно диски при нагрузке.",
+      "source_photo_check": "Сохранить условный маршрут: Гриф на направляющих, ход и стопоры, безопасная позиция стоп; отдельно диски при нагрузке.",
+      "apply_eligible": false,
+      "hold_reason": "loading_item_types_and_quantities_unresolved",
+      "next_step": "verify loading interface and number of individual compatible loading items; preserve existing support groups"
+    },
+    {
+      "row": 31,
+      "exercise_id": "ext-e8e7eba9407529011c43",
+      "equipment_id": "boomerang-019",
+      "profile_id": "capability_smith_machine",
+      "profile_revision": 1,
+      "mode_id": "smith_vertical_press",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "loading_item_types_and_quantities_unresolved"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-31-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "smith_machine",
+              "profile_id": "capability_smith_machine",
+              "profile_revision": 1,
+              "mode_id": "smith_vertical_press",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "support",
+              "equipment_class": "adjustable_bench",
+              "profile_id": "capability_adjustable_bench",
+              "profile_revision": 1,
+              "mode_id": "adjustable_bench_upright_support",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": true
+        }
+      ],
+      "source_physical_check": "Направляющие и ограничители; отдельная подходящая скамья для сидячего жима и диски при нагрузке.",
+      "source_exercise_check": "Направляющие и ограничители; отдельная подходящая скамья для сидячего жима и диски при нагрузке.",
+      "source_photo_check": "Сохранить условный маршрут: Направляющие и ограничители; отдельная подходящая скамья для сидячего жима и диски при нагрузке.",
+      "apply_eligible": false,
+      "hold_reason": "loading_item_types_and_quantities_unresolved",
+      "next_step": "verify loading interface and number of individual compatible loading items; preserve existing support groups"
+    },
+    {
+      "row": 32,
+      "exercise_id": "ext-683a0db86f4ce21390e0",
+      "equipment_id": "boomerang-019",
+      "profile_id": "capability_smith_machine",
+      "profile_revision": 1,
+      "mode_id": "smith_split_squat",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "loading_item_types_and_quantities_unresolved"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-32-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "smith_machine",
+              "profile_id": "capability_smith_machine",
+              "profile_revision": 1,
+              "mode_id": "smith_split_squat",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": true
+        }
+      ],
+      "source_physical_check": "Направляющие, стопоры, доступное пространство для разножки; диски при нагрузке.",
+      "source_exercise_check": "Направляющие, стопоры, доступное пространство для разножки; диски при нагрузке.",
+      "source_photo_check": "Сохранить условный маршрут: Направляющие, стопоры, доступное пространство для разножки; диски при нагрузке.",
+      "apply_eligible": false,
+      "hold_reason": "loading_item_types_and_quantities_unresolved",
+      "next_step": "verify loading interface and number of individual compatible loading items; preserve existing support groups"
+    },
+    {
+      "row": 33,
+      "exercise_id": "ext-3891a46dc4129ba35d76",
+      "equipment_id": "boomerang-019",
+      "profile_id": "capability_smith_machine",
+      "profile_revision": 1,
+      "mode_id": "smith_reverse_lunge",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "loading_item_types_and_quantities_unresolved"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-33-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "smith_machine",
+              "profile_id": "capability_smith_machine",
+              "profile_revision": 1,
+              "mode_id": "smith_reverse_lunge",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": true
+        }
+      ],
+      "source_physical_check": "Направляющие, стопоры и свободное место для шага назад; диски при нагрузке.",
+      "source_exercise_check": "Направляющие, стопоры и свободное место для шага назад; диски при нагрузке.",
+      "source_photo_check": "Сохранить условный маршрут: Направляющие, стопоры и свободное место для шага назад; диски при нагрузке.",
+      "apply_eligible": false,
+      "hold_reason": "loading_item_types_and_quantities_unresolved",
+      "next_step": "verify loading interface and number of individual compatible loading items; preserve existing support groups"
+    },
+    {
+      "row": 45,
+      "exercise_id": "bench",
+      "equipment_id": "boomerang-022",
+      "profile_id": "capability_flat_barbell_bench_station",
+      "profile_revision": 1,
+      "mode_id": "bench_press_support",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-45-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "flat_barbell_bench_station",
+              "profile_id": "capability_flat_barbell_bench_station",
+              "profile_revision": 1,
+              "mode_id": "bench_press_support",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "compatible_fixed_straight_bar",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false
+        },
+        {
+          "set_id": "boomerang-row-45-2",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "flat_barbell_bench_station",
+              "profile_id": "capability_flat_barbell_bench_station",
+              "profile_revision": 1,
+              "mode_id": "bench_press_support",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "compatible_straight_bar",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            },
+            {
+              "concept": "compatible_plates",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            },
+            {
+              "concept": "compatible_collars",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false
+        }
+      ],
+      "source_physical_check": "Горизонтальная скамья и стойки; отдельно совместимый гриф и при нагрузке диски/замки, проверить страховку.",
+      "source_exercise_check": "Станция со стойками + 1 совместимый прямой гриф/штанга; диски и замки для нагруженного разборного варианта; проверка безопасной установки.",
+      "source_photo_check": "Сохранить условный маршрут: Станция со стойками + 1 совместимый прямой гриф/штанга; диски и замки для нагруженного разборного варианта; проверка безопасной установки.",
+      "apply_eligible": false,
+      "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
+      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+    },
+    {
+      "row": 46,
+      "exercise_id": "default-close-grip-bench",
+      "equipment_id": "boomerang-022",
+      "profile_id": "capability_flat_barbell_bench_station",
+      "profile_revision": 1,
+      "mode_id": "bench_press_support",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-46-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "flat_barbell_bench_station",
+              "profile_id": "capability_flat_barbell_bench_station",
+              "profile_revision": 1,
+              "mode_id": "bench_press_support",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "compatible_fixed_straight_bar",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false
+        },
+        {
+          "set_id": "boomerang-row-46-2",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "flat_barbell_bench_station",
+              "profile_id": "capability_flat_barbell_bench_station",
+              "profile_revision": 1,
+              "mode_id": "bench_press_support",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "compatible_straight_bar",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            },
+            {
+              "concept": "compatible_plates",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            },
+            {
+              "concept": "compatible_collars",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false
+        }
+      ],
+      "source_physical_check": "Горизонтальная скамья и стойки; отдельно совместимый гриф и при нагрузке диски/замки, проверить страховку.",
+      "source_exercise_check": "Станция со стойками + 1 совместимый прямой гриф/штанга, возможность узкого хвата; диски и замки для нагруженного разборного варианта.",
+      "source_photo_check": "Сохранить условный маршрут: Станция со стойками + 1 совместимый прямой гриф/штанга, возможность узкого хвата; диски и замки для нагруженного разборного варианта.",
+      "apply_eligible": false,
+      "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
+      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+    },
+    {
+      "row": 47,
+      "exercise_id": "gym-lever-preacher-curl",
+      "equipment_id": "boomerang-023",
+      "profile_id": "capability_lever_preacher_curl",
+      "profile_revision": 1,
+      "mode_id": "lever_preacher_curl",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "loading_item_types_and_quantities_unresolved"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-47-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "lever_preacher_curl",
+              "profile_id": "capability_lever_preacher_curl",
+              "profile_revision": 1,
+              "mode_id": "lever_preacher_curl",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": true
+        }
+      ],
+      "source_physical_check": "Опора плеч и ось сгибания локтя, независимость рычагов не предполагается; диски отдельно.",
+      "source_exercise_check": "Опора плеч и ось сгибания локтя, независимость рычагов не предполагается; диски отдельно.",
+      "source_photo_check": "Сохранить условный маршрут: Опора плеч и ось сгибания локтя, независимость рычагов не предполагается; диски отдельно.",
+      "apply_eligible": false,
+      "hold_reason": "loading_item_types_and_quantities_unresolved",
+      "next_step": "verify loading interface and number of individual compatible loading items; preserve existing support groups"
+    },
+    {
+      "row": 49,
+      "exercise_id": "gym-standing-lever-chest-fly",
+      "equipment_id": "boomerang-025",
+      "profile_id": "capability_standing_lever_chest_fly",
+      "profile_revision": 1,
+      "mode_id": "standing_lever_chest_fly",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "loading_item_types_and_quantities_unresolved"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-49-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "standing_lever_chest_fly",
+              "profile_id": "capability_standing_lever_chest_fly",
+              "profile_revision": 1,
+              "mode_id": "standing_lever_chest_fly",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": true
+        }
+      ],
+      "source_physical_check": "Стоячая платформа и сведение рычагов по дуге перед грудью; диски отдельно.",
+      "source_exercise_check": "Стоячая платформа и сведение рычагов по дуге перед грудью; диски отдельно.",
+      "source_photo_check": "Сохранить условный маршрут: Стоячая платформа и сведение рычагов по дуге перед грудью; диски отдельно.",
+      "apply_eligible": false,
+      "hold_reason": "loading_item_types_and_quantities_unresolved",
+      "next_step": "verify loading interface and number of individual compatible loading items; preserve existing support groups"
+    },
+    {
+      "row": 51,
+      "exercise_id": "default-leg-press",
+      "equipment_id": "boomerang-027",
+      "profile_id": "capability_incline_leg_press",
+      "profile_revision": 1,
+      "mode_id": "leg_press",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "loading_item_types_and_quantities_unresolved"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-51-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "incline_leg_press",
+              "profile_id": "capability_incline_leg_press",
+              "profile_revision": 1,
+              "mode_id": "leg_press",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": true
+        }
+      ],
+      "source_physical_check": "Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
+      "source_exercise_check": "Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
+      "source_photo_check": "Сохранить условный маршрут: Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
+      "apply_eligible": false,
+      "hold_reason": "loading_item_types_and_quantities_unresolved",
+      "next_step": "verify loading interface and number of individual compatible loading items; preserve existing support groups"
+    },
+    {
+      "row": 52,
+      "exercise_id": "ext-1374fa862034b12b4e3c",
+      "equipment_id": "boomerang-027",
+      "profile_id": "capability_incline_leg_press",
+      "profile_revision": 1,
+      "mode_id": "leg_press",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "loading_item_types_and_quantities_unresolved"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-52-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "incline_leg_press",
+              "profile_id": "capability_incline_leg_press",
+              "profile_revision": 1,
+              "mode_id": "leg_press",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": true
+        }
+      ],
+      "source_physical_check": "Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
+      "source_exercise_check": "Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
+      "source_photo_check": "Сохранить условный маршрут: Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
+      "apply_eligible": false,
+      "hold_reason": "loading_item_types_and_quantities_unresolved",
+      "next_step": "verify loading interface and number of individual compatible loading items; preserve existing support groups"
+    },
+    {
+      "row": 53,
+      "exercise_id": "ext-4e2b5b19485f5b1cecf3",
+      "equipment_id": "boomerang-028",
+      "profile_id": "capability_cable_crossover",
+      "profile_revision": 1,
+      "mode_id": "cable_horizontal_adduction",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-53-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "cable_crossover",
+              "profile_id": "capability_cable_crossover",
+              "profile_revision": 1,
+              "mode_id": "cable_horizontal_adduction",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "single_handle",
+              "quantity": 2,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false
+        }
+      ],
+      "source_physical_check": "Для двух рук проверить две подходящие точки выхода, возможность одновременной независимой работы и две отдельные рукояти; не выводить количество стеков из числа стоек.",
+      "source_exercise_check": "Два пригодных нижних выхода одновременно + 2 отдельные одиночные рукояти; независимость сопротивления не подтверждена.",
+      "source_photo_check": "Сохранить условный маршрут: Два пригодных нижних выхода одновременно + 2 отдельные одиночные рукояти; независимость сопротивления не подтверждена.",
+      "apply_eligible": false,
+      "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
+      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+    },
+    {
+      "row": 54,
+      "exercise_id": "ext-d7a67524a8bb74b478f0",
+      "equipment_id": "boomerang-028",
+      "profile_id": "capability_cable_crossover",
+      "profile_revision": 1,
+      "mode_id": "cable_horizontal_adduction",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-54-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "cable_crossover",
+              "profile_id": "capability_cable_crossover",
+              "profile_revision": 1,
+              "mode_id": "cable_horizontal_adduction",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "single_handle",
+              "quantity": 2,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false
+        }
+      ],
+      "source_physical_check": "Для двух рук проверить две подходящие точки выхода, возможность одновременной независимой работы и две отдельные рукояти; не выводить количество стеков из числа стоек.",
+      "source_exercise_check": "Два пригодных верхних выхода одновременно + 2 отдельные одиночные рукояти; независимость сопротивления не подтверждена.",
+      "source_photo_check": "Сохранить условный маршрут: Два пригодных верхних выхода одновременно + 2 отдельные одиночные рукояти; независимость сопротивления не подтверждена.",
+      "apply_eligible": false,
+      "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
+      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+    },
+    {
+      "row": 55,
+      "exercise_id": "default-straight-arm-pulldown",
+      "equipment_id": "boomerang-028",
+      "profile_id": "capability_cable_crossover",
+      "profile_revision": 1,
+      "mode_id": "cable_shoulder_extension",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-55-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "cable_crossover",
+              "profile_id": "capability_cable_crossover",
+              "profile_revision": 1,
+              "mode_id": "cable_shoulder_extension",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "overhand_handle",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false
+        }
+      ],
+      "source_physical_check": "Верхний выход, подходящая отдельная рукоять и свободная дуга до бёдер.",
+      "source_exercise_check": "Верхний выход + 1 подходящая рукоять для хвата сверху.",
+      "source_photo_check": "Сохранить условный маршрут: Верхний выход + 1 подходящая рукоять для хвата сверху.",
+      "apply_eligible": false,
+      "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
+      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+    },
+    {
+      "row": 56,
+      "exercise_id": "default-cable-lateral-raise",
+      "equipment_id": "boomerang-028",
+      "profile_id": "capability_cable_crossover",
+      "profile_revision": 1,
+      "mode_id": "cable_shoulder_abduction",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-56-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "cable_crossover",
+              "profile_id": "capability_cable_crossover",
+              "profile_revision": 1,
+              "mode_id": "cable_shoulder_abduction",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "single_handle",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false
+        }
+      ],
+      "source_physical_check": "Нижний выход, отдельная одиночная рукоять и свободная боковая траектория.",
+      "source_exercise_check": "Нижний выход + 1 одиночная рукоять.",
+      "source_photo_check": "Сохранить условный маршрут: Нижний выход + 1 одиночная рукоять.",
+      "apply_eligible": false,
+      "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
+      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+    },
+    {
+      "row": 57,
+      "exercise_id": "default-triceps-pushdown",
+      "equipment_id": "boomerang-028",
+      "profile_id": "capability_cable_crossover",
+      "profile_revision": 1,
+      "mode_id": "cable_elbow_extension",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-57-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "cable_crossover",
+              "profile_id": "capability_cable_crossover",
+              "profile_revision": 1,
+              "mode_id": "cable_elbow_extension",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "straight_handle",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false
+        }
+      ],
+      "source_physical_check": "Линия троса для варианта, отдельная прямая/канатная рукоять; для жима из-за головы проверить высоту выхода и пространство.",
+      "source_exercise_check": "Верхний выход + 1 прямая рукоять.",
+      "source_photo_check": "Сохранить условный маршрут: Верхний выход + 1 прямая рукоять.",
+      "apply_eligible": false,
+      "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
+      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+    },
+    {
+      "row": 58,
+      "exercise_id": "default-rope-pushdown",
+      "equipment_id": "boomerang-028",
+      "profile_id": "capability_cable_crossover",
+      "profile_revision": 1,
+      "mode_id": "cable_elbow_extension",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-58-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "cable_crossover",
+              "profile_id": "capability_cable_crossover",
+              "profile_revision": 1,
+              "mode_id": "cable_elbow_extension",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "rope_handle",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false
+        }
+      ],
+      "source_physical_check": "Линия троса для варианта, отдельная прямая/канатная рукоять; для жима из-за головы проверить высоту выхода и пространство.",
+      "source_exercise_check": "Верхний выход + 1 канатная рукоять.",
+      "source_photo_check": "Сохранить условный маршрут: Верхний выход + 1 канатная рукоять.",
+      "apply_eligible": false,
+      "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
+      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+    },
+    {
+      "row": 59,
+      "exercise_id": "default-overhead-triceps-rope",
+      "equipment_id": "boomerang-028",
+      "profile_id": "capability_cable_crossover",
+      "profile_revision": 1,
+      "mode_id": "cable_elbow_extension",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-59-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "cable_crossover",
+              "profile_id": "capability_cable_crossover",
+              "profile_revision": 1,
+              "mode_id": "cable_elbow_extension",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "rope_handle",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false
+        }
+      ],
+      "source_physical_check": "Линия троса для варианта, отдельная прямая/канатная рукоять; для жима из-за головы проверить высоту выхода и пространство.",
+      "source_exercise_check": "Подходящая линия троса + 1 канатная рукоять + пространство для стойки спиной к блоку.",
+      "source_photo_check": "Сохранить условный маршрут: Подходящая линия троса + 1 канатная рукоять + пространство для стойки спиной к блоку.",
+      "apply_eligible": false,
+      "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
+      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+    },
+    {
+      "row": 60,
+      "exercise_id": "default-cable-crunch",
+      "equipment_id": "boomerang-028",
+      "profile_id": "capability_cable_crossover",
+      "profile_revision": 1,
+      "mode_id": "cable_trunk_flexion",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-60-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "cable_crossover",
+              "profile_id": "capability_cable_crossover",
+              "profile_revision": 1,
+              "mode_id": "cable_trunk_flexion",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "rope_handle",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false
+        }
+      ],
+      "source_physical_check": "Верхний выход, отдельная канатная рукоять и место для положения на коленях.",
+      "source_exercise_check": "Верхний выход + 1 канатная рукоять.",
+      "source_photo_check": "Сохранить условный маршрут: Верхний выход + 1 канатная рукоять.",
+      "apply_eligible": false,
+      "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
+      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+    }
+  ],
+  "test_gate": [
+    "READ ONLY production baseline and FK uniqueness",
+    "preview complete groups and verified distinct items",
+    "actual matcher managed/matches and full legacy pair diff",
+    "fresh verified backup",
+    "one transaction with rollback, post commit independent READ ONLY",
+    "authenticated athlete browser smoke test"
+  ]
+}
