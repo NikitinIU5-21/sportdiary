@@ -138,3 +138,7 @@ Offline review only, source blob 039ce40c3e0d3704154f69c0c461cc333879efee. 14 di
 | 38 | boomerang-020 | ext-43f76148764efaa39b94 | bodyweight_dip | Пара неподвижных брусьев, расстояние и устойчивость, свободная траектория; без противовеса. | pending |
 | 44 | boomerang-021 | default-leg-curl | lying_leg_curl | Лежачая опора, совпадение коленной оси и рычага, валик над пятками. | pending |
 | 48 | boomerang-024 | gym-machine-lateral-raise | lateral_raise | Сиденье, положение валиков, движение локтей в стороны; проверить ограничение траектории. | pending |
+
+## Owner authorization — 2026-12-30
+
+Owner explicitly confirms physical configuration for all 55 candidate links (14 direct, 40 conditional, 1 support-only) and authorizes production rollout and subsequent individual acceptance testing. This is owner attestation, not independent inspection. Preserve typed requirements and distinct physical inventory checks; exclude rows 7/26/40/41/43 and aggregates 011/015. Backup and validate before activation. No equipment deletion authorized now. Production activation remains pending execution.
