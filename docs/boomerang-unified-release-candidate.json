@@ -1692,5 +1692,60 @@
     "Negative controls: remove EZ, either collar, plate pair, support, disable mode, mismatched weight, wrong club, missing or unconfirmed instance; direct compatibility must not bypass managed requirements",
     "Verify admin edit and automatic recompute without writes to production; CI must pass; separate explicit approval required for Apply"
   ],
-  "apply_performed": false
+  "apply_performed": false,
+  "live_read_only_evidence": {
+    "date": "2026-12-31",
+    "candidate_code_commit": "26b12adad81be9f7944fc174496af8b0d37a4a77",
+    "method": "REG.RU Shell / START TRANSACTION READ ONLY; actual installed matcher baseline; candidate profiles and physical attributes overlaid only in memory; installed allocator plus independent forced-instance witness enumeration for quantities one and two; ROLLBACK",
+    "baseline_managed": 27,
+    "baseline_matched": 27,
+    "overlay_existing_verified_present_instances": 5,
+    "pending_rows_pass": 28,
+    "supplemental_physical_routes_pass": 4,
+    "negative_pass": 94,
+    "negative_fail": 0,
+    "ez_rows": [
+      12,
+      25
+    ],
+    "ez_candidate_counts": [
+      1,
+      1,
+      105,
+      2
+    ],
+    "supplemental_candidate_counts": [
+      1,
+      105
+    ],
+    "route_card_subset": {
+      "default-chest-press": [
+        "boomerang-001",
+        "boomerang-003",
+        "boomerang-005",
+        "boomerang-007"
+      ],
+      "gym-lever-incline-press": [
+        "boomerang-004",
+        "boomerang-005"
+      ],
+      "gym-lever-decline-press": [
+        "boomerang-002"
+      ],
+      "default-preacher-curl": [
+        "boomerang-013",
+        "boomerang-rack-bar-1"
+      ],
+      "default-skullcrusher": [
+        "boomerang-017",
+        "boomerang-rack-bar-1"
+      ]
+    },
+    "limitations": [
+      "Baseline 27/27 is installed matcher; candidate 32/32 and 94 negatives are allocator-level in-memory simulations, not execution of changed production PHP file or SQL status transitions.",
+      "Independent enumeration confirms primary-card target subsets, not exhaustive cross-club runtime diff or admin UI mutation.",
+      "Fresh collision checks for exact new profile IDs and requirement IDs, final full runtime preview with exact proposed metadata, all-club comparison and administrator edit/recompute evidence remain required before Apply."
+    ],
+    "apply_performed": false
+  }
 }
