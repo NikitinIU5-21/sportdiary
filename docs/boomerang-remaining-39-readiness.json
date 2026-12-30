@@ -4060,5 +4060,31 @@
       "One confirmed full backup and guarded transaction; commit only if matches and no unexpected removals; independent READ ONLY runtime check",
       "No equipment deletion, reimport, schema/UI/CI/CD changes; exclude aggregate 011/015 and deferred rows 7/26/40/41/43"
     ]
+  },
+  "owner_followup_attestation": {
+    "date": "2026-12-30",
+    "rows": [
+      12,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      45,
+      46,
+      53,
+      54
+    ],
+    "confirmed": [
+      "Adjustable bench supports flat, incline and upright positions",
+      "Loadable EZ bars fit existing plates and collars",
+      "Straight bars fit bench press racks",
+      "Crossover supports simultaneous use of two upper or two lower cables"
+    ],
+    "status": "owner_attested_pending_exact_inventory_mapping_and_matcher_preview",
+    "production_activated": false,
+    "notes": "Preserve all original source checks. Identify exact eligible individual inventory IDs and typed modes; verify distinct items and negative cases. No production writes or additional Apply authorization inferred."
   }
 }
