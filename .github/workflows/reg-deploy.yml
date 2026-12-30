@@ -14,6 +14,10 @@ on:
         description: 'Restore ONLY the reviewed three absent files (separate approval required)'
         type: boolean
         default: false
+      equipment_requirements_runtime:
+        description: 'Issue #227: exact eight runtime files (no schema or data changes)'
+        type: boolean
+        default: false
       restore_confirmation:
         description: 'File-only Apply confirmation'
         type: string
@@ -54,7 +58,7 @@ jobs:
           --health-interval=10s --health-timeout=5s --health-retries=12
     steps:
       - name: Reject invalid file-only operation combinations
-        if: (inputs.preview_missing_compatibility && (inputs.apply || inputs.restore_missing_compatibility)) || (inputs.restore_missing_compatibility && !inputs.apply)
+        if: (inputs.preview_missing_compatibility && (inputs.apply || inputs.restore_missing_compatibility)) || (inputs.restore_missing_compatibility && !inputs.apply) || (inputs.equipment_requirements_runtime && (inputs.preview_missing_compatibility || inputs.restore_missing_compatibility))
         run: exit 1
       - name: Verify reviewed file-only Preview before Apply
         if: inputs.restore_missing_compatibility
@@ -74,6 +78,24 @@ jobs:
           for marker in REFERENCE_COMMIT=ca4fdf3d8e1e3fbb8b00b8b9be6f4862616375f7 MATCHING_BASELINE_FILES=1135 EQUIPMENT_COMPATIBILITY_FILES_PREVIEW_OK PREVIEW_ONLY PRODUCTION_FILES_NOT_MODIFIED SSH_REMOTE_OPERATION_OK; do
             grep -Eq "[[:space:]]${marker}$" "$RUNNER_TEMP/repair-preview.log"
           done
+      - name: Verify requirements runtime Preview before file-only Apply
+        if: inputs.equipment_requirements_runtime && inputs.apply
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIEW_RUN_ID: ${{ inputs.restore_preview_run_id }}
+          REVIEWED_SHA: ${{ inputs.restore_reviewed_sha }}
+          CONFIRMATION: ${{ inputs.restore_confirmation }}
+        run: |
+          set -euo pipefail
+          [[ "$PREVIEW_RUN_ID" =~ ^[1-9][0-9]{0,19}$ ]]
+          test "$REVIEWED_SHA" = "$GITHUB_SHA"
+          test "$CONFIRMATION" = "PUBLISH REQUIREMENTS RUNTIME"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIEW_RUN_ID" > "$RUNNER_TEMP/requirements-preview.json"
+          jq -e --arg sha "$GITHUB_SHA" '.conclusion=="success" and .event=="workflow_dispatch" and .head_branch=="main" and .head_sha==$sha and .path==".github/workflows/reg-deploy.yml"' "$RUNNER_TEMP/requirements-preview.json"
+          gh run view "$PREVIEW_RUN_ID" --repo "$GITHUB_REPOSITORY" --log | grep -F 'Run deploy on REG.RU' > "$RUNNER_TEMP/requirements-preview.log"
+          for marker in CHANGED_FILES=8 REQUIREMENTS_RUNTIME_PREVIEW_OK REQUIREMENTS_SCHEMA_STATE=PENDING REQUIREMENTS_RUNTIME_INACTIVE_MATCHER_OK PREVIEW_ONLY PRODUCTION_SCHEMA_NOT_MODIFIED PRODUCTION_FILES_NOT_MODIFIED SSH_REMOTE_OPERATION_OK; do
+            grep -Eq "[[:space:]]${marker}$" "$RUNNER_TEMP/requirements-preview.log"
+          done
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -92,7 +114,7 @@ jobs:
         working-directory: lift-diary-private
       - run: python3 -m unittest discover -s scripts -p 'test_reg_remote.py'
       - name: Export expected schema from isolated MySQL fixture
-        if: inputs.preview_missing_compatibility != true && inputs.restore_missing_compatibility != true
+        if: inputs.preview_missing_compatibility != true && inputs.restore_missing_compatibility != true && inputs.equipment_requirements_runtime != true
         run: php scripts/export_fixture_schema.php > "$RUNNER_TEMP/lift-expected-schema.json"
       - name: Run deploy on REG.RU
         env:
@@ -102,7 +124,7 @@ jobs:
           SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
           EXPECTED_SCHEMA_PATH: ${{ runner.temp }}/lift-expected-schema.json
-          OPERATION: ${{ inputs.restore_missing_compatibility && 'equipment_compatibility_files_apply' || inputs.preview_missing_compatibility && 'equipment_compatibility_files_preview' || 'deploy' }}
+          OPERATION: ${{ inputs.equipment_requirements_runtime && 'equipment_requirements_release' || inputs.restore_missing_compatibility && 'equipment_compatibility_files_apply' || inputs.preview_missing_compatibility && 'equipment_compatibility_files_preview' || 'deploy' }}
           CONFIRMATION: ${{ inputs.restore_confirmation }}
           PREVIEW_RUN_ID: ${{ inputs.restore_preview_run_id }}
           REVIEWED_SHA: ${{ inputs.restore_reviewed_sha }}
@@ -120,4 +142,17 @@ jobs:
             for marker in EQUIPMENT_COMPATIBILITY_FILES_APPLY_OK MATCHING_BASELINE_FILES=1138 RESTORED_REFERENCE_COMMIT=ca4fdf3d8e1e3fbb8b00b8b9be6f4862616375f7 SSH_REMOTE_OPERATION_OK; do
               grep -Fxq "$marker" "$RUNNER_TEMP/reg-deploy.log"
             done
+          fi
+          if [ "$OPERATION" = "equipment_requirements_release" ]; then
+            for marker in CHANGED_FILES=8 REQUIREMENTS_SCHEMA_STATE=PENDING REQUIREMENTS_RUNTIME_INACTIVE_MATCHER_OK PRODUCTION_SCHEMA_NOT_MODIFIED SSH_REMOTE_OPERATION_OK; do
+              grep -Fxq "$marker" "$RUNNER_TEMP/reg-deploy.log"
+            done
+            if [ "$APPLY" = "true" ]; then
+              grep -Fxq REQUIREMENTS_RUNTIME_APPLY_OK "$RUNNER_TEMP/reg-deploy.log"
+              grep -Eq '^VERIFIED_BACKUP_ID=[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}$' "$RUNNER_TEMP/reg-deploy.log"
+            else
+              for marker in REQUIREMENTS_RUNTIME_PREVIEW_OK PREVIEW_ONLY PRODUCTION_FILES_NOT_MODIFIED; do
+                grep -Fxq "$marker" "$RUNNER_TEMP/reg-deploy.log"
+              done
+            fi
           fi

@@ -2374,6 +2374,98 @@ class MissingCompatibilityFilesPreview(unittest.TestCase):
                     d.restored_compatibility_schema_payload(baseline,target,target,apply)
 
 
+class RequirementsRuntimeRelease(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.home=Path(self.tmp.name)
+        self.store=self.home/".backup-test"
+        self.store.mkdir()
+        (self.home/r.ROOTS[1]).mkdir()
+        (self.home/r.ROOTS[0]).mkdir(parents=True)
+        self.sources={name:(Path(__file__).resolve().parents[1]/name).read_bytes()
+                      for name in r.EQUIPMENT_REQUIREMENTS_RELEASE_HASHES}
+        self.assertEqual({name:h(data) for name,data in self.sources.items()},r.EQUIPMENT_REQUIREMENTS_RELEASE_HASHES)
+        self.assertEqual(set(d.EQUIPMENT_REQUIREMENTS_RELEASE_BLOBS),set(self.sources))
+        existing=set(self.sources)-r.EQUIPMENT_REQUIREMENTS_RELEASE_NEW
+        existing|={r.ROOTS[1]+"/"+name for name in ("storage.php","validation.php","equipment-compatibility.php")}
+        old={name:h(b"fixture") for name in existing}
+        for i in range(1138-len(old)):
+            old[r.ROOTS[1]+"/test-%04d.php"%i]=h(b"fixture")
+        for name in old:(self.home/name).write_bytes(b"fixture")
+        (self.home/r.ROOTS[1]/"config.php").write_bytes(b"fixture config")
+        self.payload=dict(operation="equipment_requirements_release",apply=False,
+                          baseline_commit=r.EQUIPMENT_REQUIREMENTS_RELEASE_BASE,target_commit="1"*40,
+                          baseline=old,target={**old,**r.EQUIPMENT_REQUIREMENTS_RELEASE_HASHES},
+                          blobs={name:base64.b64encode(data).decode() for name,data in self.sources.items()})
+    def assert_baseline(self):
+        self.assertTrue(all(r.current(self.home/name)==value for name,value in self.payload["baseline"].items()))
+        self.assertTrue(all(not (self.home/name).exists() for name in r.EQUIPMENT_REQUIREMENTS_RELEASE_NEW))
+    def applying(self):
+        return {**self.payload,"apply":True,"confirmation":"PUBLISH REQUIREMENTS RUNTIME",
+                "preview_id":"123","reviewed_sha":self.payload["target_commit"]}
+    def fake_backup(self,*args):
+        dest=self.store/"20261230T010203Z-012345abcdef"
+        dest.mkdir()
+        r.write_json(dest/"backup-meta.json",{"version":1,"kind":"full","purpose":"operation"})
+        return dest
+    def test_requirements_preview_never_installs_or_backs_up(self):
+        with patch.object(r,"requirements_release_preflight") as preflight,patch.object(r,"backup",side_effect=AssertionError),patch.object(r,"health",side_effect=AssertionError),patch("sys.stdout",new_callable=io.StringIO) as out:
+            r.dispatch(self.home,self.store,self.payload)
+        preflight.assert_called_once()
+        self.assertIn("REQUIREMENTS_RUNTIME_PREVIEW_OK",out.getvalue())
+        self.assertIn("PRODUCTION_SCHEMA_NOT_MODIFIED",out.getvalue())
+        self.assert_baseline()
+    def test_requirements_exact_guard_and_regular_guard_unchanged(self):
+        p=self.payload
+        for bad in ({**p,"baseline_commit":"0"*40},{**p,"apply":True},
+                    {**p,"operation":"deploy"},{**p,"confirmation":"PUBLISH REQUIREMENTS RUNTIME"},
+                    {**p,"target":{**p["target"],r.ROOTS[1]+"/extra.php":h(b"extra")}},
+                    {**p,"blobs":{**p["blobs"],next(iter(self.sources)):"eA=="}}):
+            with self.subTest(bad=bad),self.assertRaises(RuntimeError):r.plan(self.home,bad)
+        name=next(iter(r.EQUIPMENT_REQUIREMENTS_RELEASE_NEW))
+        (self.home/name).write_bytes(b"untracked")
+        with self.assertRaises(RuntimeError):r.plan(self.home,p)
+    def test_requirements_driver_pins_exact_git_objects_and_apply_confirmation(self):
+        old={name:"old" for name in self.payload["baseline"]}
+        new={**old,**d.EQUIPMENT_REQUIREMENTS_RELEASE_BLOBS}
+        base=self.payload["baseline_commit"];target=self.payload["target_commit"]
+        with patch.object(d,"tree",side_effect=[old,new]),patch.object(d,"content",side_effect=lambda oid:oid.encode()),patch("subprocess.run"):
+            self.assertEqual(set(d.equipment_requirements_release_payload(base,target,target,"false")["blobs"]),set(self.sources))
+        for mode,confirmation,run,sha in (("true","","123",target),("true","PUBLISH REQUIREMENTS RUNTIME","",target),("true","PUBLISH REQUIREMENTS RUNTIME","123","2"*40),("false","PUBLISH REQUIREMENTS RUNTIME","123",target)):
+            with self.assertRaises(RuntimeError):d.equipment_requirements_release_payload(base,target,target,mode,confirmation,run,sha)
+        with patch.object(d,"tree",side_effect=[old,{**new,next(iter(self.sources)):"wrong"}]),patch("subprocess.run"):
+            with self.assertRaises(RuntimeError):d.equipment_requirements_release_payload(base,target,target,"false")
+    def test_requirements_preflight_uses_only_read_only_cli(self):
+        _,_,blobs=r.plan(self.home,self.payload)
+        outputs=[b"EQUIPMENT_REQUIREMENTS_SCHEMA_STATE=PENDING\nEQUIPMENT_REQUIREMENTS_PREVIEW_OK\n",b"REQUIREMENTS_RUNTIME_INACTIVE_MATCHER_OK\n"]
+        def run(args,**kw):
+            self.assertNotIn("--apply",args)
+            self.assertIn(str(self.home/r.ROOTS[1]/"config.php"),args)
+            return type("Result",(),{"stdout":outputs.pop(0)})()
+        with patch("subprocess.run",side_effect=run):r.requirements_release_preflight(self.home,self.store,blobs)
+        self.assertFalse(outputs)
+        self.assertIn("START TRANSACTION READ ONLY",r.REQUIREMENTS_RUNTIME_CHECK)
+        self.assert_baseline()
+    def test_requirements_backup_then_file_apply_and_runtime_recheck(self):
+        events=[]
+        def preflight(*args):events.append("preview")
+        def backup(*args):events.append("backup");self.assert_baseline();return self.fake_backup()
+        def verify(*args):events.append("verified")
+        def runtime(*args):
+            events.append("installed check")
+            self.assertEqual({name:r.current(self.home/name) for name in self.sources},r.EQUIPMENT_REQUIREMENTS_RELEASE_HASHES)
+        with patch.object(r,"requirements_release_preflight",side_effect=preflight),patch.object(r,"backup",side_effect=backup),patch.object(r,"verify_backup",side_effect=verify),patch.object(r,"verify_sql_media"),patch.object(r,"requirements_runtime_check",side_effect=runtime),patch.object(r,"health"):
+            r.dispatch(self.home,self.store,self.applying())
+        self.assertEqual(events,["preview","backup","verified","preview","installed check"])
+        self.assertEqual(r.read_json(r.active(self.store)/"journal.json")["state"],"deployed")
+    def test_requirements_failed_runtime_postcheck_rolls_back_all_files(self):
+        with patch.object(r,"requirements_release_preflight"),patch.object(r,"backup",side_effect=self.fake_backup),patch.object(r,"verify_backup"),patch.object(r,"verify_sql_media"),patch.object(r,"requirements_runtime_check",side_effect=RuntimeError("post-check")),patch.object(r,"health"):
+            with self.assertRaisesRegex(RuntimeError,"file rollback completed"):r.dispatch(self.home,self.store,self.applying())
+        self.assert_baseline()
+        self.assertEqual(r.read_json(r.active(self.store)/"journal.json")["state"],"rolled_back")
+
+
 if __name__=="__main__":
     unittest.main()
 

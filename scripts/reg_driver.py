@@ -245,11 +245,44 @@ def restored_compatibility_schema_payload(baseline, target, github_sha, apply):
                 equipment_compatibility_files={name:content(entries["lift-diary-private/"+name]).decode("utf-8") for name in names})
 
 
+# Fixed, reviewed #227 runtime-only release. No schema or catalogue writes here.
+EQUIPMENT_REQUIREMENTS_RELEASE_BLOBS = {
+    "lift-diary-private/account-purge-fk-contract.json": "9eccea9beae91eba392249116d23dc6a10b56b9e",
+    "lift-diary-private/account-purge.php": "bb0e856b748a1bc7cfb693bf1a7393a81b63b7fc",
+    "lift-diary-private/equipment-characteristics.php": "f0a8071807d6ca7218c22ca4e13301773ec6404b",
+    "lift-diary-private/equipment-requirements-matcher.php": "34b482f6509041a561ac46b657b603ba021ee0ba",
+    "lift-diary-private/equipment-requirements.php": "8c19b3af4913ecbd2f0c1672cdc8b6cd28624e36",
+    "lift-diary-private/equipment-requirements.sql": "b6a919f41365c6b2b6ac653da3baa7a1b1822306",
+    "lift-diary-private/gym.php": "90eda5ce1463336e0d624dd51ecb3d858748d57b",
+    "lift-diary-private/migrate-equipment-requirements.php": "1038f9055172f86dddbe9eecbfcb951b79f209f7"
+}
+
+def equipment_requirements_release_payload(baseline, target, github_sha, apply, confirmation="", preview_id="", reviewed_sha=""):
+    if baseline != MISSING_COMPATIBILITY_REFERENCE or target != github_sha or apply not in {"false","true"}:
+        raise RuntimeError("Requirements release needs exact baseline, main checkout and explicit mode")
+    if apply=="true":
+        if confirmation!="PUBLISH REQUIREMENTS RUNTIME" or not re.fullmatch(r"[1-9][0-9]{0,19}",preview_id) or reviewed_sha!=target:
+            raise RuntimeError("Requirements runtime Apply needs exact successful Preview and confirmation")
+    elif confirmation or preview_id or reviewed_sha:
+        raise RuntimeError("Requirements Preview accepts no Apply parameters")
+    subprocess.run(["git","merge-base","--is-ancestor",baseline,target],check=True)
+    old_tree,new_tree=tree(baseline),tree(target)
+    changed={name for name in set(old_tree)|set(new_tree) if old_tree.get(name)!=new_tree.get(name)}
+    if len(old_tree)!=1138 or len(new_tree)!=1143 or set(old_tree)-set(new_tree) or changed!=set(EQUIPMENT_REQUIREMENTS_RELEASE_BLOBS) or any(new_tree.get(name)!=oid for name,oid in EQUIPMENT_REQUIREMENTS_RELEASE_BLOBS.items()):
+        raise RuntimeError("Requirements release differs from exact reviewed eight Git blobs")
+    payload=dict(operation="equipment_requirements_release",apply=apply=="true",baseline_commit=baseline,
+                 target_commit=target,baseline=manifest(old_tree),target=manifest(new_tree),
+                 blobs={name:base64.b64encode(content(oid)).decode("ascii") for name,oid in EQUIPMENT_REQUIREMENTS_RELEASE_BLOBS.items()})
+    if apply=="true":
+        payload.update(confirmation=confirmation,preview_id=preview_id,reviewed_sha=reviewed_sha)
+    return payload
+
+
 def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Main branch required")
     operation = os.environ["OPERATION"]
-    if operation not in {"deletion_schema","backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","backup_inventory_diagnostic","backup_rotation_preview","backup_rotation_apply","backup_daily","gym_club_access_schema","gym_club_access_release","gym_code_aead_release","account_role_preview","account_role_release","club_admin_audit_release","recovery_schema_preview","recovery_schema_apply","recovery_release","motion_calibration_release","motion_wrist_release","club_promo_schema_preview","club_promo_schema_apply","club_promo_release","floor_map_release","staging_inventory","equipment_compatibility_schema_preview","equipment_compatibility_schema_apply","equipment_compatibility_files_preview","equipment_compatibility_files_apply"}:
+    if operation not in {"deletion_schema","backup","deploy","rollback","verify_restore","schema_audit","schema_inventory","migration_preview","gym_release","gym_links","gym_inventory","onboarding_release","gym_qr_release","body_v6_release","library_release","auth_schema","retention_cron","backup_inventory","backup_inventory_diagnostic","backup_rotation_preview","backup_rotation_apply","backup_daily","gym_club_access_schema","gym_club_access_release","gym_code_aead_release","account_role_preview","account_role_release","club_admin_audit_release","recovery_schema_preview","recovery_schema_apply","recovery_release","motion_calibration_release","motion_wrist_release","club_promo_schema_preview","club_promo_schema_apply","club_promo_release","floor_map_release","staging_inventory","equipment_compatibility_schema_preview","equipment_compatibility_schema_apply","equipment_compatibility_files_preview","equipment_compatibility_files_apply","equipment_requirements_release"}:
         raise RuntimeError("Invalid operation")
     # Temporary removal of manual support-confirmation gate; pinned host verification remains mandatory.
     print("NOTICE: external SSH fingerprint not independently confirmed; strict pinned host verification remains enabled", flush=True)
@@ -515,6 +548,10 @@ def main():
         subprocess.run(["git","merge-base","--is-ancestor",baseline,target],check=True)
         payload.update(baseline_commit=baseline,baseline=manifest(tree(baseline)),
                        role_preview_code=Path("scripts/club_admin_role_preview.php").read_text(encoding="utf-8"))
+    elif operation == "equipment_requirements_release":
+        payload=equipment_requirements_release_payload(os.environ["BASELINE"],git("rev-parse","HEAD").decode().strip(),
+            os.environ["GITHUB_SHA"],os.environ.get("APPLY"),os.environ.get("CONFIRMATION",""),
+            os.environ.get("PREVIEW_RUN_ID",""),os.environ.get("REVIEWED_SHA",""))
     elif operation == "equipment_compatibility_files_preview":
         payload = missing_compatibility_preview_payload(os.environ["BASELINE"],git("rev-parse","HEAD").decode().strip(),
                                                         os.environ["GITHUB_SHA"],os.environ.get("APPLY"))
