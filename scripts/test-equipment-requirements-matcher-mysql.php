@@ -201,6 +201,62 @@ try{
  $unsupported=equipmentRequirementsGymMatches($db,$gym);
  matcherCheck(in_array('req-bodyweight-support',$unsupported['managed'],true)&&!isset($unsupported['matches']['req-bodyweight-support']),'Mandatory bodyweight support bypassed');
 
+
+ // #227: enumerate only cards participating in a full allocation, across OR
+ // sets and alternatives. A standalone compatibility cannot bypass typed sets.
+ $unitItems=[
+  'A'=>['equipment_id'=>'card-a','characteristics'=>['weight_kg'=>10]],
+  'B'=>['equipment_id'=>'card-b','characteristics'=>['weight_kg'=>10]],
+  'C'=>['equipment_id'=>'card-c','characteristics'=>['weight_kg'=>20]],
+  'D'=>['equipment_id'=>'card-d','characteristics'=>['weight_kg'=>10]]
+ ];
+ $unitGroups=[
+  ['group_no'=>1,'alternatives'=>[['candidates'=>['A','B','C','D'],'quantity'=>2,'equal_weight'=>true]]],
+  ['group_no'=>2,'alternatives'=>[['candidates'=>['A'],'quantity'=>1]]]
+ ];
+ matcherCheck(equipmentRequirementsEligibleEquipmentIds($unitGroups,$unitItems)===['card-a','card-b','card-d'],'Unpaired card or reused instance was exposed, or usable card omitted');
+ $unitGroups[0]['alternatives'][0]['candidates']=['A','B','C'];
+ matcherCheck(equipmentRequirementsEligibleEquipmentIds($unitGroups,$unitItems)===[],'Incomplete equal pair after distinct use returned equipment');
+ matcherCheck($result['matches']['req-alternative-bench']['equipment_ids']===['req-adjustable-bench','req-bench','req-dumbbells'],'Not all OR alternatives in a group were returned');
+
+ matcherExercise($db,'req-mixed-press');
+ matcherInsertProfile($db,'req-profile-loaded-press','loaded_press','machine',['press','wrong_mode']);
+ matcherInsertProfile($db,'req-profile-stack-press','stack_press','machine',['press']);
+ matcherInsertProfile($db,'req-profile-plate','plate','resistance',['loading']);
+ foreach(['req-loaded-a','req-loaded-b','req-loaded-disabled'] as $card){
+  matcherInsertEquipment($db,$gym,$card,$card,1);
+  matcherLink($db,$card,'req-profile-loaded-press',[$card==='req-loaded-disabled'?'wrong_mode':'press']);
+ }
+ matcherInsertEquipment($db,$gym,'req-stack','Stack',1);
+ matcherLink($db,'req-stack','req-profile-stack-press',['press']);
+ foreach(['req-plate-a'=>10,'req-plate-b'=>10,'req-plate-c'=>15] as $card=>$weight){
+  matcherInsertEquipment($db,$gym,$card,$card,1);
+  matcherLink($db,$card,'req-profile-plate',['loading']);
+  query($db,"UPDATE gym_equipment SET data=JSON_SET(data,'$.characteristics',JSON_OBJECT('weight_kg',CAST(? AS UNSIGNED))) WHERE id=?",$weight,$card);
+ }
+ matcherCompatibility($db,'req-mixed-press','req-profile-loaded-press','press','strong');
+ matcherCompatibility($db,'req-mixed-press','req-profile-stack-press','press','strong');
+ matcherSet($db,'req-mixed-press','loaded',[
+  ['group'=>1,'alt'=>1,'role'=>'machine','class'=>'loaded_press','profile'=>'req-profile-loaded-press','mode'=>'press'],
+  ['group'=>2,'alt'=>1,'role'=>'resistance','class'=>'plate','profile'=>'req-profile-plate','mode'=>'loading','quantity'=>2,'config'=>['equal_weight'=>true]]
+ ]);
+ matcherSet($db,'req-mixed-press','stack',[
+  ['group'=>1,'alt'=>1,'role'=>'machine','class'=>'stack_press','profile'=>'req-profile-stack-press','mode'=>'press']
+ ]);
+ $mixed=static fn(PDO $db,string $gymId):array=>equipmentRequirementsGymMatches($db,$gymId)['matches']['req-mixed-press']['equipment_ids']??[];
+ matcherCheck($mixed($db,$gym)===['req-loaded-a','req-loaded-b','req-plate-a','req-plate-b','req-stack'],'Complete loaded and stack routes were not unioned or wrong mode/unequal plate was exposed');
+ matcherCheck($mixed($db,$otherGym)===[],'Mixed route leaked across clubs');
+ query($db,"UPDATE gym_equipment_instances SET presence_confirmed=0 WHERE equipment_id='req-plate-b'");
+ matcherCheck($mixed($db,$gym)===['req-stack'],'Missing equal plate did not suppress both loaded routes');
+ query($db,"UPDATE gym_equipment_mode_config SET enabled=0 WHERE equipment_id='req-stack'");
+ matcherCheck($mixed($db,$gym)===[],'Direct compatibility bypassed incomplete typed sets');
+ query($db,"UPDATE gym_equipment_instances SET presence_confirmed=1 WHERE equipment_id='req-plate-b'");
+ query($db,"UPDATE gym_equipment_mode_config SET enabled=0 WHERE equipment_id='req-loaded-a'");
+ matcherCheck($mixed($db,$gym)===['req-loaded-b','req-plate-a','req-plate-b'],'Disabled machine was exposed or valid alternative lost');
+ query($db,"UPDATE gym_equipment SET data=JSON_SET(data,'$.characteristics',JSON_OBJECT('weight_kg',15)) WHERE id='req-plate-b'");
+ matcherCheck($mixed($db,$gym)===['req-loaded-b','req-plate-b','req-plate-c'],'Only the new equal pair should be returned');
+ echo "EQUIPMENT_REQUIREMENTS_ALL_COMPLETE_ROUTES_FIXTURE_OK\n";
+
  // Import the exact offline global draft into this disposable transaction only.
  $payload=json_decode(file_get_contents(__DIR__.'/../docs/boomerang-global-draft-payload.json'),true,512,JSON_THROW_ON_ERROR);
  matcherCheck($payload['status']==='offline_draft_only_not_authorized_for_import','Draft payload gate');

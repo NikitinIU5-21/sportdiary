@@ -187,3 +187,9 @@ Final owner physical follow-up: 001/003 horizontal press, 002 decline press, 004
 ### Unified release — owner approval (2026-12-31)
 
 Owner approved assigning existing `boomerang-rack-bar-1` (`05a718bf1205b95efe844c2fb86165c0`) to the 8 kg loadable EZ bar, two equal plates minimum for supplemental machines 001–004, and returning all eligible equipment alternatives without bypassing typed requirements. No schema/UI expansion. Implementation, regression tests, full read-only Preview and CI remain pending; no Apply authorized. See `docs/boomerang-unified-release-preview.json`.
+
+### Issue #227 — единый кандидат каталога Бумеранга (31.12.2026)
+
+PR #254: [кандидат единого релиза](docs/boomerang-unified-release-candidate.json), исходное подтверждение и измерения — [предыдущий Preview](docs/boomerang-unified-release-preview.json). Сохраняются 27 действующих строк и подготавливаются 28 оставшихся (55 исходных), плюс четыре физических дисковых маршрута (001/003 горизонтальный, 004 наклонный, 002 отрицательный; три глобальные связи). EZ 8 кг — только существующий `boomerang-rack-bar-1`, без изменения остальных восьми. Каждый дисковый маршрут требует два отдельных равных диска. Для 005/007 предусмотрены отдельные типизированные одногрупповые варианты жима, без legacy-обхода.
+
+Matcher возвращает объединение карточек с доказанным полным распределением физических экземпляров по утверждённым наборам; для каждого карточного кандидата требуется полный witness, с учётом AND/OR, неповторяемости, равного веса и активных режимов. Лимит поиска 50 000 шагов на попытку сохраняется: при исчерпании результат консервативный, не положительный. Дополнительные MySQL-регрессии покрывают смешанные жимы и отрицательные сценарии. Изменения ещё не установлены; обязательны зелёный CI, свежий общий production READ ONLY Preview, сравнение legacy и отдельное согласование Apply. Схема, UI, инвентарь, CI/CD не изменяются.
