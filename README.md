@@ -158,3 +158,9 @@ Apply #39 установил PR #221 (613454e7cfa18334e439fcabbeef0db7c6f200f9).
 
 ### Boomerang follow-up — 2026-12-30
 Owner confirmed flat/incline/upright bench, loadable EZ bars with existing plates/collars, straight bars fitting bench racks, and simultaneous dual upper/lower cable operation. Rows 12, 19–25, 45–46, 53–54 (12 total) are pending exact inventory mapping and read-only matcher Preview. Production remains 27/55; no additional Apply. Evidence: `docs/boomerang-remaining-39-readiness.json`.
+
+#### READ ONLY follow-up — 12 owner-attested rows
+
+- Source head `0791ac686037b30938c651307db738d5ee9cbb58`: [CI](https://github.com/NikitinIU5-21/sportdiary/actions/runs/52830998054) and [Equipment characteristics](https://github.com/NikitinIU5-21/sportdiary/actions/runs/52830997886) both successful.
+- Fresh REG.RU transaction READ ONLY: existing matcher ready, 27 managed/27 matches unchanged, 192 cards/194 instance rows/192 present. Candidate allocator: **10/12 allocated**, **33 negative checks passed**; 12 and 25 no match because canonical individual EZ inventory is unmapped. Other 10 preserve their existing primary legacy card; 12/25 would lose both bench and aggregate 015 if incorrectly enabled today. No changes were made.
+- Exact typed requirements, witness IDs, legacy comparisons and original physical checks: [12-row preview](docs/boomerang-followup-12-matcher-preview.json). Primary candidate mode simulated in memory, not enabled. 19/21/22/23 are nearest to release after retained fixation/stability check; 20/24 need exact incline angles, 45/46 safe rack/spotting and narrow grip where applicable, 53/54 independent resistance and usable range. No claimed automatic proof of physical settings. All 12 remain review only; other 16 unchanged. No Apply, inventory deletion/reimport, schema/UI/CI/CD changes. Fresh backup and final gated Preview required before separately authorized Apply.
