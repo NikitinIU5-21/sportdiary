@@ -1,5 +1,5 @@
 {
-  "status": "production_atomic_inventory_present_canonical_mapping_pending",
+  "status": "production_27_confirmed_28_held",
   "issue": 227,
   "pr": 254,
   "date": "2026-12-30",
@@ -112,7 +112,8 @@
       "source_photo_check": "Заводская схема Chest Press видна на IMG_0046; проверить ход относительно туловища и настройку опоры, не переносить положение рычагов из других режимов.",
       "apply_eligible": false,
       "hold_reason": "legacy_availability_diff",
-      "next_step": "review unmapped legacy routes; preserve existing availability until reviewed migration"
+      "next_step": "Reconcile exact five legacy pair removals against authoritative exercise semantics and existing physical modes; preserve current availability until a replacement route is reviewed. Preview per exercise across all verified machines, not just target rows; require zero unintended removals. No direct-route bypass for approved compound sets.",
+      "current_hold_reason": "legacy_availability_diff"
     },
     {
       "row": 2,
@@ -150,7 +151,8 @@
       "source_photo_check": "Предложить пересмотр hold: IMG_0046 показывает заводской Incline Press; физически проверить настройку, восходящий ход относительно туловища и совпадение с техникой. До решения hold.",
       "apply_eligible": false,
       "hold_reason": "legacy_availability_diff",
-      "next_step": "review unmapped legacy routes; preserve existing availability until reviewed migration"
+      "next_step": "Reconcile exact five legacy pair removals against authoritative exercise semantics and existing physical modes; preserve current availability until a replacement route is reviewed. Preview per exercise across all verified machines, not just target rows; require zero unintended removals. No direct-route bypass for approved compound sets.",
+      "current_hold_reason": "legacy_availability_diff"
     },
     {
       "row": 4,
@@ -190,7 +192,8 @@
       "source_photo_check": "Сохранить условный маршрут: Платформа, нагрудная опора, линейный ход рукоятей к туловищу, направление каретки; отдельно проверить совместимые диски для нагруженного варианта.",
       "apply_eligible": false,
       "hold_reason": "loading_item_types_and_quantities_unresolved",
-      "next_step": "verify loading interface and number of individual compatible loading items; preserve existing support groups"
+      "next_step": "For each machine confirm number and position of loading posts, retention/stop arrangement, compatible standard discs and minimum physical quantity; confirm whether equal-weight pair is required or single loading point. Preserve source movement trajectory, stops, posture, bench (rows 28,29,31) and space checks. Use 105 existing individual discs; never assume quantity=2 universally. Test missing load, unequal pair where required, absent support and wrong mode.",
+      "current_hold_reason": "per_machine_loading_configuration"
     },
     {
       "row": 5,
@@ -209,7 +212,8 @@
       "source_photo_check": "Проверить конфигурацию и представить на ручное решение: Рукояти на середине груди и опора спины; проверить фактический ход вперёд.",
       "apply_eligible": false,
       "hold_reason": "legacy_availability_diff",
-      "next_step": "review unmapped legacy routes; preserve existing availability until reviewed migration"
+      "next_step": "Reconcile exact five legacy pair removals against authoritative exercise semantics and existing physical modes; preserve current availability until a replacement route is reviewed. Preview per exercise across all verified machines, not just target rows; require zero unintended removals. No direct-route bypass for approved compound sets.",
+      "current_hold_reason": "legacy_availability_diff"
     },
     {
       "row": 6,
@@ -249,7 +253,8 @@
       "source_photo_check": "Сохранить условный маршрут: Локтевые упоры, пояс, дуга движения плеча к туловищу; отдельно проверить диски для нагруженного варианта.",
       "apply_eligible": false,
       "hold_reason": "loading_item_types_and_quantities_unresolved",
-      "next_step": "verify loading interface and number of individual compatible loading items; preserve existing support groups"
+      "next_step": "For each machine confirm number and position of loading posts, retention/stop arrangement, compatible standard discs and minimum physical quantity; confirm whether equal-weight pair is required or single loading point. Preserve source movement trajectory, stops, posture, bench (rows 28,29,31) and space checks. Use 105 existing individual discs; never assume quantity=2 universally. Test missing load, unequal pair where required, absent support and wrong mode.",
+      "current_hold_reason": "per_machine_loading_configuration"
     },
     {
       "row": 12,
@@ -349,7 +354,8 @@
       "source_photo_check": "Сохранить условный маршрут: 1 скамья Скотта + 1 подходящая EZ-штанга (либо отдельный EZ-гриф с подтверждёнными совместимыми дисками и замками для нагруженного варианта).",
       "apply_eligible": false,
       "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
-      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+      "next_step": "Assign one or more exact rack-bar IDs to EZ geometry, confirm whether loadable or fixed; use existing separate plates and two collars only for a compatible loadable bar; retain bench flat/stability requirement for row 25. No aggregate 015 or guessed dimensions. Test wrong bar class, missing collar/plate, and absent bench.",
+      "current_hold_reason": "individual_ez_bar_identification"
     },
     {
       "row": 13,
@@ -360,7 +366,7 @@
       "mode_id": "preacher_curl_support",
       "route": "conditional",
       "owner_attested": true,
-      "production_activated": false,
+      "production_activated": true,
       "blockers": [
         "atomic_accessory_inventory_and_canonical_profiles_absent"
       ],
@@ -400,7 +406,8 @@
       "source_photo_check": "Сохранить условный маршрут: 1 скамья Скотта + 1 гантель.",
       "apply_eligible": false,
       "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
-      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+      "next_step": "Completed; preserve historical review evidence.",
+      "production_result": "confirmed_partial_runtime_verified"
     },
     {
       "row": 14,
@@ -440,7 +447,8 @@
       "source_photo_check": "Сохранить условный маршрут: Плечевые и спинные упоры, платформа, ход каретки, стопоры; диски для нагруженного варианта отдельно.",
       "apply_eligible": false,
       "hold_reason": "loading_item_types_and_quantities_unresolved",
-      "next_step": "verify loading interface and number of individual compatible loading items; preserve existing support groups"
+      "next_step": "For each machine confirm number and position of loading posts, retention/stop arrangement, compatible standard discs and minimum physical quantity; confirm whether equal-weight pair is required or single loading point. Preserve source movement trajectory, stops, posture, bench (rows 28,29,31) and space checks. Use 105 existing individual discs; never assume quantity=2 universally. Test missing load, unequal pair where required, absent support and wrong mode.",
+      "current_hold_reason": "per_machine_loading_configuration"
     },
     {
       "row": 15,
@@ -451,7 +459,7 @@
       "mode_id": "lat_pulldown",
       "route": "conditional",
       "owner_attested": true,
-      "production_activated": false,
+      "production_activated": true,
       "blockers": [
         "atomic_accessory_inventory_and_canonical_profiles_absent"
       ],
@@ -491,7 +499,8 @@
       "source_photo_check": "Сохранить условный маршрут: 1 станция верхней тяги + 1 подходящая рукоять для хвата сверху.",
       "apply_eligible": false,
       "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
-      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+      "next_step": "Completed; preserve historical review evidence.",
+      "production_result": "confirmed_partial_runtime_verified"
     },
     {
       "row": 16,
@@ -502,7 +511,7 @@
       "mode_id": "lat_pulldown",
       "route": "conditional",
       "owner_attested": true,
-      "production_activated": false,
+      "production_activated": true,
       "blockers": [
         "atomic_accessory_inventory_and_canonical_profiles_absent"
       ],
@@ -542,7 +551,8 @@
       "source_photo_check": "Сохранить условный маршрут: 1 станция + 1 широкая рукоять.",
       "apply_eligible": false,
       "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
-      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+      "next_step": "Completed; preserve historical review evidence.",
+      "production_result": "confirmed_partial_runtime_verified"
     },
     {
       "row": 17,
@@ -553,7 +563,7 @@
       "mode_id": "lat_pulldown",
       "route": "conditional",
       "owner_attested": true,
-      "production_activated": false,
+      "production_activated": true,
       "blockers": [
         "atomic_accessory_inventory_and_canonical_profiles_absent"
       ],
@@ -593,7 +603,8 @@
       "source_photo_check": "Сохранить условный маршрут: 1 станция + 1 рукоять нейтрального хвата.",
       "apply_eligible": false,
       "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
-      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+      "next_step": "Completed; preserve historical review evidence.",
+      "production_result": "confirmed_partial_runtime_verified"
     },
     {
       "row": 18,
@@ -604,7 +615,7 @@
       "mode_id": "lat_pulldown",
       "route": "conditional",
       "owner_attested": true,
-      "production_activated": false,
+      "production_activated": true,
       "blockers": [
         "atomic_accessory_inventory_and_canonical_profiles_absent"
       ],
@@ -644,7 +655,8 @@
       "source_photo_check": "Сохранить условный маршрут: 1 станция + 1 одиночная рукоять.",
       "apply_eligible": false,
       "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
-      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+      "next_step": "Completed; preserve historical review evidence.",
+      "production_result": "confirmed_partial_runtime_verified"
     },
     {
       "row": 19,
@@ -697,7 +709,8 @@
       "source_photo_check": "Сохранить условный маршрут: 1 горизонтальная скамья + 2 отдельные гантели, подходящие как пара.",
       "apply_eligible": false,
       "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
-      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+      "next_step": "Confirm boomerang-017 flat, approximately 30°, 45–60°, near upright, stable support and locked adjustment as applicable; no invented numeric angles. Reuse 38 atomic dumbbells; require two distinct equal-weight items for two-handed exercises, one for unilateral row. Test one item, unmatched weights, unconfirmed bench mode and missing support.",
+      "current_hold_reason": "bench_actual_modes"
     },
     {
       "row": 20,
@@ -750,7 +763,8 @@
       "source_photo_check": "Сохранить условный маршрут: 1 скамья с подтверждённым наклоном около 30° + 2 отдельные подходящие гантели.",
       "apply_eligible": false,
       "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
-      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+      "next_step": "Confirm boomerang-017 flat, approximately 30°, 45–60°, near upright, stable support and locked adjustment as applicable; no invented numeric angles. Reuse 38 atomic dumbbells; require two distinct equal-weight items for two-handed exercises, one for unilateral row. Test one item, unmatched weights, unconfirmed bench mode and missing support.",
+      "current_hold_reason": "bench_actual_modes"
     },
     {
       "row": 21,
@@ -803,7 +817,8 @@
       "source_photo_check": "Сохранить условный маршрут: 1 горизонтальная скамья + 2 отдельные подходящие гантели.",
       "apply_eligible": false,
       "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
-      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+      "next_step": "Confirm boomerang-017 flat, approximately 30°, 45–60°, near upright, stable support and locked adjustment as applicable; no invented numeric angles. Reuse 38 atomic dumbbells; require two distinct equal-weight items for two-handed exercises, one for unilateral row. Test one item, unmatched weights, unconfirmed bench mode and missing support.",
+      "current_hold_reason": "bench_actual_modes"
     },
     {
       "row": 22,
@@ -854,7 +869,8 @@
       "source_photo_check": "Сохранить условный маршрут: 1 устойчивая скамья + 1 гантель.",
       "apply_eligible": false,
       "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
-      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+      "next_step": "Confirm boomerang-017 flat, approximately 30°, 45–60°, near upright, stable support and locked adjustment as applicable; no invented numeric angles. Reuse 38 atomic dumbbells; require two distinct equal-weight items for two-handed exercises, one for unilateral row. Test one item, unmatched weights, unconfirmed bench mode and missing support.",
+      "current_hold_reason": "bench_actual_modes"
     },
     {
       "row": 23,
@@ -907,7 +923,8 @@
       "source_photo_check": "Сохранить условный маршрут: 1 скамья с почти вертикальной спинкой + 2 отдельные подходящие гантели.",
       "apply_eligible": false,
       "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
-      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+      "next_step": "Confirm boomerang-017 flat, approximately 30°, 45–60°, near upright, stable support and locked adjustment as applicable; no invented numeric angles. Reuse 38 atomic dumbbells; require two distinct equal-weight items for two-handed exercises, one for unilateral row. Test one item, unmatched weights, unconfirmed bench mode and missing support.",
+      "current_hold_reason": "bench_actual_modes"
     },
     {
       "row": 24,
@@ -960,7 +977,8 @@
       "source_photo_check": "Сохранить условный маршрут: 1 скамья с подтверждённым диапазоном 45–60° + 2 отдельные гантели для описанного двуручного варианта.",
       "apply_eligible": false,
       "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
-      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+      "next_step": "Confirm boomerang-017 flat, approximately 30°, 45–60°, near upright, stable support and locked adjustment as applicable; no invented numeric angles. Reuse 38 atomic dumbbells; require two distinct equal-weight items for two-handed exercises, one for unilateral row. Test one item, unmatched weights, unconfirmed bench mode and missing support.",
+      "current_hold_reason": "bench_actual_modes"
     },
     {
       "row": 25,
@@ -1060,7 +1078,8 @@
       "source_photo_check": "Сохранить условный маршрут: 1 горизонтальная скамья + 1 подходящая EZ-штанга либо EZ-гриф с соответствующими дисками/замками при нагрузке; не считать агрегат 015 доступным грифом.",
       "apply_eligible": false,
       "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
-      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+      "next_step": "Assign one or more exact rack-bar IDs to EZ geometry, confirm whether loadable or fixed; use existing separate plates and two collars only for a compatible loadable bar; retain bench flat/stability requirement for row 25. No aggregate 015 or guessed dimensions. Test wrong bar class, missing collar/plate, and absent bench.",
+      "current_hold_reason": "individual_ez_bar_identification"
     },
     {
       "row": 28,
@@ -1109,7 +1128,8 @@
       "source_photo_check": "Сохранить условный маршрут: Фиксированная траектория грифа и ограничители; отдельная горизонтальная скамья и совместимые диски при нагрузке.",
       "apply_eligible": false,
       "hold_reason": "loading_item_types_and_quantities_unresolved",
-      "next_step": "verify loading interface and number of individual compatible loading items; preserve existing support groups"
+      "next_step": "For each machine confirm number and position of loading posts, retention/stop arrangement, compatible standard discs and minimum physical quantity; confirm whether equal-weight pair is required or single loading point. Preserve source movement trajectory, stops, posture, bench (rows 28,29,31) and space checks. Use 105 existing individual discs; never assume quantity=2 universally. Test missing load, unequal pair where required, absent support and wrong mode.",
+      "current_hold_reason": "per_machine_loading_configuration"
     },
     {
       "row": 29,
@@ -1158,7 +1178,8 @@
       "source_photo_check": "Сохранить условный маршрут: Направляющие и ограничители; отдельная наклонная скамья подходящего угла и диски при нагрузке.",
       "apply_eligible": false,
       "hold_reason": "loading_item_types_and_quantities_unresolved",
-      "next_step": "verify loading interface and number of individual compatible loading items; preserve existing support groups"
+      "next_step": "For each machine confirm number and position of loading posts, retention/stop arrangement, compatible standard discs and minimum physical quantity; confirm whether equal-weight pair is required or single loading point. Preserve source movement trajectory, stops, posture, bench (rows 28,29,31) and space checks. Use 105 existing individual discs; never assume quantity=2 universally. Test missing load, unequal pair where required, absent support and wrong mode.",
+      "current_hold_reason": "per_machine_loading_configuration"
     },
     {
       "row": 30,
@@ -1198,7 +1219,8 @@
       "source_photo_check": "Сохранить условный маршрут: Гриф на направляющих, ход и стопоры, безопасная позиция стоп; отдельно диски при нагрузке.",
       "apply_eligible": false,
       "hold_reason": "loading_item_types_and_quantities_unresolved",
-      "next_step": "verify loading interface and number of individual compatible loading items; preserve existing support groups"
+      "next_step": "For each machine confirm number and position of loading posts, retention/stop arrangement, compatible standard discs and minimum physical quantity; confirm whether equal-weight pair is required or single loading point. Preserve source movement trajectory, stops, posture, bench (rows 28,29,31) and space checks. Use 105 existing individual discs; never assume quantity=2 universally. Test missing load, unequal pair where required, absent support and wrong mode.",
+      "current_hold_reason": "per_machine_loading_configuration"
     },
     {
       "row": 31,
@@ -1247,7 +1269,8 @@
       "source_photo_check": "Сохранить условный маршрут: Направляющие и ограничители; отдельная подходящая скамья для сидячего жима и диски при нагрузке.",
       "apply_eligible": false,
       "hold_reason": "loading_item_types_and_quantities_unresolved",
-      "next_step": "verify loading interface and number of individual compatible loading items; preserve existing support groups"
+      "next_step": "For each machine confirm number and position of loading posts, retention/stop arrangement, compatible standard discs and minimum physical quantity; confirm whether equal-weight pair is required or single loading point. Preserve source movement trajectory, stops, posture, bench (rows 28,29,31) and space checks. Use 105 existing individual discs; never assume quantity=2 universally. Test missing load, unequal pair where required, absent support and wrong mode.",
+      "current_hold_reason": "per_machine_loading_configuration"
     },
     {
       "row": 32,
@@ -1287,7 +1310,8 @@
       "source_photo_check": "Сохранить условный маршрут: Направляющие, стопоры, доступное пространство для разножки; диски при нагрузке.",
       "apply_eligible": false,
       "hold_reason": "loading_item_types_and_quantities_unresolved",
-      "next_step": "verify loading interface and number of individual compatible loading items; preserve existing support groups"
+      "next_step": "For each machine confirm number and position of loading posts, retention/stop arrangement, compatible standard discs and minimum physical quantity; confirm whether equal-weight pair is required or single loading point. Preserve source movement trajectory, stops, posture, bench (rows 28,29,31) and space checks. Use 105 existing individual discs; never assume quantity=2 universally. Test missing load, unequal pair where required, absent support and wrong mode.",
+      "current_hold_reason": "per_machine_loading_configuration"
     },
     {
       "row": 33,
@@ -1327,7 +1351,8 @@
       "source_photo_check": "Сохранить условный маршрут: Направляющие, стопоры и свободное место для шага назад; диски при нагрузке.",
       "apply_eligible": false,
       "hold_reason": "loading_item_types_and_quantities_unresolved",
-      "next_step": "verify loading interface and number of individual compatible loading items; preserve existing support groups"
+      "next_step": "For each machine confirm number and position of loading posts, retention/stop arrangement, compatible standard discs and minimum physical quantity; confirm whether equal-weight pair is required or single loading point. Preserve source movement trajectory, stops, posture, bench (rows 28,29,31) and space checks. Use 105 existing individual discs; never assume quantity=2 universally. Test missing load, unequal pair where required, absent support and wrong mode.",
+      "current_hold_reason": "per_machine_loading_configuration"
     },
     {
       "row": 45,
@@ -1427,7 +1452,8 @@
       "source_photo_check": "Сохранить условный маршрут: Станция со стойками + 1 совместимый прямой гриф/штанга; диски и замки для нагруженного разборного варианта; проверка безопасной установки.",
       "apply_eligible": false,
       "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
-      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+      "next_step": "Identify a specific rack-safe straight bar among three confirmed items; verify length and stop/holder clearance, safe placement, narrow grip (46), compatible two collars and plates for loaded variant. Standard bar attestation does not establish rack fit. Test absence of bar, collars, discs or proper support.",
+      "current_hold_reason": "rack_safe_bar_configuration"
     },
     {
       "row": 46,
@@ -1527,7 +1553,8 @@
       "source_photo_check": "Сохранить условный маршрут: Станция со стойками + 1 совместимый прямой гриф/штанга, возможность узкого хвата; диски и замки для нагруженного разборного варианта.",
       "apply_eligible": false,
       "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
-      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+      "next_step": "Identify a specific rack-safe straight bar among three confirmed items; verify length and stop/holder clearance, safe placement, narrow grip (46), compatible two collars and plates for loaded variant. Standard bar attestation does not establish rack fit. Test absence of bar, collars, discs or proper support.",
+      "current_hold_reason": "rack_safe_bar_configuration"
     },
     {
       "row": 47,
@@ -1567,7 +1594,8 @@
       "source_photo_check": "Сохранить условный маршрут: Опора плеч и ось сгибания локтя, независимость рычагов не предполагается; диски отдельно.",
       "apply_eligible": false,
       "hold_reason": "loading_item_types_and_quantities_unresolved",
-      "next_step": "verify loading interface and number of individual compatible loading items; preserve existing support groups"
+      "next_step": "For each machine confirm number and position of loading posts, retention/stop arrangement, compatible standard discs and minimum physical quantity; confirm whether equal-weight pair is required or single loading point. Preserve source movement trajectory, stops, posture, bench (rows 28,29,31) and space checks. Use 105 existing individual discs; never assume quantity=2 universally. Test missing load, unequal pair where required, absent support and wrong mode.",
+      "current_hold_reason": "per_machine_loading_configuration"
     },
     {
       "row": 49,
@@ -1607,7 +1635,8 @@
       "source_photo_check": "Сохранить условный маршрут: Стоячая платформа и сведение рычагов по дуге перед грудью; диски отдельно.",
       "apply_eligible": false,
       "hold_reason": "loading_item_types_and_quantities_unresolved",
-      "next_step": "verify loading interface and number of individual compatible loading items; preserve existing support groups"
+      "next_step": "For each machine confirm number and position of loading posts, retention/stop arrangement, compatible standard discs and minimum physical quantity; confirm whether equal-weight pair is required or single loading point. Preserve source movement trajectory, stops, posture, bench (rows 28,29,31) and space checks. Use 105 existing individual discs; never assume quantity=2 universally. Test missing load, unequal pair where required, absent support and wrong mode.",
+      "current_hold_reason": "per_machine_loading_configuration"
     },
     {
       "row": 51,
@@ -1647,7 +1676,8 @@
       "source_photo_check": "Сохранить условный маршрут: Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
       "apply_eligible": false,
       "hold_reason": "loading_item_types_and_quantities_unresolved",
-      "next_step": "verify loading interface and number of individual compatible loading items; preserve existing support groups"
+      "next_step": "For each machine confirm number and position of loading posts, retention/stop arrangement, compatible standard discs and minimum physical quantity; confirm whether equal-weight pair is required or single loading point. Preserve source movement trajectory, stops, posture, bench (rows 28,29,31) and space checks. Use 105 existing individual discs; never assume quantity=2 universally. Test missing load, unequal pair where required, absent support and wrong mode.",
+      "current_hold_reason": "per_machine_loading_configuration"
     },
     {
       "row": 52,
@@ -1687,7 +1717,8 @@
       "source_photo_check": "Сохранить условный маршрут: Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
       "apply_eligible": false,
       "hold_reason": "loading_item_types_and_quantities_unresolved",
-      "next_step": "verify loading interface and number of individual compatible loading items; preserve existing support groups"
+      "next_step": "For each machine confirm number and position of loading posts, retention/stop arrangement, compatible standard discs and minimum physical quantity; confirm whether equal-weight pair is required or single loading point. Preserve source movement trajectory, stops, posture, bench (rows 28,29,31) and space checks. Use 105 existing individual discs; never assume quantity=2 universally. Test missing load, unequal pair where required, absent support and wrong mode.",
+      "current_hold_reason": "per_machine_loading_configuration"
     },
     {
       "row": 53,
@@ -1738,7 +1769,8 @@
       "source_photo_check": "Сохранить условный маршрут: Два пригодных нижних выхода одновременно + 2 отдельные одиночные рукояти; независимость сопротивления не подтверждена.",
       "apply_eligible": false,
       "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
-      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+      "next_step": "Verify two independently usable lower (53) or upper (54) cable exits at the same time and sufficient range. Two individual single handles already exist, but enabling two-exit mode requires physical evidence. Test two distinct handles passes, one handle fails, and station with one usable exit fails.",
+      "current_hold_reason": "independent_dual_cable_exits"
     },
     {
       "row": 54,
@@ -1789,7 +1821,8 @@
       "source_photo_check": "Сохранить условный маршрут: Два пригодных верхних выхода одновременно + 2 отдельные одиночные рукояти; независимость сопротивления не подтверждена.",
       "apply_eligible": false,
       "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
-      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+      "next_step": "Verify two independently usable lower (53) or upper (54) cable exits at the same time and sufficient range. Two individual single handles already exist, but enabling two-exit mode requires physical evidence. Test two distinct handles passes, one handle fails, and station with one usable exit fails.",
+      "current_hold_reason": "independent_dual_cable_exits"
     },
     {
       "row": 55,
@@ -1800,7 +1833,7 @@
       "mode_id": "cable_shoulder_extension",
       "route": "conditional",
       "owner_attested": true,
-      "production_activated": false,
+      "production_activated": true,
       "blockers": [
         "atomic_accessory_inventory_and_canonical_profiles_absent"
       ],
@@ -1840,7 +1873,8 @@
       "source_photo_check": "Сохранить условный маршрут: Верхний выход + 1 подходящая рукоять для хвата сверху.",
       "apply_eligible": false,
       "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
-      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+      "next_step": "Completed; preserve historical review evidence.",
+      "production_result": "confirmed_partial_runtime_verified"
     },
     {
       "row": 56,
@@ -1851,7 +1885,7 @@
       "mode_id": "cable_shoulder_abduction",
       "route": "conditional",
       "owner_attested": true,
-      "production_activated": false,
+      "production_activated": true,
       "blockers": [
         "atomic_accessory_inventory_and_canonical_profiles_absent"
       ],
@@ -1891,7 +1925,8 @@
       "source_photo_check": "Сохранить условный маршрут: Нижний выход + 1 одиночная рукоять.",
       "apply_eligible": false,
       "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
-      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+      "next_step": "Completed; preserve historical review evidence.",
+      "production_result": "confirmed_partial_runtime_verified"
     },
     {
       "row": 57,
@@ -1902,7 +1937,7 @@
       "mode_id": "cable_elbow_extension",
       "route": "conditional",
       "owner_attested": true,
-      "production_activated": false,
+      "production_activated": true,
       "blockers": [
         "atomic_accessory_inventory_and_canonical_profiles_absent"
       ],
@@ -1942,7 +1977,8 @@
       "source_photo_check": "Сохранить условный маршрут: Верхний выход + 1 прямая рукоять.",
       "apply_eligible": false,
       "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
-      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+      "next_step": "Completed; preserve historical review evidence.",
+      "production_result": "confirmed_partial_runtime_verified"
     },
     {
       "row": 58,
@@ -1953,7 +1989,7 @@
       "mode_id": "cable_elbow_extension",
       "route": "conditional",
       "owner_attested": true,
-      "production_activated": false,
+      "production_activated": true,
       "blockers": [
         "atomic_accessory_inventory_and_canonical_profiles_absent"
       ],
@@ -1993,7 +2029,8 @@
       "source_photo_check": "Сохранить условный маршрут: Верхний выход + 1 канатная рукоять.",
       "apply_eligible": false,
       "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
-      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+      "next_step": "Completed; preserve historical review evidence.",
+      "production_result": "confirmed_partial_runtime_verified"
     },
     {
       "row": 59,
@@ -2004,7 +2041,7 @@
       "mode_id": "cable_elbow_extension",
       "route": "conditional",
       "owner_attested": true,
-      "production_activated": false,
+      "production_activated": true,
       "blockers": [
         "atomic_accessory_inventory_and_canonical_profiles_absent"
       ],
@@ -2044,7 +2081,8 @@
       "source_photo_check": "Сохранить условный маршрут: Подходящая линия троса + 1 канатная рукоять + пространство для стойки спиной к блоку.",
       "apply_eligible": false,
       "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
-      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+      "next_step": "Completed; preserve historical review evidence.",
+      "production_result": "confirmed_partial_runtime_verified"
     },
     {
       "row": 60,
@@ -2055,7 +2093,7 @@
       "mode_id": "cable_trunk_flexion",
       "route": "conditional",
       "owner_attested": true,
-      "production_activated": false,
+      "production_activated": true,
       "blockers": [
         "atomic_accessory_inventory_and_canonical_profiles_absent"
       ],
@@ -2095,7 +2133,8 @@
       "source_photo_check": "Сохранить условный маршрут: Верхний выход + 1 канатная рукоять.",
       "apply_eligible": false,
       "hold_reason": "atomic_accessory_inventory_and_canonical_profiles_absent",
-      "next_step": "inventory individual accessory items, confirm canonical typed groups and resolve placeholders"
+      "next_step": "Completed; preserve historical review evidence.",
+      "production_result": "confirmed_partial_runtime_verified"
     }
   ],
   "test_gate": [
@@ -2120,5 +2159,1906 @@
     "compatibility_needs_review": 39,
     "new_apply_eligible_not_recomputed": true
   },
-  "note_followup": "Historical blockers in individual rows refer to original review. Atomic records are now present; canonical accessory profiles and verified matching characteristics, loading interfaces and legacy migration remain to be prepared. No new compatibility Apply yet."
+  "note_followup": "Historical counts and blockers are preserved as snapshots. Current production confirmed 27/55; remaining_28_plan is authoritative for the next Preview. No further eligibility until specific evidence.",
+  "current_counts": {
+    "confirmed": 27,
+    "remaining": 28,
+    "legacy": 3,
+    "loading": 13,
+    "individual_ez": 2,
+    "bench": 6,
+    "rack_fit": 2,
+    "dual_cable": 2,
+    "new_apply_eligible": 0
+  },
+  "production_evidence_latest": {
+    "date": "2026-12-30",
+    "source_commit": "e8ffda89bc8a683ae639618105aac035d3b93655",
+    "source_blob": "1c59a5dd2dea569752ad9446c2eebb596406fc36",
+    "runtime_baseline": "9dc244094066282b5f9572ab969919bae7ec65e8",
+    "ci": [
+      52827470267,
+      52827470413
+    ],
+    "backup": {
+      "run": 52729595349,
+      "job": 163531536017,
+      "attempt": 3,
+      "id": "20261230T195703Z-de6b1dca2b46",
+      "kind": "full",
+      "checksums_verified_by_apply": true
+    },
+    "script": "private .lift-release-backups/issue227-accessory-11-20261230.php",
+    "script_sha256": "e89a82d0acfaed8fbaf22c74e5baa335d217af44afd301fa8e3a1500621c793d",
+    "preview": "PREVIEW_OK rows=11 profiles=10 mappings=155 configs=155 sets=11 groups=22 legacy_removals=0",
+    "apply": "APPLY_COMMITTED",
+    "runtime": "RUNTIME_MATCHES=27 MANAGED=27",
+    "independent_read_only": "VERIFY_OK",
+    "applied_rows": [
+      13,
+      15,
+      16,
+      17,
+      18,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60
+    ],
+    "allocated_witnesses": {
+      "13": [
+        "boomerang-013",
+        "boomerang-db-500-2"
+      ],
+      "15": [
+        "boomerang-016",
+        "boomerang-handle-wide"
+      ],
+      "16": [
+        "boomerang-016",
+        "boomerang-handle-wide"
+      ],
+      "17": [
+        "boomerang-016",
+        "boomerang-handle-neutral"
+      ],
+      "18": [
+        "boomerang-016",
+        "boomerang-handle-single-2"
+      ],
+      "55": [
+        "boomerang-028",
+        "boomerang-handle-straight"
+      ],
+      "56": [
+        "boomerang-028",
+        "boomerang-handle-single-2"
+      ],
+      "57": [
+        "boomerang-028",
+        "boomerang-handle-straight"
+      ],
+      "58": [
+        "boomerang-028",
+        "boomerang-handle-rope"
+      ],
+      "59": [
+        "boomerang-028",
+        "boomerang-handle-rope"
+      ],
+      "60": [
+        "boomerang-028",
+        "boomerang-handle-rope"
+      ]
+    },
+    "counts": {
+      "profiles_active": 31,
+      "revisions_approved": 31,
+      "modes_approved": 49,
+      "local_links": 176,
+      "local_confirmed": 166,
+      "local_needs_review": 10,
+      "mode_configs": 194,
+      "enabled": 173,
+      "disabled": 21,
+      "compatibility_total": 55,
+      "confirmed_strong": 12,
+      "confirmed_partial": 15,
+      "needs_review_unknown": 28,
+      "approved_sets": 15,
+      "typed_groups": 26,
+      "equipment_cards": 192,
+      "instance_rows": 194,
+      "present_instances": 192
+    },
+    "no_schema_ui_inventory_or_cicd_changes": true,
+    "previous_16_matches_unchanged": true,
+    "legacy_pairs_for_11_preserved": true,
+    "notes": "Independent runtime verifies one valid allocated witness per exercise, not every interchangeable item. Athlete UI not checked in this operation. Nine rack bars remain unclassified."
+  },
+  "remaining_28_plan": {
+    "status": "prepared_for_specific_evidence_not_apply",
+    "groups": [
+      {
+        "rows": [
+          1,
+          2,
+          5
+        ],
+        "gate": "legacy_availability_diff",
+        "next": "Reconcile exact five legacy pair removals against authoritative exercise semantics and existing physical modes; preserve current availability until a replacement route is reviewed. Preview per exercise across all verified machines, not just target rows; require zero unintended removals. No direct-route bypass for approved compound sets."
+      },
+      {
+        "rows": [
+          4,
+          6,
+          14,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          47,
+          49,
+          51,
+          52
+        ],
+        "gate": "per_machine_loading_configuration",
+        "next": "For each machine confirm number and position of loading posts, retention/stop arrangement, compatible standard discs and minimum physical quantity; confirm whether equal-weight pair is required or single loading point. Preserve source movement trajectory, stops, posture, bench (rows 28,29,31) and space checks. Use 105 existing individual discs; never assume quantity=2 universally. Test missing load, unequal pair where required, absent support and wrong mode."
+      },
+      {
+        "rows": [
+          12,
+          25
+        ],
+        "gate": "individual_ez_bar_identification",
+        "next": "Assign one or more exact rack-bar IDs to EZ geometry, confirm whether loadable or fixed; use existing separate plates and two collars only for a compatible loadable bar; retain bench flat/stability requirement for row 25. No aggregate 015 or guessed dimensions. Test wrong bar class, missing collar/plate, and absent bench."
+      },
+      {
+        "rows": [
+          19,
+          20,
+          21,
+          22,
+          23,
+          24
+        ],
+        "gate": "bench_actual_modes",
+        "next": "Confirm boomerang-017 flat, approximately 30°, 45–60°, near upright, stable support and locked adjustment as applicable; no invented numeric angles. Reuse 38 atomic dumbbells; require two distinct equal-weight items for two-handed exercises, one for unilateral row. Test one item, unmatched weights, unconfirmed bench mode and missing support."
+      },
+      {
+        "rows": [
+          45,
+          46
+        ],
+        "gate": "rack_safe_bar_configuration",
+        "next": "Identify a specific rack-safe straight bar among three confirmed items; verify length and stop/holder clearance, safe placement, narrow grip (46), compatible two collars and plates for loaded variant. Standard bar attestation does not establish rack fit. Test absence of bar, collars, discs or proper support."
+      },
+      {
+        "rows": [
+          53,
+          54
+        ],
+        "gate": "independent_dual_cable_exits",
+        "next": "Verify two independently usable lower (53) or upper (54) cable exits at the same time and sufficient range. Two individual single handles already exist, but enabling two-exit mode requires physical evidence. Test two distinct handles passes, one handle fails, and station with one usable exit fails."
+      }
+    ],
+    "rows": [
+      {
+        "row": 1,
+        "exercise_id": "default-chest-press",
+        "equipment_id": "boomerang-005",
+        "profile_id": "capability_multi_press",
+        "profile_revision": 1,
+        "mode_id": "horizontal_press",
+        "route": "direct",
+        "owner_attested": true,
+        "production_activated": false,
+        "blockers": [],
+        "sets": [],
+        "source_physical_check": "Рабочая траектория вперёд на уровне груди; опора спины. Отдельно проверить положение рычагов для этого режима.",
+        "source_exercise_check": "Рабочая траектория вперёд на уровне груди; опора спины. Отдельно проверить положение рычагов для этого режима.",
+        "source_photo_check": "Заводская схема Chest Press видна на IMG_0046; проверить ход относительно туловища и настройку опоры, не переносить положение рычагов из других режимов.",
+        "proposed_stage": "held",
+        "hold_reasons": [
+          "legacy removal unresolved"
+        ],
+        "next_gate": "legacy_availability_diff",
+        "next_step": "Reconcile exact five legacy pair removals against authoritative exercise semantics and existing physical modes; preserve current availability until a replacement route is reviewed. Preview per exercise across all verified machines, not just target rows; require zero unintended removals. No direct-route bypass for approved compound sets.",
+        "apply_eligible": false
+      },
+      {
+        "row": 2,
+        "exercise_id": "gym-lever-incline-press",
+        "equipment_id": "boomerang-005",
+        "profile_id": "capability_multi_press",
+        "profile_revision": 1,
+        "mode_id": "incline_press",
+        "route": "conditional",
+        "owner_attested": true,
+        "production_activated": false,
+        "blockers": [],
+        "sets": [
+          {
+            "set_id": "boomerang-row-2-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "multi_press",
+                "profile_id": "capability_multi_press",
+                "profile_revision": 1,
+                "mode_id": "incline_press",
+                "quantity": 1,
+                "configuration_json": {}
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": false,
+            "proposed_not_approved": true
+          }
+        ],
+        "source_physical_check": "Карточка мультижима не доказывает восходящую траекторию. Фото/инструкция конкретного положения рычагов и спинки.",
+        "source_exercise_check": "Карточка мультижима не доказывает восходящую траекторию. Фото/инструкция конкретного положения рычагов и спинки.",
+        "source_photo_check": "Предложить пересмотр hold: IMG_0046 показывает заводской Incline Press; физически проверить настройку, восходящий ход относительно туловища и совпадение с техникой. До решения hold.",
+        "proposed_stage": "held",
+        "hold_reasons": [
+          "legacy removal unresolved"
+        ],
+        "next_gate": "legacy_availability_diff",
+        "next_step": "Reconcile exact five legacy pair removals against authoritative exercise semantics and existing physical modes; preserve current availability until a replacement route is reviewed. Preview per exercise across all verified machines, not just target rows; require zero unintended removals. No direct-route bypass for approved compound sets.",
+        "apply_eligible": false
+      },
+      {
+        "row": 4,
+        "exercise_id": "gym-linear-chest-supported-row",
+        "equipment_id": "boomerang-006",
+        "profile_id": "capability_chest_supported_linear_row",
+        "profile_revision": 1,
+        "mode_id": "chest_supported_horizontal_row",
+        "route": "conditional",
+        "owner_attested": true,
+        "production_activated": false,
+        "blockers": [
+          "loading_item_types_and_quantities_unresolved"
+        ],
+        "sets": [
+          {
+            "set_id": "boomerang-row-4-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "chest_supported_linear_row",
+                "profile_id": "capability_chest_supported_linear_row",
+                "profile_revision": 1,
+                "mode_id": "chest_supported_horizontal_row",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": true,
+            "proposed_not_approved": true
+          }
+        ],
+        "source_physical_check": "Платформа, нагрудная опора, линейный ход рукоятей к туловищу, направление каретки; отдельно проверить совместимые диски для нагруженного варианта.",
+        "source_exercise_check": "Платформа, нагрудная опора, линейный ход рукоятей к туловищу, направление каретки; отдельно проверить совместимые диски для нагруженного варианта.",
+        "source_photo_check": "Сохранить условный маршрут: Платформа, нагрудная опора, линейный ход рукоятей к туловищу, направление каретки; отдельно проверить совместимые диски для нагруженного варианта.",
+        "proposed_stage": "held",
+        "hold_reasons": [
+          "loading interface owner-attested standard but per-machine minimum quantity/retention not verified; proposed pair is not an approved value"
+        ],
+        "next_gate": "per_machine_loading_configuration",
+        "next_step": "For each machine confirm number and position of loading posts, retention/stop arrangement, compatible standard discs and minimum physical quantity; confirm whether equal-weight pair is required or single loading point. Preserve source movement trajectory, stops, posture, bench (rows 28,29,31) and space checks. Use 105 existing individual discs; never assume quantity=2 universally. Test missing load, unequal pair where required, absent support and wrong mode.",
+        "apply_eligible": false
+      },
+      {
+        "row": 5,
+        "exercise_id": "default-chest-press",
+        "equipment_id": "boomerang-007",
+        "profile_id": "capability_seated_chest_press",
+        "profile_revision": 1,
+        "mode_id": "seated_chest_press",
+        "route": "direct",
+        "owner_attested": true,
+        "production_activated": false,
+        "blockers": [],
+        "sets": [],
+        "source_physical_check": "Рукояти на середине груди и опора спины; проверить фактический ход вперёд.",
+        "source_exercise_check": "Рукояти на середине груди и опора спины; проверить фактический ход вперёд.",
+        "source_photo_check": "Проверить конфигурацию и представить на ручное решение: Рукояти на середине груди и опора спины; проверить фактический ход вперёд.",
+        "proposed_stage": "held",
+        "hold_reasons": [
+          "legacy removal unresolved"
+        ],
+        "next_gate": "legacy_availability_diff",
+        "next_step": "Reconcile exact five legacy pair removals against authoritative exercise semantics and existing physical modes; preserve current availability until a replacement route is reviewed. Preview per exercise across all verified machines, not just target rows; require zero unintended removals. No direct-route bypass for approved compound sets.",
+        "apply_eligible": false
+      },
+      {
+        "row": 6,
+        "exercise_id": "gym-lever-pullover",
+        "equipment_id": "boomerang-008",
+        "profile_id": "capability_lever_pullover",
+        "profile_revision": 1,
+        "mode_id": "lever_pullover",
+        "route": "conditional",
+        "owner_attested": true,
+        "production_activated": false,
+        "blockers": [
+          "loading_item_types_and_quantities_unresolved"
+        ],
+        "sets": [
+          {
+            "set_id": "boomerang-row-6-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "lever_pullover",
+                "profile_id": "capability_lever_pullover",
+                "profile_revision": 1,
+                "mode_id": "lever_pullover",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": true,
+            "proposed_not_approved": true
+          }
+        ],
+        "source_physical_check": "Локтевые упоры, пояс, дуга движения плеча к туловищу; отдельно проверить диски для нагруженного варианта.",
+        "source_exercise_check": "Локтевые упоры, пояс, дуга движения плеча к туловищу; отдельно проверить диски для нагруженного варианта.",
+        "source_photo_check": "Сохранить условный маршрут: Локтевые упоры, пояс, дуга движения плеча к туловищу; отдельно проверить диски для нагруженного варианта.",
+        "proposed_stage": "held",
+        "hold_reasons": [
+          "loading interface owner-attested standard but per-machine minimum quantity/retention not verified; proposed pair is not an approved value"
+        ],
+        "next_gate": "per_machine_loading_configuration",
+        "next_step": "For each machine confirm number and position of loading posts, retention/stop arrangement, compatible standard discs and minimum physical quantity; confirm whether equal-weight pair is required or single loading point. Preserve source movement trajectory, stops, posture, bench (rows 28,29,31) and space checks. Use 105 existing individual discs; never assume quantity=2 universally. Test missing load, unequal pair where required, absent support and wrong mode.",
+        "apply_eligible": false
+      },
+      {
+        "row": 12,
+        "exercise_id": "default-preacher-curl",
+        "equipment_id": "boomerang-013",
+        "profile_id": "capability_preacher_curl_bench",
+        "profile_revision": 1,
+        "mode_id": "preacher_curl_support",
+        "route": "conditional",
+        "owner_attested": true,
+        "production_activated": false,
+        "blockers": [
+          "atomic_accessory_inventory_and_canonical_profiles_absent"
+        ],
+        "sets": [
+          {
+            "set_id": "boomerang-row-12-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "support",
+                "equipment_class": "preacher_curl_bench",
+                "profile_id": "capability_preacher_curl_bench",
+                "profile_revision": 1,
+                "mode_id": "preacher_curl_support",
+                "quantity": 1,
+                "configuration_json": {}
+              }
+            ],
+            "unresolved_accessory_groups": [
+              {
+                "concept": "fixed_ez_bar",
+                "quantity": 1,
+                "configuration_json": {},
+                "equipment_role": null,
+                "equipment_class": null,
+                "profile_id": null,
+                "profile_revision": null,
+                "mode_id": null
+              }
+            ],
+            "loaded_variant_review": false,
+            "proposed_not_approved": true
+          },
+          {
+            "set_id": "boomerang-row-12-2",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "support",
+                "equipment_class": "preacher_curl_bench",
+                "profile_id": "capability_preacher_curl_bench",
+                "profile_revision": 1,
+                "mode_id": "preacher_curl_support",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              },
+              {
+                "equipment_role": "accessory",
+                "equipment_class": "standard_bar_collar",
+                "profile_id": "capability_standard_bar_collar",
+                "profile_revision": 1,
+                "mode_id": "securing",
+                "quantity": 2,
+                "configuration_json": {}
+              }
+            ],
+            "unresolved_accessory_groups": [
+              {
+                "concept": "ez_bar",
+                "quantity": 1,
+                "configuration_json": {},
+                "equipment_role": null,
+                "equipment_class": null,
+                "profile_id": null,
+                "profile_revision": null,
+                "mode_id": null
+              }
+            ],
+            "loaded_variant_review": false,
+            "proposed_not_approved": true
+          }
+        ],
+        "source_physical_check": "Упор плеча и регулируемое сиденье; требуется отдельный источник сопротивления согласно технике.",
+        "source_exercise_check": "1 скамья Скотта + 1 подходящая EZ-штанга (либо отдельный EZ-гриф с подтверждёнными совместимыми дисками и замками для нагруженного варианта).",
+        "source_photo_check": "Сохранить условный маршрут: 1 скамья Скотта + 1 подходящая EZ-штанга (либо отдельный EZ-гриф с подтверждёнными совместимыми дисками и замками для нагруженного варианта).",
+        "proposed_stage": "held",
+        "hold_reasons": [
+          "individual EZ bar on rack not assigned; aggregate 015 excluded; fixed EZ alternative unavailable"
+        ],
+        "next_gate": "individual_ez_bar_identification",
+        "next_step": "Assign one or more exact rack-bar IDs to EZ geometry, confirm whether loadable or fixed; use existing separate plates and two collars only for a compatible loadable bar; retain bench flat/stability requirement for row 25. No aggregate 015 or guessed dimensions. Test wrong bar class, missing collar/plate, and absent bench.",
+        "apply_eligible": false
+      },
+      {
+        "row": 14,
+        "exercise_id": "default-hack-squat",
+        "equipment_id": "boomerang-014",
+        "profile_id": "capability_hack_squat",
+        "profile_revision": 1,
+        "mode_id": "hack_squat",
+        "route": "conditional",
+        "owner_attested": true,
+        "production_activated": false,
+        "blockers": [
+          "loading_item_types_and_quantities_unresolved"
+        ],
+        "sets": [
+          {
+            "set_id": "boomerang-row-14-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "hack_squat",
+                "profile_id": "capability_hack_squat",
+                "profile_revision": 1,
+                "mode_id": "hack_squat",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": true,
+            "proposed_not_approved": true
+          }
+        ],
+        "source_physical_check": "Плечевые и спинные упоры, платформа, ход каретки, стопоры; диски для нагруженного варианта отдельно.",
+        "source_exercise_check": "Плечевые и спинные упоры, платформа, ход каретки, стопоры; диски для нагруженного варианта отдельно.",
+        "source_photo_check": "Сохранить условный маршрут: Плечевые и спинные упоры, платформа, ход каретки, стопоры; диски для нагруженного варианта отдельно.",
+        "proposed_stage": "held",
+        "hold_reasons": [
+          "loading interface owner-attested standard but per-machine minimum quantity/retention not verified; proposed pair is not an approved value"
+        ],
+        "next_gate": "per_machine_loading_configuration",
+        "next_step": "For each machine confirm number and position of loading posts, retention/stop arrangement, compatible standard discs and minimum physical quantity; confirm whether equal-weight pair is required or single loading point. Preserve source movement trajectory, stops, posture, bench (rows 28,29,31) and space checks. Use 105 existing individual discs; never assume quantity=2 universally. Test missing load, unequal pair where required, absent support and wrong mode.",
+        "apply_eligible": false
+      },
+      {
+        "row": 19,
+        "exercise_id": "default-dumbbell-bench",
+        "equipment_id": "boomerang-017",
+        "profile_id": "capability_adjustable_bench",
+        "profile_revision": 1,
+        "mode_id": "adjustable_bench_flat_support",
+        "route": "conditional",
+        "owner_attested": true,
+        "production_activated": false,
+        "blockers": [
+          "atomic_accessory_inventory_and_canonical_profiles_absent"
+        ],
+        "sets": [
+          {
+            "set_id": "boomerang-row-19-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "support",
+                "equipment_class": "adjustable_bench",
+                "profile_id": "capability_adjustable_bench",
+                "profile_revision": 1,
+                "mode_id": "adjustable_bench_flat_support",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "dumbbell",
+                "profile_id": "capability_dumbbell",
+                "profile_revision": 1,
+                "mode_id": "free_weight",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": false,
+            "proposed_not_approved": true
+          }
+        ],
+        "source_physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
+        "source_exercise_check": "1 горизонтальная скамья + 2 отдельные гантели, подходящие как пара.",
+        "source_photo_check": "Сохранить условный маршрут: 1 горизонтальная скамья + 2 отдельные гантели, подходящие как пара.",
+        "proposed_stage": "held",
+        "hold_reasons": [
+          "production boomerang-017 explicitly notes angles unconfirmed; retain passage and stability checks"
+        ],
+        "next_gate": "bench_actual_modes",
+        "next_step": "Confirm boomerang-017 flat, approximately 30°, 45–60°, near upright, stable support and locked adjustment as applicable; no invented numeric angles. Reuse 38 atomic dumbbells; require two distinct equal-weight items for two-handed exercises, one for unilateral row. Test one item, unmatched weights, unconfirmed bench mode and missing support.",
+        "apply_eligible": false
+      },
+      {
+        "row": 20,
+        "exercise_id": "default-incline-dumbbell",
+        "equipment_id": "boomerang-017",
+        "profile_id": "capability_adjustable_bench",
+        "profile_revision": 1,
+        "mode_id": "adjustable_bench_incline_support",
+        "route": "conditional",
+        "owner_attested": true,
+        "production_activated": false,
+        "blockers": [
+          "atomic_accessory_inventory_and_canonical_profiles_absent"
+        ],
+        "sets": [
+          {
+            "set_id": "boomerang-row-20-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "support",
+                "equipment_class": "adjustable_bench",
+                "profile_id": "capability_adjustable_bench",
+                "profile_revision": 1,
+                "mode_id": "adjustable_bench_incline_support",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "dumbbell",
+                "profile_id": "capability_dumbbell",
+                "profile_revision": 1,
+                "mode_id": "free_weight",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": false,
+            "proposed_not_approved": true
+          }
+        ],
+        "source_physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
+        "source_exercise_check": "1 скамья с подтверждённым наклоном около 30° + 2 отдельные подходящие гантели.",
+        "source_photo_check": "Сохранить условный маршрут: 1 скамья с подтверждённым наклоном около 30° + 2 отдельные подходящие гантели.",
+        "proposed_stage": "held",
+        "hold_reasons": [
+          "production boomerang-017 explicitly notes angles unconfirmed; retain passage and stability checks"
+        ],
+        "next_gate": "bench_actual_modes",
+        "next_step": "Confirm boomerang-017 flat, approximately 30°, 45–60°, near upright, stable support and locked adjustment as applicable; no invented numeric angles. Reuse 38 atomic dumbbells; require two distinct equal-weight items for two-handed exercises, one for unilateral row. Test one item, unmatched weights, unconfirmed bench mode and missing support.",
+        "apply_eligible": false
+      },
+      {
+        "row": 21,
+        "exercise_id": "default-dumbbell-fly",
+        "equipment_id": "boomerang-017",
+        "profile_id": "capability_adjustable_bench",
+        "profile_revision": 1,
+        "mode_id": "adjustable_bench_flat_support",
+        "route": "conditional",
+        "owner_attested": true,
+        "production_activated": false,
+        "blockers": [
+          "atomic_accessory_inventory_and_canonical_profiles_absent"
+        ],
+        "sets": [
+          {
+            "set_id": "boomerang-row-21-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "support",
+                "equipment_class": "adjustable_bench",
+                "profile_id": "capability_adjustable_bench",
+                "profile_revision": 1,
+                "mode_id": "adjustable_bench_flat_support",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "dumbbell",
+                "profile_id": "capability_dumbbell",
+                "profile_revision": 1,
+                "mode_id": "free_weight",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": false,
+            "proposed_not_approved": true
+          }
+        ],
+        "source_physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
+        "source_exercise_check": "1 горизонтальная скамья + 2 отдельные подходящие гантели.",
+        "source_photo_check": "Сохранить условный маршрут: 1 горизонтальная скамья + 2 отдельные подходящие гантели.",
+        "proposed_stage": "held",
+        "hold_reasons": [
+          "production boomerang-017 explicitly notes angles unconfirmed; retain passage and stability checks"
+        ],
+        "next_gate": "bench_actual_modes",
+        "next_step": "Confirm boomerang-017 flat, approximately 30°, 45–60°, near upright, stable support and locked adjustment as applicable; no invented numeric angles. Reuse 38 atomic dumbbells; require two distinct equal-weight items for two-handed exercises, one for unilateral row. Test one item, unmatched weights, unconfirmed bench mode and missing support.",
+        "apply_eligible": false
+      },
+      {
+        "row": 22,
+        "exercise_id": "default-dumbbell-row",
+        "equipment_id": "boomerang-017",
+        "profile_id": "capability_adjustable_bench",
+        "profile_revision": 1,
+        "mode_id": "adjustable_bench_stable_support",
+        "route": "conditional",
+        "owner_attested": true,
+        "production_activated": false,
+        "blockers": [
+          "atomic_accessory_inventory_and_canonical_profiles_absent"
+        ],
+        "sets": [
+          {
+            "set_id": "boomerang-row-22-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "support",
+                "equipment_class": "adjustable_bench",
+                "profile_id": "capability_adjustable_bench",
+                "profile_revision": 1,
+                "mode_id": "adjustable_bench_stable_support",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "dumbbell",
+                "profile_id": "capability_dumbbell",
+                "profile_revision": 1,
+                "mode_id": "free_weight",
+                "quantity": 1,
+                "configuration_json": {}
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": false,
+            "proposed_not_approved": true
+          }
+        ],
+        "source_physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
+        "source_exercise_check": "1 устойчивая скамья + 1 гантель.",
+        "source_photo_check": "Сохранить условный маршрут: 1 устойчивая скамья + 1 гантель.",
+        "proposed_stage": "held",
+        "hold_reasons": [
+          "production boomerang-017 explicitly notes angles unconfirmed; retain passage and stability checks"
+        ],
+        "next_gate": "bench_actual_modes",
+        "next_step": "Confirm boomerang-017 flat, approximately 30°, 45–60°, near upright, stable support and locked adjustment as applicable; no invented numeric angles. Reuse 38 atomic dumbbells; require two distinct equal-weight items for two-handed exercises, one for unilateral row. Test one item, unmatched weights, unconfirmed bench mode and missing support.",
+        "apply_eligible": false
+      },
+      {
+        "row": 23,
+        "exercise_id": "default-seated-dumbbell-press",
+        "equipment_id": "boomerang-017",
+        "profile_id": "capability_adjustable_bench",
+        "profile_revision": 1,
+        "mode_id": "adjustable_bench_upright_support",
+        "route": "conditional",
+        "owner_attested": true,
+        "production_activated": false,
+        "blockers": [
+          "atomic_accessory_inventory_and_canonical_profiles_absent"
+        ],
+        "sets": [
+          {
+            "set_id": "boomerang-row-23-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "support",
+                "equipment_class": "adjustable_bench",
+                "profile_id": "capability_adjustable_bench",
+                "profile_revision": 1,
+                "mode_id": "adjustable_bench_upright_support",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "dumbbell",
+                "profile_id": "capability_dumbbell",
+                "profile_revision": 1,
+                "mode_id": "free_weight",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": false,
+            "proposed_not_approved": true
+          }
+        ],
+        "source_physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
+        "source_exercise_check": "1 скамья с почти вертикальной спинкой + 2 отдельные подходящие гантели.",
+        "source_photo_check": "Сохранить условный маршрут: 1 скамья с почти вертикальной спинкой + 2 отдельные подходящие гантели.",
+        "proposed_stage": "held",
+        "hold_reasons": [
+          "production boomerang-017 explicitly notes angles unconfirmed; retain passage and stability checks"
+        ],
+        "next_gate": "bench_actual_modes",
+        "next_step": "Confirm boomerang-017 flat, approximately 30°, 45–60°, near upright, stable support and locked adjustment as applicable; no invented numeric angles. Reuse 38 atomic dumbbells; require two distinct equal-weight items for two-handed exercises, one for unilateral row. Test one item, unmatched weights, unconfirmed bench mode and missing support.",
+        "apply_eligible": false
+      },
+      {
+        "row": 24,
+        "exercise_id": "default-incline-dumbbell-curl",
+        "equipment_id": "boomerang-017",
+        "profile_id": "capability_adjustable_bench",
+        "profile_revision": 1,
+        "mode_id": "adjustable_bench_incline_support",
+        "route": "conditional",
+        "owner_attested": true,
+        "production_activated": false,
+        "blockers": [
+          "atomic_accessory_inventory_and_canonical_profiles_absent"
+        ],
+        "sets": [
+          {
+            "set_id": "boomerang-row-24-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "support",
+                "equipment_class": "adjustable_bench",
+                "profile_id": "capability_adjustable_bench",
+                "profile_revision": 1,
+                "mode_id": "adjustable_bench_incline_support",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "dumbbell",
+                "profile_id": "capability_dumbbell",
+                "profile_revision": 1,
+                "mode_id": "free_weight",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": false,
+            "proposed_not_approved": true
+          }
+        ],
+        "source_physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
+        "source_exercise_check": "1 скамья с подтверждённым диапазоном 45–60° + 2 отдельные гантели для описанного двуручного варианта.",
+        "source_photo_check": "Сохранить условный маршрут: 1 скамья с подтверждённым диапазоном 45–60° + 2 отдельные гантели для описанного двуручного варианта.",
+        "proposed_stage": "held",
+        "hold_reasons": [
+          "production boomerang-017 explicitly notes angles unconfirmed; retain passage and stability checks"
+        ],
+        "next_gate": "bench_actual_modes",
+        "next_step": "Confirm boomerang-017 flat, approximately 30°, 45–60°, near upright, stable support and locked adjustment as applicable; no invented numeric angles. Reuse 38 atomic dumbbells; require two distinct equal-weight items for two-handed exercises, one for unilateral row. Test one item, unmatched weights, unconfirmed bench mode and missing support.",
+        "apply_eligible": false
+      },
+      {
+        "row": 25,
+        "exercise_id": "default-skullcrusher",
+        "equipment_id": "boomerang-017",
+        "profile_id": "capability_adjustable_bench",
+        "profile_revision": 1,
+        "mode_id": "adjustable_bench_flat_support",
+        "route": "conditional",
+        "owner_attested": true,
+        "production_activated": false,
+        "blockers": [
+          "atomic_accessory_inventory_and_canonical_profiles_absent"
+        ],
+        "sets": [
+          {
+            "set_id": "boomerang-row-25-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "support",
+                "equipment_class": "adjustable_bench",
+                "profile_id": "capability_adjustable_bench",
+                "profile_revision": 1,
+                "mode_id": "adjustable_bench_flat_support",
+                "quantity": 1,
+                "configuration_json": {}
+              }
+            ],
+            "unresolved_accessory_groups": [
+              {
+                "concept": "fixed_ez_bar",
+                "quantity": 1,
+                "configuration_json": {},
+                "equipment_role": null,
+                "equipment_class": null,
+                "profile_id": null,
+                "profile_revision": null,
+                "mode_id": null
+              }
+            ],
+            "loaded_variant_review": false,
+            "proposed_not_approved": true
+          },
+          {
+            "set_id": "boomerang-row-25-2",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "support",
+                "equipment_class": "adjustable_bench",
+                "profile_id": "capability_adjustable_bench",
+                "profile_revision": 1,
+                "mode_id": "adjustable_bench_flat_support",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              },
+              {
+                "equipment_role": "accessory",
+                "equipment_class": "standard_bar_collar",
+                "profile_id": "capability_standard_bar_collar",
+                "profile_revision": 1,
+                "mode_id": "securing",
+                "quantity": 2,
+                "configuration_json": {}
+              }
+            ],
+            "unresolved_accessory_groups": [
+              {
+                "concept": "ez_bar",
+                "quantity": 1,
+                "configuration_json": {},
+                "equipment_role": null,
+                "equipment_class": null,
+                "profile_id": null,
+                "profile_revision": null,
+                "mode_id": null
+              }
+            ],
+            "loaded_variant_review": false,
+            "proposed_not_approved": true
+          }
+        ],
+        "source_physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
+        "source_exercise_check": "1 горизонтальная скамья + 1 подходящая EZ-штанга либо EZ-гриф с соответствующими дисками/замками при нагрузке; не считать агрегат 015 доступным грифом.",
+        "source_photo_check": "Сохранить условный маршрут: 1 горизонтальная скамья + 1 подходящая EZ-штанга либо EZ-гриф с соответствующими дисками/замками при нагрузке; не считать агрегат 015 доступным грифом.",
+        "proposed_stage": "held",
+        "hold_reasons": [
+          "individual EZ bar on rack not assigned; aggregate 015 excluded; fixed EZ alternative unavailable"
+        ],
+        "next_gate": "individual_ez_bar_identification",
+        "next_step": "Assign one or more exact rack-bar IDs to EZ geometry, confirm whether loadable or fixed; use existing separate plates and two collars only for a compatible loadable bar; retain bench flat/stability requirement for row 25. No aggregate 015 or guessed dimensions. Test wrong bar class, missing collar/plate, and absent bench.",
+        "apply_eligible": false
+      },
+      {
+        "row": 28,
+        "exercise_id": "ext-bf79ab56edbe2ead7eb6",
+        "equipment_id": "boomerang-019",
+        "profile_id": "capability_smith_machine",
+        "profile_revision": 1,
+        "mode_id": "smith_horizontal_press",
+        "route": "conditional",
+        "owner_attested": true,
+        "production_activated": false,
+        "blockers": [
+          "loading_item_types_and_quantities_unresolved"
+        ],
+        "sets": [
+          {
+            "set_id": "boomerang-row-28-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "smith_machine",
+                "profile_id": "capability_smith_machine",
+                "profile_revision": 1,
+                "mode_id": "smith_horizontal_press",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "support",
+                "equipment_class": "adjustable_bench",
+                "profile_id": "capability_adjustable_bench",
+                "profile_revision": 1,
+                "mode_id": "adjustable_bench_flat_support",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": true,
+            "proposed_not_approved": true
+          }
+        ],
+        "source_physical_check": "Фиксированная траектория грифа и ограничители; отдельная горизонтальная скамья и совместимые диски при нагрузке.",
+        "source_exercise_check": "Фиксированная траектория грифа и ограничители; отдельная горизонтальная скамья и совместимые диски при нагрузке.",
+        "source_photo_check": "Сохранить условный маршрут: Фиксированная траектория грифа и ограничители; отдельная горизонтальная скамья и совместимые диски при нагрузке.",
+        "proposed_stage": "held",
+        "hold_reasons": [
+          "loading interface owner-attested standard but per-machine minimum quantity/retention not verified; proposed pair is not an approved value"
+        ],
+        "next_gate": "per_machine_loading_configuration",
+        "next_step": "For each machine confirm number and position of loading posts, retention/stop arrangement, compatible standard discs and minimum physical quantity; confirm whether equal-weight pair is required or single loading point. Preserve source movement trajectory, stops, posture, bench (rows 28,29,31) and space checks. Use 105 existing individual discs; never assume quantity=2 universally. Test missing load, unequal pair where required, absent support and wrong mode.",
+        "apply_eligible": false
+      },
+      {
+        "row": 29,
+        "exercise_id": "ext-f004d6751cf05b29e7a8",
+        "equipment_id": "boomerang-019",
+        "profile_id": "capability_smith_machine",
+        "profile_revision": 1,
+        "mode_id": "smith_incline_press",
+        "route": "conditional",
+        "owner_attested": true,
+        "production_activated": false,
+        "blockers": [
+          "loading_item_types_and_quantities_unresolved"
+        ],
+        "sets": [
+          {
+            "set_id": "boomerang-row-29-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "smith_machine",
+                "profile_id": "capability_smith_machine",
+                "profile_revision": 1,
+                "mode_id": "smith_incline_press",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "support",
+                "equipment_class": "adjustable_bench",
+                "profile_id": "capability_adjustable_bench",
+                "profile_revision": 1,
+                "mode_id": "adjustable_bench_incline_support",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": true,
+            "proposed_not_approved": true
+          }
+        ],
+        "source_physical_check": "Направляющие и ограничители; отдельная наклонная скамья подходящего угла и диски при нагрузке.",
+        "source_exercise_check": "Направляющие и ограничители; отдельная наклонная скамья подходящего угла и диски при нагрузке.",
+        "source_photo_check": "Сохранить условный маршрут: Направляющие и ограничители; отдельная наклонная скамья подходящего угла и диски при нагрузке.",
+        "proposed_stage": "held",
+        "hold_reasons": [
+          "loading interface owner-attested standard but per-machine minimum quantity/retention not verified; proposed pair is not an approved value"
+        ],
+        "next_gate": "per_machine_loading_configuration",
+        "next_step": "For each machine confirm number and position of loading posts, retention/stop arrangement, compatible standard discs and minimum physical quantity; confirm whether equal-weight pair is required or single loading point. Preserve source movement trajectory, stops, posture, bench (rows 28,29,31) and space checks. Use 105 existing individual discs; never assume quantity=2 universally. Test missing load, unequal pair where required, absent support and wrong mode.",
+        "apply_eligible": false
+      },
+      {
+        "row": 30,
+        "exercise_id": "ext-dfdc79caf76cced79ff6",
+        "equipment_id": "boomerang-019",
+        "profile_id": "capability_smith_machine",
+        "profile_revision": 1,
+        "mode_id": "smith_squat",
+        "route": "conditional",
+        "owner_attested": true,
+        "production_activated": false,
+        "blockers": [
+          "loading_item_types_and_quantities_unresolved"
+        ],
+        "sets": [
+          {
+            "set_id": "boomerang-row-30-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "smith_machine",
+                "profile_id": "capability_smith_machine",
+                "profile_revision": 1,
+                "mode_id": "smith_squat",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": true,
+            "proposed_not_approved": true
+          }
+        ],
+        "source_physical_check": "Гриф на направляющих, ход и стопоры, безопасная позиция стоп; отдельно диски при нагрузке.",
+        "source_exercise_check": "Гриф на направляющих, ход и стопоры, безопасная позиция стоп; отдельно диски при нагрузке.",
+        "source_photo_check": "Сохранить условный маршрут: Гриф на направляющих, ход и стопоры, безопасная позиция стоп; отдельно диски при нагрузке.",
+        "proposed_stage": "held",
+        "hold_reasons": [
+          "loading interface owner-attested standard but per-machine minimum quantity/retention not verified; proposed pair is not an approved value"
+        ],
+        "next_gate": "per_machine_loading_configuration",
+        "next_step": "For each machine confirm number and position of loading posts, retention/stop arrangement, compatible standard discs and minimum physical quantity; confirm whether equal-weight pair is required or single loading point. Preserve source movement trajectory, stops, posture, bench (rows 28,29,31) and space checks. Use 105 existing individual discs; never assume quantity=2 universally. Test missing load, unequal pair where required, absent support and wrong mode.",
+        "apply_eligible": false
+      },
+      {
+        "row": 31,
+        "exercise_id": "ext-e8e7eba9407529011c43",
+        "equipment_id": "boomerang-019",
+        "profile_id": "capability_smith_machine",
+        "profile_revision": 1,
+        "mode_id": "smith_vertical_press",
+        "route": "conditional",
+        "owner_attested": true,
+        "production_activated": false,
+        "blockers": [
+          "loading_item_types_and_quantities_unresolved"
+        ],
+        "sets": [
+          {
+            "set_id": "boomerang-row-31-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "smith_machine",
+                "profile_id": "capability_smith_machine",
+                "profile_revision": 1,
+                "mode_id": "smith_vertical_press",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "support",
+                "equipment_class": "adjustable_bench",
+                "profile_id": "capability_adjustable_bench",
+                "profile_revision": 1,
+                "mode_id": "adjustable_bench_upright_support",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": true,
+            "proposed_not_approved": true
+          }
+        ],
+        "source_physical_check": "Направляющие и ограничители; отдельная подходящая скамья для сидячего жима и диски при нагрузке.",
+        "source_exercise_check": "Направляющие и ограничители; отдельная подходящая скамья для сидячего жима и диски при нагрузке.",
+        "source_photo_check": "Сохранить условный маршрут: Направляющие и ограничители; отдельная подходящая скамья для сидячего жима и диски при нагрузке.",
+        "proposed_stage": "held",
+        "hold_reasons": [
+          "loading interface owner-attested standard but per-machine minimum quantity/retention not verified; proposed pair is not an approved value"
+        ],
+        "next_gate": "per_machine_loading_configuration",
+        "next_step": "For each machine confirm number and position of loading posts, retention/stop arrangement, compatible standard discs and minimum physical quantity; confirm whether equal-weight pair is required or single loading point. Preserve source movement trajectory, stops, posture, bench (rows 28,29,31) and space checks. Use 105 existing individual discs; never assume quantity=2 universally. Test missing load, unequal pair where required, absent support and wrong mode.",
+        "apply_eligible": false
+      },
+      {
+        "row": 32,
+        "exercise_id": "ext-683a0db86f4ce21390e0",
+        "equipment_id": "boomerang-019",
+        "profile_id": "capability_smith_machine",
+        "profile_revision": 1,
+        "mode_id": "smith_split_squat",
+        "route": "conditional",
+        "owner_attested": true,
+        "production_activated": false,
+        "blockers": [
+          "loading_item_types_and_quantities_unresolved"
+        ],
+        "sets": [
+          {
+            "set_id": "boomerang-row-32-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "smith_machine",
+                "profile_id": "capability_smith_machine",
+                "profile_revision": 1,
+                "mode_id": "smith_split_squat",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": true,
+            "proposed_not_approved": true
+          }
+        ],
+        "source_physical_check": "Направляющие, стопоры, доступное пространство для разножки; диски при нагрузке.",
+        "source_exercise_check": "Направляющие, стопоры, доступное пространство для разножки; диски при нагрузке.",
+        "source_photo_check": "Сохранить условный маршрут: Направляющие, стопоры, доступное пространство для разножки; диски при нагрузке.",
+        "proposed_stage": "held",
+        "hold_reasons": [
+          "loading interface owner-attested standard but per-machine minimum quantity/retention not verified; proposed pair is not an approved value"
+        ],
+        "next_gate": "per_machine_loading_configuration",
+        "next_step": "For each machine confirm number and position of loading posts, retention/stop arrangement, compatible standard discs and minimum physical quantity; confirm whether equal-weight pair is required or single loading point. Preserve source movement trajectory, stops, posture, bench (rows 28,29,31) and space checks. Use 105 existing individual discs; never assume quantity=2 universally. Test missing load, unequal pair where required, absent support and wrong mode.",
+        "apply_eligible": false
+      },
+      {
+        "row": 33,
+        "exercise_id": "ext-3891a46dc4129ba35d76",
+        "equipment_id": "boomerang-019",
+        "profile_id": "capability_smith_machine",
+        "profile_revision": 1,
+        "mode_id": "smith_reverse_lunge",
+        "route": "conditional",
+        "owner_attested": true,
+        "production_activated": false,
+        "blockers": [
+          "loading_item_types_and_quantities_unresolved"
+        ],
+        "sets": [
+          {
+            "set_id": "boomerang-row-33-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "smith_machine",
+                "profile_id": "capability_smith_machine",
+                "profile_revision": 1,
+                "mode_id": "smith_reverse_lunge",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": true,
+            "proposed_not_approved": true
+          }
+        ],
+        "source_physical_check": "Направляющие, стопоры и свободное место для шага назад; диски при нагрузке.",
+        "source_exercise_check": "Направляющие, стопоры и свободное место для шага назад; диски при нагрузке.",
+        "source_photo_check": "Сохранить условный маршрут: Направляющие, стопоры и свободное место для шага назад; диски при нагрузке.",
+        "proposed_stage": "held",
+        "hold_reasons": [
+          "loading interface owner-attested standard but per-machine minimum quantity/retention not verified; proposed pair is not an approved value"
+        ],
+        "next_gate": "per_machine_loading_configuration",
+        "next_step": "For each machine confirm number and position of loading posts, retention/stop arrangement, compatible standard discs and minimum physical quantity; confirm whether equal-weight pair is required or single loading point. Preserve source movement trajectory, stops, posture, bench (rows 28,29,31) and space checks. Use 105 existing individual discs; never assume quantity=2 universally. Test missing load, unequal pair where required, absent support and wrong mode.",
+        "apply_eligible": false
+      },
+      {
+        "row": 45,
+        "exercise_id": "bench",
+        "equipment_id": "boomerang-022",
+        "profile_id": "capability_flat_barbell_bench_station",
+        "profile_revision": 1,
+        "mode_id": "bench_press_support",
+        "route": "conditional",
+        "owner_attested": true,
+        "production_activated": false,
+        "blockers": [
+          "atomic_accessory_inventory_and_canonical_profiles_absent"
+        ],
+        "sets": [
+          {
+            "set_id": "boomerang-row-45-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "support",
+                "equipment_class": "flat_barbell_bench_station",
+                "profile_id": "capability_flat_barbell_bench_station",
+                "profile_revision": 1,
+                "mode_id": "bench_press_support",
+                "quantity": 1,
+                "configuration_json": {}
+              }
+            ],
+            "unresolved_accessory_groups": [
+              {
+                "concept": "compatible_fixed_straight_bar",
+                "quantity": 1,
+                "configuration_json": {},
+                "equipment_role": null,
+                "equipment_class": null,
+                "profile_id": null,
+                "profile_revision": null,
+                "mode_id": null
+              }
+            ],
+            "loaded_variant_review": false,
+            "proposed_not_approved": true
+          },
+          {
+            "set_id": "boomerang-row-45-2",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "support",
+                "equipment_class": "flat_barbell_bench_station",
+                "profile_id": "capability_flat_barbell_bench_station",
+                "profile_revision": 1,
+                "mode_id": "bench_press_support",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_straight_bar",
+                "profile_id": "capability_standard_straight_bar",
+                "profile_revision": 1,
+                "mode_id": "bar_loading",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              },
+              {
+                "equipment_role": "accessory",
+                "equipment_class": "standard_bar_collar",
+                "profile_id": "capability_standard_bar_collar",
+                "profile_revision": 1,
+                "mode_id": "securing",
+                "quantity": 2,
+                "configuration_json": {}
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": false,
+            "proposed_not_approved": true
+          }
+        ],
+        "source_physical_check": "Горизонтальная скамья и стойки; отдельно совместимый гриф и при нагрузке диски/замки, проверить страховку.",
+        "source_exercise_check": "Станция со стойками + 1 совместимый прямой гриф/штанга; диски и замки для нагруженного разборного варианта; проверка безопасной установки.",
+        "source_photo_check": "Сохранить условный маршрут: Станция со стойками + 1 совместимый прямой гриф/штанга; диски и замки для нагруженного разборного варианта; проверка безопасной установки.",
+        "proposed_stage": "held",
+        "hold_reasons": [
+          "rack-safe straight bar length/stop arrangement not confirmed; fixed-bar alternative unavailable"
+        ],
+        "next_gate": "rack_safe_bar_configuration",
+        "next_step": "Identify a specific rack-safe straight bar among three confirmed items; verify length and stop/holder clearance, safe placement, narrow grip (46), compatible two collars and plates for loaded variant. Standard bar attestation does not establish rack fit. Test absence of bar, collars, discs or proper support.",
+        "apply_eligible": false
+      },
+      {
+        "row": 46,
+        "exercise_id": "default-close-grip-bench",
+        "equipment_id": "boomerang-022",
+        "profile_id": "capability_flat_barbell_bench_station",
+        "profile_revision": 1,
+        "mode_id": "bench_press_support",
+        "route": "conditional",
+        "owner_attested": true,
+        "production_activated": false,
+        "blockers": [
+          "atomic_accessory_inventory_and_canonical_profiles_absent"
+        ],
+        "sets": [
+          {
+            "set_id": "boomerang-row-46-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "support",
+                "equipment_class": "flat_barbell_bench_station",
+                "profile_id": "capability_flat_barbell_bench_station",
+                "profile_revision": 1,
+                "mode_id": "bench_press_support",
+                "quantity": 1,
+                "configuration_json": {}
+              }
+            ],
+            "unresolved_accessory_groups": [
+              {
+                "concept": "compatible_fixed_straight_bar",
+                "quantity": 1,
+                "configuration_json": {},
+                "equipment_role": null,
+                "equipment_class": null,
+                "profile_id": null,
+                "profile_revision": null,
+                "mode_id": null
+              }
+            ],
+            "loaded_variant_review": false,
+            "proposed_not_approved": true
+          },
+          {
+            "set_id": "boomerang-row-46-2",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "support",
+                "equipment_class": "flat_barbell_bench_station",
+                "profile_id": "capability_flat_barbell_bench_station",
+                "profile_revision": 1,
+                "mode_id": "bench_press_support",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_straight_bar",
+                "profile_id": "capability_standard_straight_bar",
+                "profile_revision": 1,
+                "mode_id": "bar_loading",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              },
+              {
+                "equipment_role": "accessory",
+                "equipment_class": "standard_bar_collar",
+                "profile_id": "capability_standard_bar_collar",
+                "profile_revision": 1,
+                "mode_id": "securing",
+                "quantity": 2,
+                "configuration_json": {}
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": false,
+            "proposed_not_approved": true
+          }
+        ],
+        "source_physical_check": "Горизонтальная скамья и стойки; отдельно совместимый гриф и при нагрузке диски/замки, проверить страховку.",
+        "source_exercise_check": "Станция со стойками + 1 совместимый прямой гриф/штанга, возможность узкого хвата; диски и замки для нагруженного разборного варианта.",
+        "source_photo_check": "Сохранить условный маршрут: Станция со стойками + 1 совместимый прямой гриф/штанга, возможность узкого хвата; диски и замки для нагруженного разборного варианта.",
+        "proposed_stage": "held",
+        "hold_reasons": [
+          "rack-safe straight bar length/stop arrangement not confirmed; fixed-bar alternative unavailable"
+        ],
+        "next_gate": "rack_safe_bar_configuration",
+        "next_step": "Identify a specific rack-safe straight bar among three confirmed items; verify length and stop/holder clearance, safe placement, narrow grip (46), compatible two collars and plates for loaded variant. Standard bar attestation does not establish rack fit. Test absence of bar, collars, discs or proper support.",
+        "apply_eligible": false
+      },
+      {
+        "row": 47,
+        "exercise_id": "gym-lever-preacher-curl",
+        "equipment_id": "boomerang-023",
+        "profile_id": "capability_lever_preacher_curl",
+        "profile_revision": 1,
+        "mode_id": "lever_preacher_curl",
+        "route": "conditional",
+        "owner_attested": true,
+        "production_activated": false,
+        "blockers": [
+          "loading_item_types_and_quantities_unresolved"
+        ],
+        "sets": [
+          {
+            "set_id": "boomerang-row-47-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "lever_preacher_curl",
+                "profile_id": "capability_lever_preacher_curl",
+                "profile_revision": 1,
+                "mode_id": "lever_preacher_curl",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": true,
+            "proposed_not_approved": true
+          }
+        ],
+        "source_physical_check": "Опора плеч и ось сгибания локтя, независимость рычагов не предполагается; диски отдельно.",
+        "source_exercise_check": "Опора плеч и ось сгибания локтя, независимость рычагов не предполагается; диски отдельно.",
+        "source_photo_check": "Сохранить условный маршрут: Опора плеч и ось сгибания локтя, независимость рычагов не предполагается; диски отдельно.",
+        "proposed_stage": "held",
+        "hold_reasons": [
+          "loading interface owner-attested standard but per-machine minimum quantity/retention not verified; proposed pair is not an approved value"
+        ],
+        "next_gate": "per_machine_loading_configuration",
+        "next_step": "For each machine confirm number and position of loading posts, retention/stop arrangement, compatible standard discs and minimum physical quantity; confirm whether equal-weight pair is required or single loading point. Preserve source movement trajectory, stops, posture, bench (rows 28,29,31) and space checks. Use 105 existing individual discs; never assume quantity=2 universally. Test missing load, unequal pair where required, absent support and wrong mode.",
+        "apply_eligible": false
+      },
+      {
+        "row": 49,
+        "exercise_id": "gym-standing-lever-chest-fly",
+        "equipment_id": "boomerang-025",
+        "profile_id": "capability_standing_lever_chest_fly",
+        "profile_revision": 1,
+        "mode_id": "standing_lever_chest_fly",
+        "route": "conditional",
+        "owner_attested": true,
+        "production_activated": false,
+        "blockers": [
+          "loading_item_types_and_quantities_unresolved"
+        ],
+        "sets": [
+          {
+            "set_id": "boomerang-row-49-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "standing_lever_chest_fly",
+                "profile_id": "capability_standing_lever_chest_fly",
+                "profile_revision": 1,
+                "mode_id": "standing_lever_chest_fly",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": true,
+            "proposed_not_approved": true
+          }
+        ],
+        "source_physical_check": "Стоячая платформа и сведение рычагов по дуге перед грудью; диски отдельно.",
+        "source_exercise_check": "Стоячая платформа и сведение рычагов по дуге перед грудью; диски отдельно.",
+        "source_photo_check": "Сохранить условный маршрут: Стоячая платформа и сведение рычагов по дуге перед грудью; диски отдельно.",
+        "proposed_stage": "held",
+        "hold_reasons": [
+          "loading interface owner-attested standard but per-machine minimum quantity/retention not verified; proposed pair is not an approved value"
+        ],
+        "next_gate": "per_machine_loading_configuration",
+        "next_step": "For each machine confirm number and position of loading posts, retention/stop arrangement, compatible standard discs and minimum physical quantity; confirm whether equal-weight pair is required or single loading point. Preserve source movement trajectory, stops, posture, bench (rows 28,29,31) and space checks. Use 105 existing individual discs; never assume quantity=2 universally. Test missing load, unequal pair where required, absent support and wrong mode.",
+        "apply_eligible": false
+      },
+      {
+        "row": 51,
+        "exercise_id": "default-leg-press",
+        "equipment_id": "boomerang-027",
+        "profile_id": "capability_incline_leg_press",
+        "profile_revision": 1,
+        "mode_id": "leg_press",
+        "route": "conditional",
+        "owner_attested": true,
+        "production_activated": false,
+        "blockers": [
+          "loading_item_types_and_quantities_unresolved"
+        ],
+        "sets": [
+          {
+            "set_id": "boomerang-row-51-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "incline_leg_press",
+                "profile_id": "capability_incline_leg_press",
+                "profile_revision": 1,
+                "mode_id": "leg_press",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": true,
+            "proposed_not_approved": true
+          }
+        ],
+        "source_physical_check": "Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
+        "source_exercise_check": "Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
+        "source_photo_check": "Сохранить условный маршрут: Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
+        "proposed_stage": "held",
+        "hold_reasons": [
+          "loading interface owner-attested standard but per-machine minimum quantity/retention not verified; proposed pair is not an approved value"
+        ],
+        "next_gate": "per_machine_loading_configuration",
+        "next_step": "For each machine confirm number and position of loading posts, retention/stop arrangement, compatible standard discs and minimum physical quantity; confirm whether equal-weight pair is required or single loading point. Preserve source movement trajectory, stops, posture, bench (rows 28,29,31) and space checks. Use 105 existing individual discs; never assume quantity=2 universally. Test missing load, unequal pair where required, absent support and wrong mode.",
+        "apply_eligible": false
+      },
+      {
+        "row": 52,
+        "exercise_id": "ext-1374fa862034b12b4e3c",
+        "equipment_id": "boomerang-027",
+        "profile_id": "capability_incline_leg_press",
+        "profile_revision": 1,
+        "mode_id": "leg_press",
+        "route": "conditional",
+        "owner_attested": true,
+        "production_activated": false,
+        "blockers": [
+          "loading_item_types_and_quantities_unresolved"
+        ],
+        "sets": [
+          {
+            "set_id": "boomerang-row-52-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "incline_leg_press",
+                "profile_id": "capability_incline_leg_press",
+                "profile_revision": 1,
+                "mode_id": "leg_press",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": true,
+            "proposed_not_approved": true
+          }
+        ],
+        "source_physical_check": "Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
+        "source_exercise_check": "Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
+        "source_photo_check": "Сохранить условный маршрут: Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
+        "proposed_stage": "held",
+        "hold_reasons": [
+          "loading interface owner-attested standard but per-machine minimum quantity/retention not verified; proposed pair is not an approved value"
+        ],
+        "next_gate": "per_machine_loading_configuration",
+        "next_step": "For each machine confirm number and position of loading posts, retention/stop arrangement, compatible standard discs and minimum physical quantity; confirm whether equal-weight pair is required or single loading point. Preserve source movement trajectory, stops, posture, bench (rows 28,29,31) and space checks. Use 105 existing individual discs; never assume quantity=2 universally. Test missing load, unequal pair where required, absent support and wrong mode.",
+        "apply_eligible": false
+      },
+      {
+        "row": 53,
+        "exercise_id": "ext-4e2b5b19485f5b1cecf3",
+        "equipment_id": "boomerang-028",
+        "profile_id": "capability_cable_crossover",
+        "profile_revision": 1,
+        "mode_id": "cable_horizontal_adduction",
+        "route": "conditional",
+        "owner_attested": true,
+        "production_activated": false,
+        "blockers": [
+          "atomic_accessory_inventory_and_canonical_profiles_absent"
+        ],
+        "sets": [
+          {
+            "set_id": "boomerang-row-53-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "cable_crossover",
+                "profile_id": "capability_cable_crossover",
+                "profile_revision": 1,
+                "mode_id": "cable_horizontal_adduction",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "accessory",
+                "equipment_class": "cable_handle_single",
+                "profile_id": "capability_cable_handle_single",
+                "profile_revision": 1,
+                "mode_id": "attachment",
+                "quantity": 2,
+                "configuration_json": {}
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": false,
+            "proposed_not_approved": true
+          }
+        ],
+        "source_physical_check": "Для двух рук проверить две подходящие точки выхода, возможность одновременной независимой работы и две отдельные рукояти; не выводить количество стеков из числа стоек.",
+        "source_exercise_check": "Два пригодных нижних выхода одновременно + 2 отдельные одиночные рукояти; независимость сопротивления не подтверждена.",
+        "source_photo_check": "Сохранить условный маршрут: Два пригодных нижних выхода одновременно + 2 отдельные одиночные рукояти; независимость сопротивления не подтверждена.",
+        "proposed_stage": "held",
+        "hold_reasons": [
+          "two simultaneous independent cable exits not independently verified"
+        ],
+        "next_gate": "independent_dual_cable_exits",
+        "next_step": "Verify two independently usable lower (53) or upper (54) cable exits at the same time and sufficient range. Two individual single handles already exist, but enabling two-exit mode requires physical evidence. Test two distinct handles passes, one handle fails, and station with one usable exit fails.",
+        "apply_eligible": false
+      },
+      {
+        "row": 54,
+        "exercise_id": "ext-d7a67524a8bb74b478f0",
+        "equipment_id": "boomerang-028",
+        "profile_id": "capability_cable_crossover",
+        "profile_revision": 1,
+        "mode_id": "cable_horizontal_adduction",
+        "route": "conditional",
+        "owner_attested": true,
+        "production_activated": false,
+        "blockers": [
+          "atomic_accessory_inventory_and_canonical_profiles_absent"
+        ],
+        "sets": [
+          {
+            "set_id": "boomerang-row-54-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "cable_crossover",
+                "profile_id": "capability_cable_crossover",
+                "profile_revision": 1,
+                "mode_id": "cable_horizontal_adduction",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "accessory",
+                "equipment_class": "cable_handle_single",
+                "profile_id": "capability_cable_handle_single",
+                "profile_revision": 1,
+                "mode_id": "attachment",
+                "quantity": 2,
+                "configuration_json": {}
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": false,
+            "proposed_not_approved": true
+          }
+        ],
+        "source_physical_check": "Для двух рук проверить две подходящие точки выхода, возможность одновременной независимой работы и две отдельные рукояти; не выводить количество стеков из числа стоек.",
+        "source_exercise_check": "Два пригодных верхних выхода одновременно + 2 отдельные одиночные рукояти; независимость сопротивления не подтверждена.",
+        "source_photo_check": "Сохранить условный маршрут: Два пригодных верхних выхода одновременно + 2 отдельные одиночные рукояти; независимость сопротивления не подтверждена.",
+        "proposed_stage": "held",
+        "hold_reasons": [
+          "two simultaneous independent cable exits not independently verified"
+        ],
+        "next_gate": "independent_dual_cable_exits",
+        "next_step": "Verify two independently usable lower (53) or upper (54) cable exits at the same time and sufficient range. Two individual single handles already exist, but enabling two-exit mode requires physical evidence. Test two distinct handles passes, one handle fails, and station with one usable exit fails.",
+        "apply_eligible": false
+      }
+    ],
+    "release_gates": [
+      "Individual physical evidence and exact typed profiles/modes, immutable source checks; no invented dimensions",
+      "Fresh READ ONLY Preview with existing matcher and original legacy pair comparison; negative tests",
+      "One confirmed full backup and guarded transaction; commit only if matches and no unexpected removals; independent READ ONLY runtime check",
+      "No equipment deletion, reimport, schema/UI/CI/CD changes; exclude aggregate 011/015 and deferred rows 7/26/40/41/43"
+    ]
+  }
 }
