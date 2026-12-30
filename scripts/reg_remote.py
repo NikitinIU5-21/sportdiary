@@ -335,6 +335,21 @@ def current(p):
 FLOOR_MAP_FILES = set(["lift-diary-private/account-purge.php","lift-diary-private/account-purge-fk-contract.json","lift-diary-private/gym-floor-map-endpoint.php","lift-diary-private/gym-floor-map-variants.php","lift-diary-private/gym-floor-map-variants.sql","lift-diary-private/migrate-gym-floor-map.php","www/mysportdairy.ru/gym-floor-map-client.mjs","www/mysportdairy.ru/gym-floor-map-editor-session.mjs","www/mysportdairy.ru/gym-floor-map-editor.js","www/mysportdairy.ru/sw.js"])
 FLOOR_MAP_NEW = set(["lift-diary-private/gym-floor-map-variants.php","lift-diary-private/gym-floor-map-variants.sql"])
 
+EQUIPMENT_REQUIREMENTS_RELEASE_HASHES = {
+    "lift-diary-private/account-purge-fk-contract.json": "b3eab0f52f7dd354ffc5613e6faad31a958418b4c2b353cd9aac528fba7dc9eb",
+    "lift-diary-private/account-purge.php": "aab8fe150377e07903d55d6fee817fec9dda97ad285b36a53e784d7ba47cf936",
+    "lift-diary-private/equipment-characteristics.php": "b4a7ffef6b922a08575bca36e1efc91b410517b70549322045292e22b0231da3",
+    "lift-diary-private/equipment-requirements-matcher.php": "e29e140a668184eae70836a4d3d276278c121016dbf2399d8b2d114c64721ad0",
+    "lift-diary-private/equipment-requirements.php": "7ed5707c94861e7d16da3d3ef0904bda77a63e3545f9047de4661730b43046f6",
+    "lift-diary-private/equipment-requirements.sql": "26b92dc48d3fc43590118581b683beb931ae6ed94557dfe5ec3e84636b75cf7c",
+    "lift-diary-private/gym.php": "d76615684d8a52ef65159e5c365e80c80febb8b8f8e5984fcf01a28b03c6f8f8",
+    "lift-diary-private/migrate-equipment-requirements.php": "d41da14a1d42ebc78f05cdf9bdb06a46816b9bddd1a018f0bb271adae0f4c3fd"
+}
+EQUIPMENT_REQUIREMENTS_RELEASE_BASE = "ca4fdf3d8e1e3fbb8b00b8b9be6f4862616375f7"
+EQUIPMENT_REQUIREMENTS_RELEASE_NEW = {ROOTS[1]+"/"+name for name in (
+    "equipment-characteristics.php","equipment-requirements-matcher.php","equipment-requirements.php",
+    "equipment-requirements.sql","migrate-equipment-requirements.php")}
+
 def plan(home, payload):
     old, new = manifest(payload["baseline"]), manifest(payload["target"])
     require(COMMIT.fullmatch(payload["baseline_commit"]) and COMMIT.fullmatch(payload["target_commit"]), "Invalid commit")
@@ -416,13 +431,28 @@ def plan(home, payload):
         require(type(payload.get("apply")) is bool,"Explicit floor map mode required")
         if payload["apply"]:
             require(payload.get("confirmation")=="APPLY FLOOR MAP" and isinstance(payload.get("preview_id"),str) and re.fullmatch(r"[0-9]+",payload["preview_id"]) and payload.get("preview_state") in {"pending","ready"},"Confirmed floor map Preview required")
+    requirements_release=payload.get("operation")=="equipment_requirements_release"
+    if requirements_release:
+        require(payload.get("baseline_commit")==EQUIPMENT_REQUIREMENTS_RELEASE_BASE and len(old)==1138 and len(new)==1143
+                and set(changed)==set(EQUIPMENT_REQUIREMENTS_RELEASE_HASHES)
+                and set(new)-set(old)==EQUIPMENT_REQUIREMENTS_RELEASE_NEW
+                and all(new[name]==sha for name,sha in EQUIPMENT_REQUIREMENTS_RELEASE_HASHES.items()),
+                "Requirements runtime release requires exact reviewed eight files")
+        require(type(payload.get("apply")) is bool,"Requirements runtime release requires explicit mode")
+        if payload["apply"]:
+            require(payload.get("confirmation")=="PUBLISH REQUIREMENTS RUNTIME"
+                    and re.fullmatch(r"[1-9][0-9]{0,19}",payload.get("preview_id",""))
+                    and payload.get("reviewed_sha")==payload["target_commit"],
+                    "Requirements runtime Apply requires exact reviewed Preview")
+        else:
+            require(not ({"confirmation","preview_id","reviewed_sha"} & set(payload)), "Unexpected requirements Apply parameters")
     for name in changed:
         p = allowed(name)
         wardrobe_fit=name.startswith(ROOTS[0]+"/avatar/wardrobe/fit/") and p.suffix.lower()==".bin"
         reviewed_root_config=name==ROOTS[0]+"/.htaccess"
         gym_exception=(gym and name in GYM_MIGRATION_FILES or qr and name in QR_SCHEMA_FILES or club and name in CLUB_SCHEMA_FILES) and name not in old
-        require((aead and name==ROOTS[1]+"/gym-club-access.sql") or (roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or (qr_upgrade and name in presence_files) or gym_exception or (body_v6 and name in BODY_V6_SQL) or (recovery and name in RECOVERY_PREVIEW_NEW) or (promo and name in CLUB_PROMO_PREVIEW_FILES) or (floor_map and name in FLOOR_MAP_NEW) or reviewed_root_config or wardrobe_fit or p.suffix.lower() in {".php",".js",".css",".html",".json",".webmanifest",".webp",".png",".jpg",".jpeg",".svg",".glb",".mjs",".txt",".woff2"}, "Manual review required for " + name)
-        require((roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or (qr_upgrade and name in presence_files) or gym_exception or (recovery and name in RECOVERY_PREVIEW_NEW) or (promo and name in CLUB_PROMO_PREVIEW_FILES) or (floor_map and name in FLOOR_MAP_NEW) or (floor_map and name==ROOTS[1]+"/migrate-gym-floor-map.php") or not (p.name.startswith("migrate-") or p.name in {"install.php","composer.json","composer.lock"} or p.name.startswith("uninstall")), "Migration/dependency changes require manual release")
+        require((aead and name==ROOTS[1]+"/gym-club-access.sql") or (roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or (qr_upgrade and name in presence_files) or gym_exception or (body_v6 and name in BODY_V6_SQL) or (recovery and name in RECOVERY_PREVIEW_NEW) or (promo and name in CLUB_PROMO_PREVIEW_FILES) or (floor_map and name in FLOOR_MAP_NEW) or (requirements_release and name in EQUIPMENT_REQUIREMENTS_RELEASE_NEW) or reviewed_root_config or wardrobe_fit or p.suffix.lower() in {".php",".js",".css",".html",".json",".webmanifest",".webp",".png",".jpg",".jpeg",".svg",".glb",".mjs",".txt",".woff2"}, "Manual review required for " + name)
+        require((roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or (qr_upgrade and name in presence_files) or gym_exception or (recovery and name in RECOVERY_PREVIEW_NEW) or (promo and name in CLUB_PROMO_PREVIEW_FILES) or (floor_map and name in FLOOR_MAP_NEW) or (floor_map and name==ROOTS[1]+"/migrate-gym-floor-map.php") or (requirements_release and name in EQUIPMENT_REQUIREMENTS_RELEASE_NEW) or not (p.name.startswith("migrate-") or p.name in {"install.php","composer.json","composer.lock"} or p.name.startswith("uninstall")), "Migration/dependency changes require manual release")
     drift = [name for name,h in old.items() if current(safe_path(home,name)) != h]
     require(not drift, "Baseline differs: " + ", ".join(drift[:12]) + " (total " + str(len(drift)) + ")")
     require(all(current(safe_path(home,n)) is None for n in new.keys() - old.keys()), "New file conflicts with existing untracked file")
@@ -676,6 +706,68 @@ def verify_recovery_http(target):
         require(e.code==401 and e.geturl().startswith(url+"/api/recovery/journal?") and isinstance(json.loads(e.read(65536)).get("error"),str),"Anonymous Recovery API check failed")
     print("RECOVERY_HTTP_SMOKE_OK",flush=True)
 
+# Read-only runtime acceptance, including the inactive production rows. The
+# fixture must remain pending and matcher-managed exercises must remain empty.
+REQUIREMENTS_RUNTIME_CHECK = r'''
+require_once $argv[1].'/storage.php';
+require_once $argv[1].'/equipment-requirements-matcher.php';
+$db=connectDatabase(require $argv[2]);
+$db->exec('START TRANSACTION READ ONLY');
+try {
+ if(equipmentRequirementsState($db)!=='pending')throw new RuntimeException('Unexpected requirements schema state');
+ $checks=[
+  "SELECT COUNT(*) FROM equipment_profiles WHERE status='active'"=>21,
+  "SELECT COUNT(*) FROM equipment_profiles"=>21,
+  "SELECT COUNT(*) FROM equipment_profile_revisions WHERE status='approved'"=>21,
+  "SELECT COUNT(*) FROM equipment_profile_revisions"=>21,
+  "SELECT COUNT(*) FROM equipment_profile_modes WHERE status='approved'"=>39,
+  "SELECT COUNT(*) FROM equipment_profile_modes"=>39,
+  "SELECT COUNT(*) FROM gym_equipment_profile_links WHERE status='needs_review'"=>21,
+  "SELECT COUNT(*) FROM gym_equipment_profile_links"=>21,
+  "SELECT COUNT(*) FROM gym_equipment_mode_config WHERE enabled=0"=>39,
+  "SELECT COUNT(*) FROM gym_equipment_mode_config"=>39,
+  "SELECT COUNT(*) FROM exercise_equipment_compatibility WHERE status='needs_review' AND match_class='unknown'"=>55,
+  "SELECT COUNT(*) FROM exercise_equipment_compatibility"=>55
+ ];
+ foreach($checks as $q=>$n)if((int)$db->query($q)->fetchColumn()!==$n)throw new RuntimeException('Inactive baseline changed');
+ $gyms=$db->query("SELECT id FROM gym_locations WHERE archived=0 ORDER BY id")->fetchAll(PDO::FETCH_COLUMN);
+ if(count($gyms)!==1)throw new RuntimeException('Gym inventory scope changed');
+ foreach($gyms as $id){
+  $r=equipmentRequirementsGymMatches($db,$id);
+  if($r['state']!=='ready'||$r['managed']!==[]||$r['matches']!==[])throw new RuntimeException('Runtime would change exercise availability');
+ }
+ $db->rollBack();
+ echo "REQUIREMENTS_RUNTIME_INACTIVE_MATCHER_OK\n";
+} catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+'''
+
+def requirements_runtime_check(folder,config):
+    try:
+        p=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0",
+                          str(folder/"migrate-equipment-requirements.php"),"--preview",str(config)],
+                         stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=120,check=True)
+        require(p.stdout.decode("utf-8").splitlines()==["EQUIPMENT_REQUIREMENTS_SCHEMA_STATE=PENDING","EQUIPMENT_REQUIREMENTS_PREVIEW_OK"],
+                "Requirements schema must still be PENDING")
+        p=subprocess.run(["php","-d","display_errors=0","-d","log_errors=0","-r",REQUIREMENTS_RUNTIME_CHECK,str(folder),str(config)],
+                         stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=120,check=True)
+        require(p.stdout.decode("utf-8").splitlines()==["REQUIREMENTS_RUNTIME_INACTIVE_MATCHER_OK"],
+                "Requirements matcher preflight output invalid")
+    except (OSError,subprocess.SubprocessError,UnicodeError):
+        raise RuntimeError("Requirements runtime read-only check failed; details suppressed") from None
+    print("REQUIREMENTS_SCHEMA_STATE=PENDING",flush=True)
+    print("REQUIREMENTS_RUNTIME_INACTIVE_MATCHER_OK",flush=True)
+
+def requirements_release_preflight(home,store,blobs):
+    config=home/ROOTS[1]/"config.php"
+    require(config.is_file() and not config.is_symlink(),"Missing server config")
+    with tempfile.TemporaryDirectory(prefix=".requirements-runtime-preview-",dir=store) as tmp:
+        folder=Path(tmp)
+        for name in ("storage.php","validation.php","equipment-compatibility.php"):
+            atomic_copy(folder/name,safe_path(home,ROOTS[1]+"/"+name))
+        for path in EQUIPMENT_REQUIREMENTS_RELEASE_HASHES:
+            atomic_copy(folder/PurePosixPath(path).name,blobs[path])
+        requirements_runtime_check(folder,config)
+
 def deploy(home,store,payload):
     prior = active(store)
     if prior:
@@ -698,6 +790,8 @@ def deploy(home,store,payload):
     motion = payload.get("operation") in {"motion_calibration_release","motion_wrist_release"}
     wrist = payload.get("operation") == "motion_wrist_release"
     floor_map=payload.get("operation")=="floor_map_release"
+    requirements_release=payload.get("operation")=="equipment_requirements_release"
+    if requirements_release:requirements_release_preflight(home,store,blobs)
     if floor_map:
         floor_state=run_floor_map_migration(home,store,blobs,False)
         print("FLOOR_MAP_SCHEMA_STATE="+floor_state.upper(),flush=True)
@@ -723,6 +817,11 @@ def deploy(home,store,payload):
         if motion:print("MOTION_WRIST_PREVIEW_ONLY" if wrist else "MOTION_CALIBRATION_PREVIEW_ONLY",flush=True)
         if recovery:print("RECOVERY_APP_PREVIEW_ONLY",flush=True)
         if promo:print("CLUB_PROMO_APP_PREVIEW_ONLY",flush=True)
+        if requirements_release:
+            plan(home,payload)
+            print("REQUIREMENTS_RUNTIME_PREVIEW_OK",flush=True)
+            print("PRODUCTION_SCHEMA_NOT_MODIFIED",flush=True)
+            print("PRODUCTION_FILES_NOT_MODIFIED",flush=True)
         print("PREVIEW_ONLY" if not payload.get("apply") else "NO_CHANGES", flush=True)
         return
     health()
@@ -736,6 +835,11 @@ def deploy(home,store,payload):
         print("VERIFIED_BACKUP_ID="+dest.name,flush=True)
     # Recheck after backup, before changing anything.
     plan(home,payload)
+    if requirements_release:
+        verify_backup(dest)
+        verify_sql_media(dest)
+        print("VERIFIED_BACKUP_ID="+dest.name,flush=True)
+        requirements_release_preflight(home,store,blobs)
     if regular:run_onboarding_migration(home,store,payload,False)
     if recovery:
         verify_backup(dest)
@@ -814,6 +918,8 @@ def deploy(home,store,payload):
             atomic_copy(p,data,journal["files"][name]["mode"])
             require(current(p) == new[name], "Installed checksum mismatch")
         require(all(current(safe_path(home,n)) == h for n,h in new.items()), "Final manifest mismatch")
+        if requirements_release:
+            requirements_runtime_check(home/ROOTS[1],home/ROOTS[1]/"config.php")
         health()
         if ROOTS[0]+"/.htaccess" in blobs:
             verify_avatar_headers()
@@ -837,6 +943,9 @@ def deploy(home,store,payload):
         if motion:print("MOTION_WRIST_APPLY_OK" if wrist else "MOTION_CALIBRATION_APPLY_OK",flush=True)
         if recovery:print("RECOVERY_APP_APPLY_OK",flush=True)
         if promo:print("CLUB_PROMO_APP_APPLY_OK",flush=True)
+        if requirements_release:
+            print("REQUIREMENTS_RUNTIME_APPLY_OK",flush=True)
+            print("PRODUCTION_SCHEMA_NOT_MODIFIED",flush=True)
         print("DEPLOYED_COMMIT=" + payload["target_commit"], flush=True)
     except Exception:
         restore(home,dest,journal)
@@ -2835,7 +2944,7 @@ def dispatch(home,store,payload):
     mode = payload["operation"]
     if mode == "backup":
         backup(home,store)
-    elif mode in {"deploy","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release","gym_code_aead_release","account_role_release","club_admin_audit_release","recovery_release","club_promo_release","motion_calibration_release","motion_wrist_release","floor_map_release"}:
+    elif mode in {"deploy","gym_release","onboarding_release","gym_qr_release","body_v6_release","library_release","gym_club_access_release","gym_code_aead_release","account_role_release","club_admin_audit_release","recovery_release","club_promo_release","motion_calibration_release","motion_wrist_release","floor_map_release","equipment_requirements_release"}:
         deploy(home,store,payload)
     elif mode == "rollback":
         rollback(home,store,payload)
