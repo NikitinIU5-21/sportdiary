@@ -1,0 +1,4398 @@
+{
+  "status": "offline_candidate_not_applied",
+  "issue": 227,
+  "pr": 254,
+  "date": "2026-12-30",
+  "source": {
+    "inventory_blob": "028a392e0081a7eb2078bc97e09c0510d6f7b3ad",
+    "review_blob": "dfe5690f0e0df0e732e5a2a7fd85720ae150cfdf",
+    "runtime_baseline": "9dc244094066282b5f9572ab969919bae7ec65e8"
+  },
+  "owner_attestation": "Все грифы и рукояти тоже подтвердились со стандартными параметрами. Если что, уже в админ панели подправим.",
+  "production_read_only": {
+    "matches": 16,
+    "counts": {
+      "dumbbell": 38,
+      "plate": 105,
+      "rack_bar": 9,
+      "straight_bar": 3,
+      "collar": 2,
+      "handle": 7
+    },
+    "each_verified_and_one_confirmed_present_instance": true,
+    "all_accessory_local_links_absent": true,
+    "weights_verified": true,
+    "bench_013": "Регулируемое сиденье, упор плеч и держатели грифа.",
+    "bench_017": "7 отверстий спинки и 3 сиденья; углы не подтверждены.",
+    "matcher_test": "MATCHER_TESTS_OK: pair, unequal, one item, missing bench"
+  },
+  "counts": {
+    "new_profile_candidates": 10,
+    "new_local_mappings": 155,
+    "new_mode_configs": 155,
+    "unclassified_rack_bars": 9,
+    "rows_total": 39,
+    "first_preview": 11,
+    "held": 28
+  },
+  "profile_candidates": [
+    {
+      "profile": {
+        "id": "capability_dumbbell",
+        "manufacturer": "",
+        "model": "",
+        "profile_kind": "capability_class",
+        "status": "active",
+        "current_revision": 1
+      },
+      "revision": {
+        "profile_id": "capability_dumbbell",
+        "revision": 1,
+        "display_name": "Гантель",
+        "equipment_class": "dumbbell",
+        "resistance_type": "free_weight",
+        "profile_data": {
+          "equipment_role": "resistance"
+        },
+        "status": "approved",
+        "created_by": null
+      },
+      "mode": {
+        "profile_id": "capability_dumbbell",
+        "profile_revision": 1,
+        "mode_id": "free_weight",
+        "name": "Гантель",
+        "mode_data": {},
+        "status": "approved"
+      }
+    },
+    {
+      "profile": {
+        "id": "capability_standard_loadable_plate",
+        "manufacturer": "",
+        "model": "",
+        "profile_kind": "capability_class",
+        "status": "active",
+        "current_revision": 1
+      },
+      "revision": {
+        "profile_id": "capability_standard_loadable_plate",
+        "revision": 1,
+        "display_name": "Диск для стандартной посадки",
+        "equipment_class": "standard_loadable_plate",
+        "resistance_type": "free_weight",
+        "profile_data": {
+          "equipment_role": "resistance"
+        },
+        "status": "approved",
+        "created_by": null
+      },
+      "mode": {
+        "profile_id": "capability_standard_loadable_plate",
+        "profile_revision": 1,
+        "mode_id": "loading",
+        "name": "Диск для стандартной посадки",
+        "mode_data": {},
+        "status": "approved"
+      }
+    },
+    {
+      "profile": {
+        "id": "capability_standard_straight_bar",
+        "manufacturer": "",
+        "model": "",
+        "profile_kind": "capability_class",
+        "status": "active",
+        "current_revision": 1
+      },
+      "revision": {
+        "profile_id": "capability_standard_straight_bar",
+        "revision": 1,
+        "display_name": "Прямой разборный гриф",
+        "equipment_class": "standard_straight_bar",
+        "resistance_type": "plate_loaded",
+        "profile_data": {
+          "equipment_role": "resistance"
+        },
+        "status": "approved",
+        "created_by": null
+      },
+      "mode": {
+        "profile_id": "capability_standard_straight_bar",
+        "profile_revision": 1,
+        "mode_id": "bar_loading",
+        "name": "Прямой разборный гриф",
+        "mode_data": {},
+        "status": "approved"
+      }
+    },
+    {
+      "profile": {
+        "id": "capability_standard_bar_collar",
+        "manufacturer": "",
+        "model": "",
+        "profile_kind": "capability_class",
+        "status": "active",
+        "current_revision": 1
+      },
+      "revision": {
+        "profile_id": "capability_standard_bar_collar",
+        "revision": 1,
+        "display_name": "Замок стандартного грифа",
+        "equipment_class": "standard_bar_collar",
+        "resistance_type": "none",
+        "profile_data": {
+          "equipment_role": "accessory"
+        },
+        "status": "approved",
+        "created_by": null
+      },
+      "mode": {
+        "profile_id": "capability_standard_bar_collar",
+        "profile_revision": 1,
+        "mode_id": "securing",
+        "name": "Замок стандартного грифа",
+        "mode_data": {},
+        "status": "approved"
+      }
+    },
+    {
+      "profile": {
+        "id": "capability_cable_handle_single",
+        "manufacturer": "",
+        "model": "",
+        "profile_kind": "capability_class",
+        "status": "active",
+        "current_revision": 1
+      },
+      "revision": {
+        "profile_id": "capability_cable_handle_single",
+        "revision": 1,
+        "display_name": "Одиночная рукоять",
+        "equipment_class": "cable_handle_single",
+        "resistance_type": "none",
+        "profile_data": {
+          "equipment_role": "accessory"
+        },
+        "status": "approved",
+        "created_by": null
+      },
+      "mode": {
+        "profile_id": "capability_cable_handle_single",
+        "profile_revision": 1,
+        "mode_id": "attachment",
+        "name": "Одиночная рукоять",
+        "mode_data": {},
+        "status": "approved"
+      }
+    },
+    {
+      "profile": {
+        "id": "capability_cable_handle_rope",
+        "manufacturer": "",
+        "model": "",
+        "profile_kind": "capability_class",
+        "status": "active",
+        "current_revision": 1
+      },
+      "revision": {
+        "profile_id": "capability_cable_handle_rope",
+        "revision": 1,
+        "display_name": "Канатная рукоять",
+        "equipment_class": "cable_handle_rope",
+        "resistance_type": "none",
+        "profile_data": {
+          "equipment_role": "accessory"
+        },
+        "status": "approved",
+        "created_by": null
+      },
+      "mode": {
+        "profile_id": "capability_cable_handle_rope",
+        "profile_revision": 1,
+        "mode_id": "attachment",
+        "name": "Канатная рукоять",
+        "mode_data": {},
+        "status": "approved"
+      }
+    },
+    {
+      "profile": {
+        "id": "capability_cable_handle_straight",
+        "manufacturer": "",
+        "model": "",
+        "profile_kind": "capability_class",
+        "status": "active",
+        "current_revision": 1
+      },
+      "revision": {
+        "profile_id": "capability_cable_handle_straight",
+        "revision": 1,
+        "display_name": "Прямая короткая рукоять",
+        "equipment_class": "cable_handle_straight",
+        "resistance_type": "none",
+        "profile_data": {
+          "equipment_role": "accessory"
+        },
+        "status": "approved",
+        "created_by": null
+      },
+      "mode": {
+        "profile_id": "capability_cable_handle_straight",
+        "profile_revision": 1,
+        "mode_id": "attachment",
+        "name": "Прямая короткая рукоять",
+        "mode_data": {},
+        "status": "approved"
+      }
+    },
+    {
+      "profile": {
+        "id": "capability_cable_handle_wide",
+        "manufacturer": "",
+        "model": "",
+        "profile_kind": "capability_class",
+        "status": "active",
+        "current_revision": 1
+      },
+      "revision": {
+        "profile_id": "capability_cable_handle_wide",
+        "revision": 1,
+        "display_name": "Широкая длинная рукоять",
+        "equipment_class": "cable_handle_wide",
+        "resistance_type": "none",
+        "profile_data": {
+          "equipment_role": "accessory"
+        },
+        "status": "approved",
+        "created_by": null
+      },
+      "mode": {
+        "profile_id": "capability_cable_handle_wide",
+        "profile_revision": 1,
+        "mode_id": "attachment",
+        "name": "Широкая длинная рукоять",
+        "mode_data": {},
+        "status": "approved"
+      }
+    },
+    {
+      "profile": {
+        "id": "capability_cable_handle_v",
+        "manufacturer": "",
+        "model": "",
+        "profile_kind": "capability_class",
+        "status": "active",
+        "current_revision": 1
+      },
+      "revision": {
+        "profile_id": "capability_cable_handle_v",
+        "revision": 1,
+        "display_name": "V-образная рукоять",
+        "equipment_class": "cable_handle_v",
+        "resistance_type": "none",
+        "profile_data": {
+          "equipment_role": "accessory"
+        },
+        "status": "approved",
+        "created_by": null
+      },
+      "mode": {
+        "profile_id": "capability_cable_handle_v",
+        "profile_revision": 1,
+        "mode_id": "attachment",
+        "name": "V-образная рукоять",
+        "mode_data": {},
+        "status": "approved"
+      }
+    },
+    {
+      "profile": {
+        "id": "capability_cable_handle_neutral",
+        "manufacturer": "",
+        "model": "",
+        "profile_kind": "capability_class",
+        "status": "active",
+        "current_revision": 1
+      },
+      "revision": {
+        "profile_id": "capability_cable_handle_neutral",
+        "revision": 1,
+        "display_name": "Параллельная рукоять",
+        "equipment_class": "cable_handle_neutral",
+        "resistance_type": "none",
+        "profile_data": {
+          "equipment_role": "accessory"
+        },
+        "status": "approved",
+        "created_by": null
+      },
+      "mode": {
+        "profile_id": "capability_cable_handle_neutral",
+        "profile_revision": 1,
+        "mode_id": "attachment",
+        "name": "Параллельная рукоять",
+        "mode_data": {},
+        "status": "approved"
+      }
+    }
+  ],
+  "local_mapping_candidates": [
+    {
+      "equipment_id": "boomerang-db-100-1",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 10,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-100-2",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 10,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-125-1",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 12.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-125-2",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 12.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-150-1",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 15,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-150-2",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 15,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-175-1",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 17.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-175-2",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 17.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-200-1",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 20,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-200-2",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 20,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-225-1",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 22.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-225-2",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 22.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-250-1",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 25,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-250-2",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 25,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-275-1",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 27.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-275-2",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 27.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-300-1",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 30,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-300-2",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 30,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-325-1",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 32.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-325-2",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 32.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-350-1",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 35,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-350-2",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 35,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-375-1",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 37.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-375-2",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 37.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-400-1",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 40,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-400-2",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 40,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-425-1",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 42.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-425-2",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 42.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-450-1",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 45,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-450-2",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 45,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-475-1",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 47.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-475-2",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 47.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-500-1",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 50,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-500-2",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 50,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-525-1",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 52.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-525-2",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 52.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-550-1",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 55,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-db-550-2",
+      "equipment_role": "resistance",
+      "equipment_class": "dumbbell",
+      "profile_id": "capability_dumbbell",
+      "profile_revision": 1,
+      "mode_id": "free_weight",
+      "expected_weight_kg": 55,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-015-01",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 1.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-015-02",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 1.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-015-03",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 1.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-015-04",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 1.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-015-05",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 1.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-015-06",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 1.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-015-07",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 1.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-015-08",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 1.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-015-09",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 1.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-015-10",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 1.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-015-11",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 1.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-015-12",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 1.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-015-13",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 1.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-015-14",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 1.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-015-15",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 1.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-025-01",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 2.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-025-02",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 2.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-025-03",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 2.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-025-04",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 2.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-025-05",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 2.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-025-06",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 2.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-025-07",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 2.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-025-08",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 2.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-025-09",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 2.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-025-10",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 2.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-025-11",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 2.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-025-12",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 2.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-025-13",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 2.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-025-14",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 2.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-025-15",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 2.5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-050-01",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-050-02",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-050-03",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-050-04",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-050-05",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-050-06",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-050-07",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-050-08",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-050-09",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-050-10",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-050-11",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-050-12",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-050-13",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-050-14",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-050-15",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 5,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-100-01",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 10,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-100-02",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 10,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-100-03",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 10,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-100-04",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 10,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-100-05",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 10,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-100-06",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 10,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-100-07",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 10,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-100-08",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 10,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-100-09",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 10,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-100-10",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 10,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-100-11",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 10,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-100-12",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 10,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-100-13",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 10,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-100-14",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 10,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-100-15",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 10,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-150-01",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 15,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-150-02",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 15,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-150-03",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 15,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-150-04",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 15,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-150-05",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 15,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-150-06",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 15,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-150-07",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 15,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-150-08",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 15,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-150-09",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 15,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-150-10",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 15,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-150-11",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 15,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-150-12",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 15,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-150-13",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 15,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-150-14",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 15,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-150-15",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 15,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-200-01",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 20,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-200-02",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 20,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-200-03",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 20,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-200-04",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 20,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-200-05",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 20,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-200-06",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 20,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-200-07",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 20,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-200-08",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 20,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-200-09",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 20,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-200-10",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 20,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-200-11",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 20,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-200-12",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 20,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-200-13",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 20,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-200-14",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 20,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-200-15",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 20,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-250-01",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 25,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-250-02",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 25,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-250-03",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 25,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-250-04",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 25,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-250-05",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 25,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-250-06",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 25,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-250-07",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 25,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-250-08",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 25,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-250-09",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 25,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-250-10",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 25,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-250-11",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 25,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-250-12",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 25,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-250-13",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 25,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-250-14",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 25,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-plate-250-15",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_loadable_plate",
+      "profile_id": "capability_standard_loadable_plate",
+      "profile_revision": 1,
+      "mode_id": "loading",
+      "expected_weight_kg": 25,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-straight-bar-1",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_straight_bar",
+      "profile_id": "capability_standard_straight_bar",
+      "profile_revision": 1,
+      "mode_id": "bar_loading",
+      "expected_weight_kg": null,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-straight-bar-2",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_straight_bar",
+      "profile_id": "capability_standard_straight_bar",
+      "profile_revision": 1,
+      "mode_id": "bar_loading",
+      "expected_weight_kg": null,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-straight-bar-3",
+      "equipment_role": "resistance",
+      "equipment_class": "standard_straight_bar",
+      "profile_id": "capability_standard_straight_bar",
+      "profile_revision": 1,
+      "mode_id": "bar_loading",
+      "expected_weight_kg": null,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-collar-1",
+      "equipment_role": "accessory",
+      "equipment_class": "standard_bar_collar",
+      "profile_id": "capability_standard_bar_collar",
+      "profile_revision": 1,
+      "mode_id": "securing",
+      "expected_weight_kg": null,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-collar-2",
+      "equipment_role": "accessory",
+      "equipment_class": "standard_bar_collar",
+      "profile_id": "capability_standard_bar_collar",
+      "profile_revision": 1,
+      "mode_id": "securing",
+      "expected_weight_kg": null,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-handle-single-1",
+      "equipment_role": "accessory",
+      "equipment_class": "cable_handle_single",
+      "profile_id": "capability_cable_handle_single",
+      "profile_revision": 1,
+      "mode_id": "attachment",
+      "expected_weight_kg": null,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-handle-single-2",
+      "equipment_role": "accessory",
+      "equipment_class": "cable_handle_single",
+      "profile_id": "capability_cable_handle_single",
+      "profile_revision": 1,
+      "mode_id": "attachment",
+      "expected_weight_kg": null,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-handle-rope",
+      "equipment_role": "accessory",
+      "equipment_class": "cable_handle_rope",
+      "profile_id": "capability_cable_handle_rope",
+      "profile_revision": 1,
+      "mode_id": "attachment",
+      "expected_weight_kg": null,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-handle-straight",
+      "equipment_role": "accessory",
+      "equipment_class": "cable_handle_straight",
+      "profile_id": "capability_cable_handle_straight",
+      "profile_revision": 1,
+      "mode_id": "attachment",
+      "expected_weight_kg": null,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-handle-wide",
+      "equipment_role": "accessory",
+      "equipment_class": "cable_handle_wide",
+      "profile_id": "capability_cable_handle_wide",
+      "profile_revision": 1,
+      "mode_id": "attachment",
+      "expected_weight_kg": null,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-handle-v",
+      "equipment_role": "accessory",
+      "equipment_class": "cable_handle_v",
+      "profile_id": "capability_cable_handle_v",
+      "profile_revision": 1,
+      "mode_id": "attachment",
+      "expected_weight_kg": null,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    },
+    {
+      "equipment_id": "boomerang-handle-neutral",
+      "equipment_role": "accessory",
+      "equipment_class": "cable_handle_neutral",
+      "profile_id": "capability_cable_handle_neutral",
+      "profile_revision": 1,
+      "mode_id": "attachment",
+      "expected_weight_kg": null,
+      "link_status": "confirmed",
+      "mode_enabled": 1,
+      "evidence": "Owner-attested existing standard parameters and physical quantity; no inferred numeric dimensions"
+    }
+  ],
+  "unclassified_rack_bar_ids": [
+    "boomerang-rack-bar-1",
+    "boomerang-rack-bar-2",
+    "boomerang-rack-bar-3",
+    "boomerang-rack-bar-4",
+    "boomerang-rack-bar-5",
+    "boomerang-rack-bar-6",
+    "boomerang-rack-bar-7",
+    "boomerang-rack-bar-8",
+    "boomerang-rack-bar-9"
+  ],
+  "rows": [
+    {
+      "row": 1,
+      "exercise_id": "default-chest-press",
+      "equipment_id": "boomerang-005",
+      "profile_id": "capability_multi_press",
+      "profile_revision": 1,
+      "mode_id": "horizontal_press",
+      "route": "direct",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [],
+      "sets": [],
+      "source_physical_check": "Рабочая траектория вперёд на уровне груди; опора спины. Отдельно проверить положение рычагов для этого режима.",
+      "source_exercise_check": "Рабочая траектория вперёд на уровне груди; опора спины. Отдельно проверить положение рычагов для этого режима.",
+      "source_photo_check": "Заводская схема Chest Press видна на IMG_0046; проверить ход относительно туловища и настройку опоры, не переносить положение рычагов из других режимов.",
+      "proposed_stage": "held",
+      "hold_reasons": [
+        "legacy removal unresolved"
+      ]
+    },
+    {
+      "row": 2,
+      "exercise_id": "gym-lever-incline-press",
+      "equipment_id": "boomerang-005",
+      "profile_id": "capability_multi_press",
+      "profile_revision": 1,
+      "mode_id": "incline_press",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [],
+      "sets": [
+        {
+          "set_id": "boomerang-row-2-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "multi_press",
+              "profile_id": "capability_multi_press",
+              "profile_revision": 1,
+              "mode_id": "incline_press",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": false,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Карточка мультижима не доказывает восходящую траекторию. Фото/инструкция конкретного положения рычагов и спинки.",
+      "source_exercise_check": "Карточка мультижима не доказывает восходящую траекторию. Фото/инструкция конкретного положения рычагов и спинки.",
+      "source_photo_check": "Предложить пересмотр hold: IMG_0046 показывает заводской Incline Press; физически проверить настройку, восходящий ход относительно туловища и совпадение с техникой. До решения hold.",
+      "proposed_stage": "held",
+      "hold_reasons": [
+        "legacy removal unresolved"
+      ]
+    },
+    {
+      "row": 4,
+      "exercise_id": "gym-linear-chest-supported-row",
+      "equipment_id": "boomerang-006",
+      "profile_id": "capability_chest_supported_linear_row",
+      "profile_revision": 1,
+      "mode_id": "chest_supported_horizontal_row",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "loading_item_types_and_quantities_unresolved"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-4-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "chest_supported_linear_row",
+              "profile_id": "capability_chest_supported_linear_row",
+              "profile_revision": 1,
+              "mode_id": "chest_supported_horizontal_row",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "resistance",
+              "equipment_class": "standard_loadable_plate",
+              "profile_id": "capability_standard_loadable_plate",
+              "profile_revision": 1,
+              "mode_id": "loading",
+              "quantity": 2,
+              "configuration_json": {
+                "equal_weight": true
+              }
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": true,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Платформа, нагрудная опора, линейный ход рукоятей к туловищу, направление каретки; отдельно проверить совместимые диски для нагруженного варианта.",
+      "source_exercise_check": "Платформа, нагрудная опора, линейный ход рукоятей к туловищу, направление каретки; отдельно проверить совместимые диски для нагруженного варианта.",
+      "source_photo_check": "Сохранить условный маршрут: Платформа, нагрудная опора, линейный ход рукоятей к туловищу, направление каретки; отдельно проверить совместимые диски для нагруженного варианта.",
+      "proposed_stage": "held",
+      "hold_reasons": [
+        "loading interface owner-attested standard but per-machine minimum quantity/retention not verified; proposed pair is not an approved value"
+      ]
+    },
+    {
+      "row": 5,
+      "exercise_id": "default-chest-press",
+      "equipment_id": "boomerang-007",
+      "profile_id": "capability_seated_chest_press",
+      "profile_revision": 1,
+      "mode_id": "seated_chest_press",
+      "route": "direct",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [],
+      "sets": [],
+      "source_physical_check": "Рукояти на середине груди и опора спины; проверить фактический ход вперёд.",
+      "source_exercise_check": "Рукояти на середине груди и опора спины; проверить фактический ход вперёд.",
+      "source_photo_check": "Проверить конфигурацию и представить на ручное решение: Рукояти на середине груди и опора спины; проверить фактический ход вперёд.",
+      "proposed_stage": "held",
+      "hold_reasons": [
+        "legacy removal unresolved"
+      ]
+    },
+    {
+      "row": 6,
+      "exercise_id": "gym-lever-pullover",
+      "equipment_id": "boomerang-008",
+      "profile_id": "capability_lever_pullover",
+      "profile_revision": 1,
+      "mode_id": "lever_pullover",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "loading_item_types_and_quantities_unresolved"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-6-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "lever_pullover",
+              "profile_id": "capability_lever_pullover",
+              "profile_revision": 1,
+              "mode_id": "lever_pullover",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "resistance",
+              "equipment_class": "standard_loadable_plate",
+              "profile_id": "capability_standard_loadable_plate",
+              "profile_revision": 1,
+              "mode_id": "loading",
+              "quantity": 2,
+              "configuration_json": {
+                "equal_weight": true
+              }
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": true,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Локтевые упоры, пояс, дуга движения плеча к туловищу; отдельно проверить диски для нагруженного варианта.",
+      "source_exercise_check": "Локтевые упоры, пояс, дуга движения плеча к туловищу; отдельно проверить диски для нагруженного варианта.",
+      "source_photo_check": "Сохранить условный маршрут: Локтевые упоры, пояс, дуга движения плеча к туловищу; отдельно проверить диски для нагруженного варианта.",
+      "proposed_stage": "held",
+      "hold_reasons": [
+        "loading interface owner-attested standard but per-machine minimum quantity/retention not verified; proposed pair is not an approved value"
+      ]
+    },
+    {
+      "row": 12,
+      "exercise_id": "default-preacher-curl",
+      "equipment_id": "boomerang-013",
+      "profile_id": "capability_preacher_curl_bench",
+      "profile_revision": 1,
+      "mode_id": "preacher_curl_support",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-12-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "preacher_curl_bench",
+              "profile_id": "capability_preacher_curl_bench",
+              "profile_revision": 1,
+              "mode_id": "preacher_curl_support",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "fixed_ez_bar",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false,
+          "proposed_not_approved": true
+        },
+        {
+          "set_id": "boomerang-row-12-2",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "preacher_curl_bench",
+              "profile_id": "capability_preacher_curl_bench",
+              "profile_revision": 1,
+              "mode_id": "preacher_curl_support",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "resistance",
+              "equipment_class": "standard_loadable_plate",
+              "profile_id": "capability_standard_loadable_plate",
+              "profile_revision": 1,
+              "mode_id": "loading",
+              "quantity": 2,
+              "configuration_json": {
+                "equal_weight": true
+              }
+            },
+            {
+              "equipment_role": "accessory",
+              "equipment_class": "standard_bar_collar",
+              "profile_id": "capability_standard_bar_collar",
+              "profile_revision": 1,
+              "mode_id": "securing",
+              "quantity": 2,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "ez_bar",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Упор плеча и регулируемое сиденье; требуется отдельный источник сопротивления согласно технике.",
+      "source_exercise_check": "1 скамья Скотта + 1 подходящая EZ-штанга (либо отдельный EZ-гриф с подтверждёнными совместимыми дисками и замками для нагруженного варианта).",
+      "source_photo_check": "Сохранить условный маршрут: 1 скамья Скотта + 1 подходящая EZ-штанга (либо отдельный EZ-гриф с подтверждёнными совместимыми дисками и замками для нагруженного варианта).",
+      "proposed_stage": "held",
+      "hold_reasons": [
+        "individual EZ bar on rack not assigned; aggregate 015 excluded; fixed EZ alternative unavailable"
+      ]
+    },
+    {
+      "row": 13,
+      "exercise_id": "ext-ce146a95c50a0568713f",
+      "equipment_id": "boomerang-013",
+      "profile_id": "capability_preacher_curl_bench",
+      "profile_revision": 1,
+      "mode_id": "preacher_curl_support",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-13-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "preacher_curl_bench",
+              "profile_id": "capability_preacher_curl_bench",
+              "profile_revision": 1,
+              "mode_id": "preacher_curl_support",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "resistance",
+              "equipment_class": "dumbbell",
+              "profile_id": "capability_dumbbell",
+              "profile_revision": 1,
+              "mode_id": "free_weight",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": false,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Упор плеча и регулируемое сиденье; требуется отдельный источник сопротивления согласно технике.",
+      "source_exercise_check": "1 скамья Скотта + 1 гантель.",
+      "source_photo_check": "Сохранить условный маршрут: 1 скамья Скотта + 1 гантель.",
+      "proposed_stage": "candidate_for_guarded_preview",
+      "hold_reasons": []
+    },
+    {
+      "row": 14,
+      "exercise_id": "default-hack-squat",
+      "equipment_id": "boomerang-014",
+      "profile_id": "capability_hack_squat",
+      "profile_revision": 1,
+      "mode_id": "hack_squat",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "loading_item_types_and_quantities_unresolved"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-14-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "hack_squat",
+              "profile_id": "capability_hack_squat",
+              "profile_revision": 1,
+              "mode_id": "hack_squat",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "resistance",
+              "equipment_class": "standard_loadable_plate",
+              "profile_id": "capability_standard_loadable_plate",
+              "profile_revision": 1,
+              "mode_id": "loading",
+              "quantity": 2,
+              "configuration_json": {
+                "equal_weight": true
+              }
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": true,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Плечевые и спинные упоры, платформа, ход каретки, стопоры; диски для нагруженного варианта отдельно.",
+      "source_exercise_check": "Плечевые и спинные упоры, платформа, ход каретки, стопоры; диски для нагруженного варианта отдельно.",
+      "source_photo_check": "Сохранить условный маршрут: Плечевые и спинные упоры, платформа, ход каретки, стопоры; диски для нагруженного варианта отдельно.",
+      "proposed_stage": "held",
+      "hold_reasons": [
+        "loading interface owner-attested standard but per-machine minimum quantity/retention not verified; proposed pair is not an approved value"
+      ]
+    },
+    {
+      "row": 15,
+      "exercise_id": "pulldown",
+      "equipment_id": "boomerang-016",
+      "profile_id": "capability_lat_pulldown",
+      "profile_revision": 1,
+      "mode_id": "lat_pulldown",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-15-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "lat_pulldown",
+              "profile_id": "capability_lat_pulldown",
+              "profile_revision": 1,
+              "mode_id": "lat_pulldown",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "accessory",
+              "equipment_class": "cable_handle_wide",
+              "profile_id": "capability_cable_handle_wide",
+              "profile_revision": 1,
+              "mode_id": "attachment",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": false,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Верхний трос, фиксация бёдер; для каждого хвата подтвердить отдельную подходящую рукоять.",
+      "source_exercise_check": "1 станция верхней тяги + 1 подходящая рукоять для хвата сверху.",
+      "source_photo_check": "Сохранить условный маршрут: 1 станция верхней тяги + 1 подходящая рукоять для хвата сверху.",
+      "proposed_stage": "candidate_for_guarded_preview",
+      "hold_reasons": []
+    },
+    {
+      "row": 16,
+      "exercise_id": "ext-ef53eae2a2b7befb88bd",
+      "equipment_id": "boomerang-016",
+      "profile_id": "capability_lat_pulldown",
+      "profile_revision": 1,
+      "mode_id": "lat_pulldown",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-16-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "lat_pulldown",
+              "profile_id": "capability_lat_pulldown",
+              "profile_revision": 1,
+              "mode_id": "lat_pulldown",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "accessory",
+              "equipment_class": "cable_handle_wide",
+              "profile_id": "capability_cable_handle_wide",
+              "profile_revision": 1,
+              "mode_id": "attachment",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": false,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Верхний трос, фиксация бёдер; для каждого хвата подтвердить отдельную подходящую рукоять.",
+      "source_exercise_check": "1 станция + 1 широкая рукоять.",
+      "source_photo_check": "Сохранить условный маршрут: 1 станция + 1 широкая рукоять.",
+      "proposed_stage": "candidate_for_guarded_preview",
+      "hold_reasons": []
+    },
+    {
+      "row": 17,
+      "exercise_id": "default-neutral-pulldown",
+      "equipment_id": "boomerang-016",
+      "profile_id": "capability_lat_pulldown",
+      "profile_revision": 1,
+      "mode_id": "lat_pulldown",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-17-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "lat_pulldown",
+              "profile_id": "capability_lat_pulldown",
+              "profile_revision": 1,
+              "mode_id": "lat_pulldown",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "accessory",
+              "equipment_class": "cable_handle_neutral",
+              "profile_id": "capability_cable_handle_neutral",
+              "profile_revision": 1,
+              "mode_id": "attachment",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": false,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Верхний трос, фиксация бёдер; для каждого хвата подтвердить отдельную подходящую рукоять.",
+      "source_exercise_check": "1 станция + 1 рукоять нейтрального хвата.",
+      "source_photo_check": "Сохранить условный маршрут: 1 станция + 1 рукоять нейтрального хвата.",
+      "proposed_stage": "candidate_for_guarded_preview",
+      "hold_reasons": []
+    },
+    {
+      "row": 18,
+      "exercise_id": "ext-04a256e1603d780e64b4",
+      "equipment_id": "boomerang-016",
+      "profile_id": "capability_lat_pulldown",
+      "profile_revision": 1,
+      "mode_id": "lat_pulldown",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-18-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "lat_pulldown",
+              "profile_id": "capability_lat_pulldown",
+              "profile_revision": 1,
+              "mode_id": "lat_pulldown",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "accessory",
+              "equipment_class": "cable_handle_single",
+              "profile_id": "capability_cable_handle_single",
+              "profile_revision": 1,
+              "mode_id": "attachment",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": false,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Верхний трос, фиксация бёдер; для каждого хвата подтвердить отдельную подходящую рукоять.",
+      "source_exercise_check": "1 станция + 1 одиночная рукоять.",
+      "source_photo_check": "Сохранить условный маршрут: 1 станция + 1 одиночная рукоять.",
+      "proposed_stage": "candidate_for_guarded_preview",
+      "hold_reasons": []
+    },
+    {
+      "row": 19,
+      "exercise_id": "default-dumbbell-bench",
+      "equipment_id": "boomerang-017",
+      "profile_id": "capability_adjustable_bench",
+      "profile_revision": 1,
+      "mode_id": "adjustable_bench_flat_support",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-19-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "adjustable_bench",
+              "profile_id": "capability_adjustable_bench",
+              "profile_revision": 1,
+              "mode_id": "adjustable_bench_flat_support",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "resistance",
+              "equipment_class": "dumbbell",
+              "profile_id": "capability_dumbbell",
+              "profile_revision": 1,
+              "mode_id": "free_weight",
+              "quantity": 2,
+              "configuration_json": {
+                "equal_weight": true
+              }
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": false,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
+      "source_exercise_check": "1 горизонтальная скамья + 2 отдельные гантели, подходящие как пара.",
+      "source_photo_check": "Сохранить условный маршрут: 1 горизонтальная скамья + 2 отдельные гантели, подходящие как пара.",
+      "proposed_stage": "held",
+      "hold_reasons": [
+        "production boomerang-017 explicitly notes angles unconfirmed; retain passage and stability checks"
+      ]
+    },
+    {
+      "row": 20,
+      "exercise_id": "default-incline-dumbbell",
+      "equipment_id": "boomerang-017",
+      "profile_id": "capability_adjustable_bench",
+      "profile_revision": 1,
+      "mode_id": "adjustable_bench_incline_support",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-20-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "adjustable_bench",
+              "profile_id": "capability_adjustable_bench",
+              "profile_revision": 1,
+              "mode_id": "adjustable_bench_incline_support",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "resistance",
+              "equipment_class": "dumbbell",
+              "profile_id": "capability_dumbbell",
+              "profile_revision": 1,
+              "mode_id": "free_weight",
+              "quantity": 2,
+              "configuration_json": {
+                "equal_weight": true
+              }
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": false,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
+      "source_exercise_check": "1 скамья с подтверждённым наклоном около 30° + 2 отдельные подходящие гантели.",
+      "source_photo_check": "Сохранить условный маршрут: 1 скамья с подтверждённым наклоном около 30° + 2 отдельные подходящие гантели.",
+      "proposed_stage": "held",
+      "hold_reasons": [
+        "production boomerang-017 explicitly notes angles unconfirmed; retain passage and stability checks"
+      ]
+    },
+    {
+      "row": 21,
+      "exercise_id": "default-dumbbell-fly",
+      "equipment_id": "boomerang-017",
+      "profile_id": "capability_adjustable_bench",
+      "profile_revision": 1,
+      "mode_id": "adjustable_bench_flat_support",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-21-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "adjustable_bench",
+              "profile_id": "capability_adjustable_bench",
+              "profile_revision": 1,
+              "mode_id": "adjustable_bench_flat_support",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "resistance",
+              "equipment_class": "dumbbell",
+              "profile_id": "capability_dumbbell",
+              "profile_revision": 1,
+              "mode_id": "free_weight",
+              "quantity": 2,
+              "configuration_json": {
+                "equal_weight": true
+              }
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": false,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
+      "source_exercise_check": "1 горизонтальная скамья + 2 отдельные подходящие гантели.",
+      "source_photo_check": "Сохранить условный маршрут: 1 горизонтальная скамья + 2 отдельные подходящие гантели.",
+      "proposed_stage": "held",
+      "hold_reasons": [
+        "production boomerang-017 explicitly notes angles unconfirmed; retain passage and stability checks"
+      ]
+    },
+    {
+      "row": 22,
+      "exercise_id": "default-dumbbell-row",
+      "equipment_id": "boomerang-017",
+      "profile_id": "capability_adjustable_bench",
+      "profile_revision": 1,
+      "mode_id": "adjustable_bench_stable_support",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-22-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "adjustable_bench",
+              "profile_id": "capability_adjustable_bench",
+              "profile_revision": 1,
+              "mode_id": "adjustable_bench_stable_support",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "resistance",
+              "equipment_class": "dumbbell",
+              "profile_id": "capability_dumbbell",
+              "profile_revision": 1,
+              "mode_id": "free_weight",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": false,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
+      "source_exercise_check": "1 устойчивая скамья + 1 гантель.",
+      "source_photo_check": "Сохранить условный маршрут: 1 устойчивая скамья + 1 гантель.",
+      "proposed_stage": "held",
+      "hold_reasons": [
+        "production boomerang-017 explicitly notes angles unconfirmed; retain passage and stability checks"
+      ]
+    },
+    {
+      "row": 23,
+      "exercise_id": "default-seated-dumbbell-press",
+      "equipment_id": "boomerang-017",
+      "profile_id": "capability_adjustable_bench",
+      "profile_revision": 1,
+      "mode_id": "adjustable_bench_upright_support",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-23-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "adjustable_bench",
+              "profile_id": "capability_adjustable_bench",
+              "profile_revision": 1,
+              "mode_id": "adjustable_bench_upright_support",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "resistance",
+              "equipment_class": "dumbbell",
+              "profile_id": "capability_dumbbell",
+              "profile_revision": 1,
+              "mode_id": "free_weight",
+              "quantity": 2,
+              "configuration_json": {
+                "equal_weight": true
+              }
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": false,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
+      "source_exercise_check": "1 скамья с почти вертикальной спинкой + 2 отдельные подходящие гантели.",
+      "source_photo_check": "Сохранить условный маршрут: 1 скамья с почти вертикальной спинкой + 2 отдельные подходящие гантели.",
+      "proposed_stage": "held",
+      "hold_reasons": [
+        "production boomerang-017 explicitly notes angles unconfirmed; retain passage and stability checks"
+      ]
+    },
+    {
+      "row": 24,
+      "exercise_id": "default-incline-dumbbell-curl",
+      "equipment_id": "boomerang-017",
+      "profile_id": "capability_adjustable_bench",
+      "profile_revision": 1,
+      "mode_id": "adjustable_bench_incline_support",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-24-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "adjustable_bench",
+              "profile_id": "capability_adjustable_bench",
+              "profile_revision": 1,
+              "mode_id": "adjustable_bench_incline_support",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "resistance",
+              "equipment_class": "dumbbell",
+              "profile_id": "capability_dumbbell",
+              "profile_revision": 1,
+              "mode_id": "free_weight",
+              "quantity": 2,
+              "configuration_json": {
+                "equal_weight": true
+              }
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": false,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
+      "source_exercise_check": "1 скамья с подтверждённым диапазоном 45–60° + 2 отдельные гантели для описанного двуручного варианта.",
+      "source_photo_check": "Сохранить условный маршрут: 1 скамья с подтверждённым диапазоном 45–60° + 2 отдельные гантели для описанного двуручного варианта.",
+      "proposed_stage": "held",
+      "hold_reasons": [
+        "production boomerang-017 explicitly notes angles unconfirmed; retain passage and stability checks"
+      ]
+    },
+    {
+      "row": 25,
+      "exercise_id": "default-skullcrusher",
+      "equipment_id": "boomerang-017",
+      "profile_id": "capability_adjustable_bench",
+      "profile_revision": 1,
+      "mode_id": "adjustable_bench_flat_support",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-25-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "adjustable_bench",
+              "profile_id": "capability_adjustable_bench",
+              "profile_revision": 1,
+              "mode_id": "adjustable_bench_flat_support",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "fixed_ez_bar",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false,
+          "proposed_not_approved": true
+        },
+        {
+          "set_id": "boomerang-row-25-2",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "adjustable_bench",
+              "profile_id": "capability_adjustable_bench",
+              "profile_revision": 1,
+              "mode_id": "adjustable_bench_flat_support",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "resistance",
+              "equipment_class": "standard_loadable_plate",
+              "profile_id": "capability_standard_loadable_plate",
+              "profile_revision": 1,
+              "mode_id": "loading",
+              "quantity": 2,
+              "configuration_json": {
+                "equal_weight": true
+              }
+            },
+            {
+              "equipment_role": "accessory",
+              "equipment_class": "standard_bar_collar",
+              "profile_id": "capability_standard_bar_collar",
+              "profile_revision": 1,
+              "mode_id": "securing",
+              "quantity": 2,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "ez_bar",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Спинка и сиденье с фиксацией; фактические углы, горизонталь, почти вертикальное положение и устойчивость; отдельные веса по упражнению.",
+      "source_exercise_check": "1 горизонтальная скамья + 1 подходящая EZ-штанга либо EZ-гриф с соответствующими дисками/замками при нагрузке; не считать агрегат 015 доступным грифом.",
+      "source_photo_check": "Сохранить условный маршрут: 1 горизонтальная скамья + 1 подходящая EZ-штанга либо EZ-гриф с соответствующими дисками/замками при нагрузке; не считать агрегат 015 доступным грифом.",
+      "proposed_stage": "held",
+      "hold_reasons": [
+        "individual EZ bar on rack not assigned; aggregate 015 excluded; fixed EZ alternative unavailable"
+      ]
+    },
+    {
+      "row": 28,
+      "exercise_id": "ext-bf79ab56edbe2ead7eb6",
+      "equipment_id": "boomerang-019",
+      "profile_id": "capability_smith_machine",
+      "profile_revision": 1,
+      "mode_id": "smith_horizontal_press",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "loading_item_types_and_quantities_unresolved"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-28-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "smith_machine",
+              "profile_id": "capability_smith_machine",
+              "profile_revision": 1,
+              "mode_id": "smith_horizontal_press",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "support",
+              "equipment_class": "adjustable_bench",
+              "profile_id": "capability_adjustable_bench",
+              "profile_revision": 1,
+              "mode_id": "adjustable_bench_flat_support",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "resistance",
+              "equipment_class": "standard_loadable_plate",
+              "profile_id": "capability_standard_loadable_plate",
+              "profile_revision": 1,
+              "mode_id": "loading",
+              "quantity": 2,
+              "configuration_json": {
+                "equal_weight": true
+              }
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": true,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Фиксированная траектория грифа и ограничители; отдельная горизонтальная скамья и совместимые диски при нагрузке.",
+      "source_exercise_check": "Фиксированная траектория грифа и ограничители; отдельная горизонтальная скамья и совместимые диски при нагрузке.",
+      "source_photo_check": "Сохранить условный маршрут: Фиксированная траектория грифа и ограничители; отдельная горизонтальная скамья и совместимые диски при нагрузке.",
+      "proposed_stage": "held",
+      "hold_reasons": [
+        "loading interface owner-attested standard but per-machine minimum quantity/retention not verified; proposed pair is not an approved value"
+      ]
+    },
+    {
+      "row": 29,
+      "exercise_id": "ext-f004d6751cf05b29e7a8",
+      "equipment_id": "boomerang-019",
+      "profile_id": "capability_smith_machine",
+      "profile_revision": 1,
+      "mode_id": "smith_incline_press",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "loading_item_types_and_quantities_unresolved"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-29-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "smith_machine",
+              "profile_id": "capability_smith_machine",
+              "profile_revision": 1,
+              "mode_id": "smith_incline_press",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "support",
+              "equipment_class": "adjustable_bench",
+              "profile_id": "capability_adjustable_bench",
+              "profile_revision": 1,
+              "mode_id": "adjustable_bench_incline_support",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "resistance",
+              "equipment_class": "standard_loadable_plate",
+              "profile_id": "capability_standard_loadable_plate",
+              "profile_revision": 1,
+              "mode_id": "loading",
+              "quantity": 2,
+              "configuration_json": {
+                "equal_weight": true
+              }
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": true,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Направляющие и ограничители; отдельная наклонная скамья подходящего угла и диски при нагрузке.",
+      "source_exercise_check": "Направляющие и ограничители; отдельная наклонная скамья подходящего угла и диски при нагрузке.",
+      "source_photo_check": "Сохранить условный маршрут: Направляющие и ограничители; отдельная наклонная скамья подходящего угла и диски при нагрузке.",
+      "proposed_stage": "held",
+      "hold_reasons": [
+        "loading interface owner-attested standard but per-machine minimum quantity/retention not verified; proposed pair is not an approved value"
+      ]
+    },
+    {
+      "row": 30,
+      "exercise_id": "ext-dfdc79caf76cced79ff6",
+      "equipment_id": "boomerang-019",
+      "profile_id": "capability_smith_machine",
+      "profile_revision": 1,
+      "mode_id": "smith_squat",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "loading_item_types_and_quantities_unresolved"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-30-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "smith_machine",
+              "profile_id": "capability_smith_machine",
+              "profile_revision": 1,
+              "mode_id": "smith_squat",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "resistance",
+              "equipment_class": "standard_loadable_plate",
+              "profile_id": "capability_standard_loadable_plate",
+              "profile_revision": 1,
+              "mode_id": "loading",
+              "quantity": 2,
+              "configuration_json": {
+                "equal_weight": true
+              }
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": true,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Гриф на направляющих, ход и стопоры, безопасная позиция стоп; отдельно диски при нагрузке.",
+      "source_exercise_check": "Гриф на направляющих, ход и стопоры, безопасная позиция стоп; отдельно диски при нагрузке.",
+      "source_photo_check": "Сохранить условный маршрут: Гриф на направляющих, ход и стопоры, безопасная позиция стоп; отдельно диски при нагрузке.",
+      "proposed_stage": "held",
+      "hold_reasons": [
+        "loading interface owner-attested standard but per-machine minimum quantity/retention not verified; proposed pair is not an approved value"
+      ]
+    },
+    {
+      "row": 31,
+      "exercise_id": "ext-e8e7eba9407529011c43",
+      "equipment_id": "boomerang-019",
+      "profile_id": "capability_smith_machine",
+      "profile_revision": 1,
+      "mode_id": "smith_vertical_press",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "loading_item_types_and_quantities_unresolved"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-31-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "smith_machine",
+              "profile_id": "capability_smith_machine",
+              "profile_revision": 1,
+              "mode_id": "smith_vertical_press",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "support",
+              "equipment_class": "adjustable_bench",
+              "profile_id": "capability_adjustable_bench",
+              "profile_revision": 1,
+              "mode_id": "adjustable_bench_upright_support",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "resistance",
+              "equipment_class": "standard_loadable_plate",
+              "profile_id": "capability_standard_loadable_plate",
+              "profile_revision": 1,
+              "mode_id": "loading",
+              "quantity": 2,
+              "configuration_json": {
+                "equal_weight": true
+              }
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": true,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Направляющие и ограничители; отдельная подходящая скамья для сидячего жима и диски при нагрузке.",
+      "source_exercise_check": "Направляющие и ограничители; отдельная подходящая скамья для сидячего жима и диски при нагрузке.",
+      "source_photo_check": "Сохранить условный маршрут: Направляющие и ограничители; отдельная подходящая скамья для сидячего жима и диски при нагрузке.",
+      "proposed_stage": "held",
+      "hold_reasons": [
+        "loading interface owner-attested standard but per-machine minimum quantity/retention not verified; proposed pair is not an approved value"
+      ]
+    },
+    {
+      "row": 32,
+      "exercise_id": "ext-683a0db86f4ce21390e0",
+      "equipment_id": "boomerang-019",
+      "profile_id": "capability_smith_machine",
+      "profile_revision": 1,
+      "mode_id": "smith_split_squat",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "loading_item_types_and_quantities_unresolved"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-32-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "smith_machine",
+              "profile_id": "capability_smith_machine",
+              "profile_revision": 1,
+              "mode_id": "smith_split_squat",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "resistance",
+              "equipment_class": "standard_loadable_plate",
+              "profile_id": "capability_standard_loadable_plate",
+              "profile_revision": 1,
+              "mode_id": "loading",
+              "quantity": 2,
+              "configuration_json": {
+                "equal_weight": true
+              }
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": true,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Направляющие, стопоры, доступное пространство для разножки; диски при нагрузке.",
+      "source_exercise_check": "Направляющие, стопоры, доступное пространство для разножки; диски при нагрузке.",
+      "source_photo_check": "Сохранить условный маршрут: Направляющие, стопоры, доступное пространство для разножки; диски при нагрузке.",
+      "proposed_stage": "held",
+      "hold_reasons": [
+        "loading interface owner-attested standard but per-machine minimum quantity/retention not verified; proposed pair is not an approved value"
+      ]
+    },
+    {
+      "row": 33,
+      "exercise_id": "ext-3891a46dc4129ba35d76",
+      "equipment_id": "boomerang-019",
+      "profile_id": "capability_smith_machine",
+      "profile_revision": 1,
+      "mode_id": "smith_reverse_lunge",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "loading_item_types_and_quantities_unresolved"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-33-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "smith_machine",
+              "profile_id": "capability_smith_machine",
+              "profile_revision": 1,
+              "mode_id": "smith_reverse_lunge",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "resistance",
+              "equipment_class": "standard_loadable_plate",
+              "profile_id": "capability_standard_loadable_plate",
+              "profile_revision": 1,
+              "mode_id": "loading",
+              "quantity": 2,
+              "configuration_json": {
+                "equal_weight": true
+              }
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": true,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Направляющие, стопоры и свободное место для шага назад; диски при нагрузке.",
+      "source_exercise_check": "Направляющие, стопоры и свободное место для шага назад; диски при нагрузке.",
+      "source_photo_check": "Сохранить условный маршрут: Направляющие, стопоры и свободное место для шага назад; диски при нагрузке.",
+      "proposed_stage": "held",
+      "hold_reasons": [
+        "loading interface owner-attested standard but per-machine minimum quantity/retention not verified; proposed pair is not an approved value"
+      ]
+    },
+    {
+      "row": 45,
+      "exercise_id": "bench",
+      "equipment_id": "boomerang-022",
+      "profile_id": "capability_flat_barbell_bench_station",
+      "profile_revision": 1,
+      "mode_id": "bench_press_support",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-45-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "flat_barbell_bench_station",
+              "profile_id": "capability_flat_barbell_bench_station",
+              "profile_revision": 1,
+              "mode_id": "bench_press_support",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "compatible_fixed_straight_bar",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false,
+          "proposed_not_approved": true
+        },
+        {
+          "set_id": "boomerang-row-45-2",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "flat_barbell_bench_station",
+              "profile_id": "capability_flat_barbell_bench_station",
+              "profile_revision": 1,
+              "mode_id": "bench_press_support",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "resistance",
+              "equipment_class": "standard_straight_bar",
+              "profile_id": "capability_standard_straight_bar",
+              "profile_revision": 1,
+              "mode_id": "bar_loading",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "resistance",
+              "equipment_class": "standard_loadable_plate",
+              "profile_id": "capability_standard_loadable_plate",
+              "profile_revision": 1,
+              "mode_id": "loading",
+              "quantity": 2,
+              "configuration_json": {
+                "equal_weight": true
+              }
+            },
+            {
+              "equipment_role": "accessory",
+              "equipment_class": "standard_bar_collar",
+              "profile_id": "capability_standard_bar_collar",
+              "profile_revision": 1,
+              "mode_id": "securing",
+              "quantity": 2,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": false,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Горизонтальная скамья и стойки; отдельно совместимый гриф и при нагрузке диски/замки, проверить страховку.",
+      "source_exercise_check": "Станция со стойками + 1 совместимый прямой гриф/штанга; диски и замки для нагруженного разборного варианта; проверка безопасной установки.",
+      "source_photo_check": "Сохранить условный маршрут: Станция со стойками + 1 совместимый прямой гриф/штанга; диски и замки для нагруженного разборного варианта; проверка безопасной установки.",
+      "proposed_stage": "held",
+      "hold_reasons": [
+        "rack-safe straight bar length/stop arrangement not confirmed; fixed-bar alternative unavailable"
+      ]
+    },
+    {
+      "row": 46,
+      "exercise_id": "default-close-grip-bench",
+      "equipment_id": "boomerang-022",
+      "profile_id": "capability_flat_barbell_bench_station",
+      "profile_revision": 1,
+      "mode_id": "bench_press_support",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-46-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "flat_barbell_bench_station",
+              "profile_id": "capability_flat_barbell_bench_station",
+              "profile_revision": 1,
+              "mode_id": "bench_press_support",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [
+            {
+              "concept": "compatible_fixed_straight_bar",
+              "quantity": 1,
+              "configuration_json": {},
+              "equipment_role": null,
+              "equipment_class": null,
+              "profile_id": null,
+              "profile_revision": null,
+              "mode_id": null
+            }
+          ],
+          "loaded_variant_review": false,
+          "proposed_not_approved": true
+        },
+        {
+          "set_id": "boomerang-row-46-2",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "flat_barbell_bench_station",
+              "profile_id": "capability_flat_barbell_bench_station",
+              "profile_revision": 1,
+              "mode_id": "bench_press_support",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "resistance",
+              "equipment_class": "standard_straight_bar",
+              "profile_id": "capability_standard_straight_bar",
+              "profile_revision": 1,
+              "mode_id": "bar_loading",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "resistance",
+              "equipment_class": "standard_loadable_plate",
+              "profile_id": "capability_standard_loadable_plate",
+              "profile_revision": 1,
+              "mode_id": "loading",
+              "quantity": 2,
+              "configuration_json": {
+                "equal_weight": true
+              }
+            },
+            {
+              "equipment_role": "accessory",
+              "equipment_class": "standard_bar_collar",
+              "profile_id": "capability_standard_bar_collar",
+              "profile_revision": 1,
+              "mode_id": "securing",
+              "quantity": 2,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": false,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Горизонтальная скамья и стойки; отдельно совместимый гриф и при нагрузке диски/замки, проверить страховку.",
+      "source_exercise_check": "Станция со стойками + 1 совместимый прямой гриф/штанга, возможность узкого хвата; диски и замки для нагруженного разборного варианта.",
+      "source_photo_check": "Сохранить условный маршрут: Станция со стойками + 1 совместимый прямой гриф/штанга, возможность узкого хвата; диски и замки для нагруженного разборного варианта.",
+      "proposed_stage": "held",
+      "hold_reasons": [
+        "rack-safe straight bar length/stop arrangement not confirmed; fixed-bar alternative unavailable"
+      ]
+    },
+    {
+      "row": 47,
+      "exercise_id": "gym-lever-preacher-curl",
+      "equipment_id": "boomerang-023",
+      "profile_id": "capability_lever_preacher_curl",
+      "profile_revision": 1,
+      "mode_id": "lever_preacher_curl",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "loading_item_types_and_quantities_unresolved"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-47-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "lever_preacher_curl",
+              "profile_id": "capability_lever_preacher_curl",
+              "profile_revision": 1,
+              "mode_id": "lever_preacher_curl",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "resistance",
+              "equipment_class": "standard_loadable_plate",
+              "profile_id": "capability_standard_loadable_plate",
+              "profile_revision": 1,
+              "mode_id": "loading",
+              "quantity": 2,
+              "configuration_json": {
+                "equal_weight": true
+              }
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": true,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Опора плеч и ось сгибания локтя, независимость рычагов не предполагается; диски отдельно.",
+      "source_exercise_check": "Опора плеч и ось сгибания локтя, независимость рычагов не предполагается; диски отдельно.",
+      "source_photo_check": "Сохранить условный маршрут: Опора плеч и ось сгибания локтя, независимость рычагов не предполагается; диски отдельно.",
+      "proposed_stage": "held",
+      "hold_reasons": [
+        "loading interface owner-attested standard but per-machine minimum quantity/retention not verified; proposed pair is not an approved value"
+      ]
+    },
+    {
+      "row": 49,
+      "exercise_id": "gym-standing-lever-chest-fly",
+      "equipment_id": "boomerang-025",
+      "profile_id": "capability_standing_lever_chest_fly",
+      "profile_revision": 1,
+      "mode_id": "standing_lever_chest_fly",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "loading_item_types_and_quantities_unresolved"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-49-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "standing_lever_chest_fly",
+              "profile_id": "capability_standing_lever_chest_fly",
+              "profile_revision": 1,
+              "mode_id": "standing_lever_chest_fly",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "resistance",
+              "equipment_class": "standard_loadable_plate",
+              "profile_id": "capability_standard_loadable_plate",
+              "profile_revision": 1,
+              "mode_id": "loading",
+              "quantity": 2,
+              "configuration_json": {
+                "equal_weight": true
+              }
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": true,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Стоячая платформа и сведение рычагов по дуге перед грудью; диски отдельно.",
+      "source_exercise_check": "Стоячая платформа и сведение рычагов по дуге перед грудью; диски отдельно.",
+      "source_photo_check": "Сохранить условный маршрут: Стоячая платформа и сведение рычагов по дуге перед грудью; диски отдельно.",
+      "proposed_stage": "held",
+      "hold_reasons": [
+        "loading interface owner-attested standard but per-machine minimum quantity/retention not verified; proposed pair is not an approved value"
+      ]
+    },
+    {
+      "row": 51,
+      "exercise_id": "default-leg-press",
+      "equipment_id": "boomerang-027",
+      "profile_id": "capability_incline_leg_press",
+      "profile_revision": 1,
+      "mode_id": "leg_press",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "loading_item_types_and_quantities_unresolved"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-51-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "incline_leg_press",
+              "profile_id": "capability_incline_leg_press",
+              "profile_revision": 1,
+              "mode_id": "leg_press",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "resistance",
+              "equipment_class": "standard_loadable_plate",
+              "profile_id": "capability_standard_loadable_plate",
+              "profile_revision": 1,
+              "mode_id": "loading",
+              "quantity": 2,
+              "configuration_json": {
+                "equal_weight": true
+              }
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": true,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
+      "source_exercise_check": "Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
+      "source_photo_check": "Сохранить условный маршрут: Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
+      "proposed_stage": "held",
+      "hold_reasons": [
+        "loading interface owner-attested standard but per-machine minimum quantity/retention not verified; proposed pair is not an approved value"
+      ]
+    },
+    {
+      "row": 52,
+      "exercise_id": "ext-1374fa862034b12b4e3c",
+      "equipment_id": "boomerang-027",
+      "profile_id": "capability_incline_leg_press",
+      "profile_revision": 1,
+      "mode_id": "leg_press",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "loading_item_types_and_quantities_unresolved"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-52-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "incline_leg_press",
+              "profile_id": "capability_incline_leg_press",
+              "profile_revision": 1,
+              "mode_id": "leg_press",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "resistance",
+              "equipment_class": "standard_loadable_plate",
+              "profile_id": "capability_standard_loadable_plate",
+              "profile_revision": 1,
+              "mode_id": "loading",
+              "quantity": 2,
+              "configuration_json": {
+                "equal_weight": true
+              }
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": true,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
+      "source_exercise_check": "Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
+      "source_photo_check": "Сохранить условный маршрут: Наклонная каретка, опора таза, платформа и стопоры; диски отдельно при нагрузке, проверить высокую постановку ног.",
+      "proposed_stage": "held",
+      "hold_reasons": [
+        "loading interface owner-attested standard but per-machine minimum quantity/retention not verified; proposed pair is not an approved value"
+      ]
+    },
+    {
+      "row": 53,
+      "exercise_id": "ext-4e2b5b19485f5b1cecf3",
+      "equipment_id": "boomerang-028",
+      "profile_id": "capability_cable_crossover",
+      "profile_revision": 1,
+      "mode_id": "cable_horizontal_adduction",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-53-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "cable_crossover",
+              "profile_id": "capability_cable_crossover",
+              "profile_revision": 1,
+              "mode_id": "cable_horizontal_adduction",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "accessory",
+              "equipment_class": "cable_handle_single",
+              "profile_id": "capability_cable_handle_single",
+              "profile_revision": 1,
+              "mode_id": "attachment",
+              "quantity": 2,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": false,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Для двух рук проверить две подходящие точки выхода, возможность одновременной независимой работы и две отдельные рукояти; не выводить количество стеков из числа стоек.",
+      "source_exercise_check": "Два пригодных нижних выхода одновременно + 2 отдельные одиночные рукояти; независимость сопротивления не подтверждена.",
+      "source_photo_check": "Сохранить условный маршрут: Два пригодных нижних выхода одновременно + 2 отдельные одиночные рукояти; независимость сопротивления не подтверждена.",
+      "proposed_stage": "held",
+      "hold_reasons": [
+        "two simultaneous independent cable exits not independently verified"
+      ]
+    },
+    {
+      "row": 54,
+      "exercise_id": "ext-d7a67524a8bb74b478f0",
+      "equipment_id": "boomerang-028",
+      "profile_id": "capability_cable_crossover",
+      "profile_revision": 1,
+      "mode_id": "cable_horizontal_adduction",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-54-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "cable_crossover",
+              "profile_id": "capability_cable_crossover",
+              "profile_revision": 1,
+              "mode_id": "cable_horizontal_adduction",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "accessory",
+              "equipment_class": "cable_handle_single",
+              "profile_id": "capability_cable_handle_single",
+              "profile_revision": 1,
+              "mode_id": "attachment",
+              "quantity": 2,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": false,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Для двух рук проверить две подходящие точки выхода, возможность одновременной независимой работы и две отдельные рукояти; не выводить количество стеков из числа стоек.",
+      "source_exercise_check": "Два пригодных верхних выхода одновременно + 2 отдельные одиночные рукояти; независимость сопротивления не подтверждена.",
+      "source_photo_check": "Сохранить условный маршрут: Два пригодных верхних выхода одновременно + 2 отдельные одиночные рукояти; независимость сопротивления не подтверждена.",
+      "proposed_stage": "held",
+      "hold_reasons": [
+        "two simultaneous independent cable exits not independently verified"
+      ]
+    },
+    {
+      "row": 55,
+      "exercise_id": "default-straight-arm-pulldown",
+      "equipment_id": "boomerang-028",
+      "profile_id": "capability_cable_crossover",
+      "profile_revision": 1,
+      "mode_id": "cable_shoulder_extension",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-55-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "cable_crossover",
+              "profile_id": "capability_cable_crossover",
+              "profile_revision": 1,
+              "mode_id": "cable_shoulder_extension",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "accessory",
+              "equipment_class": "cable_handle_straight",
+              "profile_id": "capability_cable_handle_straight",
+              "profile_revision": 1,
+              "mode_id": "attachment",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": false,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Верхний выход, подходящая отдельная рукоять и свободная дуга до бёдер.",
+      "source_exercise_check": "Верхний выход + 1 подходящая рукоять для хвата сверху.",
+      "source_photo_check": "Сохранить условный маршрут: Верхний выход + 1 подходящая рукоять для хвата сверху.",
+      "proposed_stage": "candidate_for_guarded_preview",
+      "hold_reasons": []
+    },
+    {
+      "row": 56,
+      "exercise_id": "default-cable-lateral-raise",
+      "equipment_id": "boomerang-028",
+      "profile_id": "capability_cable_crossover",
+      "profile_revision": 1,
+      "mode_id": "cable_shoulder_abduction",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-56-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "cable_crossover",
+              "profile_id": "capability_cable_crossover",
+              "profile_revision": 1,
+              "mode_id": "cable_shoulder_abduction",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "accessory",
+              "equipment_class": "cable_handle_single",
+              "profile_id": "capability_cable_handle_single",
+              "profile_revision": 1,
+              "mode_id": "attachment",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": false,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Нижний выход, отдельная одиночная рукоять и свободная боковая траектория.",
+      "source_exercise_check": "Нижний выход + 1 одиночная рукоять.",
+      "source_photo_check": "Сохранить условный маршрут: Нижний выход + 1 одиночная рукоять.",
+      "proposed_stage": "candidate_for_guarded_preview",
+      "hold_reasons": []
+    },
+    {
+      "row": 57,
+      "exercise_id": "default-triceps-pushdown",
+      "equipment_id": "boomerang-028",
+      "profile_id": "capability_cable_crossover",
+      "profile_revision": 1,
+      "mode_id": "cable_elbow_extension",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-57-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "cable_crossover",
+              "profile_id": "capability_cable_crossover",
+              "profile_revision": 1,
+              "mode_id": "cable_elbow_extension",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "accessory",
+              "equipment_class": "cable_handle_straight",
+              "profile_id": "capability_cable_handle_straight",
+              "profile_revision": 1,
+              "mode_id": "attachment",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": false,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Линия троса для варианта, отдельная прямая/канатная рукоять; для жима из-за головы проверить высоту выхода и пространство.",
+      "source_exercise_check": "Верхний выход + 1 прямая рукоять.",
+      "source_photo_check": "Сохранить условный маршрут: Верхний выход + 1 прямая рукоять.",
+      "proposed_stage": "candidate_for_guarded_preview",
+      "hold_reasons": []
+    },
+    {
+      "row": 58,
+      "exercise_id": "default-rope-pushdown",
+      "equipment_id": "boomerang-028",
+      "profile_id": "capability_cable_crossover",
+      "profile_revision": 1,
+      "mode_id": "cable_elbow_extension",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-58-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "cable_crossover",
+              "profile_id": "capability_cable_crossover",
+              "profile_revision": 1,
+              "mode_id": "cable_elbow_extension",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "accessory",
+              "equipment_class": "cable_handle_rope",
+              "profile_id": "capability_cable_handle_rope",
+              "profile_revision": 1,
+              "mode_id": "attachment",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": false,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Линия троса для варианта, отдельная прямая/канатная рукоять; для жима из-за головы проверить высоту выхода и пространство.",
+      "source_exercise_check": "Верхний выход + 1 канатная рукоять.",
+      "source_photo_check": "Сохранить условный маршрут: Верхний выход + 1 канатная рукоять.",
+      "proposed_stage": "candidate_for_guarded_preview",
+      "hold_reasons": []
+    },
+    {
+      "row": 59,
+      "exercise_id": "default-overhead-triceps-rope",
+      "equipment_id": "boomerang-028",
+      "profile_id": "capability_cable_crossover",
+      "profile_revision": 1,
+      "mode_id": "cable_elbow_extension",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-59-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "cable_crossover",
+              "profile_id": "capability_cable_crossover",
+              "profile_revision": 1,
+              "mode_id": "cable_elbow_extension",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "accessory",
+              "equipment_class": "cable_handle_rope",
+              "profile_id": "capability_cable_handle_rope",
+              "profile_revision": 1,
+              "mode_id": "attachment",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": false,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Линия троса для варианта, отдельная прямая/канатная рукоять; для жима из-за головы проверить высоту выхода и пространство.",
+      "source_exercise_check": "Подходящая линия троса + 1 канатная рукоять + пространство для стойки спиной к блоку.",
+      "source_photo_check": "Сохранить условный маршрут: Подходящая линия троса + 1 канатная рукоять + пространство для стойки спиной к блоку.",
+      "proposed_stage": "candidate_for_guarded_preview",
+      "hold_reasons": []
+    },
+    {
+      "row": 60,
+      "exercise_id": "default-cable-crunch",
+      "equipment_id": "boomerang-028",
+      "profile_id": "capability_cable_crossover",
+      "profile_revision": 1,
+      "mode_id": "cable_trunk_flexion",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [
+        "atomic_accessory_inventory_and_canonical_profiles_absent"
+      ],
+      "sets": [
+        {
+          "set_id": "boomerang-row-60-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "cable_crossover",
+              "profile_id": "capability_cable_crossover",
+              "profile_revision": 1,
+              "mode_id": "cable_trunk_flexion",
+              "quantity": 1,
+              "configuration_json": {}
+            },
+            {
+              "equipment_role": "accessory",
+              "equipment_class": "cable_handle_rope",
+              "profile_id": "capability_cable_handle_rope",
+              "profile_revision": 1,
+              "mode_id": "attachment",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": false,
+          "proposed_not_approved": true
+        }
+      ],
+      "source_physical_check": "Верхний выход, отдельная канатная рукоять и место для положения на коленях.",
+      "source_exercise_check": "Верхний выход + 1 канатная рукоять.",
+      "source_photo_check": "Сохранить условный маршрут: Верхний выход + 1 канатная рукоять.",
+      "proposed_stage": "candidate_for_guarded_preview",
+      "hold_reasons": []
+    }
+  ],
+  "first_preview_rows": [
+    13,
+    15,
+    16,
+    17,
+    18,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60
+  ],
+  "guardrails": [
+    "Do not use aggregate 011/015 as physical items",
+    "Standard interface is owner-attested compatibility, not a measured diameter; preserve no invented numeric fields",
+    "No new schema or matcher change; global profile records are candidate data only",
+    "Require each physical item and distinct allocation; no fallback to raw inventory quantity",
+    "Retain exact source requirements, including bench position and dual-cable operation",
+    "Matcher returns only one valid allocated witness set, not every interchangeable dumbbell/handle",
+    "No production Apply until exact guarded preview, backup and confirmation; no fabricated reviewer identity"
+  ]
+}
