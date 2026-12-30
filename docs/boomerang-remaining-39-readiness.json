@@ -4679,6 +4679,44 @@
         "apply_eligible": false,
         "remaining": "Verify retention and exercise-specific gates; combined runtime preview including missing plate, unequal pair where required, missing support and wrong mode."
       }
-    ]
+    ],
+    "final_owner_attestation": {
+      "date": "2026-12-30",
+      "chest_modes": {
+        "boomerang-001": "horizontal_press",
+        "boomerang-002": "decline_press",
+        "boomerang-003": "horizontal_press",
+        "boomerang-004": "incline_press"
+      },
+      "ez": {
+        "class": "standard_loadable_ez_bar",
+        "weight_kg": 8,
+        "exact_instance_id": null
+      },
+      "legacy_review_draft": {
+        "retain_horizontal": [
+          "boomerang-001",
+          "boomerang-003",
+          "boomerang-005",
+          "boomerang-007"
+        ],
+        "retain_incline": [
+          "boomerang-005"
+        ],
+        "add_incline": [
+          "boomerang-004"
+        ],
+        "remove_horizontal": [
+          "boomerang-002",
+          "boomerang-004"
+        ],
+        "remove_incline": [
+          "boomerang-001"
+        ],
+        "decline": "Resolve exact existing exercise ID and typed loading requirements before enabling 002; no implicit removal approval."
+      },
+      "status": "review_pending_exact_mapping_and_combined_preview",
+      "production_activated": false
+    }
   }
 }
