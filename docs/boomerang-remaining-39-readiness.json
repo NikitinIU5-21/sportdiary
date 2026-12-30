@@ -1,5 +1,5 @@
 {
-  "status": "review_only_no_new_apply_eligible",
+  "status": "production_atomic_inventory_present_canonical_mapping_pending",
   "issue": 227,
   "pr": 254,
   "date": "2026-12-30",
@@ -2105,5 +2105,20 @@
     "fresh verified backup",
     "one transaction with rollback, post commit independent READ ONLY",
     "authenticated athlete browser smoke test"
-  ]
+  ],
+  "production_evidence_followup": {
+    "date": "2026-12-30",
+    "inventory_apply_commit": "27c82e0fb7f137ad9df0466d57de820869aaa0fd",
+    "new_items": 164,
+    "total_cards": 192,
+    "total_instances": 194,
+    "present_instances": 192,
+    "canonical_accessory_profiles_and_configurations_added": 0,
+    "weights_known": 143,
+    "remaining_physical_fit_unverified": true,
+    "compatibility_confirmed": 16,
+    "compatibility_needs_review": 39,
+    "new_apply_eligible_not_recomputed": true
+  },
+  "note_followup": "Historical blockers in individual rows refer to original review. Atomic records are now present; canonical accessory profiles and verified matching characteristics, loading interfaces and legacy migration remain to be prepared. No new compatibility Apply yet."
 }
