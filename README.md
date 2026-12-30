@@ -168,3 +168,6 @@ Owner confirmed flat/incline/upright bench, loadable EZ bars with existing plate
 
 ### Unified Boomerang release — 2026-12-30
 Owner confirmed bench fixation and angles, straight bar rack fit including close grip, independent dual cable resistance, and plate compatibility and working stops for all seven plate-loaded machines. Covers 23 pending rows; not a runtime activation. Preserve 27 active links. No intermediate Apply. Exact EZ identities, legacy reconciliation, loading quantities/retention and remaining exercise-specific gates must be resolved before combined 55-row Preview and final release. See `docs/boomerang-remaining-39-readiness.json` (`unified_release`).
+
+
+Owner loading follow-up: minimum equal pair for 006, 008, 019, 025; one plate for 014, 023, 027. All 13 loaded-route drafts are recorded in `unified_release.loading_requirement_drafts`, preserving machine/support groups and using existing atomic plate profile. Review only; retention, exercise-specific checks and combined runtime Preview remain required. No intermediate Apply.
