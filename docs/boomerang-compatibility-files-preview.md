@@ -41,3 +41,7 @@ PR #252 merged as `532fe039a660e2f1533e080a3d0d05531a38e34c` after successful CI
 ## Restored schema Preview adaptation
 
 Run 52719684969 failed before SSH because the old schema guard expected an older baseline and absent compatibility files. The reviewed restored-reference Preview uses the exact 1138-path manifest and source bundle from the installed reference, not newer main application files. The remote checks every hash before and after the read-only PHP Preview; the restored path refuses internal Apply preflight (`emit=False`). Existing schema Apply guards remain unchanged. No production schema result yet; CI and a fresh Preview are required.
+
+## Production schema verification — 2026-12-30
+
+[Preview 52720910929](https://github.com/NikitinIU5-21/sportdiary/actions/runs/52720910929) on merged PR #253 succeeded, 190 tests passed; actual remote output `EQUIPMENT_COMPATIBILITY_SCHEMA_STATE=READY`, `EQUIPMENT_COMPATIBILITY_PREVIEW_OK`, `PRODUCTION_SCHEMA_NOT_MODIFIED`, `SSH_REMOTE_OPERATION_OK`. No schema Apply required. This result concerns the base compatibility schema only, not the separate requirements tables or activation. Offline review of the 55 inactive source links confirms all retain physical-configuration pending and runtime approval false; 14 direct, 40 conditional, 1 support. Exclusions 7/26/40/41/43 and aggregates 011/015 retained. No activation authorized.
