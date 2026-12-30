@@ -1,5 +1,5 @@
 {
-  "status": "preview_passed_subset_not_applied",
+  "status": "production_applied_and_verified_subset",
   "source_review_blob": "dfe5690f0e0df0e732e5a2a7fd85720ae150cfdf",
   "source_inactive_payload_blob": "039ce40c3e0d3704154f69c0c461cc333879efee",
   "source_global_payload_blob": "5470e13e1ab6c8de2604b0ac991fec8e7eaa7148",
@@ -8,7 +8,7 @@
     "run_id": 52729595349,
     "id": "20261230T102019Z-a63865a107f0",
     "workflow_status": "success",
-    "server_checksum": "pending_after_reauthentication"
+    "server_checksum": "verified_both_database_sql_and_files_tar_gz"
   },
   "excluded_rows": [
     7,
@@ -430,5 +430,33 @@
     "runtime_managed": 16,
     "runtime_matches": 16,
     "legacy_pair_diff": 0
+  },
+  "actual": {
+    "date": "2026-12-30",
+    "execution": "REG.RU Shell; one SERIALIZABLE transaction under existing operation.lock; independent READ ONLY verification after COMMIT",
+    "script_sha256": "cfcfeae85803b49e796898065d7be040a363ffd1b54a3e106a4cdc257d3a794b",
+    "script_path_private": ".lift-release-backups/issue227-activation-16-20261230.php",
+    "preflight": "PREVIEW_OK rows=16 links=8 modes=12 sets=4 legacy_diff=0",
+    "transaction": "APPLY_COMMITTED",
+    "post_commit": "VERIFY_OK",
+    "runtime": "RUNTIME_MATCHES=16 MANAGED=16",
+    "compatibility_confirmed_strong": 12,
+    "compatibility_confirmed_partial": 4,
+    "compatibility_needs_review_unknown": 39,
+    "local_links_confirmed": 8,
+    "local_links_needs_review": 13,
+    "mode_configs_enabled": 12,
+    "mode_configs_disabled": 27,
+    "requirement_sets_approved": 4,
+    "requirements": 4,
+    "active_profiles": 21,
+    "approved_revisions": 21,
+    "approved_modes": 39,
+    "equipment_cards": 28,
+    "instance_rows": 30,
+    "present_instances": 28,
+    "legacy_pair_diff": 0,
+    "activation_evidence": "Original source evidence retained, including physical checks; owner attestation and production presence recorded; no fabricated reviewer login. Four typed sets each require one confirmed matching physical instance. Row 50 is support-only with intrinsic bodyweight.",
+    "limits": "Runtime matcher exercised directly against production DB inside transaction and on independent READ ONLY verification; no authenticated browser UI smoke test performed. Rows 1, 2, 5 held to preserve legacy availability; other 36 blocked pending actual requirements. No migration, deletion, re-import, UI or CI/CD change."
   }
 }
