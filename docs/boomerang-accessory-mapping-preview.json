@@ -1,5 +1,5 @@
 {
-  "status": "offline_candidate_not_applied",
+  "status": "production_applied_first_11_remaining_28_hold",
   "issue": 227,
   "pr": 254,
   "date": "2026-12-30",
@@ -2509,7 +2509,7 @@
       "mode_id": "preacher_curl_support",
       "route": "conditional",
       "owner_attested": true,
-      "production_activated": false,
+      "production_activated": true,
       "blockers": [
         "atomic_accessory_inventory_and_canonical_profiles_absent"
       ],
@@ -2546,8 +2546,18 @@
       "source_physical_check": "Упор плеча и регулируемое сиденье; требуется отдельный источник сопротивления согласно технике.",
       "source_exercise_check": "1 скамья Скотта + 1 гантель.",
       "source_photo_check": "Сохранить условный маршрут: 1 скамья Скотта + 1 гантель.",
-      "proposed_stage": "candidate_for_guarded_preview",
-      "hold_reasons": []
+      "proposed_stage": "production_confirmed_partial",
+      "hold_reasons": [],
+      "production_result": {
+        "status": "confirmed",
+        "match_class": "partial",
+        "allocated_witness": [
+          "boomerang-013",
+          "boomerang-db-500-2"
+        ],
+        "requirement_set_status": "approved",
+        "runtime_verified": true
+      }
     },
     {
       "row": 14,
@@ -2611,7 +2621,7 @@
       "mode_id": "lat_pulldown",
       "route": "conditional",
       "owner_attested": true,
-      "production_activated": false,
+      "production_activated": true,
       "blockers": [
         "atomic_accessory_inventory_and_canonical_profiles_absent"
       ],
@@ -2648,8 +2658,18 @@
       "source_physical_check": "Верхний трос, фиксация бёдер; для каждого хвата подтвердить отдельную подходящую рукоять.",
       "source_exercise_check": "1 станция верхней тяги + 1 подходящая рукоять для хвата сверху.",
       "source_photo_check": "Сохранить условный маршрут: 1 станция верхней тяги + 1 подходящая рукоять для хвата сверху.",
-      "proposed_stage": "candidate_for_guarded_preview",
-      "hold_reasons": []
+      "proposed_stage": "production_confirmed_partial",
+      "hold_reasons": [],
+      "production_result": {
+        "status": "confirmed",
+        "match_class": "partial",
+        "allocated_witness": [
+          "boomerang-016",
+          "boomerang-handle-wide"
+        ],
+        "requirement_set_status": "approved",
+        "runtime_verified": true
+      }
     },
     {
       "row": 16,
@@ -2660,7 +2680,7 @@
       "mode_id": "lat_pulldown",
       "route": "conditional",
       "owner_attested": true,
-      "production_activated": false,
+      "production_activated": true,
       "blockers": [
         "atomic_accessory_inventory_and_canonical_profiles_absent"
       ],
@@ -2697,8 +2717,18 @@
       "source_physical_check": "Верхний трос, фиксация бёдер; для каждого хвата подтвердить отдельную подходящую рукоять.",
       "source_exercise_check": "1 станция + 1 широкая рукоять.",
       "source_photo_check": "Сохранить условный маршрут: 1 станция + 1 широкая рукоять.",
-      "proposed_stage": "candidate_for_guarded_preview",
-      "hold_reasons": []
+      "proposed_stage": "production_confirmed_partial",
+      "hold_reasons": [],
+      "production_result": {
+        "status": "confirmed",
+        "match_class": "partial",
+        "allocated_witness": [
+          "boomerang-016",
+          "boomerang-handle-wide"
+        ],
+        "requirement_set_status": "approved",
+        "runtime_verified": true
+      }
     },
     {
       "row": 17,
@@ -2709,7 +2739,7 @@
       "mode_id": "lat_pulldown",
       "route": "conditional",
       "owner_attested": true,
-      "production_activated": false,
+      "production_activated": true,
       "blockers": [
         "atomic_accessory_inventory_and_canonical_profiles_absent"
       ],
@@ -2746,8 +2776,18 @@
       "source_physical_check": "Верхний трос, фиксация бёдер; для каждого хвата подтвердить отдельную подходящую рукоять.",
       "source_exercise_check": "1 станция + 1 рукоять нейтрального хвата.",
       "source_photo_check": "Сохранить условный маршрут: 1 станция + 1 рукоять нейтрального хвата.",
-      "proposed_stage": "candidate_for_guarded_preview",
-      "hold_reasons": []
+      "proposed_stage": "production_confirmed_partial",
+      "hold_reasons": [],
+      "production_result": {
+        "status": "confirmed",
+        "match_class": "partial",
+        "allocated_witness": [
+          "boomerang-016",
+          "boomerang-handle-neutral"
+        ],
+        "requirement_set_status": "approved",
+        "runtime_verified": true
+      }
     },
     {
       "row": 18,
@@ -2758,7 +2798,7 @@
       "mode_id": "lat_pulldown",
       "route": "conditional",
       "owner_attested": true,
-      "production_activated": false,
+      "production_activated": true,
       "blockers": [
         "atomic_accessory_inventory_and_canonical_profiles_absent"
       ],
@@ -2795,8 +2835,18 @@
       "source_physical_check": "Верхний трос, фиксация бёдер; для каждого хвата подтвердить отдельную подходящую рукоять.",
       "source_exercise_check": "1 станция + 1 одиночная рукоять.",
       "source_photo_check": "Сохранить условный маршрут: 1 станция + 1 одиночная рукоять.",
-      "proposed_stage": "candidate_for_guarded_preview",
-      "hold_reasons": []
+      "proposed_stage": "production_confirmed_partial",
+      "hold_reasons": [],
+      "production_result": {
+        "status": "confirmed",
+        "match_class": "partial",
+        "allocated_witness": [
+          "boomerang-016",
+          "boomerang-handle-single-2"
+        ],
+        "requirement_set_status": "approved",
+        "runtime_verified": true
+      }
     },
     {
       "row": 19,
@@ -4087,7 +4137,7 @@
       "mode_id": "cable_shoulder_extension",
       "route": "conditional",
       "owner_attested": true,
-      "production_activated": false,
+      "production_activated": true,
       "blockers": [
         "atomic_accessory_inventory_and_canonical_profiles_absent"
       ],
@@ -4124,8 +4174,18 @@
       "source_physical_check": "Верхний выход, подходящая отдельная рукоять и свободная дуга до бёдер.",
       "source_exercise_check": "Верхний выход + 1 подходящая рукоять для хвата сверху.",
       "source_photo_check": "Сохранить условный маршрут: Верхний выход + 1 подходящая рукоять для хвата сверху.",
-      "proposed_stage": "candidate_for_guarded_preview",
-      "hold_reasons": []
+      "proposed_stage": "production_confirmed_partial",
+      "hold_reasons": [],
+      "production_result": {
+        "status": "confirmed",
+        "match_class": "partial",
+        "allocated_witness": [
+          "boomerang-028",
+          "boomerang-handle-straight"
+        ],
+        "requirement_set_status": "approved",
+        "runtime_verified": true
+      }
     },
     {
       "row": 56,
@@ -4136,7 +4196,7 @@
       "mode_id": "cable_shoulder_abduction",
       "route": "conditional",
       "owner_attested": true,
-      "production_activated": false,
+      "production_activated": true,
       "blockers": [
         "atomic_accessory_inventory_and_canonical_profiles_absent"
       ],
@@ -4173,8 +4233,18 @@
       "source_physical_check": "Нижний выход, отдельная одиночная рукоять и свободная боковая траектория.",
       "source_exercise_check": "Нижний выход + 1 одиночная рукоять.",
       "source_photo_check": "Сохранить условный маршрут: Нижний выход + 1 одиночная рукоять.",
-      "proposed_stage": "candidate_for_guarded_preview",
-      "hold_reasons": []
+      "proposed_stage": "production_confirmed_partial",
+      "hold_reasons": [],
+      "production_result": {
+        "status": "confirmed",
+        "match_class": "partial",
+        "allocated_witness": [
+          "boomerang-028",
+          "boomerang-handle-single-2"
+        ],
+        "requirement_set_status": "approved",
+        "runtime_verified": true
+      }
     },
     {
       "row": 57,
@@ -4185,7 +4255,7 @@
       "mode_id": "cable_elbow_extension",
       "route": "conditional",
       "owner_attested": true,
-      "production_activated": false,
+      "production_activated": true,
       "blockers": [
         "atomic_accessory_inventory_and_canonical_profiles_absent"
       ],
@@ -4222,8 +4292,18 @@
       "source_physical_check": "Линия троса для варианта, отдельная прямая/канатная рукоять; для жима из-за головы проверить высоту выхода и пространство.",
       "source_exercise_check": "Верхний выход + 1 прямая рукоять.",
       "source_photo_check": "Сохранить условный маршрут: Верхний выход + 1 прямая рукоять.",
-      "proposed_stage": "candidate_for_guarded_preview",
-      "hold_reasons": []
+      "proposed_stage": "production_confirmed_partial",
+      "hold_reasons": [],
+      "production_result": {
+        "status": "confirmed",
+        "match_class": "partial",
+        "allocated_witness": [
+          "boomerang-028",
+          "boomerang-handle-straight"
+        ],
+        "requirement_set_status": "approved",
+        "runtime_verified": true
+      }
     },
     {
       "row": 58,
@@ -4234,7 +4314,7 @@
       "mode_id": "cable_elbow_extension",
       "route": "conditional",
       "owner_attested": true,
-      "production_activated": false,
+      "production_activated": true,
       "blockers": [
         "atomic_accessory_inventory_and_canonical_profiles_absent"
       ],
@@ -4271,8 +4351,18 @@
       "source_physical_check": "Линия троса для варианта, отдельная прямая/канатная рукоять; для жима из-за головы проверить высоту выхода и пространство.",
       "source_exercise_check": "Верхний выход + 1 канатная рукоять.",
       "source_photo_check": "Сохранить условный маршрут: Верхний выход + 1 канатная рукоять.",
-      "proposed_stage": "candidate_for_guarded_preview",
-      "hold_reasons": []
+      "proposed_stage": "production_confirmed_partial",
+      "hold_reasons": [],
+      "production_result": {
+        "status": "confirmed",
+        "match_class": "partial",
+        "allocated_witness": [
+          "boomerang-028",
+          "boomerang-handle-rope"
+        ],
+        "requirement_set_status": "approved",
+        "runtime_verified": true
+      }
     },
     {
       "row": 59,
@@ -4283,7 +4373,7 @@
       "mode_id": "cable_elbow_extension",
       "route": "conditional",
       "owner_attested": true,
-      "production_activated": false,
+      "production_activated": true,
       "blockers": [
         "atomic_accessory_inventory_and_canonical_profiles_absent"
       ],
@@ -4320,8 +4410,18 @@
       "source_physical_check": "Линия троса для варианта, отдельная прямая/канатная рукоять; для жима из-за головы проверить высоту выхода и пространство.",
       "source_exercise_check": "Подходящая линия троса + 1 канатная рукоять + пространство для стойки спиной к блоку.",
       "source_photo_check": "Сохранить условный маршрут: Подходящая линия троса + 1 канатная рукоять + пространство для стойки спиной к блоку.",
-      "proposed_stage": "candidate_for_guarded_preview",
-      "hold_reasons": []
+      "proposed_stage": "production_confirmed_partial",
+      "hold_reasons": [],
+      "production_result": {
+        "status": "confirmed",
+        "match_class": "partial",
+        "allocated_witness": [
+          "boomerang-028",
+          "boomerang-handle-rope"
+        ],
+        "requirement_set_status": "approved",
+        "runtime_verified": true
+      }
     },
     {
       "row": 60,
@@ -4332,7 +4432,7 @@
       "mode_id": "cable_trunk_flexion",
       "route": "conditional",
       "owner_attested": true,
-      "production_activated": false,
+      "production_activated": true,
       "blockers": [
         "atomic_accessory_inventory_and_canonical_profiles_absent"
       ],
@@ -4369,8 +4469,18 @@
       "source_physical_check": "Верхний выход, отдельная канатная рукоять и место для положения на коленях.",
       "source_exercise_check": "Верхний выход + 1 канатная рукоять.",
       "source_photo_check": "Сохранить условный маршрут: Верхний выход + 1 канатная рукоять.",
-      "proposed_stage": "candidate_for_guarded_preview",
-      "hold_reasons": []
+      "proposed_stage": "production_confirmed_partial",
+      "hold_reasons": [],
+      "production_result": {
+        "status": "confirmed",
+        "match_class": "partial",
+        "allocated_witness": [
+          "boomerang-028",
+          "boomerang-handle-rope"
+        ],
+        "requirement_set_status": "approved",
+        "runtime_verified": true
+      }
     }
   ],
   "first_preview_rows": [
@@ -4394,5 +4504,112 @@
     "Retain exact source requirements, including bench position and dual-cable operation",
     "Matcher returns only one valid allocated witness set, not every interchangeable dumbbell/handle",
     "No production Apply until exact guarded preview, backup and confirmation; no fabricated reviewer identity"
-  ]
+  ],
+  "production_apply": {
+    "date": "2026-12-30",
+    "source_commit": "e8ffda89bc8a683ae639618105aac035d3b93655",
+    "source_blob": "1c59a5dd2dea569752ad9446c2eebb596406fc36",
+    "runtime_baseline": "9dc244094066282b5f9572ab969919bae7ec65e8",
+    "ci": [
+      52827470267,
+      52827470413
+    ],
+    "backup": {
+      "run": 52729595349,
+      "job": 163531536017,
+      "attempt": 3,
+      "id": "20261230T195703Z-de6b1dca2b46",
+      "kind": "full",
+      "checksums_verified_by_apply": true
+    },
+    "script": "private .lift-release-backups/issue227-accessory-11-20261230.php",
+    "script_sha256": "e89a82d0acfaed8fbaf22c74e5baa335d217af44afd301fa8e3a1500621c793d",
+    "preview": "PREVIEW_OK rows=11 profiles=10 mappings=155 configs=155 sets=11 groups=22 legacy_removals=0",
+    "apply": "APPLY_COMMITTED",
+    "runtime": "RUNTIME_MATCHES=27 MANAGED=27",
+    "independent_read_only": "VERIFY_OK",
+    "applied_rows": [
+      13,
+      15,
+      16,
+      17,
+      18,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60
+    ],
+    "allocated_witnesses": {
+      "13": [
+        "boomerang-013",
+        "boomerang-db-500-2"
+      ],
+      "15": [
+        "boomerang-016",
+        "boomerang-handle-wide"
+      ],
+      "16": [
+        "boomerang-016",
+        "boomerang-handle-wide"
+      ],
+      "17": [
+        "boomerang-016",
+        "boomerang-handle-neutral"
+      ],
+      "18": [
+        "boomerang-016",
+        "boomerang-handle-single-2"
+      ],
+      "55": [
+        "boomerang-028",
+        "boomerang-handle-straight"
+      ],
+      "56": [
+        "boomerang-028",
+        "boomerang-handle-single-2"
+      ],
+      "57": [
+        "boomerang-028",
+        "boomerang-handle-straight"
+      ],
+      "58": [
+        "boomerang-028",
+        "boomerang-handle-rope"
+      ],
+      "59": [
+        "boomerang-028",
+        "boomerang-handle-rope"
+      ],
+      "60": [
+        "boomerang-028",
+        "boomerang-handle-rope"
+      ]
+    },
+    "counts": {
+      "profiles_active": 31,
+      "revisions_approved": 31,
+      "modes_approved": 49,
+      "local_links": 176,
+      "local_confirmed": 166,
+      "local_needs_review": 10,
+      "mode_configs": 194,
+      "enabled": 173,
+      "disabled": 21,
+      "compatibility_total": 55,
+      "confirmed_strong": 12,
+      "confirmed_partial": 15,
+      "needs_review_unknown": 28,
+      "approved_sets": 15,
+      "typed_groups": 26,
+      "equipment_cards": 192,
+      "instance_rows": 194,
+      "present_instances": 192
+    },
+    "no_schema_ui_inventory_or_cicd_changes": true,
+    "previous_16_matches_unchanged": true,
+    "legacy_pairs_for_11_preserved": true,
+    "notes": "Independent runtime verifies one valid allocated witness per exercise, not every interchangeable item. Athlete UI not checked in this operation. Nine rack bars remain unclassified."
+  }
 }
