@@ -124,3 +124,57 @@ check(equipmentRequirementsAllocateInstances([$one(['machine']),$one(['handle1',
 check(equipmentRequirementsAllocateInstances([$one(['unknown','dumbbell'],2,true)],$fixture)===null,'unknown pair weight cannot match');
 check(equipmentRequirementsAllocateInstances([$one([])],$fixture)===null,'mandatory bodyweight support missing');
 echo "Boomerang review manifest and atomic allocator contract OK\n";
+
+/* Typed main-mode review is a non-importable evidence package, not activation. */
+$typedReview=readReviewJson('boomerang-typed-requirements-production-review.json');
+$inactive=readReviewJson('boomerang-inactive-links-preview-payload.json');
+$global=readReviewJson('boomerang-global-draft-payload.json');
+check($typedReview['status']==='review_only_not_importable','typed package review only');
+check(count($typedReview['rows'])===55,'typed package row count');
+$inactiveByRow=[];
+foreach($inactive['exercise_equipment_compatibility'] as $r)$inactiveByRow[$r['evidence']['source_plan_row']['row']]=$r;
+$revisionMap=[];
+foreach($global['equipment_profile_revisions'] as $r)$revisionMap[$r['profile_id'].'|'.$r['revision']]=$r;
+$modeMap=[];
+foreach($global['equipment_profile_modes'] as $m)$modeMap[$m['profile_id'].'|'.$m['profile_revision'].'|'.$m['mode_id']]=true;
+$reviewSeen=[];$ready=[];$blocked=[];$setCount=0;$typedCount=0;
+foreach($typedReview['rows'] as $r){
+ $n=$r['row'];check(isset($inactiveByRow[$n])&&!isset($reviewSeen[$n]),'typed row trace and uniqueness');$reviewSeen[$n]=true;
+ $original=$inactiveByRow[$n];$s=$original['evidence']['source_plan_row'];
+ foreach(['exercise_id','profile_id','profile_revision','mode_id'] as $key)check($r[$key]===$original[$key],'typed original FK '.$n);
+ check($r['equipment_id']===$s['equipment_id']&&$r['route']===$s['route']&&!$r['production_activated'],'typed source and gates');
+ check(!in_array($r['equipment_id'],['boomerang-011','boomerang-015'],true),'no aggregates');
+ foreach(['physical','exercise','photo'] as $type){
+  $key=['physical'=>'physical_check','exercise'=>'exercise_specific_check','photo'=>'photo_review_check'][$type];
+  check($r['source_'.$type.'_check']===$s[$key],'unchanged evidence '.$n);
+ }
+ if($r['route']==='direct'){check(!$r['sets']&&!$r['blockers'],'direct has no requirement sets');continue;}
+ $alternatives=$s['accessory_alternatives']??[[]];
+ check(count($r['sets'])===count($alternatives),'typed complete alternatives');
+ $shouldBlock=$s['requires_loaded_variant_review']||$s['accessory_alternatives']!==null;
+ check((bool)$r['blockers']===$shouldBlock,'typed missing evidence gate');
+ if($shouldBlock)$blocked[]=$n;else $ready[]=$n;
+ foreach($r['sets'] as $i=>$set){
+  $setCount++;check($set['status']==='review'&&$set['intrinsic_bodyweight']===($n===50?true:null),'typed set review/bodyweight');
+  check($set['loaded_variant_review']===$s['requires_loaded_variant_review'],'retain load evidence gate');
+  check(count($set['typed_groups'])===($s['required_separate_bench']?2:1),'separate bench count');
+  foreach($set['typed_groups'] as $j=>$group){
+   $typedCount++;
+   $key=$group['profile_id'].'|'.$group['profile_revision'];$p=$revisionMap[$key]??null;
+   check($p!==null&&isset($modeMap[$key.'|'.$group['mode_id']]),'typed main and bench FK');
+   check($group['equipment_class']===$p['equipment_class']&&$group['equipment_role']===$p['profile_data']['equipment_role'],'typed class/role');
+   check($group['quantity']===1&&$group['configuration_json']===[],'typed main one physical item');
+   if($j===0)check($group['profile_id']===$r['profile_id']&&$group['mode_id']===$r['mode_id'],'typed source mode exact');
+   else check($group['profile_id']==='capability_adjustable_bench'&&$group['mode_id']==='adjustable_bench_'.$s['bench_type_candidate'].'_support','typed distinct Smith bench');
+  }
+  $actual=[];
+  foreach($set['unresolved_accessory_groups'] as $group){
+   $actual[$group['concept']]=$group['quantity'];
+   foreach(['equipment_class','equipment_role','profile_id','profile_revision','mode_id'] as $key)check($group[$key]===null,'no accessory identity invented');
+   check($group['configuration_json']===($s['equal_weight_required']&&$group['concept']==='dumbbell'?['equal_weight'=>true]:[]),'preserve typed equal weight');
+  }
+  check($actual===array_count_values($alternatives[$i]),'typed full separated accessory alternative');
+ }
+}
+check($ready===[2,3,39,42,50]&&count($blocked)===36&&$setCount===45&&$typedCount===48,'typed review counts');
+echo "Boomerang typed main-mode and preflight evidence contract OK\n";
