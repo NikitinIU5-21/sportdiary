@@ -117,3 +117,24 @@ The owner authorized proceeding with the minimal coarse bench-mode approach. [bo
 All canonical profile IDs, revision numbers, equipment role/class, resistance, canonical mode IDs and runtime requirement FK triples are deliberately unresolved/null. No guessed accessory class, weights, plate counts, configuration, or physical evidence. Every candidate mode is draft and locally disabled; global compatibility and local link remain needs_review, requirements review, runtime_approved=false. Row 50 has bodyweight plus mandatory support; other intrinsic-bodyweight flags remain unresolved, not implicitly false. The manifest retains every source exercise/physical/photo check, including loaded-variant review, separate bench, equal-weight pairs and correlated complete bar alternatives. Mode pattern hints are not approved pattern assignments. Candidate rows and 011/015 exclusions remain as documented.
 
 The existing [equipment characteristics test](../scripts/test-equipment-characteristics.php) now verifies source trace and owner decisions for each row, all proposed profile/mode references, status/FK gates, tight source coverage, complete correlated alternatives, bench positions, mandatory support and the actual allocator for distinct items, two handles, equal/unknown weights and missing support. It is executed by the already existing Equipment characteristics CI, without a new workflow. It does **not** substitute for database integration tests or actual configuration/other-club availability checks. Those remain prerequisites to any runtime activation. No production query, seed, schema or UI change took place during this stage.
+
+## Direct activation review — 2026-12-30
+
+Offline review only, source blob 039ce40c3e0d3704154f69c0c461cc333879efee. 14 direct rows, 8 cards, 11 distinct profile/mode pairs. All source rows retain physical_configuration_confirmed=false and runtime_approved=false. No eligible activation until physical evidence and global match class are confirmed. Shared card/profile confirmation must not enable other modes; all 41 non-direct rows remain inactive. No writes or migration authorized.
+
+| Row | Card | Exercise | Mode | Physical check | Status |
+|---|---|---|---|---|---|
+| 1 | boomerang-005 | default-chest-press | horizontal_press | Рабочая траектория вперёд на уровне груди; опора спины. Отдельно проверить положение рычагов для этого режима. | pending |
+| 5 | boomerang-007 | default-chest-press | seated_chest_press | Рукояти на середине груди и опора спины; проверить фактический ход вперёд. | pending |
+| 8 | boomerang-010 | default-pec-deck | pec_fly | Спиной к опоре; сведение рычагов по дуге перед грудью. Проверить стартовые положения. | pending |
+| 9 | boomerang-010 | default-reverse-pec-deck | rear_delt_fly | Лицом к опоре; обратное разведение на высоте плеч. Проверить предусмотренную перестановку. | pending |
+| 10 | boomerang-012 | default-assisted-pullup | assisted_pullup | Перекладина и подвижная опора; проверить направление противовеса, доступный хват и платформу. | pending |
+| 11 | boomerang-012 | gym-assisted-dip | assisted_dip | Брусья и подвижная опора противовеса; проверить реальную конфигурацию отдельно от подтягивания. | pending |
+| 27 | boomerang-018 | gym-dual-axis-rear-delt-row | rear_delt | Положение рукоятей и движение локтей наружу на уровне плеч; отличить от обычной тяги и обратной бабочки. | pending |
+| 34 | boomerang-020 | ext-b64491861d8ad75533b3 | pullup | Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект. | pending |
+| 35 | boomerang-020 | ext-f5ab30e9abf389ed364b | pullup | Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект. | pending |
+| 36 | boomerang-020 | ext-c1e9a4ec064cb9769069 | pullup | Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект. | pending |
+| 37 | boomerang-020 | ext-b3de4054f2055b6a9fb2 | bodyweight_dip | Пара неподвижных брусьев, расстояние и устойчивость, свободная траектория; без противовеса. | pending |
+| 38 | boomerang-020 | ext-43f76148764efaa39b94 | bodyweight_dip | Пара неподвижных брусьев, расстояние и устойчивость, свободная траектория; без противовеса. | pending |
+| 44 | boomerang-021 | default-leg-curl | lying_leg_curl | Лежачая опора, совпадение коленной оси и рычага, валик над пятками. | pending |
+| 48 | boomerang-024 | gym-machine-lateral-raise | lateral_raise | Сиденье, положение валиков, движение локтей в стороны; проверить ограничение траектории. | pending |
