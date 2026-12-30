@@ -2868,5 +2868,22 @@
     "Fresh full 55-link and supplemental runtime Preview with exact statuses, FK, unique keys, role/class/mode/characteristic filters, correct per-card legacy diff and negative tests; preserve all original physical/technique checks; clean CI on final reviewed head.",
     "Fresh backup, exact approved manifest hash, one transactional release after separate approval; verify unchanged inventory, existing 27 and runtime."
   ],
-  "apply_performed": false
+  "apply_performed": false,
+  "owner_final_decisions": {
+    "date": "2026-12-31",
+    "ez_instance": "boomerang-rack-bar-1",
+    "ez_instance_id": "05a718bf1205b95efe844c2fb86165c0",
+    "ez_weight_kg": 8,
+    "additional_plate_loaded_machines": [
+      "boomerang-001",
+      "boomerang-002",
+      "boomerang-003",
+      "boomerang-004"
+    ],
+    "minimum_plates": 2,
+    "equal_weight": true,
+    "matcher": "Return all eligible equipment alternatives without bypassing typed requirements; no schema or UI changes.",
+    "apply_authorized": false,
+    "status": "approved_pending_implementation_and_final_preview"
+  }
 }
