@@ -2323,6 +2323,57 @@ class MissingCompatibilityFilesPreview(unittest.TestCase):
             build.assert_called_once_with(baseline,target,target,"false")
 
 
+
+    def test_restored_schema_preview_only(self):
+        self.apply_fixture()
+        for name,data in self.contents.items():
+            (self.home/name).write_bytes(data)
+        files={}
+        for name in r.EQUIPMENT_COMPATIBILITY_BUNDLE:
+            path="lift-diary-private/"+name
+            if path not in self.payload["expected"]:
+                # Replace a filler so the full manifest remains 1138 entries.
+                filler=next(k for k in self.payload["expected"] if "/test-" in k)
+                del self.payload["expected"][filler]
+                (self.home/filler).unlink()
+                (self.home/path).write_bytes(name.encode())
+                self.payload["expected"][path]=h(name.encode())
+            files[name]=(self.home/path).read_text()
+        (self.home/"lift-diary-private/config.php").write_text("fixture")
+        expected=self.payload["expected"]
+        payload=dict(operation="equipment_compatibility_schema_preview",apply=False,
+                     baseline_commit=r.MISSING_COMPATIBILITY_REFERENCE,target_commit="1"*40,
+                     baseline=expected,target=expected,equipment_compatibility_files=files)
+        with patch("subprocess.run",return_value=type("Result",(),{"stdout":b"EQUIPMENT_COMPATIBILITY_SCHEMA_STATE=PENDING\nEQUIPMENT_COMPATIBILITY_PREVIEW_OK\n"})()) as run, patch.object(r,"backup",side_effect=AssertionError):
+            self.assertEqual(r.equipment_compatibility_schema_preview(self.home,self.store,payload),"PENDING")
+            self.assertIn("--preview",run.call_args[0][0])
+            with self.assertRaises(RuntimeError):
+                r.equipment_compatibility_schema_preview(self.home,self.store,payload,emit=False)
+            with self.assertRaises(RuntimeError):
+                r.equipment_compatibility_schema_preview(self.home,self.store,{**payload,"apply":True})
+            (self.home/self.existing).write_bytes(b"drift")
+            with self.assertRaises(RuntimeError):
+                r.equipment_compatibility_schema_preview(self.home,self.store,payload)
+            self.assertEqual(run.call_count,1)
+
+    def test_restored_schema_driver_uses_reference_not_main(self):
+        baseline=d.MISSING_COMPATIBILITY_REFERENCE
+        target="1"*40
+        entries=dict(d.MISSING_COMPATIBILITY_BLOBS)
+        for name in ("storage.php","validation.php","gym.php"):
+            entries["lift-diary-private/"+name]=name
+        for i in range(1132):
+            entries["lift-diary-private/test-%04d.php"%i]="fixture"
+        with patch.object(d,"tree",return_value=entries) as tree, patch.object(d,"content",side_effect=lambda oid:oid.encode()), patch("subprocess.run"):
+            payload=d.restored_compatibility_schema_payload(baseline,target,target,"false")
+            self.assertEqual(payload["baseline"],payload["target"])
+            self.assertEqual(len(payload["baseline"]),1138)
+            tree.assert_called_once_with(baseline)
+            for apply in ("true",None):
+                with self.assertRaises(RuntimeError):
+                    d.restored_compatibility_schema_payload(baseline,target,target,apply)
+
+
 if __name__=="__main__":
     unittest.main()
 
