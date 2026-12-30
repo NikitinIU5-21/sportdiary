@@ -171,3 +171,6 @@ Owner confirmed bench fixation and angles, straight bar rack fit including close
 
 
 Owner loading follow-up: minimum equal pair for 006, 008, 019, 025; one plate for 014, 023, 027. All 13 loaded-route drafts are recorded in `unified_release.loading_requirement_drafts`, preserving machine/support groups and using existing atomic plate profile. Review only; retention, exercise-specific checks and combined runtime Preview remain required. No intermediate Apply.
+
+
+Final owner physical follow-up: 001/003 horizontal press, 002 decline press, 004 incline press; loadable EZ bar 8 kg. Proposed legacy reconciliation is recorded in `unified_release.final_owner_attestation` (review only). Resolve exact EZ instance ID, existing decline exercise ID, loading and mode mappings; review availability removals explicitly. Verify admin editability and automatic recalculation during acceptance without adding unapproved UI. Combined Preview and final Apply remain pending; no intermediate Apply.
