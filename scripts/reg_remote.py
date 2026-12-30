@@ -1701,22 +1701,29 @@ def equipment_compatibility_schema_preview(home,store,payload,emit=True):
     require(set(payload)=={"operation","apply","baseline_commit","target_commit","baseline","target","equipment_compatibility_files"}
             and payload.get("operation")=="equipment_compatibility_schema_preview" and payload.get("apply") is False,
             "Equipment compatibility schema operation is strictly read-only")
-    require(payload.get("baseline_commit")==EQUIPMENT_COMPATIBILITY_REVIEWED_BASELINE
-            and COMMIT.fullmatch(payload.get("target_commit","")),
+    restored=payload.get("baseline_commit")==MISSING_COMPATIBILITY_REFERENCE
+    require(COMMIT.fullmatch(payload.get("target_commit","")) and
+            (payload.get("baseline_commit")==EQUIPMENT_COMPATIBILITY_REVIEWED_BASELINE or (restored and emit)),
             "Equipment compatibility Preview requires the exact installed baseline and a full main commit SHA")
     old,new=manifest(payload["baseline"]),manifest(payload["target"])
     changed={name for name in set(old)|set(new) if old.get(name)!=new.get(name)}
-    require(changed==EQUIPMENT_COMPATIBILITY_REVIEWED_CHANGED,
-            "Equipment compatibility Preview source file set differs from review")
+    if restored:
+        require(not changed and len(old)==1138 and
+                all(old.get(name)==digest for name,digest in MISSING_COMPATIBILITY_HASHES.items()),
+                "Restored schema Preview requires the complete reviewed reference")
+    else:
+        require(changed==EQUIPMENT_COMPATIBILITY_REVIEWED_CHANGED,
+                "Equipment compatibility Preview source file set differs from review")
     prior=active(store)
     if prior:
         require(read_json(prior/"journal.json")["state"] in {"deployed","rolled_back"},
                 "Incomplete deployment: rollback required")
     require(all(current(safe_path(home,name))==value for name,value in old.items()),
             "Installed application baseline differs")
-    require(all(current(safe_path(home,name)) is None for name in EQUIPMENT_COMPATIBILITY_NEW
-                if name.startswith(ROOTS[1]+"/")),
-            "Equipment compatibility schema files already exist on production; manual review required")
+    if not restored:
+        require(all(current(safe_path(home,name)) is None for name in EQUIPMENT_COMPATIBILITY_NEW
+                    if name.startswith(ROOTS[1]+"/")),
+                "Equipment compatibility schema files already exist on production; manual review required")
     files=payload["equipment_compatibility_files"]
     require(isinstance(files,dict) and set(files)==EQUIPMENT_COMPATIBILITY_BUNDLE,
             "Incomplete equipment compatibility Preview bundle")
