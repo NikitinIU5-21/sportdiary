@@ -1,5 +1,5 @@
 {
-  "status": "owner_input_inventory_candidate_not_applied",
+  "status": "production_applied_and_verified_inventory_only",
   "issue": 227,
   "pr": 254,
   "date": "2026-12-30",
@@ -17,7 +17,8 @@
     "9 rack bars + 3 separate straight bars; prior EZ/W presumed among rack 9, no duplication",
     "Images serve as inventory evidence only; no new equipment photo requested",
     "Candidate characteristics are not validated database schema fields; do not import directly",
-    "Confirm proposed minimum quantities for dumbbells, collars and handles and exact grip shape/physical interface before eligibility; inventory presence not automatic exercise approval"
+    "Confirm proposed minimum quantities for dumbbells, collars and handles and exact grip shape/physical interface before eligibility; inventory presence not automatic exercise approval",
+    "Owner authorized proposed minimum count for the pilot; no additional physical measurements inferred. Original rows are the historical candidate evidence, not the current SQL payload."
   ],
   "rows": [
     {
@@ -1969,5 +1970,31 @@
       },
       "evidence": "Владелец подтвердил наличие всех типов; количество — предложенный минимум, крепление проверить."
     }
-  ]
+  ],
+  "owner_final_authorization": "Делаем (after clarification: 3 separate straight bars plus 9 on stand, total 164)",
+  "actual": {
+    "date": "2026-12-30",
+    "backup_run_id": 52729595349,
+    "backup_attempt": 2,
+    "backup_job": 163376011178,
+    "backup_id": "20261230T153932Z-546532e8f319",
+    "backup_checksums_verified": true,
+    "script_path_private": ".lift-release-backups/issue227-atomic-inventory-164.php",
+    "script_sha256": "35cdcac884767107e9eb2a42eb1dd0ce6286b37d1fa6dad39ee353f54291c40d",
+    "preview": "PREVIEW_OK cards=164 instances=164 old_cards=28 old_instances=30 runtime=16 conflicts=0",
+    "apply": "APPLY_COMMITTED",
+    "post_commit": "VERIFY_OK",
+    "new_cards": 164,
+    "new_instances": 164,
+    "new_present": 164,
+    "total_cards": 192,
+    "total_instances": 194,
+    "total_present": 192,
+    "existing_inventory_unchanged": true,
+    "matcher_unchanged": 16,
+    "compatibility_needs_review": 39,
+    "photos_added": 0,
+    "typed_characteristics": "Only weight_kg for 38 dumbbells and 105 plates; exact fit, grip geometry and dimensions not inferred. No canonical profile links or mode config added, no activation.",
+    "transaction": "One SERIALIZABLE transaction under existing operation.lock; read-only independent verification after commit."
+  }
 }
