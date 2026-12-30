@@ -4121,7 +4121,564 @@
       53,
       54
     ],
-    "remaining": "Exact EZ IDs, legacy reconciliation, exact machine loading quantities and retention, exercise-specific physical gates not explicitly attested, final combined read-only preview and CI.",
-    "production_activated": false
+    "remaining": "Exact EZ IDs, legacy reconciliation, loading retention and exercise-specific gates not explicitly attested, final combined read-only preview and CI.",
+    "production_activated": false,
+    "loading_attestation": {
+      "date": "2026-12-30",
+      "minimum_discs": {
+        "boomerang-006": 2,
+        "boomerang-008": 2,
+        "boomerang-014": 1,
+        "boomerang-019": 2,
+        "boomerang-023": 1,
+        "boomerang-025": 2,
+        "boomerang-027": 1
+      },
+      "equal_weight_when_two": true,
+      "scope": "Loaded variants only; owner attestation, not runtime verification.",
+      "rows": [
+        4,
+        6,
+        14,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        47,
+        49,
+        51,
+        52
+      ]
+    },
+    "loading_requirement_drafts": [
+      {
+        "row": 4,
+        "equipment_id": "boomerang-006",
+        "exercise_id": "gym-linear-chest-supported-row",
+        "sets": [
+          {
+            "set_id": "boomerang-row-4-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "chest_supported_linear_row",
+                "profile_id": "capability_chest_supported_linear_row",
+                "profile_revision": 1,
+                "mode_id": "chest_supported_horizontal_row",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": true
+          }
+        ],
+        "status": "review",
+        "apply_eligible": false,
+        "remaining": "Verify retention and exercise-specific gates; combined runtime preview including missing plate, unequal pair where required, missing support and wrong mode."
+      },
+      {
+        "row": 6,
+        "equipment_id": "boomerang-008",
+        "exercise_id": "gym-lever-pullover",
+        "sets": [
+          {
+            "set_id": "boomerang-row-6-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "lever_pullover",
+                "profile_id": "capability_lever_pullover",
+                "profile_revision": 1,
+                "mode_id": "lever_pullover",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": true
+          }
+        ],
+        "status": "review",
+        "apply_eligible": false,
+        "remaining": "Verify retention and exercise-specific gates; combined runtime preview including missing plate, unequal pair where required, missing support and wrong mode."
+      },
+      {
+        "row": 14,
+        "equipment_id": "boomerang-014",
+        "exercise_id": "default-hack-squat",
+        "sets": [
+          {
+            "set_id": "boomerang-row-14-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "hack_squat",
+                "profile_id": "capability_hack_squat",
+                "profile_revision": 1,
+                "mode_id": "hack_squat",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 1,
+                "configuration_json": {}
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": true
+          }
+        ],
+        "status": "review",
+        "apply_eligible": false,
+        "remaining": "Verify retention and exercise-specific gates; combined runtime preview including missing plate, unequal pair where required, missing support and wrong mode."
+      },
+      {
+        "row": 28,
+        "equipment_id": "boomerang-019",
+        "exercise_id": "ext-bf79ab56edbe2ead7eb6",
+        "sets": [
+          {
+            "set_id": "boomerang-row-28-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "smith_machine",
+                "profile_id": "capability_smith_machine",
+                "profile_revision": 1,
+                "mode_id": "smith_horizontal_press",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "support",
+                "equipment_class": "adjustable_bench",
+                "profile_id": "capability_adjustable_bench",
+                "profile_revision": 1,
+                "mode_id": "adjustable_bench_flat_support",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": true
+          }
+        ],
+        "status": "review",
+        "apply_eligible": false,
+        "remaining": "Verify retention and exercise-specific gates; combined runtime preview including missing plate, unequal pair where required, missing support and wrong mode."
+      },
+      {
+        "row": 29,
+        "equipment_id": "boomerang-019",
+        "exercise_id": "ext-f004d6751cf05b29e7a8",
+        "sets": [
+          {
+            "set_id": "boomerang-row-29-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "smith_machine",
+                "profile_id": "capability_smith_machine",
+                "profile_revision": 1,
+                "mode_id": "smith_incline_press",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "support",
+                "equipment_class": "adjustable_bench",
+                "profile_id": "capability_adjustable_bench",
+                "profile_revision": 1,
+                "mode_id": "adjustable_bench_incline_support",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": true
+          }
+        ],
+        "status": "review",
+        "apply_eligible": false,
+        "remaining": "Verify retention and exercise-specific gates; combined runtime preview including missing plate, unequal pair where required, missing support and wrong mode."
+      },
+      {
+        "row": 30,
+        "equipment_id": "boomerang-019",
+        "exercise_id": "ext-dfdc79caf76cced79ff6",
+        "sets": [
+          {
+            "set_id": "boomerang-row-30-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "smith_machine",
+                "profile_id": "capability_smith_machine",
+                "profile_revision": 1,
+                "mode_id": "smith_squat",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": true
+          }
+        ],
+        "status": "review",
+        "apply_eligible": false,
+        "remaining": "Verify retention and exercise-specific gates; combined runtime preview including missing plate, unequal pair where required, missing support and wrong mode."
+      },
+      {
+        "row": 31,
+        "equipment_id": "boomerang-019",
+        "exercise_id": "ext-e8e7eba9407529011c43",
+        "sets": [
+          {
+            "set_id": "boomerang-row-31-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "smith_machine",
+                "profile_id": "capability_smith_machine",
+                "profile_revision": 1,
+                "mode_id": "smith_vertical_press",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "support",
+                "equipment_class": "adjustable_bench",
+                "profile_id": "capability_adjustable_bench",
+                "profile_revision": 1,
+                "mode_id": "adjustable_bench_upright_support",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": true
+          }
+        ],
+        "status": "review",
+        "apply_eligible": false,
+        "remaining": "Verify retention and exercise-specific gates; combined runtime preview including missing plate, unequal pair where required, missing support and wrong mode."
+      },
+      {
+        "row": 32,
+        "equipment_id": "boomerang-019",
+        "exercise_id": "ext-683a0db86f4ce21390e0",
+        "sets": [
+          {
+            "set_id": "boomerang-row-32-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "smith_machine",
+                "profile_id": "capability_smith_machine",
+                "profile_revision": 1,
+                "mode_id": "smith_split_squat",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": true
+          }
+        ],
+        "status": "review",
+        "apply_eligible": false,
+        "remaining": "Verify retention and exercise-specific gates; combined runtime preview including missing plate, unequal pair where required, missing support and wrong mode."
+      },
+      {
+        "row": 33,
+        "equipment_id": "boomerang-019",
+        "exercise_id": "ext-3891a46dc4129ba35d76",
+        "sets": [
+          {
+            "set_id": "boomerang-row-33-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "smith_machine",
+                "profile_id": "capability_smith_machine",
+                "profile_revision": 1,
+                "mode_id": "smith_reverse_lunge",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": true
+          }
+        ],
+        "status": "review",
+        "apply_eligible": false,
+        "remaining": "Verify retention and exercise-specific gates; combined runtime preview including missing plate, unequal pair where required, missing support and wrong mode."
+      },
+      {
+        "row": 47,
+        "equipment_id": "boomerang-023",
+        "exercise_id": "gym-lever-preacher-curl",
+        "sets": [
+          {
+            "set_id": "boomerang-row-47-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "lever_preacher_curl",
+                "profile_id": "capability_lever_preacher_curl",
+                "profile_revision": 1,
+                "mode_id": "lever_preacher_curl",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 1,
+                "configuration_json": {}
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": true
+          }
+        ],
+        "status": "review",
+        "apply_eligible": false,
+        "remaining": "Verify retention and exercise-specific gates; combined runtime preview including missing plate, unequal pair where required, missing support and wrong mode."
+      },
+      {
+        "row": 49,
+        "equipment_id": "boomerang-025",
+        "exercise_id": "gym-standing-lever-chest-fly",
+        "sets": [
+          {
+            "set_id": "boomerang-row-49-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "standing_lever_chest_fly",
+                "profile_id": "capability_standing_lever_chest_fly",
+                "profile_revision": 1,
+                "mode_id": "standing_lever_chest_fly",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 2,
+                "configuration_json": {
+                  "equal_weight": true
+                }
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": true
+          }
+        ],
+        "status": "review",
+        "apply_eligible": false,
+        "remaining": "Verify retention and exercise-specific gates; combined runtime preview including missing plate, unequal pair where required, missing support and wrong mode."
+      },
+      {
+        "row": 51,
+        "equipment_id": "boomerang-027",
+        "exercise_id": "default-leg-press",
+        "sets": [
+          {
+            "set_id": "boomerang-row-51-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "incline_leg_press",
+                "profile_id": "capability_incline_leg_press",
+                "profile_revision": 1,
+                "mode_id": "leg_press",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 1,
+                "configuration_json": {}
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": true
+          }
+        ],
+        "status": "review",
+        "apply_eligible": false,
+        "remaining": "Verify retention and exercise-specific gates; combined runtime preview including missing plate, unequal pair where required, missing support and wrong mode."
+      },
+      {
+        "row": 52,
+        "equipment_id": "boomerang-027",
+        "exercise_id": "ext-1374fa862034b12b4e3c",
+        "sets": [
+          {
+            "set_id": "boomerang-row-52-1",
+            "status": "review",
+            "intrinsic_bodyweight": null,
+            "typed_groups": [
+              {
+                "equipment_role": "machine",
+                "equipment_class": "incline_leg_press",
+                "profile_id": "capability_incline_leg_press",
+                "profile_revision": 1,
+                "mode_id": "leg_press",
+                "quantity": 1,
+                "configuration_json": {}
+              },
+              {
+                "equipment_role": "resistance",
+                "equipment_class": "standard_loadable_plate",
+                "profile_id": "capability_standard_loadable_plate",
+                "profile_revision": 1,
+                "mode_id": "loading",
+                "quantity": 1,
+                "configuration_json": {}
+              }
+            ],
+            "unresolved_accessory_groups": [],
+            "loaded_variant_review": true
+          }
+        ],
+        "status": "review",
+        "apply_eligible": false,
+        "remaining": "Verify retention and exercise-specific gates; combined runtime preview including missing plate, unequal pair where required, missing support and wrong mode."
+      }
+    ]
   }
 }
