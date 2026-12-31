@@ -957,6 +957,33 @@ class Operations(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,"exact reviewed files"):
             r.plan(self.home,p)
 
+    def test_category_qr_exact_upgrade_bundle(self):
+        names=r.QR_CATEGORY_UPGRADE_FILES
+        for name in names:
+            path=self.home/name
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(b"old")
+        p={**self.payload,"operation":"gym_qr_release","qr_category_upgrade":True,"apply":False,
+           "baseline_commit":r.QR_CATEGORY_UPGRADE_BASE,
+           "baseline":{n:h(b"old") for n in names},"target":{n:h(b"new") for n in names},
+           "blobs":{n:base64.b64encode(b"new").decode() for n in names}}
+        r.plan(self.home,p)
+        with patch.object(r,"run_qr_migration",return_value="GYM_QR_RELEASE_SCHEMA_STATE=UPGRADE") as migration,patch.object(r,"run_onboarding_migration"),patch.object(r,"backup") as backup:
+            r.deploy(self.home,self.store,p)
+            self.assertEqual([x.args[-1] for x in migration.call_args_list],[False])
+            backup.assert_not_called()
+        p["apply"]=True
+        with self.assertRaisesRegex(RuntimeError,"verified Preview"):
+            r.plan(self.home,p)
+        p["apply"]=False
+        p["baseline_commit"]="a"*40
+        with self.assertRaisesRegex(RuntimeError,"reviewed baseline"):
+            r.plan(self.home,p)
+        p["baseline_commit"]=r.QR_CATEGORY_UPGRADE_BASE
+        p["target"]["lift-diary-private/migrate-unrelated.php"]=h(b"new")
+        with self.assertRaisesRegex(RuntimeError,"exact reviewed files"):
+            r.plan(self.home,p)
+
     def test_qr_presence_workflow_shell_syntax(self):
         workflow = (Path(__file__).resolve().parents[1]/".github/workflows/reg-gym-presence-release.yml").read_text(encoding="utf-8")
         shell = workflow.split('python3 scripts/reg_driver.py | tee',1)[1]
