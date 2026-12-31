@@ -152,8 +152,22 @@ export async function mountGym(host,{owner,fitScope,admin=false,platformAdmin=ad
  function renderAggregate(m){
   const buckets=new Map();
   for(const item of m.members){const w=item.characteristics?.weight_kg;const key=typeof w==='number'&&Number.isFinite(w)&&w>0?w:null;if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(item);}
-  const members=[...buckets].sort((a,b)=>(a[0]??Infinity)-(b[0]??Infinity)).map(([w,items])=>'<details class="record stack"><summary>'+esc(w===null?'Вес не указан':w.toLocaleString('ru-RU')+' кг')+' · '+items.length+' карточек</summary>'+items.map(item=>'<div class="record stack"><strong>'+esc(item.name)+'</strong>'+(item.archived?'<small>В архиве</small>':'')+btn('detail','Открыть экземпляр',item.id)+'</div>').join('')+'</details>').join('');
+  const members=[...buckets].sort((a,b)=>(a[0]??Infinity)-(b[0]??Infinity)).map(([w,items])=>'<details class="record stack"><summary>'+esc(w===null?'Вес не указан':w.toLocaleString('ru-RU')+' кг')+' · '+items.length+' карточек</summary>'+items.map(item=>'<div class="record stack"><strong>'+esc(item.name)+'</strong>'+(item.archived?'<small>В архиве</small>':'')+btn('detail','Открыть экземпляр',item.id)+(item.archived?'':'<div data-category-presence="'+esc(item.id)+'"></div>')+'</div>').join('')+'</details>').join('');
   host.insertAdjacentHTML("beforeend",'<section class="panel stack">'+btn("back","К списку")+'<h2>'+esc(m.name)+'</h2><p>'+m.quantity+' шт.</p><p>'+esc(weightSummary(m))+'</p>'+(admin?members:m.exerciseIds.filter(id=>exercises.has(id)).map(id=>btn("exercise",esc(exercises.get(id).name),id)).join(""))+'</section>');
+  if(admin){
+   const slots=[...host.querySelectorAll('[data-category-presence]')];
+   void (async()=>{try{
+    const result=await request('gym/instances/admin?gym='+encodeURIComponent(m.gymId));
+    for(const slot of slots){
+     if(!slot.isConnected)continue;
+     const item=m.members.find(x=>x.id===slot.dataset.categoryPresence);
+     const model=result.models.find(x=>x.equipmentId===item?.id);
+     if(item&&model&&!model.missingCount)await mountSimplePresence(slot,item,model);
+     else slot.textContent='Уточните экземпляры в индивидуальной карточке.';
+    }
+   }catch(err){for(const slot of slots)if(slot.isConnected)slot.textContent=err.message;}})();
+  }
+
  }
  function renderDetail(m){
   const linked=confirmedSetupExercises(m,exercises),scope=admin?null:fitScope;
