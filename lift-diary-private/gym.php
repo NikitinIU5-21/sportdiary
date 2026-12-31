@@ -66,11 +66,11 @@ function gymList(PDO $db,bool $admin,?array $gymIds=null): void {
  }
  require_once __DIR__.'/equipment-compatibility.php';
  $displayClasses=[];
- if(function_exists('equipmentCompatibilityState')&&equipmentCompatibilityState($db)==='ready'){
+ try{if(equipmentCompatibilityState($db)==='ready'){
   foreach(query($db,"SELECT l.equipment_id,r.equipment_class FROM gym_equipment_profile_links l JOIN equipment_profiles p ON p.id=l.profile_id AND p.status='active' JOIN equipment_profile_revisions r ON r.profile_id=l.profile_id AND r.revision=l.profile_revision AND r.status='approved' WHERE l.status='confirmed'")->fetchAll() as $link){
    $displayClasses[$link['equipment_id']][]=$link['equipment_class'];
   }
- }
+ }}catch(Throwable $e){error_log('Equipment display classification unavailable: '.$e::class);}
  foreach($gyms as &$g){$g['archived']=(bool)$g['archived'];$g['revision']=(int)$g['revision'];}unset($g);
  foreach($rows as $r){$data=json_decode($r['data'],true,flags:JSON_THROW_ON_ERROR);
   if(!$admin&&$presence!==null)$data['quantity']=min((int)$data['quantity'],$presence[$r['id']]??0);
