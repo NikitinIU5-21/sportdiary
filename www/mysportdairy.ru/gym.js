@@ -224,11 +224,11 @@ export async function mountGymExercise(host,exerciseId,{exercise,scope,workoutCo
  if(!host||getAthlete())return;
  try{const data=await request("gym");if(!host.isConnected)return;
   const preferredGym=workoutContext?readTrainingGym(scope):'';
-  const matches=matchingEquipment(data.machines,{exerciseId}).filter(m=>!preferredGym||m.gymId===preferredGym);
+  const matches=athleteEquipmentGroups(matchingEquipment(data.machines,{exerciseId}).filter(m=>!preferredGym||m.gymId===preferredGym));
   if(!matches.length)return;
-  host.innerHTML='<section class="panel stack"><h3>На чём выполнять</h3>'+matches.map(m=>'<div class="gym-link">'+(m.photoCount?photoHTML(m,0):'')+'<div><strong>'+esc(m.name)+'</strong><p class="muted">'+esc(data.gyms.find(g=>g.id===m.gymId)?.name)+' · '+esc(m.model)+'</p></div></div>'+(m.setup?'<p><strong>Инструкция клуба:</strong> '+esc(m.setup)+'</p>':'')+(exercise?.id===exerciseId&&confirmedSetupExercises(m,[exercise]).length?'<details><summary>Настройка тренажёра</summary>'+setupChecklistHTML(exercise)+setupNotesHTML(m,exercise,scope)+(scope&&m.quantity!==1?'<small>Для личных положений необходимо уточнить конкретный экземпляр.</small>':'')+'</details>':'')).join("")+'</section>';
-  host.querySelectorAll('.gym-link').forEach((el,i)=>{const m=matches[i];if(!m)return;const b=document.createElement('button');b.className='button';b.textContent='Где находится?';b.onclick=()=>import('./gym-floor-map-view.mjs').then(x=>x.showEquipmentMap(m.gymId,m.id));el.append(b);});
-  if(exercise?.id===exerciseId)bindSetupNotes(host,matches,[exercise],scope);
+  host.innerHTML='<section class="panel stack"><h3>На чём выполнять</h3>'+matches.map(m=>m.displayGroup?'<div class="gym-link"><div><strong>'+esc(m.name)+'</strong><p class="muted">'+esc(data.gyms.find(g=>g.id===m.gymId)?.name)+' · '+esc(weightSummary(m))+'</p></div></div>':'<div class="gym-link">'+(m.photoCount?photoHTML(m,0):'')+'<div><strong>'+esc(m.name)+'</strong><p class="muted">'+esc(data.gyms.find(g=>g.id===m.gymId)?.name)+' · '+esc(m.model)+'</p></div></div>'+(m.setup?'<p><strong>Инструкция клуба:</strong> '+esc(m.setup)+'</p>':'')+(exercise?.id===exerciseId&&confirmedSetupExercises(m,[exercise]).length?'<details><summary>Настройка тренажёра</summary>'+setupChecklistHTML(exercise)+setupNotesHTML(m,exercise,scope)+(scope&&m.quantity!==1?'<small>Для личных положений необходимо уточнить конкретный экземпляр.</small>':'')+'</details>':'')).join("")+'</section>';
+  host.querySelectorAll('.gym-link').forEach((el,i)=>{const m=matches[i];if(!m||m.displayGroup)return;const b=document.createElement('button');b.className='button';b.textContent='Где находится?';b.onclick=()=>import('./gym-floor-map-view.mjs').then(x=>x.showEquipmentMap(m.gymId,m.id));el.append(b);});
+  if(exercise?.id===exerciseId)bindSetupNotes(host,matches.filter(m=>!m.displayGroup),[exercise],scope);
  }catch{/* The gym is optional; offline exercise technique remains available. */}
 }
 
