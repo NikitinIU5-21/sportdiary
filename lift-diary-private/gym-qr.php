@@ -182,12 +182,12 @@ function gymQrCategoryPublicCard(PDO $db,string $token): ?array {
  $weights=[];$quantity=0;
  foreach($rows as $row){$d=json_decode($row['data'],true,flags:JSON_THROW_ON_ERROR);$n=(int)$row['n'];$quantity+=$n;$w=$d['characteristics']['weight_kg']??null;if((is_int($w)||is_float($w))&&$w>0){$key=(string)$w;$weights[$key]=($weights[$key]??0)+$n;}}
  $exercises=[];
- if($target['category']==='dumbbell'&&$rows){
+ if($rows){
   require_once __DIR__.'/equipment-requirements-matcher.php';
   $matches=equipmentRequirementsGymMatches($db,$target['gym_id']);
   $visible=array_column($rows,'id');$ids=[];
   if($matches['state']==='ready')foreach($matches['matches'] as $id=>$match){
-   if(array_intersect($visible,$match['equipment_ids']))$ids[]=$id;
+   if(array_intersect($visible,$target['category']==='dumbbell'?$match['equipment_ids']:($match['direct_plate_ids']??[])))$ids[]=$id;
   }
   if($ids){
    $marks=implode(',',array_fill(0,count($ids),'?'));
