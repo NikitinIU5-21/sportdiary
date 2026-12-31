@@ -13,6 +13,22 @@ check(equipmentRequirementsAllocateInstances($groups,$items)===['b','c'],'backtr
 unset($items['c']);
 $groups[0]['alternatives'][0]['candidates']=['a','b'];
 check(equipmentRequirementsAllocateInstances($groups,$items)===null,'unequal pair rejected');
+
+$fields=equipmentEditableFields('dumbbell');
+check(array_keys($fields)===['weight_kg'],'dumbbell only mass');
+check(equipmentEditableFields('cable_crossover')===[],'crossover modes only');
+check(isset(equipmentEditableFields('smith_machine')['has_safety_stops']),'Smith safety stops');
+check(isset(equipmentEditableFields('standard_loadable_ez_bar')['bar_shape']),'bar shape');
+check(equipmentEditableFields('future_class',[['has_back_support'=>true,'equal_weight'=>true]])===['has_back_support'=>[]],'future class approved typed evidence only');
+check(equipmentMergeCharacteristicEdits(['weight_kg'=>10,'legacy'=>1],(object)['weight_kg'=>null],[])===['legacy'=>1],'unknown removes just edited value');
+check(equipmentMergeCharacteristicEdits([], (object)['weight_kg'=>'10'], [])===null,'reject numeric string');
+check(equipmentMergeCharacteristicEdits([], (object)['has_back_support'=>false], [])===['has_back_support'=>false],'false distinct from unknown');
+check(equipmentMergeCharacteristicEdits([], (object)['bar_shape'=>'invalid'], ['bar_shape'=>['straight']])===null,'reject unknown enum');
+check(equipmentMergeCharacteristicEdits([], (object)['bar_shape'=>'straight'], ['bar_shape'=>['straight']])===['bar_shape'=>'straight'],'approved enum');
+require_once __DIR__.'/../lift-diary-private/gym.php';
+$machine=(object)['name'=>'Test','brand'=>'','model'=>'','zone'=>'','notes'=>'','setup'=>'','groups'=>['Другое'],'resistance'=>'Другое','quantity'=>1,'verified'=>false,'exerciseIds'=>[],'photos'=>[]];
+check(gymCleanMachine($machine,[])!==null,'last photo can be removed');
+$machine->photos=['not a photo'];check(gymCleanMachine($machine,[])===null,'invalid photo rejected');
 echo "Equipment characteristics OK\n";
 
 /* Offline candidate review contract; no connection, importer, or runtime approvals. */
