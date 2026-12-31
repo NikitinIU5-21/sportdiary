@@ -42,7 +42,9 @@ export async function mountQrCard(host,{token,signedIn=false,onLogin=()=>{},onEx
     (signedIn?'<p class="muted">'+(prior.length?'Предыдущие подходы: '+prior.map(esc).join(" · "):"Предыдущих результатов пока нет.")+'</p>'+
      (available(e.id)?'<button type="button" class="button primary" data-qr-add="'+esc(e.id)+'" '+(draftChoices.length?"disabled":"")+'>Добавить в тренировку</button><button type="button" class="button" data-qr-exercise="'+esc(e.id)+'">Открыть упражнение</button>':'<p class="muted">Упражнение отсутствует в текущем каталоге. Обнови дневник.</p>'):"")+'</article>';
   };
-  host.innerHTML='<section class="panel stack"><small>'+esc(data.gym)+' · '+esc(data.code)+'</small><h1>'+esc(data.name)+'</h1><p class="muted">'+esc(data.brand+" "+data.model)+'</p><p>'+esc(data.zone)+' · '+esc(data.resistance)+'</p><p>'+esc(data.groups.join(" · "))+'</p>'+
+  const category=data.category==="dumbbell"||data.category==="standard_loadable_plate";
+  const inventory=category?'<h2>В наличии</h2><p>'+esc(data.quantity)+' шт.</p><div class="stack">'+(Array.isArray(data.weights)?data.weights:[]).map(w=>'<div class="record">'+esc(Number(w.weightKg).toLocaleString("ru-RU"))+' кг · '+esc(w.quantity)+' шт.</div>').join("")+'</div>':'';
+  host.innerHTML='<section class="panel stack"><small>'+esc(data.gym)+(category?'':' · '+esc(data.code))+'</small><h1>'+esc(data.name)+'</h1>'+inventory+(category?'':'<p class="muted">'+esc(data.brand+" "+data.model)+'</p><p>'+esc(data.zone)+' · '+esc(data.resistance)+'</p><p>'+esc(data.groups.join(" · "))+'</p>')+
    '<div class="exercise-gallery">'+Array.from({length:Math.min(5,data.photoCount||0)},(_,i)=>'<img loading="lazy" referrerpolicy="no-referrer" src="./api/gym/qr/photo?token='+token+'&amp;position='+i+'" alt="'+esc(data.name+" · фото "+(i+1))+'">').join("")+'</div>'+
    (data.setup?'<h2>Инструкция клуба по настройке</h2><p>'+esc(data.setup)+'</p>':'')+clubPromoHTML(data.promotion)+'<h2>Упражнения</h2>'+target+
    (data.exercises.length?data.exercises.map(exerciseHtml).join(""):'<p class="muted">Подтверждённых упражнений пока нет.</p>')+
