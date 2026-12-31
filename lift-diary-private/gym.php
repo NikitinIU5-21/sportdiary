@@ -64,6 +64,13 @@ function gymList(PDO $db,bool $admin,?array $gymIds=null): void {
    catch(Throwable $e){error_log('Equipment requirements matcher unavailable: '.$e::class);$requirementsByGym[$gymRow['id']]=['state'=>'invalid','managed'=>[],'matches'=>[]];}
   }
  }
+ require_once __DIR__.'/equipment-compatibility.php';
+ $displayClasses=[];
+ try{if(equipmentCompatibilityState($db)==='ready'){
+  foreach(query($db,"SELECT l.equipment_id,r.equipment_class FROM gym_equipment_profile_links l JOIN equipment_profiles p ON p.id=l.profile_id AND p.status='active' JOIN equipment_profile_revisions r ON r.profile_id=l.profile_id AND r.revision=l.profile_revision AND r.status='approved' WHERE l.status='confirmed'")->fetchAll() as $link){
+   $displayClasses[$link['equipment_id']][]=$link['equipment_class'];
+  }
+ }}catch(Throwable $e){error_log('Equipment display classification unavailable: '.$e::class);}
  foreach($gyms as &$g){$g['archived']=(bool)$g['archived'];$g['revision']=(int)$g['revision'];}unset($g);
  foreach($rows as $r){$data=json_decode($r['data'],true,flags:JSON_THROW_ON_ERROR);
   if(!$admin&&$presence!==null)$data['quantity']=min((int)$data['quantity'],$presence[$r['id']]??0);
@@ -77,6 +84,18 @@ function gymList(PDO $db,bool $admin,?array $gymIds=null): void {
      if(isset($active[$exerciseId])&&in_array($r['id'],$match['equipment_ids'],true))$data['exerciseIds'][]=$exerciseId;
     $data['exerciseIds']=array_values(array_unique($data['exerciseIds']));
    }
+  }
+  {
+   $classes=array_values(array_unique($displayClasses[$r['id']]??[]));
+   $data['displayClass']=count($classes)===1&&in_array($classes[0],['dumbbell','standard_loadable_plate'],true)?$classes[0]:null;
+  }
+  // Preserve raw eligibility; legacy direct links are only a display hint for unmanaged exercises.
+  if(!$admin&&$data['displayClass']==='standard_loadable_plate'){
+   $legacy=json_decode($r['data'],true,flags:JSON_THROW_ON_ERROR);
+   $managed=array_fill_keys($compat['managed'],true);
+   $data['displayExerciseIds']=!empty($legacy['verified'])?array_values(array_filter($data['exerciseIds'],fn($id)=>!isset($managed[$id])&&in_array($id,$legacy['exerciseIds'],true))):[];
+   foreach($compat['matches'] as $id=>$match)if(in_array($id,$data['exerciseIds'],true)&&in_array($r['id'],$match['direct_plate_ids']??[],true))$data['displayExerciseIds'][]=$id;
+   $data['displayExerciseIds']=array_values(array_unique($data['displayExerciseIds']));
   }
   $machines[]=$data+['id'=>$r['id'],'gymId'=>$r['gym_id'],'archived'=>(bool)$r['archived'],'revision'=>(int)$r['revision'],'photoCount'=>(int)$r['photo_count']];
  }

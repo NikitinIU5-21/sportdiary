@@ -33,6 +33,13 @@ gymQrReleaseInstall($db);
 qrCheck(gymQrReleaseState($db)==='ready','Upgrade did not finish');
 qrCheck(query($db,'SELECT id,inventory_no,revision,archived FROM gym_equipment_instances ORDER BY inventory_no')->fetchAll()===$legacyRows,'Upgrade changed legacy inventory');
 qrCheck(gymQrAdminList($db,$id)[0]===$legacyPassport&&gymQrPublicCard($db,$t)!==null,'Upgrade changed existing passport');
+// Upgrade the actual pre-category passport schema with a live token.
+$passportRows=query($db,'SELECT id,instance_id,token,issued_at,revoked_at FROM gym_qr_passports ORDER BY id')->fetchAll();
+$db->exec('ALTER TABLE gym_qr_passports DROP FOREIGN KEY gym_qr_category_gym_fk, DROP CHECK gym_qr_target_check, DROP INDEX gym_qr_category_active, DROP COLUMN gym_id, DROP COLUMN category, MODIFY instance_id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL');
+qrCheck(gymQrReleaseState($db)==='upgrade','Pre-category QR schema not recognized');
+gymQrReleaseInstall($db);gymQrReleaseInstall($db);
+qrCheck(gymQrReleaseState($db)==='ready'&&query($db,'SELECT id,instance_id,token,issued_at,revoked_at FROM gym_qr_passports ORDER BY id')->fetchAll()===$passportRows,'Category migration changed old passports');
+qrCheck(gymQrPublicCard($db,$t)!==null,'Old QR no longer resolves');
 $beforeWithdraw=gymQrAdminList($db,$id)[0];qrCheck($beforeWithdraw['token']===$t&&$beforeWithdraw['confirmed'],'Admin list should retain issued QR');
 $withdrawn=gymRegistryChange($db,(object)['equipmentId'=>$id,'action'=>'presence','id'=>$instance['id'],'revision'=>$instance['revision'],'confirmed'=>false],['login'=>'fixture-admin','admin'=>1,'temporary'=>0]);
 qrCheck($withdrawn['instances'][0]['confirmed']===false&&gymQrPublicCard($db,$t)===null&&gymQrTemporarilyUnavailable($db,$t),'Withdrawn confirmation must block public card without revoking QR');
@@ -81,3 +88,40 @@ qrCheck(gymQrIssueBatch($db,$batch)===['issued'=>2,'existing'=>0],'Fixture QR re
 foreach($issued as $passport)qrCheck(gymQrPublicCard($db,$passport['token'])===null,'Old QR resurrected after reissue');
 echo "GYM_CLUB_QR_ARCHIVE_CONTRACT_OK\n";
 echo "GYM_QR_ISSUE_REPLACE_REVOKE_PUBLIC_PERMISSION_BATCH_OK\n";
+// Issue #258: actual category lifecycle and scope, isolated synthetic data.
+require_once __DIR__.'/../lift-diary-private/equipment-compatibility.php';
+$categoryGym='qr-category-fixture';$otherGym='qr-category-other';
+foreach([$categoryGym,$otherGym] as $g)query($db,'INSERT INTO gym_locations(id,name,location,archived,revision) VALUES(?,?,?,0,1)',$g,$g,'');
+foreach(['dumbbell','standard_loadable_plate'] as $class){
+ $profile='qr-fixture-'.$class;
+ query($db,"INSERT INTO equipment_profiles(id,manufacturer,model,profile_kind,status,current_revision,created_at,updated_at) VALUES(?,'Fixture',?,'capability_class','active',1,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",$profile,$class);
+ query($db,"INSERT INTO equipment_profile_revisions(profile_id,revision,display_name,equipment_class,resistance_type,profile_data,status,created_by,created_at) VALUES(?,1,?,?, 'free_weight',JSON_OBJECT('equipment_role','free_weight'),'approved',NULL,UTC_TIMESTAMP(6))",$profile,$class,$class);
+ foreach([$categoryGym,$otherGym] as $g){
+  foreach([10,15] as $weight){
+   $card='qr-'.substr(hash('sha256',$g.$class.$weight),0,24);
+   query($db,"INSERT INTO gym_equipment(id,gym_id,data,photos,archived,revision) SELECT ?,?,JSON_SET(data,'$.quantity',1,'$.characteristics',JSON_OBJECT('weight_kg',CAST(? AS UNSIGNED)),'$.exerciseIds',JSON_ARRAY()),JSON_ARRAY(),0,1 FROM gym_equipment WHERE id=?",$card,$g,$weight,$id);
+   query($db,"INSERT INTO gym_equipment_profile_links(equipment_id,profile_id,profile_revision,status,match_source,revision,reviewed_by,reviewed_at) VALUES(?,?,1,'confirmed','manual',1,NULL,UTC_TIMESTAMP(6))",$card,$profile);
+   $unit=substr(hash('sha256',$card),0,32);
+   query($db,"INSERT INTO gym_equipment_instances(id,equipment_id,batch_key,batch_pos,zone,archived,presence_confirmed) VALUES(?,?,'12345678-1234-4123-8123-123456789012',1,'',0,1)",$unit,$card);
+   qrReject(fn()=>gymQrChange($db,(object)['equipmentId'=>$card,'instanceId'=>$unit,'action'=>'issue']),409);
+  }
+ }
+}
+$categoryOp=fn($action,$category,$gym=null,$token=null,$user=null)=>gymQrCategoryChange($db,(object)['gymId'=>$gym??$categoryGym,'category'=>$category,'action'=>$action,'expectedToken'=>$token],$user??$admin);
+$outsider=['login'=>'fixture-outsider','admin'=>0,'account_type'=>'athlete','active'=>1,'temporary'=>0];
+qrReject(fn()=>$categoryOp('category-issue','dumbbell',$categoryGym,null,$outsider),404);
+$dumb=$categoryOp('category-issue','dumbbell')['token'];
+$plate=$categoryOp('category-issue','standard_loadable_plate')['token'];
+$other=$categoryOp('category-issue','dumbbell',$otherGym)['token'];
+qrCheck(count(array_unique([$dumb,$plate,$other]))===3&&$categoryOp('category-issue','dumbbell')['token']===$dumb,'Category QR uniqueness / idempotence');
+$card=gymQrPublicCard($db,$dumb);
+qrCheck($card['category']==='dumbbell'&&$card['quantity']===2&&$card['weights']===[['weightKg'=>10.0,'quantity'=>1],['weightKg'=>15.0,'quantity'=>1]],'Category public inventory wrong');
+qrCheck(gymQrPublicCard($db,$plate)['category']==='standard_loadable_plate','Plate card wrong');
+qrCheck(gymQrGymList($db,$categoryGym)['items']===[],'QR center exposes individual category items');
+qrReject(fn()=>$categoryOp('category-replace','dumbbell',$categoryGym,$plate),409);
+$replacement=$categoryOp('category-replace','dumbbell',$categoryGym,$dumb)['token'];
+qrCheck($replacement!==$dumb&&gymQrPublicCard($db,$dumb)===null&&gymQrPublicCard($db,$replacement)!==null,'Category replacement failed');
+qrReject(fn()=>$categoryOp('category-revoke','dumbbell',$categoryGym,$replacement,$outsider),404);
+$categoryOp('category-revoke','dumbbell',$categoryGym,$replacement);
+qrCheck(gymQrPublicCard($db,$replacement)===null&&gymQrPublicCard($db,$other)!==null&&gymQrPublicCard($db,$plate)!==null,'Category revocation leaked across target');
+echo "GYM_CATEGORY_QR_MIGRATION_SCOPE_LIFECYCLE_OK\n";

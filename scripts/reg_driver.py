@@ -295,6 +295,16 @@ def main():
             raise RuntimeError("Full baseline SHA and current main checkout required")
         subprocess.run(["git","merge-base","--is-ancestor",baseline,target],check=True)
         migrations = validate_release_migrations(operation, json.loads(Path("scripts/migrations.json").read_text(encoding="utf-8")))
+        if operation == "gym_qr_release" and os.environ.get("QR_CATEGORY_UPGRADE") == "true":
+            if baseline != "62606530ef72c7c5c844292fa29538700ac58b24" or os.environ.get("QR_REVIEWED_SHA") != target or os.environ.get("APPLY") not in {"true","false"} or os.environ.get("QR_PRESENCE_UPGRADE") == "true":
+                raise RuntimeError("Category upgrade requires exact reviewed baseline, target and explicit mode")
+            payload["qr_category_upgrade"] = True
+            if payload["apply"]:
+                preview=os.environ.get("PREVIEW_RUN_ID","")
+                confirmation=os.environ.get("CONFIRMATION","")
+                if not re.fullmatch(r"[1-9][0-9]{0,19}",preview) or confirmation!="PUBLISH CATEGORY QR":
+                    raise RuntimeError("Category upgrade requires verified Preview and confirmation")
+                payload.update(preview_id=preview,confirmation=confirmation)
         if operation == "gym_qr_release" and os.environ.get("QR_PRESENCE_UPGRADE") == "true":
             if baseline != "cca984269b189240cd436b8fe4da867d02167eff" or os.environ.get("QR_REVIEWED_SHA") != target or os.environ.get("APPLY") not in {"true","false"}:
                 raise RuntimeError("Presence upgrade requires exact reviewed baseline, target and explicit mode")

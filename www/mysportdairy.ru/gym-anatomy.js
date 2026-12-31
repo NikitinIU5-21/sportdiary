@@ -10,5 +10,5 @@ export function machineAreaLabels(machine,catalog){const keys=machineAnatomicalA
 export function matchingEquipment(machines,{gymId="",search="",group="",exerciseId="",area="",catalog=[]}={}){
  const q=search.trim().toLocaleLowerCase("ru").replaceAll("ё","е");
  return machines.filter(m=>!m.archived&&(!gymId||m.gymId===gymId)&&(!group||m.groups.includes(group))&&(!area||machineAnatomicalAreas(m,catalog).includes(area))&&(!exerciseId||(m.verified&&m.exerciseIds.includes(exerciseId)))&&
- (!q||[m.name,m.brand,m.model,m.zone,...m.groups].join(" ").toLocaleLowerCase("ru").replaceAll("ё","е").includes(q)));
+ (!q||[m.name,m.brand,m.model,m.zone,...m.groups,m.displayClass==='dumbbell'?'Гантели':m.displayClass==='standard_loadable_plate'?'Диски блины':''].join(" ").toLocaleLowerCase("ru").replaceAll("ё","е").includes(q)));
 }

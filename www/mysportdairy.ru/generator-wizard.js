@@ -7,9 +7,20 @@ export function gymChoices(data,catalog){
  const ids=new Set(catalog.filter(e=>!e.archived&&!e.removed&&!e.personal).map(e=>e.id));
  return (Array.isArray(data?.gyms)?data.gyms:[]).filter(g=>g&&!g.archived&&typeof g.id==="string").map(g=>{
   const machines=(Array.isArray(data?.machines)?data.machines:[]).filter(m=>m&&m.gymId===g.id&&!m.archived&&m.verified===true&&Array.isArray(m.exerciseIds));
-  const links=new Map();
+  const links=new Map(),accessories=new Map();
   for(const m of machines)for(const id of m.exerciseIds)if(ids.has(id)){
-    const list=links.get(id)??[];list.push(m.name);links.set(id,list);
+    const list=links.get(id)??[];links.set(id,list);
+    if(m.displayClass==='standard_loadable_plate'&&!(m.displayExerciseIds??[]).includes(id))continue;
+    if(['dumbbell','standard_loadable_plate'].includes(m.displayClass)){
+      const key=id+'|'+m.displayClass;
+      if(!accessories.has(key))accessories.set(key,{id,type:m.displayClass,weights:new Set()});
+      const w=m.characteristics?.weight_kg;
+      if(m.quantity>0&&typeof w==='number'&&Number.isFinite(w)&&w>0)accessories.get(key).weights.add(w);
+    }else list.push(m.name);
+  }
+  for(const {id,type,weights} of accessories.values()){
+   const values=[...weights].sort((a,b)=>a-b).map(w=>w.toLocaleString('ru-RU'));
+   links.get(id).push((type==='dumbbell'?'Гантели':'Диски (блины)')+(values.length?' ('+values.join(', ')+' кг)':''));
   }
   return {id:g.id,name:g.name,links,machines:machines.length};
  });

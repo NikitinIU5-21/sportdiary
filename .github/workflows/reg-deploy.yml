@@ -18,6 +18,10 @@ on:
         description: 'Issue #227: exact eight runtime files (no schema or data changes)'
         type: boolean
         default: false
+      category_qr_upgrade:
+        description: 'Issue #258: exact grouped equipment / category QR upgrade'
+        type: boolean
+        default: false
       restore_confirmation:
         description: 'File-only Apply confirmation'
         type: string
@@ -58,7 +62,7 @@ jobs:
           --health-interval=10s --health-timeout=5s --health-retries=12
     steps:
       - name: Reject invalid file-only operation combinations
-        if: (inputs.preview_missing_compatibility && (inputs.apply || inputs.restore_missing_compatibility)) || (inputs.restore_missing_compatibility && !inputs.apply) || (inputs.equipment_requirements_runtime && (inputs.preview_missing_compatibility || inputs.restore_missing_compatibility))
+        if: (inputs.category_qr_upgrade && (inputs.equipment_requirements_runtime || inputs.preview_missing_compatibility || inputs.restore_missing_compatibility)) || (inputs.preview_missing_compatibility && (inputs.apply || inputs.restore_missing_compatibility)) || (inputs.restore_missing_compatibility && !inputs.apply) || (inputs.equipment_requirements_runtime && (inputs.preview_missing_compatibility || inputs.restore_missing_compatibility))
         run: exit 1
       - name: Verify reviewed file-only Preview before Apply
         if: inputs.restore_missing_compatibility
@@ -96,6 +100,24 @@ jobs:
           for marker in CHANGED_FILES=8 REQUIREMENTS_RUNTIME_PREVIEW_OK REQUIREMENTS_SCHEMA_STATE=PENDING REQUIREMENTS_RUNTIME_INACTIVE_MATCHER_OK PREVIEW_ONLY PRODUCTION_SCHEMA_NOT_MODIFIED PRODUCTION_FILES_NOT_MODIFIED SSH_REMOTE_OPERATION_OK; do
             grep -Eq "[[:space:]]${marker}$" "$RUNNER_TEMP/requirements-preview.log"
           done
+      - name: Verify category QR Preview before Apply
+        if: inputs.category_qr_upgrade && inputs.apply
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIEW_RUN_ID: ${{ inputs.restore_preview_run_id }}
+          REVIEWED_SHA: ${{ inputs.restore_reviewed_sha }}
+          CONFIRMATION: ${{ inputs.restore_confirmation }}
+        run: |
+          set -euo pipefail
+          [[ "$PREVIEW_RUN_ID" =~ ^[1-9][0-9]{0,19}$ ]]
+          test "$REVIEWED_SHA" = "$GITHUB_SHA"
+          test "$CONFIRMATION" = "PUBLISH CATEGORY QR"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIEW_RUN_ID" > "$RUNNER_TEMP/category-preview.json"
+          jq -e --arg sha "$GITHUB_SHA" '.conclusion=="success" and .event=="workflow_dispatch" and .head_branch=="main" and .head_sha==$sha and .path==".github/workflows/reg-deploy.yml"' "$RUNNER_TEMP/category-preview.json"
+          gh run view "$PREVIEW_RUN_ID" --repo "$GITHUB_REPOSITORY" --log | grep -F 'Run deploy on REG.RU' > "$RUNNER_TEMP/category-preview.log"
+          for marker in CHANGED_FILES=11 GYM_QR_RELEASE_SCHEMA_STATE=UPGRADE GYM_QR_RELEASE_PREVIEW_OK PREVIEW_ONLY SSH_REMOTE_OPERATION_OK; do
+            grep -Eq "[[:space:]]${marker}$" "$RUNNER_TEMP/category-preview.log"
+          done
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -124,7 +146,9 @@ jobs:
           SSH_PRIVATE_KEY: ${{ secrets.REG_SSH_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.REG_SSH_KNOWN_HOSTS }}
           EXPECTED_SCHEMA_PATH: ${{ runner.temp }}/lift-expected-schema.json
-          OPERATION: ${{ inputs.equipment_requirements_runtime && 'equipment_requirements_release' || inputs.restore_missing_compatibility && 'equipment_compatibility_files_apply' || inputs.preview_missing_compatibility && 'equipment_compatibility_files_preview' || 'deploy' }}
+          QR_CATEGORY_UPGRADE: ${{ inputs.category_qr_upgrade }}
+          QR_REVIEWED_SHA: ${{ inputs.restore_reviewed_sha }}
+          OPERATION: ${{ inputs.category_qr_upgrade && 'gym_qr_release' || inputs.equipment_requirements_runtime && 'equipment_requirements_release' || inputs.restore_missing_compatibility && 'equipment_compatibility_files_apply' || inputs.preview_missing_compatibility && 'equipment_compatibility_files_preview' || 'deploy' }}
           CONFIRMATION: ${{ inputs.restore_confirmation }}
           PREVIEW_RUN_ID: ${{ inputs.restore_preview_run_id }}
           REVIEWED_SHA: ${{ inputs.restore_reviewed_sha }}
@@ -154,5 +178,16 @@ jobs:
               for marker in REQUIREMENTS_RUNTIME_PREVIEW_OK PREVIEW_ONLY PRODUCTION_FILES_NOT_MODIFIED; do
                 grep -Fxq "$marker" "$RUNNER_TEMP/reg-deploy.log"
               done
+            fi
+          fi
+          if [ "$QR_CATEGORY_UPGRADE" = "true" ]; then
+            for marker in CHANGED_FILES=11 GYM_QR_RELEASE_SCHEMA_STATE=UPGRADE GYM_QR_RELEASE_PREVIEW_OK SSH_REMOTE_OPERATION_OK; do
+              grep -Fxq "$marker" "$RUNNER_TEMP/reg-deploy.log"
+            done
+            if [ "$APPLY" = "true" ]; then
+              grep -Fxq GYM_QR_RELEASE_SCHEMA_READY "$RUNNER_TEMP/reg-deploy.log"
+              grep -Eq '^VERIFIED_BACKUP_ID=[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}$' "$RUNNER_TEMP/reg-deploy.log"
+            else
+              grep -Fxq PREVIEW_ONLY "$RUNNER_TEMP/reg-deploy.log"
             fi
           fi

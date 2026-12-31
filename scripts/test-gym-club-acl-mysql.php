@@ -232,6 +232,24 @@ $_GET=[];
 $batch=aclCall(fn()=>gymQrAdminEndpoint($db,$managerUser,true,(object)['action'=>'issue-batch','gymId'=>$alpha,'instanceIds'=>[$alphaInstance]]));
 aclCheck($batch['issued']===1,'Club admin could not issue QR for own club');
 aclCall(fn()=>gymQrAdminEndpoint($db,$managerUser,true,(object)['action'=>'issue-batch','gymId'=>$beta,'instanceIds'=>[$betaInstance]]),404);
+ // Category QR endpoint follows the same real scoped club administrator ACL.
+ query($db,"INSERT INTO gym_equipment_profile_links(equipment_id,profile_id,profile_revision,status,match_source,revision,reviewed_by,reviewed_at) VALUES(?,'qr-fixture-dumbbell',1,'confirmed','manual',1,NULL,UTC_TIMESTAMP(6))",$equipA);
+ $target=(object)['action'=>'category-issue','gymId'=>$alpha,'category'=>'dumbbell'];
+ $category=aclCall(fn()=>gymQrAdminEndpoint($db,$managerUser,true,$target));
+ aclCheck(gymQrToken($category['token']),'Club administrator could not issue shared QR');
+ $_GET=['gym'=>$alpha,'category'=>'dumbbell'];
+ aclCheck(aclCall(fn()=>gymQrAdminEndpoint($db,$managerUser,false,new stdClass))['token']===$category['token'],'Own shared QR lookup failed');
+ aclCall(fn()=>gymQrAdminEndpoint($db,$secondUser,false,new stdClass),404);
+ $_GET=[];
+ aclCall(fn()=>gymQrAdminEndpoint($db,$secondUser,true,$target),404);
+ $revoke=(object)['action'=>'category-revoke','gymId'=>$alpha,'category'=>'dumbbell','expectedToken'=>$category['token']];
+ aclCall(fn()=>gymQrAdminEndpoint($db,$secondUser,true,$revoke),404);
+ aclCall(fn()=>gymQrAdminEndpoint($db,$managerUser,true,$revoke));
+ aclCheck(gymQrPublicCard($db,$category['token'])===null,'Category QR was not revoked');
+ // Remove only synthetic test rows, restoring the preceding fixture for analytics.
+ query($db,'DELETE FROM gym_qr_passports WHERE gym_id=? AND category=?',$alpha,'dumbbell');
+ query($db,"DELETE FROM gym_equipment_profile_links WHERE equipment_id=? AND profile_id='qr-fixture-dumbbell'",$equipA);
+
 $_GET=['gym'=>$alpha,'days'=>'30'];
 $report=aclCall(fn()=>gymQrAnalyticsEndpoint($db,'/api/gym/qr/analytics/admin',false,new stdClass,$managerUser,true));
 aclCheck($report['gymName']==='ACL Club Alpha','Club admin cannot read own analytics');
