@@ -250,7 +250,6 @@ try{
  aclCall(fn()=>gymEndpoint($db,$managerUser,'/api/gym/admin',true,$save));
  $stored=json_decode(query($db,'SELECT data FROM gym_equipment WHERE id=?',$created)->fetchColumn(),true,flags:JSON_THROW_ON_ERROR);
  aclCheck(!array_key_exists('weight_kg',$stored['characteristics']??[]),'Unknown physical mass did not remove only edited key');
- echo "EQUIPMENT_EDITOR_SCOPED_PROFILE_MODE_FACT_AND_PHOTO_OK\n";
 }finally{
  $_GET=[];
  query($db,'DELETE FROM gym_equipment_mode_config WHERE equipment_id=?',$created);
@@ -418,4 +417,5 @@ query($db,'DELETE FROM records WHERE owner IN (?,?)',$legacyAdmin,$ordinaryAthle
 query($db,'DELETE FROM accounts WHERE login IN (?,?,?)',$legacyAdmin,$ordinaryAthlete,$cleanupSuper);
 query($db,'DELETE FROM gym_locations WHERE id=?',$cleanupGym);
 
+echo "EQUIPMENT_EDITOR_SCOPED_PROFILE_MODE_FACT_AND_PHOTO_OK\n";
 echo "CLUB_ACL_PLATFORM_ASSIGNMENT_SCOPED_CATALOG_INSTANCES_QR_ANALYTICS_AND_REVOCATION_OK\n";
