@@ -132,13 +132,27 @@ function gymAdminSave(PDO $db,stdClass $b,array $user): void {
     $data=gymCleanMachine($b,gymActiveExercises($db));if($data===null)return null;
     if(!query($db,'SELECT id FROM gym_locations WHERE id=? FOR UPDATE',$gym)->fetchColumn())return null;
     if(!gymCanManage($db,$user,$gym,true))gymAccessError('Зал не найден или нет прав.',404);
+    if(property_exists($b,'characteristics')){
+     require_once __DIR__.'/equipment-characteristics.php';
+     require_once __DIR__.'/equipment-requirements.php';
+     if(!($b->characteristics instanceof stdClass)||equipmentRequirementsState($db)!=='ready')return null;
+     $allowed=[];
+     foreach(query($db,"SELECT r.configuration_json FROM exercise_equipment_requirements r JOIN exercise_equipment_requirement_sets s ON s.owner=r.owner AND s.exercise_id=r.exercise_id AND s.set_id=r.set_id WHERE s.owner='' AND s.status='approved'")->fetchAll() as $row){
+      $config=json_decode($row['configuration_json'],true,flags:JSON_THROW_ON_ERROR);
+      foreach(['bar_shape','handle_type'] as $key)if(is_string($config[$key]??null))$allowed[$key][]=$config[$key];
+     }
+     $old=$rev===0?[]:query($db,'SELECT data FROM gym_equipment WHERE id=? FOR UPDATE',$id)->fetch();
+     $existing=$old?json_decode($old['data'],true,flags:JSON_THROW_ON_ERROR):[];
+     $data['characteristics']=equipmentMergeCharacteristicEdits((array)($existing['characteristics']??[]),$b->characteristics,$allowed);
+     if($data['characteristics']===null)return null;
+    }
     $json=encodeJson($data);$photos=encodeJson($b->photos);
     if($rev===0){if(query($db,'SELECT id FROM gym_equipment WHERE id=? FOR UPDATE',$id)->fetchColumn())return false;
      $saved=query($db,'INSERT INTO gym_equipment(id,gym_id,data,photos,archived) VALUES(?,?,?,?,?)',$id,$gym,$json,$photos,(int)$archived)->rowCount()===1;
      if($saved&&!$archived)gymProvisionPendingInstances($db,$id,(int)$data['quantity']);return $saved;}
     $previousRow=query($db,'SELECT gym_id,data FROM gym_equipment WHERE id=? FOR UPDATE',$id)->fetch();
     $previous=$previousRow['gym_id']??false;
-    if($previousRow){$oldData=json_decode($previousRow['data'],true,flags:JSON_THROW_ON_ERROR);if(array_key_exists('characteristics',$oldData)){$data['characteristics']=$oldData['characteristics'];$json=encodeJson($data);}}
+    if($previousRow){$oldData=json_decode($previousRow['data'],true,flags:JSON_THROW_ON_ERROR);if(!property_exists($b,'characteristics')&&array_key_exists('characteristics',$oldData)){$data['characteristics']=$oldData['characteristics'];$json=encodeJson($data);}}
     if($previous&&empty($user['admin'])&&$previous!==$gym)gymAccessError('Оборудование не найдено или нет прав.',404);
     if($previous&&$previous!==$gym&&(int)query($db,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_equipment_instances'")->fetchColumn()&&query($db,'SELECT id FROM gym_equipment_instances WHERE equipment_id=? LIMIT 1 FOR UPDATE',$id)->fetchColumn())return false;
     if((int)query($db,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_equipment_instances'")->fetchColumn()){
