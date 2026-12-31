@@ -17,11 +17,11 @@ const area=(label,name,value="")=>'<label>'+label+'<textarea name="'+name+'" max
 const photoURL=(id,i)=>"./api/gym/photo?id="+encodeURIComponent(id)+"&position="+i;
 const blankMachine=gymId=>({id:crypto.randomUUID(),gymId,revision:0,archived:false,name:"",brand:"",model:"",zone:"",groups:[],resistance:resistance[0],quantity:1,verified:false,notes:"",setup:"",exerciseIds:[],photos:[]});
 // Presentation only: never replace physical IDs in the source catalogue.
-export function athleteEquipmentGroups(rows){
+export function athleteEquipmentGroups(rows,admin=false){
  const result=[],groups=new Map();
  for(const m of rows){
   if(!['dumbbell','standard_loadable_plate'].includes(m.displayClass)){result.push(m);continue;}
-  if(!(m.quantity>0))continue;
+  if(!admin&&!(m.quantity>0))continue;
   const key=m.gymId+'|'+m.displayClass;
   let g=groups.get(key);
   if(!g){g={...m,id:key,displayGroup:true,name:m.displayClass==='dumbbell'?'Гантели':'Диски (блины)',quantity:0,exerciseIds:[],members:[],weights:new Map()};groups.set(key,g);result.push(g);}
@@ -101,7 +101,7 @@ export async function mountGym(host,{owner,fitScope,admin=false,platformAdmin=ad
   if(editor){renderEditor();return;}
   if(qrMode&&admin&&gymId){host.insertAdjacentHTML("beforeend",btn("qr-back","← К оборудованию"));const section=document.createElement("div");host.append(section);void mountQrCenter(section,gymId,{onEquipment:id=>{if(!section.isConnected||!data.machines.some(m=>m.id===id&&m.gymId===gymId))return;qrMode=false;detail=id;render();}});return;}
   const machine=data.machines.find(m=>m.id===detail);
-  const aggregate=!admin&&athleteEquipmentGroups(data.machines).find(m=>m.displayGroup&&m.id===detail);
+  const aggregate=athleteEquipmentGroups(data.machines,admin).find(m=>m.displayGroup&&m.id===detail);
   if(aggregate){renderAggregate(aggregate);return;}
   if(machine){renderDetail(machine);return;}
   if(!admin&&showMemberships){
@@ -122,7 +122,7 @@ export async function mountGym(host,{owner,fitScope,admin=false,platformAdmin=ad
  }
  function renderList(){
   const rawRows=matchingEquipment(admin&&!muscleArea?data.machines.map(m=>({...m,archived:false})):data.machines,{gymId,search,group,area:muscleArea,catalog:exercises});
-  const rows=admin?rawRows:athleteEquipmentGroups(rawRows);
+  const rows=athleteEquipmentGroups(rawRows,admin);
   host.querySelector("[data-presence-toolbar]")?.remove();const list=host.querySelector("[data-gym-list]");host.querySelector("[data-gym-count]").textContent="Тренажёров: "+rows.length;
   list.innerHTML=rows.map(m=>{if(m.displayGroup)return '<article class="record gym-card"><h3>'+esc(m.name)+'</h3><small>'+esc(data.gyms.find(g=>g.id===m.gymId)?.name)+' · '+m.quantity+' шт.</small><p>'+esc(weightSummary(m))+'</p>'+btn("detail","Открыть",m.id)+'</article>';const original=data.machines.find(x=>x.id===m.id);return '<article class="record gym-card">'+(m.photoCount?photoHTML(m,0):'<div class="gym-photo-placeholder">Фото пока нет</div>')+'<small>'+esc(data.gyms.find(g=>g.id===m.gymId)?.name)+' · '+esc(m.id)+'</small><h3>'+esc(m.name)+'</h3><span class="pill">'+esc(machineAreaLabels(original,exercises)||"Область не уточнена")+'</span><small>'+esc(original.archived?"В архиве":m.verified?"":"Модель требует уточнения")+' · '+m.exerciseIds.length+' упр.</small>'+(admin&&!original.archived?'<label><input type="checkbox" data-presence-select> Выбрать</label><div data-simple-presence="'+esc(m.id)+'"></div>':"")+btn("detail","Открыть",m.id)+'</article>';}).join("")||'<p class="muted">Тренажёры не найдены.</p>';
   if(admin){
@@ -150,7 +150,7 @@ export async function mountGym(host,{owner,fitScope,admin=false,platformAdmin=ad
   if(admin){const slots=[...list.querySelectorAll('[data-simple-presence]')];const clubs=new Map();for(const slot of slots){const m=data.machines.find(x=>x.id===slot.dataset.simplePresence);if(!m)continue;if(!clubs.has(m.gymId))clubs.set(m.gymId,[]);clubs.get(m.gymId).push({slot,m});slot.textContent='Загрузка наличия…';}for(const [id,items] of clubs)void (async()=>{try{const result=await request('gym/instances/admin?gym='+encodeURIComponent(id));for(const {slot,m} of items){if(!slot.isConnected)continue;const model=result.models.find(x=>x.equipmentId===m.id);if(model)await mountSimplePresence(slot,m,model);else slot.textContent='Карточка недоступна.';}}catch(err){for(const {slot} of items)if(slot.isConnected)slot.textContent=err.message;}})();}
  }
  function renderAggregate(m){
-  host.insertAdjacentHTML("beforeend",'<section class="panel stack">'+btn("back","К списку")+'<h2>'+esc(m.name)+'</h2><p>'+m.quantity+' шт.</p><p>'+esc(weightSummary(m))+'</p>'+m.exerciseIds.filter(id=>exercises.has(id)).map(id=>btn("exercise",esc(exercises.get(id).name),id)).join("")+'</section>');
+  host.insertAdjacentHTML("beforeend",'<section class="panel stack">'+btn("back","К списку")+'<h2>'+esc(m.name)+'</h2><p>'+m.quantity+' шт.</p><p>'+esc(weightSummary(m))+'</p>'+(admin?m.members.map(item=>'<div class="record stack"><strong>'+esc(item.name)+'</strong>'+btn('detail','Открыть экземпляр',item.id)+'</div>').join(''):m.exerciseIds.filter(id=>exercises.has(id)).map(id=>btn("exercise",esc(exercises.get(id).name),id)).join(""))+'</section>');
  }
  function renderDetail(m){
   const linked=confirmedSetupExercises(m,exercises),scope=admin?null:fitScope;
