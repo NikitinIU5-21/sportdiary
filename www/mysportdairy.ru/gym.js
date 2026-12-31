@@ -152,10 +152,23 @@ export async function mountGym(host,{owner,fitScope,admin=false,platformAdmin=ad
  function renderAggregate(m){
   const buckets=new Map();
   for(const item of m.members){const w=item.characteristics?.weight_kg;const key=typeof w==='number'&&Number.isFinite(w)&&w>0?w:null;if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(item);}
-  const members=[...buckets].sort((a,b)=>(a[0]??Infinity)-(b[0]??Infinity)).map(([w,items])=>'<details class="record stack"><summary>'+esc(w===null?'Вес не указан':w.toLocaleString('ru-RU')+' кг')+' · '+items.length+' карточек</summary>'+items.map(item=>'<div class="record stack"><strong>'+esc(item.name)+'</strong>'+(item.archived?'<small>В архиве</small>':'')+btn('detail','Открыть экземпляр',item.id)+(item.archived?'':'<div data-category-presence="'+esc(item.id)+'"></div>')+'</div>').join('')+'</details>').join('');
+  const members=[...buckets].sort((a,b)=>(a[0]??Infinity)-(b[0]??Infinity)).map(([w,items])=>'<details class="record stack"><summary>'+esc(w===null?'Вес не указан':w.toLocaleString('ru-RU')+' кг')+' · '+items.length+' карточек</summary>'+(admin?'<div class="actions"><button type="button" data-nominal-presence="yes">Подтвердить все</button><button type="button" data-nominal-presence="no">Снять подтверждение</button><small role="status"></small></div>':'')+items.map(item=>'<div class="record stack"><strong>'+esc(item.name)+'</strong>'+(item.archived?'<small>В архиве</small>':'')+btn('detail','Открыть экземпляр',item.id)+(item.archived?'':'<div data-category-presence="'+esc(item.id)+'"></div>')+'</div>').join('')+'</details>').join('');
   host.insertAdjacentHTML("beforeend",'<section class="panel stack">'+btn("back","К списку")+'<h2>'+esc(m.name)+'</h2><p>'+m.quantity+' шт.</p><p>'+esc(weightSummary(m))+'</p>'+(admin?members:m.exerciseIds.filter(id=>exercises.has(id)).map(id=>btn("exercise",esc(exercises.get(id).name),id)).join(""))+'</section>');
   if(admin){
    const slots=[...host.querySelectorAll('[data-category-presence]')];
+   for(const button of host.querySelectorAll('[data-nominal-presence]'))button.onclick=async e=>{
+    e.stopPropagation();
+    const section=button.closest('details'),status=section.querySelector('[role=status]'),confirmed=button.dataset.nominalPresence==='yes';
+    const groupSlots=[...section.querySelectorAll('[data-category-presence]')];
+    if(groupSlots.some(x=>!x.presenceModel||x.inert)){status.textContent='Дождитесь загрузки экземпляров.';return;}
+    const changes=groupSlots.flatMap(x=>x.presenceModel.instances.filter(i=>!i.archived&&i.confirmed!==confirmed).map(i=>({id:i.id,revision:i.revision,confirmed})));
+    if(!changes.length){status.textContent='Статусы уже установлены.';return;}
+    if(changes.length>100){status.textContent='Не более 100 экземпляров за операцию.';return;}
+    section.inert=true;
+    try{await request('gym/instances/admin',{action:'club-presence-batch',gymId:m.gymId,changes});render();}
+    catch(err){status.textContent=err.message;}finally{section.inert=false;}
+   };
+
    void (async()=>{try{
     const result=await request('gym/instances/admin?gym='+encodeURIComponent(m.gymId));
     for(const slot of slots){
