@@ -64,6 +64,12 @@ function gymList(PDO $db,bool $admin,?array $gymIds=null): void {
    catch(Throwable $e){error_log('Equipment requirements matcher unavailable: '.$e::class);$requirementsByGym[$gymRow['id']]=['state'=>'invalid','managed'=>[],'matches'=>[]];}
   }
  }
+ $displayClasses=[];
+ if(!$admin&&function_exists('equipmentCompatibilityState')&&equipmentCompatibilityState($db)==='ready'){
+  foreach(query($db,"SELECT l.equipment_id,r.equipment_class FROM gym_equipment_profile_links l JOIN equipment_profiles p ON p.id=l.profile_id AND p.status='active' JOIN equipment_profile_revisions r ON r.profile_id=l.profile_id AND r.revision=l.profile_revision AND r.status='approved' WHERE l.status='confirmed'")->fetchAll() as $link){
+   $displayClasses[$link['equipment_id']][]=$link['equipment_class'];
+  }
+ }
  foreach($gyms as &$g){$g['archived']=(bool)$g['archived'];$g['revision']=(int)$g['revision'];}unset($g);
  foreach($rows as $r){$data=json_decode($r['data'],true,flags:JSON_THROW_ON_ERROR);
   if(!$admin&&$presence!==null)$data['quantity']=min((int)$data['quantity'],$presence[$r['id']]??0);
@@ -77,6 +83,10 @@ function gymList(PDO $db,bool $admin,?array $gymIds=null): void {
      if(isset($active[$exerciseId])&&in_array($r['id'],$match['equipment_ids'],true))$data['exerciseIds'][]=$exerciseId;
     $data['exerciseIds']=array_values(array_unique($data['exerciseIds']));
    }
+  }
+  if(!$admin){
+   $classes=array_values(array_unique($displayClasses[$r['id']]??[]));
+   $data['displayClass']=count($classes)===1&&in_array($classes[0],['dumbbell','standard_loadable_plate'],true)?$classes[0]:null;
   }
   $machines[]=$data+['id'=>$r['id'],'gymId'=>$r['gym_id'],'archived'=>(bool)$r['archived'],'revision'=>(int)$r['revision'],'photoCount'=>(int)$r['photo_count']];
  }
