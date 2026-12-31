@@ -47,6 +47,25 @@ function gymQrMigrateCategoryTargets(PDO $db): void {
  if(gymQrState($db)!=='ready')throw new RuntimeException('QR migration verification failed');
 }
 function gymQrToken(mixed $v): bool{return is_string($v)&&preg_match('/^[0-9a-f]{32}$/D',$v)===1;}
+function gymQrCategoryChange(PDO $db,stdClass $b,array $user): array {
+ $gym=$b->gymId??null;$category=$b->category??null;$action=$b->action??null;$expected=$b->expectedToken??null;
+ if(!gymId($gym)||!in_array($category,['dumbbell','standard_loadable_plate'],true)||!in_array($action,['category-issue','category-revoke','category-replace'],true)||($expected!==null&&!gymQrToken($expected)))gymRegistryError('Некорректный паспорт категории.');
+ return transaction($db,function()use($db,$gym,$category,$action,$expected,$user){
+  $row=query($db,'SELECT id,archived FROM gym_locations WHERE id=? FOR UPDATE',$gym)->fetch();
+  if(!$row||!gymCanManage($db,$user,$gym,true))gymRegistryError('Клуб не найден или нет прав.',404);
+  $active=query($db,'SELECT token FROM gym_qr_passports WHERE gym_id=? AND category=? AND revoked_at IS NULL FOR UPDATE',$gym,$category)->fetchColumn()?:null;
+  if($action==='category-issue'&&$active!==null)return ['token'=>$active];
+  if($action!=='category-issue'&&($expected===null||$active!==$expected))gymRegistryError('Паспорт уже изменён.',409);
+  if($action!=='category-revoke'){
+   if($row['archived'])gymRegistryError('Зал недоступен.',409);
+   if(!query($db,"SELECT 1 FROM gym_equipment e JOIN gym_equipment_profile_links l ON l.equipment_id=e.id JOIN equipment_profile_revisions r ON r.profile_id=l.profile_id AND r.revision=l.profile_revision JOIN equipment_profiles p ON p.id=l.profile_id WHERE e.gym_id=? AND e.archived=0 AND l.status='confirmed' AND p.status='active' AND r.status='approved' AND r.equipment_class=? LIMIT 1",$gym,$category)->fetchColumn())gymRegistryError('Категория отсутствует.',409);
+  }
+  if($active!==null)query($db,'UPDATE gym_qr_passports SET revoked_at=CURRENT_TIMESTAMP WHERE gym_id=? AND category=? AND revoked_at IS NULL',$gym,$category);
+  $token=null;
+  if($action!=='category-revoke'){$token=bin2hex(random_bytes(16));query($db,'INSERT INTO gym_qr_passports(id,gym_id,category,token) VALUES(?,?,?,?)',bin2hex(random_bytes(16)),$gym,$category,$token);}
+  return ['token'=>$token];
+ });
+}
 function gymQrAdminList(PDO $db,string $equipment): array {
  $rows=query($db,'SELECT i.id AS instance_id,i.archived,i.presence_confirmed,p.token,p.issued_at FROM gym_equipment_instances i LEFT JOIN gym_qr_passports p ON p.instance_id=i.id AND p.revoked_at IS NULL WHERE i.equipment_id=? ORDER BY i.inventory_no',$equipment)->fetchAll();
  return array_map(fn($r)=>['instanceId'=>$r['instance_id'],'archived'=>(bool)$r['archived'],'confirmed'=>(bool)$r['presence_confirmed'],'token'=>$r['token'],'issuedAt'=>$r['issued_at']],$rows);
@@ -121,6 +140,7 @@ function gymQrAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body): void
  catch(RuntimeException $e){fail('Выпуск паспортов недоступен.',503);return;}
  try{
   if($post){
+   if(in_array($body->action??null,['category-issue','category-revoke','category-replace'],true)){respond(gymQrCategoryChange($db,$body,$user));return;}
    respond(($body->action??null)==='issue-batch'?gymQrIssueBatch($db,$body,$user):gymQrChange($db,$body,$user));return;
   }
   if(isset($_GET['gym'])){
