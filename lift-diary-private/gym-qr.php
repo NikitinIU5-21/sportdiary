@@ -181,8 +181,21 @@ function gymQrCategoryPublicCard(PDO $db,string $token): ?array {
  $rows=query($db,"SELECT e.id,e.data,COUNT(DISTINCT i.id) AS n FROM gym_equipment e JOIN gym_equipment_instances i ON i.equipment_id=e.id AND i.archived=0 AND i.presence_confirmed=1 LEFT JOIN gym_qr_model_policy mp ON mp.equipment_id=e.id WHERE e.gym_id=? AND e.archived=0 AND COALESCE(mp.text_allowed,1)=1 AND EXISTS (SELECT 1 FROM gym_equipment_profile_links l JOIN equipment_profiles p ON p.id=l.profile_id JOIN equipment_profile_revisions r ON r.profile_id=l.profile_id AND r.revision=l.profile_revision WHERE l.equipment_id=e.id AND l.status='confirmed' AND p.status='active' AND r.status='approved' AND r.equipment_class=?) GROUP BY e.id,e.data",$target['gym_id'],$target['category'])->fetchAll();
  $weights=[];$quantity=0;
  foreach($rows as $row){$d=json_decode($row['data'],true,flags:JSON_THROW_ON_ERROR);$n=(int)$row['n'];$quantity+=$n;$w=$d['characteristics']['weight_kg']??null;if((is_int($w)||is_float($w))&&$w>0){$key=(string)$w;$weights[$key]=($weights[$key]??0)+$n;}}
+ $exercises=[];
+ if($target['category']==='dumbbell'&&$rows){
+  require_once __DIR__.'/equipment-requirements-matcher.php';
+  $matches=equipmentRequirementsGymMatches($db,$target['gym_id']);
+  $visible=array_column($rows,'id');$ids=[];
+  if($matches['state']==='ready')foreach($matches['matches'] as $id=>$match){
+   if(array_intersect($visible,$match['equipment_ids']))$ids[]=$id;
+  }
+  if($ids){
+   $marks=implode(',',array_fill(0,count($ids),'?'));
+   $exercises=query($db,"SELECT id,name,description FROM exercises WHERE owner='' AND archived=0 AND id IN ($marks) ORDER BY name",...$ids)->fetchAll();
+  }
+ }
  ksort($weights,SORT_NUMERIC);$nominals=[];foreach($weights as $w=>$n)$nominals[]=['weightKg'=>(float)$w,'quantity'=>$n];
- return ['code'=>'','gym'=>$target['name'],'name'=>$target['category']==='dumbbell'?'Гантели':'Диски (блины)','brand'=>'','model'=>'','zone'=>'','groups'=>[],'resistance'=>'','setup'=>'','photoCount'=>0,'exercises'=>[],'category'=>$target['category'],'quantity'=>$quantity,'weights'=>$nominals];
+ return ['code'=>'','gym'=>$target['name'],'name'=>$target['category']==='dumbbell'?'Гантели':'Диски (блины)','brand'=>'','model'=>'','zone'=>'','groups'=>[],'resistance'=>'','setup'=>'','photoCount'=>0,'exercises'=>$exercises,'category'=>$target['category'],'quantity'=>$quantity,'weights'=>$nominals];
 }
 function gymQrPublicCard(PDO $db,string $token): ?array {
  $r=gymQrPublicRow($db,$token);if(!$r)return gymQrCategoryPublicCard($db,$token);
