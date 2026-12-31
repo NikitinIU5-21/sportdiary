@@ -129,7 +129,21 @@ function equipmentRequirementsGymMatches(PDO $db,string $gymId):array {
   // OR across complete approved sets; direct compatibility still cannot bypass them.
   $equipmentIds=array_values(array_unique(array_merge($matches[$exerciseId]['equipment_ids']??[],$equipmentIds)));
   sort($equipmentIds,SORT_STRING);
+  $displayIds=$matches[$exerciseId]['direct_plate_ids']??[];
+  // A plate-only approved allocation is a direct plate exercise, not machine loading.
+  $plateOptions=[];
+  foreach($options as $group){
+   $alternatives=[];
+   foreach($group['alternatives'] as $alternative){
+    $alternative['candidates']=array_values(array_filter($alternative['candidates'],static fn($id)=>$instances[$id]['equipment_class']==='standard_loadable_plate'));
+    if(count($alternative['candidates'])>=$alternative['quantity'])$alternatives[]=$alternative;
+   }
+   if(!$alternatives){$plateOptions=[];break;}
+   $plateOptions[]=['group_no'=>$group['group_no'],'alternatives'=>$alternatives];
+  }
+  if($plateOptions)$displayIds=array_values(array_unique(array_merge($displayIds,equipmentRequirementsEligibleEquipmentIds($plateOptions,$instances))));
   $matches[$exerciseId]=['equipment_ids'=>$equipmentIds];
+  if($displayIds)$matches[$exerciseId]['direct_plate_ids']=$displayIds;
  }
  return ['state'=>'ready','managed'=>array_keys($managed),'matches'=>$matches];
 }
