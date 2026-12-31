@@ -151,6 +151,12 @@ function gymQrAdminEndpoint(PDO $db,array $user,bool $post,stdClass $body): void
   if(isset($_GET['gym'])){
    if(!gymId($_GET['gym'])){fail('Некорректный зал.');return;}
    if(!gymCanManage($db,$user,$_GET['gym'])){fail('Зал не найден или нет прав.',404);return;}
+   if(isset($_GET['category'])){
+    $category=$_GET['category'];
+    if(!in_array($category,['dumbbell','standard_loadable_plate'],true)){fail('Некорректная категория.');return;}
+    $token=query($db,'SELECT token FROM gym_qr_passports WHERE gym_id=? AND category=? AND revoked_at IS NULL',$_GET['gym'],$category)->fetchColumn()?:null;
+    respond(['token'=>$token]);return;
+   }
    respond(gymQrGymList($db,$_GET['gym']));return;
   }
   $id=$_GET['equipment']??null;if(!gymId($id)){fail('Некорректная карточка.');return;}
