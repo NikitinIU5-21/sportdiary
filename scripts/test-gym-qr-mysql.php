@@ -99,7 +99,7 @@ foreach(['dumbbell','standard_loadable_plate'] as $class){
  foreach([$categoryGym,$otherGym] as $g){
   foreach([10,15] as $weight){
    $card='qr-'.substr(hash('sha256',$g.$class.$weight),0,24);
-   query($db,"INSERT INTO gym_equipment(id,gym_id,data,photos,archived,revision) SELECT ?,?,JSON_SET(data,'$.quantity',1,'$.characteristics',JSON_OBJECT('weight_kg',?),'$.exerciseIds',JSON_ARRAY()),JSON_ARRAY(),0,1 FROM gym_equipment WHERE id=?",$card,$g,$weight,$id);
+   query($db,"INSERT INTO gym_equipment(id,gym_id,data,photos,archived,revision) SELECT ?,?,JSON_SET(data,'$.quantity',1,'$.characteristics',JSON_OBJECT('weight_kg',CAST(? AS UNSIGNED)),'$.exerciseIds',JSON_ARRAY()),JSON_ARRAY(),0,1 FROM gym_equipment WHERE id=?",$card,$g,$weight,$id);
    query($db,"INSERT INTO gym_equipment_profile_links(equipment_id,profile_id,profile_revision,status,match_source,revision,reviewed_by,reviewed_at) VALUES(?,?,1,'confirmed','manual',1,NULL,UTC_TIMESTAMP(6))",$card,$profile);
    $unit=substr(hash('sha256',$card),0,32);
    query($db,"INSERT INTO gym_equipment_instances(id,equipment_id,batch_key,batch_pos,zone,archived,presence_confirmed) VALUES(?,?,'12345678-1234-4123-8123-123456789012',1,'',0,1)",$unit,$card);
