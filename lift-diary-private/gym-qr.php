@@ -27,6 +27,25 @@ function gymQrInstall(PDO $db): void {
  if(gymQrState($db)==='pending')$db->exec(file_get_contents(__DIR__.'/gym-qr.sql'));
  if(gymQrState($db)!=='ready')throw new RuntimeException('Passport schema not ready');
 }
+// Explicit migration only; never run DDL from a public or admin request.
+function gymQrMigrateCategoryTargets(PDO $db): void {
+ $columns=query($db,"SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_qr_passports'")->fetchAll(PDO::FETCH_COLUMN);
+ if(in_array('gym_id',$columns,true)||in_array('category',$columns,true)){
+  if(gymQrState($db)!=='ready')throw new RuntimeException('Unexpected QR schema');
+  return;
+ }
+ $expected=['id','instance_id','token','issued_at','revoked_at','active_slot'];
+ sort($columns);sort($expected);
+ if($columns!==$expected)throw new RuntimeException('Unexpected legacy QR schema');
+ $db->exec("ALTER TABLE gym_qr_passports
+ MODIFY instance_id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NULL,
+ ADD gym_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL,
+ ADD category VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NULL,
+ ADD UNIQUE KEY gym_qr_category_active (gym_id,category,active_slot),
+ ADD CONSTRAINT gym_qr_category_gym_fk FOREIGN KEY (gym_id) REFERENCES gym_locations(id),
+ ADD CONSTRAINT gym_qr_target_check CHECK ((instance_id IS NOT NULL AND gym_id IS NULL AND category IS NULL) OR (instance_id IS NULL AND gym_id IS NOT NULL AND category IS NOT NULL AND category IN ('dumbbell','standard_loadable_plate')))");
+ if(gymQrState($db)!=='ready')throw new RuntimeException('QR migration verification failed');
+}
 function gymQrToken(mixed $v): bool{return is_string($v)&&preg_match('/^[0-9a-f]{32}$/D',$v)===1;}
 function gymQrAdminList(PDO $db,string $equipment): array {
  $rows=query($db,'SELECT i.id AS instance_id,i.archived,i.presence_confirmed,p.token,p.issued_at FROM gym_equipment_instances i LEFT JOIN gym_qr_passports p ON p.instance_id=i.id AND p.revoked_at IS NULL WHERE i.equipment_id=? ORDER BY i.inventory_no',$equipment)->fetchAll();
