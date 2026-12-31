@@ -114,6 +114,59 @@ function gymReadPhoto(PDO $db): void {
  preg_match('~^data:image/(webp|jpeg);base64,(.+)$~D',$src,$m);
  header('Content-Type: image/'.$m[1]);header('Cache-Control: private, no-store');echo base64_decode($m[2],true);
 }
+// Admin-only metadata; approved profile revisions and modes are read, never edited.
+function gymEquipmentProfileOptions(PDO $db): ?array {
+ require_once __DIR__.'/equipment-compatibility.php';
+ require_once __DIR__.'/equipment-requirements.php';
+ require_once __DIR__.'/equipment-characteristics.php';
+ if(equipmentCompatibilityState($db)!=='ready'||equipmentRequirementsState($db)!=='ready')return null;
+ $options=[];
+ $requirements=query($db,"SELECT r.equipment_role,r.equipment_class,r.profile_id,r.profile_revision,r.configuration_json FROM exercise_equipment_requirements r JOIN exercise_equipment_requirement_sets s ON s.owner=r.owner AND s.exercise_id=r.exercise_id AND s.set_id=r.set_id WHERE s.owner='' AND s.status='approved'")->fetchAll();
+ foreach(query($db,"SELECT p.id,r.revision,r.display_name,r.equipment_class,JSON_UNQUOTE(JSON_EXTRACT(r.profile_data,'$.equipment_role')) AS equipment_role FROM equipment_profiles p JOIN equipment_profile_revisions r ON r.profile_id=p.id WHERE p.status='active' AND r.status='approved' ORDER BY r.display_name,p.id,r.revision")->fetchAll() as $r){
+  $key=$r['id'].':'.$r['revision'];$conditions=[];
+  foreach($requirements as $req){
+   if($req['equipment_role']!==null&&$req['equipment_role']!==$r['equipment_role'])continue;
+   if($req['equipment_class']!==null&&$req['equipment_class']!==$r['equipment_class'])continue;
+   if($req['profile_id']!==null&&($req['profile_id']!==$r['id']||($req['profile_revision']!==null&&(int)$req['profile_revision']!==(int)$r['revision'])))continue;
+   $conditions[]=json_decode($req['configuration_json'],true,flags:JSON_THROW_ON_ERROR);
+  }
+  $options[$key]=['id'=>$r['id'],'revision'=>(int)$r['revision'],'name'=>$r['display_name'],'class'=>$r['equipment_class'],'fields'=>equipmentEditableFields($r['equipment_class'],$conditions),'modes'=>[]];
+ }
+ foreach(query($db,"SELECT profile_id,profile_revision,mode_id,name FROM equipment_profile_modes WHERE status='approved' ORDER BY name,mode_id")->fetchAll() as $r){
+  $key=$r['profile_id'].':'.$r['profile_revision'];
+  if(isset($options[$key]))$options[$key]['modes'][]=['id'=>$r['mode_id'],'name'=>$r['name']];
+ }
+ return array_values($options);
+}
+function gymEquipmentProfileEditor(PDO $db,?string $id=null): array {
+ $profiles=gymEquipmentProfileOptions($db);
+ if($profiles===null)return ['available'=>false,'profiles'=>[],'current'=>null];
+ $current=null;
+ if($id!==null){
+  $link=query($db,'SELECT profile_id,profile_revision,status FROM gym_equipment_profile_links WHERE equipment_id=?',$id)->fetch();
+  if($link)$current=['id'=>$link['profile_id'],'revision'=>(int)$link['profile_revision'],'status'=>$link['status'],'modes'=>query($db,'SELECT mode_id FROM gym_equipment_mode_config WHERE equipment_id=? AND enabled=1 ORDER BY mode_id',$id)->fetchAll(PDO::FETCH_COLUMN)];
+ }
+ return ['available'=>true,'profiles'=>$profiles,'current'=>$current];
+}
+// Called inside the existing model save transaction, after successful revision check.
+function gymSaveEquipmentProfile(PDO $db,string $id,stdClass $b,array $user): void {
+ if(!property_exists($b,'equipmentProfile'))return;
+ require_once __DIR__.'/equipment-compatibility.php';
+ require_once __DIR__.'/equipment-requirements.php';
+ $p=$b->equipmentProfile;
+ if(!($p instanceof stdClass)||!is_string($p->id??null)||!preg_match('/^[a-z0-9][a-z0-9_-]{0,63}$/D',$p->id)||!is_int($p->revision??null)||!is_array($p->modes??null)||equipmentCompatibilityState($db)!=='ready'||equipmentRequirementsState($db)!=='ready')gymAccessError('Некорректный профиль оборудования.',400);
+ $profile=query($db,"SELECT r.revision FROM equipment_profiles p JOIN equipment_profile_revisions r ON r.profile_id=p.id WHERE p.id=? AND p.status='active' AND r.revision=? AND r.status='approved' FOR UPDATE",$p->id,$p->revision)->fetch();
+ if(!$profile)gymAccessError('Профиль не утверждён.',400);
+ $modes=query($db,"SELECT mode_id FROM equipment_profile_modes WHERE profile_id=? AND profile_revision=? AND status='approved' FOR UPDATE",$p->id,$p->revision)->fetchAll(PDO::FETCH_COLUMN);
+ $seen=[];
+ foreach($p->modes as $mode){if(!is_string($mode)||!in_array($mode,$modes,true)||isset($seen[$mode]))gymAccessError('Недопустимый режим оборудования.',400);$seen[$mode]=true;}
+ $existing=query($db,'SELECT profile_id,profile_revision,status FROM gym_equipment_profile_links WHERE equipment_id=? FOR UPDATE',$id)->fetch();
+ $same=$existing&&$existing['profile_id']===$p->id&&(int)$existing['profile_revision']===$p->revision;
+ // A different profile requires replacing its dependent config (FK); same profile preserves row metadata.
+ if(!$same)query($db,'DELETE FROM gym_equipment_mode_config WHERE equipment_id=?',$id);
+ query($db,"INSERT INTO gym_equipment_profile_links(equipment_id,profile_id,profile_revision,status,match_source,reviewed_by,reviewed_at) VALUES(?,?,?,'confirmed','manual',?,CURRENT_TIMESTAMP(6)) ON DUPLICATE KEY UPDATE profile_id=VALUES(profile_id),profile_revision=VALUES(profile_revision),status='confirmed',match_source='manual',reviewed_by=VALUES(reviewed_by),reviewed_at=VALUES(reviewed_at),revision=revision+1",$id,$p->id,$p->revision,$user['login']);
+ foreach($modes as $mode)query($db,"INSERT INTO gym_equipment_mode_config(equipment_id,profile_id,profile_revision,mode_id,enabled,reason) VALUES(?,?,?,?,?,'') ON DUPLICATE KEY UPDATE revision=revision+IF(enabled<>VALUES(enabled),1,0),enabled=VALUES(enabled)",$id,$p->id,$p->revision,$mode,(int)isset($seen[$mode]));
+}
 function gymAdminSave(PDO $db,stdClass $b,array $user): void {
  $action=$b->action??null;$id=$b->id??null;$rev=$b->revision??null;$archived=$b->archived??null;
  if(!gymId($id)||!is_int($rev)||$rev<0||!is_bool($archived)||!in_array($action,['gym','machine'],true)){fail('Некорректная запись.');return;}
@@ -132,21 +185,38 @@ function gymAdminSave(PDO $db,stdClass $b,array $user): void {
     $data=gymCleanMachine($b,gymActiveExercises($db));if($data===null)return null;
     if(!query($db,'SELECT id FROM gym_locations WHERE id=? FOR UPDATE',$gym)->fetchColumn())return null;
     if(!gymCanManage($db,$user,$gym,true))gymAccessError('Зал не найден или нет прав.',404);
+     $previousRow=$rev===0?false:query($db,'SELECT gym_id,data FROM gym_equipment WHERE id=? FOR UPDATE',$id)->fetch();
+     $previous=$previousRow['gym_id']??false;
+     if($previous&&empty($user['admin'])&&$previous!==$gym)gymAccessError('Оборудование не найдено или нет прав.',404);
+     $oldData=$previousRow?json_decode($previousRow['data'],true,flags:JSON_THROW_ON_ERROR):[];
+     $data=array_replace($oldData,$data);
+     if(property_exists($b,'characteristics')){
+      if(!($b->characteristics instanceof stdClass))return null;
+      $options=gymEquipmentProfileOptions($db);if($options===null)return null;
+      $p=$b->equipmentProfile??null;
+      if($p===null&&$previousRow){
+       $link=query($db,"SELECT profile_id AS id,profile_revision AS revision FROM gym_equipment_profile_links WHERE equipment_id=? AND status='confirmed'",$id)->fetch();
+       if($link)$p=(object)['id'=>$link['id'],'revision'=>(int)$link['revision']];
+      }
+      $fields=null;
+      foreach($options as $option)if($p instanceof stdClass&&$option['id']===($p->id??null)&&$option['revision']===($p->revision??null)){$fields=$option['fields'];break;}
+      if($fields===null)return null;
+      foreach(get_object_vars($b->characteristics) as $key=>$value)if(!array_key_exists($key,$fields))return null;
+      $data['characteristics']=equipmentMergeCharacteristicEdits((array)($oldData['characteristics']??[]),$b->characteristics,$fields);
+      if($data['characteristics']===null)return null;
+     }
+
     $json=encodeJson($data);$photos=encodeJson($b->photos);
     if($rev===0){if(query($db,'SELECT id FROM gym_equipment WHERE id=? FOR UPDATE',$id)->fetchColumn())return false;
      $saved=query($db,'INSERT INTO gym_equipment(id,gym_id,data,photos,archived) VALUES(?,?,?,?,?)',$id,$gym,$json,$photos,(int)$archived)->rowCount()===1;
-     if($saved&&!$archived)gymProvisionPendingInstances($db,$id,(int)$data['quantity']);return $saved;}
-    $previousRow=query($db,'SELECT gym_id,data FROM gym_equipment WHERE id=? FOR UPDATE',$id)->fetch();
-    $previous=$previousRow['gym_id']??false;
-    if($previousRow){$oldData=json_decode($previousRow['data'],true,flags:JSON_THROW_ON_ERROR);if(array_key_exists('characteristics',$oldData)){$data['characteristics']=$oldData['characteristics'];$json=encodeJson($data);}}
-    if($previous&&empty($user['admin'])&&$previous!==$gym)gymAccessError('Оборудование не найдено или нет прав.',404);
+     if($saved)gymSaveEquipmentProfile($db,$id,$b,$user);if($saved&&!$archived)gymProvisionPendingInstances($db,$id,(int)$data['quantity']);return $saved;}
     if($previous&&$previous!==$gym&&(int)query($db,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_equipment_instances'")->fetchColumn()&&query($db,'SELECT id FROM gym_equipment_instances WHERE equipment_id=? LIMIT 1 FOR UPDATE',$id)->fetchColumn())return false;
     if((int)query($db,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_equipment_instances'")->fetchColumn()){
      $activeInstances=(int)query($db,'SELECT COUNT(*) FROM gym_equipment_instances WHERE equipment_id=? AND archived=0',$id)->fetchColumn();
      if($data['quantity']<$activeInstances)gymAccessError('Нельзя уменьшить количество ниже числа существующих экземпляров без выбора удаляемых экземпляров.',409);
     }
     $saved=query($db,'UPDATE gym_equipment SET gym_id=?,data=?,photos=?,archived=?,revision=revision+1 WHERE id=? AND revision=?',$gym,$json,$photos,(int)$archived,$id,$rev)->rowCount()===1;
-    if($saved&&!$archived)gymProvisionPendingInstances($db,$id,(int)$data['quantity']);return $saved;
+    if($saved)gymSaveEquipmentProfile($db,$id,$b,$user);if($saved&&!$archived)gymProvisionPendingInstances($db,$id,(int)$data['quantity']);return $saved;
    });
   }catch(DomainException $e){fail($e->getMessage(),$e->getCode());return;}
  }
@@ -177,11 +247,12 @@ function gymEndpoint(PDO $db,array $user,string $path,bool $post,stdClass $body)
  }
  if($path==='/api/gym/admin'){
   if($post){gymAdminSave($db,$body,$user);return;}
+  if(($_GET['profiles']??null)==='1'){respond(['profileEditor'=>gymEquipmentProfileEditor($db)]);return;}
   if(isset($_GET['id'])){
    if(!gymId($_GET['id'])){fail('Некорректный ID.');return;}
    $r=query($db,'SELECT gym_id,photos FROM gym_equipment WHERE id=?',$_GET['id'])->fetch();
    if(!$r||!gymCanManage($db,$user,$r['gym_id'])){fail('Тренажёр не найден.',404);return;}
-   respond(['photos'=>json_decode($r['photos'],true,flags:JSON_THROW_ON_ERROR)]);return;
+   respond(['photos'=>json_decode($r['photos'],true,flags:JSON_THROW_ON_ERROR),'profileEditor'=>gymEquipmentProfileEditor($db,$_GET['id'])]);return;
   }
   gymList($db,true,!empty($user['admin'])?null:gymManagedGymIds($db,$user));return;
  }

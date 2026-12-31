@@ -198,6 +198,66 @@ aclCheck(query($db,'SELECT gym_id FROM gym_equipment WHERE id=?',$created)->fetc
 $deniedBody=(object)($source+['action'=>'machine','id'=>'acl-beta-created','gymId'=>$beta,'revision'=>0,'archived'=>false,'photos'=>$photos]);
 aclCall(fn()=>gymEndpoint($db,$managerUser,'/api/gym/admin',true,$deniedBody),404);
 aclCheck(!query($db,'SELECT 1 FROM gym_equipment WHERE id=?','acl-beta-created')->fetchColumn(),'Unauthorized club equipment was created');
+// #257: real scoped API, profile/characteristics/mode and photo round trip on the disposable fixture.
+require_once __DIR__.'/../lift-diary-private/equipment-requirements-matcher.php';
+equipmentCompatibilityInstall($db);
+equipmentRequirementsInstall($db);
+$editProfile='acl_profile_257';
+query($db,"INSERT INTO equipment_profiles(id,manufacturer,model,profile_kind,status,current_revision,created_at,updated_at) VALUES(?,'Fixture','ACL 257','capability_class','active',1,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",$editProfile);
+query($db,"INSERT INTO equipment_profile_revisions(profile_id,revision,display_name,equipment_class,resistance_type,profile_data,status,created_by,created_at) VALUES(?,1,'ACL 257','dumbbell','free_weight',JSON_OBJECT('equipment_role','resistance'),'approved',NULL,UTC_TIMESTAMP(6))",$editProfile);
+query($db,"INSERT INTO equipment_profile_modes(profile_id,profile_revision,mode_id,name,mode_data,status) VALUES(?,1,'free_weight','Free weight',JSON_OBJECT(),'approved'),(?,1,'draft_mode','Draft',JSON_OBJECT(),'draft')",$editProfile,$editProfile);
+try{
+ $_GET=['profiles'=>'1'];
+ $editor=aclCall(fn()=>gymEndpoint($db,$managerUser,'/api/gym/admin',false,new stdClass))['profileEditor'];
+ aclCheck($editor['available']===true,'Approved profiles are unavailable to club admin');
+ $option=array_column($editor['profiles'],null,'id')[$editProfile]??null;
+ aclCheck($option!==null&&array_keys($option['fields'])===['weight_kg']&&array_column($option['modes'],'id')===['free_weight'],'Invalid profile editor metadata');
+ aclCall(fn()=>gymEndpoint($db,$outsiderUser,'/api/gym/admin',false,new stdClass),403);
+ $_GET=[];
+ $save=clone $machineBody;$save->revision=1;
+ $save->equipmentProfile=(object)['id'=>$editProfile,'revision'=>1,'modes'=>['free_weight']];
+ $save->characteristics=(object)['weight_kg'=>10];
+ $seedPhotos=json_decode(query($db,'SELECT photos FROM gym_equipment WHERE id=?',$equipA)->fetchColumn(),true,flags:JSON_THROW_ON_ERROR);
+ aclCheck(count($seedPhotos)>0,'Expected fixture photo');$save->photos=[$seedPhotos[0]];
+ $save->verified=true;
+ $save->exerciseIds=[];
+ $wrongClub=clone $save;$wrongClub->gymId=$beta;
+ aclCall(fn()=>gymEndpoint($db,$managerUser,'/api/gym/admin',true,$wrongClub),404);
+ aclCall(fn()=>gymEndpoint($db,$secondUser,'/api/gym/admin',true,$save),404);
+ aclCall(fn()=>gymEndpoint($db,$outsiderUser,'/api/gym/admin',true,$save),403);
+ $invalid=clone $save;$invalid->equipmentProfile=(object)['id'=>$editProfile,'revision'=>1,'modes'=>['draft_mode']];
+ aclCall(fn()=>gymEndpoint($db,$managerUser,'/api/gym/admin',true,$invalid),400);
+ aclCheck((int)query($db,'SELECT revision FROM gym_equipment WHERE id=?',$created)->fetchColumn()===1,'Invalid mode did not roll back card update');
+ $invalid=clone $save;$invalid->characteristics=(object)['has_back_support'=>true];
+ aclCall(fn()=>gymEndpoint($db,$managerUser,'/api/gym/admin',true,$invalid),400);
+ $saved=aclCall(fn()=>gymEndpoint($db,$managerUser,'/api/gym/admin',true,$save));
+ aclCheck($saved['revision']===2,'Profile/characteristics save did not increment card revision');
+ $_GET=['id'=>$created];$detail=aclCall(fn()=>gymEndpoint($db,$managerUser,'/api/gym/admin',false,new stdClass));
+ aclCheck($detail['profileEditor']['current']['id']===$editProfile&&$detail['profileEditor']['current']['modes']===['free_weight']&&count($detail['photos'])===1,'Profile or photo round trip failed');
+ aclCall(fn()=>gymEndpoint($db,$secondUser,'/api/gym/admin',false,new stdClass),404);
+ $_GET=[];
+ $stored=json_decode(query($db,'SELECT data FROM gym_equipment WHERE id=?',$created)->fetchColumn(),true,flags:JSON_THROW_ON_ERROR);
+ aclCheck($stored['characteristics']['weight_kg']===10,'Physical mass not persisted');
+ query($db,"UPDATE gym_equipment_mode_config SET reason='preserve fixture' WHERE equipment_id=? AND mode_id='free_weight'",$created);
+ $save->revision=2;$save->photos=[];unset($save->characteristics);
+ $save->equipmentProfile=(object)['id'=>$editProfile,'revision'=>1,'modes'=>[]];
+ aclCall(fn()=>gymEndpoint($db,$managerUser,'/api/gym/admin',true,$save));
+ $stored=json_decode(query($db,'SELECT data FROM gym_equipment WHERE id=?',$created)->fetchColumn(),true,flags:JSON_THROW_ON_ERROR);
+ $mode=query($db,"SELECT enabled,reason FROM gym_equipment_mode_config WHERE equipment_id=? AND mode_id='free_weight'",$created)->fetch();
+ aclCheck((int)$mode['enabled']===0&&$mode['reason']==='preserve fixture'&&$stored['characteristics']['weight_kg']===10,'Mode disable changed unedited metadata or physical mass');
+ aclCheck((int)query($db,'SELECT JSON_LENGTH(photos) FROM gym_equipment WHERE id=?',$created)->fetchColumn()===0,'Last photo was not removed');
+ $save->revision=3;unset($save->equipmentProfile);$save->characteristics=(object)['weight_kg'=>null];
+ aclCall(fn()=>gymEndpoint($db,$managerUser,'/api/gym/admin',true,$save));
+ $stored=json_decode(query($db,'SELECT data FROM gym_equipment WHERE id=?',$created)->fetchColumn(),true,flags:JSON_THROW_ON_ERROR);
+ aclCheck(!array_key_exists('weight_kg',$stored['characteristics']??[]),'Unknown physical mass did not remove only edited key');
+}finally{
+ $_GET=[];
+ query($db,'DELETE FROM gym_equipment_mode_config WHERE equipment_id=?',$created);
+ query($db,'DELETE FROM gym_equipment_profile_links WHERE equipment_id=?',$created);
+ query($db,'DELETE FROM equipment_profile_modes WHERE profile_id=?',$editProfile);
+ query($db,'DELETE FROM equipment_profile_revisions WHERE profile_id=?',$editProfile);
+ query($db,'DELETE FROM equipment_profiles WHERE id=?',$editProfile);
+}
 $gymEdit=(object)['action'=>'gym','id'=>$alpha,'revision'=>1,'archived'=>false,'name'=>'Changed','location'=>'Changed'];
 aclCall(fn()=>gymEndpoint($db,$managerUser,'/api/gym/admin',true,$gymEdit),403);
 $alphaSnap=gymRegistryChange($db,(object)['equipmentId'=>$equipA,'action'=>'create','count'=>1,'zone'=>'ACL A','requestId'=>'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa']);
@@ -357,4 +417,5 @@ query($db,'DELETE FROM records WHERE owner IN (?,?)',$legacyAdmin,$ordinaryAthle
 query($db,'DELETE FROM accounts WHERE login IN (?,?,?)',$legacyAdmin,$ordinaryAthlete,$cleanupSuper);
 query($db,'DELETE FROM gym_locations WHERE id=?',$cleanupGym);
 
+echo "EQUIPMENT_EDITOR_SCOPED_PROFILE_MODE_FACT_AND_PHOTO_OK\n";
 echo "CLUB_ACL_PLATFORM_ASSIGNMENT_SCOPED_CATALOG_INSTANCES_QR_ANALYTICS_AND_REVOCATION_OK\n";

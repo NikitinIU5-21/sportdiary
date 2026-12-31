@@ -2416,6 +2416,7 @@ class RequirementsRuntimeRelease(unittest.TestCase):
         pinned_matcher="lift-diary-private/equipment-requirements-matcher.php"
         fixture=root/"scripts/fixtures/requirements-runtime-release/matcher-34b482f.php.txt"
         pinned={pinned_matcher:fixture,
+                "lift-diary-private/equipment-characteristics.php":fixture.with_name("characteristics-f0a8071.php.txt"),
                 "lift-diary-private/gym.php":fixture.with_name("gym-6260653.php.txt"),
                 "lift-diary-private/account-purge-fk-contract.json":fixture.with_name("purge-contract-6260653.json.txt")}
         self.sources={name:pinned.get(name,root/name).read_bytes()
