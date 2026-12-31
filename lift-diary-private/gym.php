@@ -114,6 +114,21 @@ function gymReadPhoto(PDO $db): void {
  preg_match('~^data:image/(webp|jpeg);base64,(.+)$~D',$src,$m);
  header('Content-Type: image/'.$m[1]);header('Cache-Control: private, no-store');echo base64_decode($m[2],true);
 }
+// Called inside the existing model save transaction, after successful revision check.
+function gymSaveEquipmentProfile(PDO $db,string $id,stdClass $b,array $user): void {
+ if(!property_exists($b,'equipmentProfile'))return;
+ require_once __DIR__.'/equipment-compatibility.php';
+ $p=$b->equipmentProfile;
+ if(!($p instanceof stdClass)||!gymId($p->id??null)||!is_int($p->revision??null)||!is_array($p->modes??null)||equipmentCompatibilityState($db)!=='ready')gymAccessError('Некорректный профиль оборудования.',400);
+ $profile=query($db,"SELECT r.revision FROM equipment_profiles p JOIN equipment_profile_revisions r ON r.profile_id=p.id WHERE p.id=? AND p.status='active' AND r.revision=? AND r.status='approved' FOR UPDATE",$p->id,$p->revision)->fetch();
+ if(!$profile)gymAccessError('Профиль не утверждён.',400);
+ $modes=query($db,"SELECT mode_id FROM equipment_profile_modes WHERE profile_id=? AND profile_revision=? AND status='approved' FOR UPDATE",$p->id,$p->revision)->fetchAll(PDO::FETCH_COLUMN);
+ $seen=[];
+ foreach($p->modes as $mode){if(!is_string($mode)||!in_array($mode,$modes,true)||isset($seen[$mode]))gymAccessError('Недопустимый режим оборудования.',400);$seen[$mode]=true;}
+ query($db,'DELETE FROM gym_equipment_mode_config WHERE equipment_id=?',$id);
+ query($db,"INSERT INTO gym_equipment_profile_links(equipment_id,profile_id,profile_revision,status,match_source,reviewed_by,reviewed_at) VALUES(?,?,?,'confirmed','manual',?,CURRENT_TIMESTAMP(6)) ON DUPLICATE KEY UPDATE profile_id=VALUES(profile_id),profile_revision=VALUES(profile_revision),status='confirmed',match_source='manual',reviewed_by=VALUES(reviewed_by),reviewed_at=VALUES(reviewed_at),revision=revision+1",$id,$p->id,$p->revision,$user['login']);
+ foreach($modes as $mode)query($db,"INSERT INTO gym_equipment_mode_config(equipment_id,profile_id,profile_revision,mode_id,enabled,reason) VALUES(?,?,?,?,?,'')",$id,$p->id,$p->revision,$mode,(int)isset($seen[$mode]));
+}
 function gymAdminSave(PDO $db,stdClass $b,array $user): void {
  $action=$b->action??null;$id=$b->id??null;$rev=$b->revision??null;$archived=$b->archived??null;
  if(!gymId($id)||!is_int($rev)||$rev<0||!is_bool($archived)||!in_array($action,['gym','machine'],true)){fail('Некорректная запись.');return;}
@@ -149,7 +164,7 @@ function gymAdminSave(PDO $db,stdClass $b,array $user): void {
     $json=encodeJson($data);$photos=encodeJson($b->photos);
     if($rev===0){if(query($db,'SELECT id FROM gym_equipment WHERE id=? FOR UPDATE',$id)->fetchColumn())return false;
      $saved=query($db,'INSERT INTO gym_equipment(id,gym_id,data,photos,archived) VALUES(?,?,?,?,?)',$id,$gym,$json,$photos,(int)$archived)->rowCount()===1;
-     if($saved&&!$archived)gymProvisionPendingInstances($db,$id,(int)$data['quantity']);return $saved;}
+     if($saved)gymSaveEquipmentProfile($db,$id,$b,$user);if($saved&&!$archived)gymProvisionPendingInstances($db,$id,(int)$data['quantity']);return $saved;}
     $previousRow=query($db,'SELECT gym_id,data FROM gym_equipment WHERE id=? FOR UPDATE',$id)->fetch();
     $previous=$previousRow['gym_id']??false;
     if($previousRow){$oldData=json_decode($previousRow['data'],true,flags:JSON_THROW_ON_ERROR);if(!property_exists($b,'characteristics')&&array_key_exists('characteristics',$oldData)){$data['characteristics']=$oldData['characteristics'];$json=encodeJson($data);}}
@@ -160,7 +175,7 @@ function gymAdminSave(PDO $db,stdClass $b,array $user): void {
      if($data['quantity']<$activeInstances)gymAccessError('Нельзя уменьшить количество ниже числа существующих экземпляров без выбора удаляемых экземпляров.',409);
     }
     $saved=query($db,'UPDATE gym_equipment SET gym_id=?,data=?,photos=?,archived=?,revision=revision+1 WHERE id=? AND revision=?',$gym,$json,$photos,(int)$archived,$id,$rev)->rowCount()===1;
-    if($saved&&!$archived)gymProvisionPendingInstances($db,$id,(int)$data['quantity']);return $saved;
+    if($saved)gymSaveEquipmentProfile($db,$id,$b,$user);if($saved&&!$archived)gymProvisionPendingInstances($db,$id,(int)$data['quantity']);return $saved;
    });
   }catch(DomainException $e){fail($e->getMessage(),$e->getCode());return;}
  }
