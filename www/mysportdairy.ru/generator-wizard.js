@@ -10,6 +10,7 @@ export function gymChoices(data,catalog){
   const links=new Map(),accessories=new Map();
   for(const m of machines)for(const id of m.exerciseIds)if(ids.has(id)){
     const list=links.get(id)??[];links.set(id,list);
+    if(m.displayClass==='standard_loadable_plate'&&!(m.displayExerciseIds??[]).includes(id))continue;
     if(['dumbbell','standard_loadable_plate'].includes(m.displayClass)){
       const key=id+'|'+m.displayClass;
       if(!accessories.has(key))accessories.set(key,{id,type:m.displayClass,weights:new Set()});
