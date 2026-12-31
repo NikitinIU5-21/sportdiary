@@ -22,6 +22,7 @@ function gymQrState(PDO $db,bool $legacy=false): string {
  $required=['PRIMARY'=>['id'],'gym_qr_token'=>['token'],'gym_qr_active'=>['instance_id','active_slot']];if(!$legacy)$required['gym_qr_category_active']=['gym_id','category','active_slot'];
  foreach($required as $name=>$cols)if(($ix[$name]??null)!==$cols)throw new RuntimeException('Passport unique index mismatch');
  if((int)query($db,"SELECT COUNT(*) FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_qr_passports' AND COLUMN_NAME='instance_id' AND REFERENCED_TABLE_NAME='gym_equipment_instances' AND REFERENCED_COLUMN_NAME='id'")->fetchColumn()!==1)throw new RuntimeException('Passport FK mismatch');
+ if(!$legacy&&(int)query($db,"SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_qr_passports' AND CONSTRAINT_NAME='gym_qr_target_check' AND CONSTRAINT_TYPE='CHECK' AND ENFORCED='YES'")->fetchColumn()!==1)throw new RuntimeException('Category passport target check missing');
  if(!$legacy&&(int)query($db,"SELECT COUNT(*) FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_qr_passports' AND COLUMN_NAME='gym_id' AND REFERENCED_TABLE_NAME='gym_locations' AND REFERENCED_COLUMN_NAME='id'")->fetchColumn()!==1)throw new RuntimeException('Category passport FK mismatch');
  return 'ready';
 }
@@ -60,7 +61,7 @@ function gymQrCategoryChange(PDO $db,stdClass $b,array $user): array {
   if($action!=='category-issue'&&($expected===null||$active!==$expected))gymRegistryError('Паспорт уже изменён.',409);
   if($action!=='category-revoke'){
    if($row['archived'])gymRegistryError('Зал недоступен.',409);
-   if(!query($db,"SELECT 1 FROM gym_equipment e JOIN gym_equipment_profile_links l ON l.equipment_id=e.id JOIN equipment_profile_revisions r ON r.profile_id=l.profile_id AND r.revision=l.profile_revision JOIN equipment_profiles p ON p.id=l.profile_id WHERE e.gym_id=? AND e.archived=0 AND l.status='confirmed' AND p.status='active' AND r.status='approved' AND r.equipment_class=? LIMIT 1",$gym,$category)->fetchColumn())gymRegistryError('Категория отсутствует.',409);
+   if(!query($db,"SELECT 1 FROM gym_equipment e JOIN gym_equipment_profile_links l ON l.equipment_id=e.id JOIN equipment_profile_revisions r ON r.profile_id=l.profile_id AND r.revision=l.profile_revision JOIN equipment_profiles p ON p.id=l.profile_id LEFT JOIN gym_qr_gym_policy gp ON gp.gym_id=e.gym_id LEFT JOIN gym_qr_model_policy mp ON mp.equipment_id=e.id WHERE e.gym_id=? AND e.archived=0 AND COALESCE(gp.allowed,1)=1 AND COALESCE(mp.text_allowed,1)=1 AND l.status='confirmed' AND p.status='active' AND r.status='approved' AND r.equipment_class=? LIMIT 1",$gym,$category)->fetchColumn())gymRegistryError('Категория отсутствует.',409);
   }
   if($active!==null)query($db,'UPDATE gym_qr_passports SET revoked_at=CURRENT_TIMESTAMP WHERE gym_id=? AND category=? AND revoked_at IS NULL',$gym,$category);
   $token=null;
@@ -69,6 +70,8 @@ function gymQrCategoryChange(PDO $db,stdClass $b,array $user): array {
  });
 }
 function gymQrIsCategoryEquipment(PDO $db,string $equipment): bool {
+ require_once __DIR__.'/equipment-compatibility.php';
+ if(equipmentCompatibilityState($db)!=='ready')return false;
  return (bool)query($db,"SELECT 1 FROM gym_equipment_profile_links l JOIN equipment_profiles p ON p.id=l.profile_id JOIN equipment_profile_revisions r ON r.profile_id=l.profile_id AND r.revision=l.profile_revision WHERE l.equipment_id=? AND l.status='confirmed' AND p.status='active' AND r.status='approved' AND r.equipment_class IN ('dumbbell','standard_loadable_plate') LIMIT 1",$equipment)->fetchColumn();
 }
 function gymQrAdminList(PDO $db,string $equipment): array {
@@ -105,7 +108,10 @@ function gymQrGymList(PDO $db,string $gymId): array {
   LEFT JOIN gym_qr_gym_policy gp ON gp.gym_id=g.id LEFT JOIN gym_qr_model_policy mp ON mp.equipment_id=e.id
   LEFT JOIN gym_qr_passports p ON p.instance_id=i.id AND p.revoked_at IS NULL
   WHERE g.id=? ORDER BY i.inventory_no',$gymId)->fetchAll();
- $items=[];foreach($rows as $r){
+ $items=[];$categoryModels=[];foreach($rows as $r){
+  $categoryModels[$r['equipment_id']]??=gymQrIsCategoryEquipment($db,$r['equipment_id']);
+  // Existing individual passports remain visible for management; do not offer new ones.
+  if($categoryModels[$r['equipment_id']]&&!$r['token'])continue;
   $d=json_decode($r['data'],true,flags:JSON_THROW_ON_ERROR);
   $active=!$r['instance_archived']&&!$r['model_archived']&&!$r['gym_archived']&&!empty($r['presence_confirmed']);
   $items[]=['instanceId'=>$r['id'],'equipmentId'=>$r['equipment_id'],'code'=>gymInventoryCode($r['inventory_no']),'name'=>$d['name'],'zone'=>$r['instance_zone']?:$d['zone'],'active'=>$active,'confirmed'=>(bool)$r['presence_confirmed'],'eligible'=>$active&&!empty($r['permitted']),'token'=>$r['token']];
@@ -181,6 +187,7 @@ function gymQrCategoryPublicCard(PDO $db,string $token): ?array {
  $target=query($db,"SELECT p.gym_id,p.category,g.name FROM gym_qr_passports p JOIN gym_locations g ON g.id=p.gym_id LEFT JOIN gym_qr_gym_policy gp ON gp.gym_id=g.id WHERE p.token=? AND p.revoked_at IS NULL AND g.archived=0 AND COALESCE(gp.allowed,1)=1",$token)->fetch();
  if(!$target)return null;
  $rows=query($db,"SELECT e.id,e.data,COUNT(DISTINCT i.id) AS n FROM gym_equipment e JOIN gym_equipment_instances i ON i.equipment_id=e.id AND i.archived=0 AND i.presence_confirmed=1 LEFT JOIN gym_qr_model_policy mp ON mp.equipment_id=e.id WHERE e.gym_id=? AND e.archived=0 AND COALESCE(mp.text_allowed,1)=1 AND EXISTS (SELECT 1 FROM gym_equipment_profile_links l JOIN equipment_profiles p ON p.id=l.profile_id JOIN equipment_profile_revisions r ON r.profile_id=l.profile_id AND r.revision=l.profile_revision WHERE l.equipment_id=e.id AND l.status='confirmed' AND p.status='active' AND r.status='approved' AND r.equipment_class=?) GROUP BY e.id,e.data",$target['gym_id'],$target['category'])->fetchAll();
+ if(!$rows)return null;
  $weights=[];$quantity=0;
  foreach($rows as $row){$d=json_decode($row['data'],true,flags:JSON_THROW_ON_ERROR);$n=(int)$row['n'];$quantity+=$n;$w=$d['characteristics']['weight_kg']??null;if((is_int($w)||is_float($w))&&$w>0){$key=(string)$w;$weights[$key]=($weights[$key]??0)+$n;}}
  $exercises=[];
@@ -245,7 +252,7 @@ function gymQrPublicEndpoint(PDO $db,string $path,bool $post,bool $analyticsEnab
  if($post||!gymQrToken($token)||isset($_GET['athlete'])){fail('QR-паспорт недоступен.',404);return;}
  try{if(gymQrState($db)!=='ready'){fail('QR-паспорт недоступен.',404);return;}}catch(RuntimeException $e){fail('QR-паспорт недоступен.',404);return;}
  if(gymQrRateLimited($db,(string)($_SERVER['REMOTE_ADDR']??'unknown'))){fail('Слишком много запросов. Попробуй позже.',429);return;}
- if($path==='/api/gym/qr/public'){$card=gymQrPublicCard($db,$token);if(!$card){if(gymQrTemporarilyUnavailable($db,$token)){fail('Этот тренажёр временно недоступен.',410);return;}fail('QR-паспорт недоступен.',404);return;}$promo=null;try{require_once __DIR__.'/gym-promo.php';$row=gymQrPublicRow($db,$token);if($row)$promo=gymPromoForPlacement($db,$row['promo_gym_id'],'qr');}catch(Throwable $e){error_log('Optional club promotion unavailable');}respond($card+['analyticsEnabled'=>$analyticsEnabled,'promotion'=>$promo]);return;}
+ if($path==='/api/gym/qr/public'){$card=gymQrPublicCard($db,$token);if(!$card){if(gymQrTemporarilyUnavailable($db,$token)){fail('Этот тренажёр временно недоступен.',410);return;}fail('QR-паспорт недоступен.',404);return;}$promo=null;try{require_once __DIR__.'/gym-promo.php';$row=gymQrPublicRow($db,$token);if($row)$promo=gymPromoForPlacement($db,$row['promo_gym_id'],'qr');}catch(Throwable $e){error_log('Optional club promotion unavailable');}respond($card+['analyticsEnabled'=>$analyticsEnabled&&!isset($card['category']),'promotion'=>$promo]);return;}
  $pos=$_GET['position']??null;if(!is_string($pos)||!preg_match('/^[0-4]$/D',$pos)){fail('QR-паспорт недоступен.',404);return;}
  $r=gymQrPublicRow($db,$token,true);$src=$r&&$r['photos_allowed']?(json_decode($r['photos'],true)[(int)$pos]??null):null;
  if(!gymPhotoValid($src)){fail('QR-паспорт недоступен.',404);return;}
