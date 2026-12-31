@@ -6,11 +6,11 @@ function gymQrState(PDO $db): string {
  $engine=query($db,"SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_qr_passports'")->fetchColumn();
  if(!$engine)return 'pending';
  if($engine!=='InnoDB')throw new RuntimeException('Invalid passport engine');
- $expected=['id'=>'char(32)','instance_id'=>'char(32)','token'=>'char(32)','issued_at'=>'timestamp','revoked_at'=>'timestamp','active_slot'=>'tinyint'];
+ $expected=['id'=>'char(32)','instance_id'=>'char(32)','gym_id'=>'varchar(64)','category'=>'varchar(32)','token'=>'char(32)','issued_at'=>'timestamp','revoked_at'=>'timestamp','active_slot'=>'tinyint'];
  $got=[];foreach(query($db,"SELECT COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,COLLATION_NAME,EXTRA,GENERATION_EXPRESSION FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_qr_passports'")->fetchAll() as $r){
   $c=$r['COLUMN_NAME'];$got[$c]=$r['COLUMN_TYPE'];
-  if(in_array($c,['id','instance_id','token'],true)&&$r['COLLATION_NAME']!=='ascii_bin')throw new RuntimeException('Passport collation mismatch');
-  if($r['IS_NULLABLE']!==(in_array($c,['revoked_at','active_slot'],true)?'YES':'NO'))throw new RuntimeException('Passport null contract mismatch');
+  if(in_array($c,['id','instance_id','gym_id','category','token'],true)&&$r['COLLATION_NAME']!=='ascii_bin')throw new RuntimeException('Passport collation mismatch');
+  if($r['IS_NULLABLE']!==(in_array($c,['instance_id','gym_id','category','revoked_at','active_slot'],true)?'YES':'NO'))throw new RuntimeException('Passport null contract mismatch');
   if($c==='active_slot'&&(!str_contains($r['EXTRA'],'STORED GENERATED')||!preg_match('/^if\(\(?revoked_at is null\)?,1,null\)$/i',str_replace(['`',' '],['',' '],$r['GENERATION_EXPRESSION'])))){
    $normalized=strtolower(str_replace(['`',' ','(',')'],'',$r['GENERATION_EXPRESSION']));
    if($normalized!=='ifrevoked_atisnull,1,null'||!str_contains($r['EXTRA'],'STORED GENERATED'))throw new RuntimeException('Passport generated slot mismatch');
@@ -18,8 +18,9 @@ function gymQrState(PDO $db): string {
  }
  ksort($got);ksort($expected);if($got!==$expected)throw new RuntimeException('Passport column mismatch');
  $ix=[];foreach(query($db,"SELECT INDEX_NAME,COLUMN_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_qr_passports' AND NON_UNIQUE=0 ORDER BY INDEX_NAME,SEQ_IN_INDEX")->fetchAll() as $r)$ix[$r['INDEX_NAME']][]=$r['COLUMN_NAME'];
- foreach(['PRIMARY'=>['id'],'gym_qr_token'=>['token'],'gym_qr_active'=>['instance_id','active_slot']] as $name=>$cols)if(($ix[$name]??null)!==$cols)throw new RuntimeException('Passport unique index mismatch');
+ foreach(['PRIMARY'=>['id'],'gym_qr_token'=>['token'],'gym_qr_active'=>['instance_id','active_slot'],'gym_qr_category_active'=>['gym_id','category','active_slot']] as $name=>$cols)if(($ix[$name]??null)!==$cols)throw new RuntimeException('Passport unique index mismatch');
  if((int)query($db,"SELECT COUNT(*) FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_qr_passports' AND COLUMN_NAME='instance_id' AND REFERENCED_TABLE_NAME='gym_equipment_instances' AND REFERENCED_COLUMN_NAME='id'")->fetchColumn()!==1)throw new RuntimeException('Passport FK mismatch');
+ if((int)query($db,"SELECT COUNT(*) FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_qr_passports' AND COLUMN_NAME='gym_id' AND REFERENCED_TABLE_NAME='gym_locations' AND REFERENCED_COLUMN_NAME='id'")->fetchColumn()!==1)throw new RuntimeException('Category passport FK mismatch');
  return 'ready';
 }
 function gymQrInstall(PDO $db): void {
