@@ -1746,6 +1746,35 @@
       "Independent enumeration confirms primary-card target subsets, not exhaustive cross-club runtime diff or admin UI mutation.",
       "Fresh collision checks for exact new profile IDs and requirement IDs, final full runtime preview with exact proposed metadata, all-club comparison and administrator edit/recompute evidence remain required before Apply."
     ],
-    "apply_performed": false
+    "apply_performed": false,
+    "followup": {
+      "exact_existing_rows": 27,
+      "new_profile_id_collisions": 0,
+      "planned_set_id_collisions": 0,
+      "non_archived_clubs": 1,
+      "clubs": [
+        {
+          "id": "boomerang",
+          "managed": 27,
+          "matches": 27
+        }
+      ],
+      "read_only_rollback": true,
+      "ci_for_head": "9d4ed95365b1ee395f846a8bfa298f332e692a8d",
+      "ci_runs": [
+        {
+          "id": 52841136790,
+          "result": "success"
+        },
+        {
+          "id": 52841137099,
+          "result": "success"
+        },
+        {
+          "id": 52841136820,
+          "result": "success"
+        }
+      ]
+    }
   }
 }
