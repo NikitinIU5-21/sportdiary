@@ -42,3 +42,19 @@ assert.equal(availableCatalog(catalog,'gym',gym).length,4);
 const execution=workoutFit({items:[{id:'curl',sets:[{kg:10,reps:12}]},{id:'loaded',sets:[{kg:20,reps:8}]}]},catalog,fitGyms(data,catalog)[0]);
 assert.equal(execution.status,'fit');assert.deepEqual(execution.rows[0].machines,['Гантели (10, 15 кг)']);assert.deepEqual(execution.rows[1].machines,['bench']);assert.deepEqual(execution.rows[0].item.sets,[{kg:10,reps:12}]);
 console.log('EQUIPMENT_CATEGORY_GROUPING_GENERATOR_EXECUTION_OK');
+
+import {readFileSync} from 'node:fs';
+const sourceFile=name=>readFileSync(new URL('../www/mysportdairy.ru/'+name,import.meta.url),'utf8');
+const shell=sourceFile('sw.js');
+for(const [parent,child] of [['app.js','gym-workout-fit-ui.js?v=6-category258'],['gym-workout-fit-ui.js','gym-workout-fit.js?v=3-category258'],['gym-workout-fit.js','generator-wizard.js?v=2-category258']]){
+ assert.ok(sourceFile(parent).includes(child),parent+' must import current '+child);
+ assert.ok(shell.includes('/'+child),'Service Worker must precache '+child);
+}
+const appUrl=sourceFile('index.html').match(/src="\.\/(app\.js\?[^"]+)"/)?.[1];
+assert.ok(appUrl?.endsWith('-category258'));
+assert.ok(shell.includes('/'+appUrl));
+assert.ok(shell.split(';')[0].includes('-category258-fit1'));
+const manyPlates=Array.from({length:105},(_,i)=>eq('Диск №'+i,'g1','standard_loadable_plate',5,1,['loaded']));
+const fit105=workoutFit({items:[{id:'loaded',sets:[{kg:20,reps:8}]}]},catalog,fitGyms({...data,machines:[...rows,...manyPlates]},catalog)[0]);
+assert.deepEqual(fit105.rows[0].machines,['bench']);
+console.log('WORKOUT_FIT_CATEGORY_CACHE_CHAIN_OK');
