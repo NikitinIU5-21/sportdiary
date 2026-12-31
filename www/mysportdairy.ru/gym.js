@@ -155,6 +155,26 @@ export async function mountGym(host,{owner,fitScope,admin=false,platformAdmin=ad
   const members=[...buckets].sort((a,b)=>(a[0]??Infinity)-(b[0]??Infinity)).map(([w,items])=>'<details class="record stack"><summary>'+esc(w===null?'Вес не указан':w.toLocaleString('ru-RU')+' кг')+' · '+items.length+' карточек</summary>'+(admin?'<div class="actions"><button type="button" data-nominal-presence="yes">Подтвердить все</button><button type="button" data-nominal-presence="no">Снять подтверждение</button><small role="status"></small></div>':'')+items.map(item=>'<div class="record stack"><strong>'+esc(item.name)+'</strong>'+(item.archived?'<small>В архиве</small>':'')+btn('detail','Открыть экземпляр',item.id)+(item.archived?'':'<div data-category-presence="'+esc(item.id)+'"></div>')+'</div>').join('')+'</details>').join('');
   host.insertAdjacentHTML("beforeend",'<section class="panel stack">'+btn("back","К списку")+'<h2>'+esc(m.name)+'</h2><p>'+m.quantity+' шт.</p><p>'+esc(weightSummary(m))+'</p>'+(admin?members:m.exerciseIds.filter(id=>exercises.has(id)).map(id=>btn("exercise",esc(exercises.get(id).name),id)).join(""))+'</section>');
   if(admin){
+   const qrPanel=document.createElement('section');qrPanel.className='record stack';host.append(qrPanel);
+   const endpoint='gym/qr/admin',target={gymId:m.gymId,category:m.displayClass};
+   const loadQr=async()=>{
+    qrPanel.textContent='Загрузка QR…';
+    try{
+     const {token}=await request(endpoint+'?gym='+encodeURIComponent(m.gymId)+'&category='+encodeURIComponent(m.displayClass));
+     if(!qrPanel.isConnected)return;
+     qrPanel.innerHTML='<h3>Общий QR категории</h3>'+(token?'<a href="#gym-qr/'+esc(token)+'">Открыть паспорт</a><button data-category-qr="print">Печать / PDF</button><button data-category-qr="category-replace">Перевыпустить</button><button data-category-qr="category-revoke">Отключить</button>':'<button data-category-qr="category-issue">Выпустить QR</button>')+'<p role="status"></p>';
+     qrPanel.onclick=async e=>{
+      const action=e.target.closest('[data-category-qr]')?.dataset.categoryQr;if(!action)return;e.stopPropagation();
+      if(['category-replace','category-revoke'].includes(action)&&!confirm('Прежняя наклейка перестанет работать. Продолжить?'))return;
+      qrPanel.inert=true;
+      try{
+       if(action==='print'){const {printLabels}=await import('./gym-qr-labels.js?v=5-label-sizes');printLabels([{token,name:m.name,gymName:data.gyms.find(g=>g.id===m.gymId)?.name}],'50x70','brand');}
+       else{await request(endpoint,{...target,action,expectedToken:token});await loadQr();}
+      }catch(err){qrPanel.querySelector('[role=status]').textContent=err.message;}finally{qrPanel.inert=false;}
+     };
+    }catch(err){qrPanel.textContent=err.message;}
+   };
+   void loadQr();
    const slots=[...host.querySelectorAll('[data-category-presence]')];
    for(const button of host.querySelectorAll('[data-nominal-presence]'))button.onclick=async e=>{
     e.stopPropagation();
