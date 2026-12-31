@@ -284,3 +284,78 @@ try{
  echo "GLOBAL_DRAFT_81_FIXTURE_OK\n";
 }finally{$db->rollBack();}
 echo "EQUIPMENT_REQUIREMENTS_MATCHER_CLUB_SCOPE_QUANTITY_AND_OR_AND_GUARDS_OK\n";
+
+$db->beginTransaction();
+try {
+ $candidate=json_decode(file_get_contents(__DIR__.'/../docs/boomerang-unified-release-candidate.json'),true,512,JSON_THROW_ON_ERROR);
+ $package=json_decode(file_get_contents(__DIR__.'/../docs/boomerang-unified-release-mutations.json'),true,512,JSON_THROW_ON_ERROR);
+ $newProfiles=array_column($candidate['new_profile_candidates'],null,'profile_id');
+ $profiles=[];$cards=[];$cardModes=[];$exercises=[];
+ foreach($candidate['typed_requirement_sets'] as $set){
+  $exercises[$set['exercise_id']]=true;
+  foreach($set['groups'] as $group){
+   $id=$group['profile_id'];
+   if($id===null||isset($newProfiles[$id]))continue;
+   $profiles[$id]['class']=$group['equipment_class'];
+   $profiles[$id]['role']=$group['equipment_role'];
+   $profiles[$id]['modes'][$group['mode_id']]=true;
+  }
+ }
+ foreach($candidate['pending_rows'] as $row){
+  $cards[$row['equipment_id']]=true;
+  $cardModes[$row['equipment_id']]['profile']=$row['profile_id'];
+  $cardModes[$row['equipment_id']]['modes'][$row['mode_id']]=true;
+ }
+ foreach($candidate['supplemental_routes'] as $route)$cards[$route['equipment_id']]=true;
+ $ez=$candidate['ez_assignment'];$cards[$ez['equipment_id']]=true;
+ foreach($exercises as $id=>$unused){
+  if(!query($db,"SELECT 1 FROM exercises WHERE owner='' AND id=?",$id)->fetchColumn())matcherExercise($db,$id);
+ }
+ foreach($cards as $id=>$unused){
+  if(query($db,'SELECT 1 FROM gym_equipment WHERE id=?',$id)->fetchColumn()){
+   query($db,"UPDATE gym_equipment SET data=JSON_REMOVE(JSON_SET(data,'$.verified',CAST('true' AS JSON)),'$.characteristics'), archived=0 WHERE id=?",$id);
+   if(!query($db,'SELECT 1 FROM gym_equipment_instances WHERE equipment_id=?',$id)->fetchColumn()){
+    query($db,"INSERT INTO gym_equipment_instances(id,equipment_id,batch_key,batch_pos,zone,archived,presence_confirmed) VALUES(?,?,'12345678-1234-4123-8123-123456789012',1,'',0,1)",substr(hash('sha256',$id.':1'),0,32),$id);
+   }
+   query($db,'UPDATE gym_equipment_instances SET archived=0,presence_confirmed=1 WHERE equipment_id=?',$id);
+  }else matcherInsertEquipment($db,'boomerang',$id,$id,1);
+ }
+ query($db,'UPDATE gym_equipment_instances SET id=? WHERE equipment_id=?',$ez['instance_id'],$ez['equipment_id']);
+ foreach($profiles as $id=>$profile)matcherInsertProfile($db,$id,$profile['class'],$profile['role'],array_keys($profile['modes']));
+ $linkIndex=0;$modeLeftEnabled=false;
+ foreach($cardModes as $card=>$mapping){
+  matcherLink($db,$card,$mapping['profile'],array_keys($mapping['modes']));
+  if($linkIndex++>=3)query($db,"UPDATE gym_equipment_profile_links SET status='needs_review' WHERE equipment_id=?",$card);
+  foreach($mapping['modes'] as $mode=>$unused){
+   if(!$modeLeftEnabled){$modeLeftEnabled=true;continue;}
+   query($db,'UPDATE gym_equipment_mode_config SET enabled=0 WHERE equipment_id=? AND mode_id=?',$card,$mode);
+  }
+ }
+ foreach($candidate['pending_rows'] as $row){
+  matcherCompatibility($db,$row['exercise_id'],$row['profile_id'],$row['mode_id'],'unknown');
+  query($db,"UPDATE exercise_equipment_compatibility SET status='needs_review' WHERE owner='' AND exercise_id=? AND profile_id=? AND mode_id=?",$row['exercise_id'],$row['profile_id'],$row['mode_id']);
+ }
+ foreach($profiles as $id=>$profile){
+  $card='fixture-'.substr(hash('sha256',$id),0,20);
+  matcherInsertEquipment($db,'boomerang',$card,$card,2);
+  matcherLink($db,$card,$id,array_keys($profile['modes']));
+  query($db,"UPDATE gym_equipment SET data=JSON_SET(data,'$.characteristics',JSON_OBJECT('weight_kg',10)) WHERE id=?",$card);
+ }
+ $affected=['insert'=>0,'update'=>0];
+ foreach($package['operations'] as $op){
+  $stmt=$db->prepare($op['sql']);$stmt->execute($op['params']);$n=$stmt->rowCount();
+  matcherCheck(($op['operation']==='insert'&&$n===1)||($op['operation']==='update'&&$n<=1),'Unexpected SQL row count for '.$op['table']);
+  $affected[$op['operation']]+=$n;
+ }
+ matcherCheck($affected===$package['expected_affected_rows'],'Unified package write counts');
+ $matches=equipmentRequirementsGymMatches($db,'boomerang')['matches'];
+ foreach(array_merge($candidate['pending_rows'],$candidate['supplemental_routes']) as $row){
+  matcherCheck(in_array($row['equipment_id'],$matches[$row['exercise_id']]['equipment_ids']??[],true),'Unified route missing '.$row['exercise_id'].'/'.$row['equipment_id']);
+ }
+ foreach(['default-preacher-curl','default-skullcrusher'] as $id){
+  matcherCheck(in_array($ez['equipment_id'],$matches[$id]['equipment_ids']??[],true),'Unified EZ route missing '.$id);
+ }
+ echo "BOOMERANG_UNIFIED_FIXTURE_126_INSERT_60_UPDATE_32_ROUTES_OK\n";
+} finally {
+ $db->rollBack();
+}
