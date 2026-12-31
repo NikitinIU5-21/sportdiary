@@ -54,6 +54,8 @@ ACCOUNT_ROLE_MIGRATION_FILES = {"lift-diary-private/migrate-account-types.php","
 CLUB_ADMIN_AUDIT_BASE = "65bb8876c9b10237b59cdd93c3c4d5e33a8d1dc9"
 CLUB_ADMIN_AUDIT_NEW = {ROOTS[1]+"/"+n for n in ("club-admin-audit.php","club-admin-audit.sql","migrate-club-admin-audit.php")}
 CLUB_ADMIN_AUDIT_FILES = CLUB_ADMIN_AUDIT_NEW | {ROOTS[1]+"/"+n for n in ("account-admin.php","api.php","gym-club-access.php")} | {ROOTS[0]+"/"+n for n in ("app.js","club-admin.js","index.html","sw.js")}
+QR_CATEGORY_UPGRADE_BASE = "62606530ef72c7c5c844292fa29538700ac58b24"
+QR_CATEGORY_UPGRADE_FILES = {ROOTS[1]+"/"+n for n in ("account-purge-fk-contract.json","equipment-requirements-matcher.php","gym-qr.php","gym-qr.sql","gym.php","migrate-gym-qr-release.php")} | {ROOTS[0]+"/"+n for n in ("generator-wizard.js","gym-qr.js","gym.js","gym-anatomy.js","sw.js")}
 QR_RELEASE_BUNDLE = {"gym.php","gym-instances.php","gym-qr.php","gym-qr-analytics.php","gym-instances.sql","gym-qr.sql","gym-qr-analytics.sql","migrate-gym-qr-release.php"}
 
 # Exact, first-install Recovery preview; not accepted by deploy or staging.
@@ -361,10 +363,16 @@ def plan(home, payload):
     qr = payload.get("operation") == "gym_qr_release"
     qr_upgrade = qr and payload.get("qr_presence_upgrade") is True
     presence_files = {ROOTS[1]+"/"+n for n in ("gym-instances.php","gym-instances.sql","gym-presence-audit.sql","gym-qr.php","migrate-gym-instances.php","migrate-gym-qr-release.php")} | {ROOTS[0]+"/"+n for n in ("app.js","gym-instances.js","gym-qr-center.js","gym-qr.js","gym.css","gym.js","index.html","sw.js")}
+    qr_category = qr and payload.get("qr_category_upgrade") is True
+    if qr_category:
+        require(not qr_upgrade and payload["baseline_commit"] == QR_CATEGORY_UPGRADE_BASE, "Category upgrade requires reviewed baseline")
+        require(set(old)==set(new) and set(changed)==QR_CATEGORY_UPGRADE_FILES, "Category upgrade requires exact reviewed files")
+        if payload["apply"]:
+            require(re.fullmatch(r"[1-9][0-9]{0,19}",payload.get("preview_id","")) and payload.get("confirmation")=="PUBLISH CATEGORY QR", "Category upgrade requires verified Preview and confirmation")
     if qr_upgrade:
         require(payload["baseline_commit"]=="cca984269b189240cd436b8fe4da867d02167eff","Presence upgrade requires reviewed baseline")
         require(set(changed)==presence_files and set(new)-set(old)=={ROOTS[1]+"/gym-presence-audit.sql"},"Presence upgrade requires exact reviewed files")
-    if qr and not qr_upgrade:
+    if qr and not qr_upgrade and not qr_category:
         require(QR_SCHEMA_FILES <= set(changed) and not (QR_SCHEMA_FILES & set(old)), "QR first release requires exact new migration files")
         require(all(ROOTS[1]+"/"+n in changed for n in QR_RELEASE_BUNDLE), "Incomplete QR migration bundle")
     body_v6 = payload.get("operation") == "body_v6_release"
@@ -451,8 +459,8 @@ def plan(home, payload):
         wardrobe_fit=name.startswith(ROOTS[0]+"/avatar/wardrobe/fit/") and p.suffix.lower()==".bin"
         reviewed_root_config=name==ROOTS[0]+"/.htaccess"
         gym_exception=(gym and name in GYM_MIGRATION_FILES or qr and name in QR_SCHEMA_FILES or club and name in CLUB_SCHEMA_FILES) and name not in old
-        require((aead and name==ROOTS[1]+"/gym-club-access.sql") or (roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or (qr_upgrade and name in presence_files) or gym_exception or (body_v6 and name in BODY_V6_SQL) or (recovery and name in RECOVERY_PREVIEW_NEW) or (promo and name in CLUB_PROMO_PREVIEW_FILES) or (floor_map and name in FLOOR_MAP_NEW) or (requirements_release and name in EQUIPMENT_REQUIREMENTS_RELEASE_NEW) or reviewed_root_config or wardrobe_fit or p.suffix.lower() in {".php",".js",".css",".html",".json",".webmanifest",".webp",".png",".jpg",".jpeg",".svg",".glb",".mjs",".txt",".woff2"}, "Manual review required for " + name)
-        require((roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or (qr_upgrade and name in presence_files) or gym_exception or (recovery and name in RECOVERY_PREVIEW_NEW) or (promo and name in CLUB_PROMO_PREVIEW_FILES) or (floor_map and name in FLOOR_MAP_NEW) or (floor_map and name==ROOTS[1]+"/migrate-gym-floor-map.php") or (requirements_release and name in EQUIPMENT_REQUIREMENTS_RELEASE_NEW) or not (p.name.startswith("migrate-") or p.name in {"install.php","composer.json","composer.lock"} or p.name.startswith("uninstall")), "Migration/dependency changes require manual release")
+        require((aead and name==ROOTS[1]+"/gym-club-access.sql") or (roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or (qr_upgrade and name in presence_files) or (qr_category and name in QR_CATEGORY_UPGRADE_FILES) or gym_exception or (body_v6 and name in BODY_V6_SQL) or (recovery and name in RECOVERY_PREVIEW_NEW) or (promo and name in CLUB_PROMO_PREVIEW_FILES) or (floor_map and name in FLOOR_MAP_NEW) or (requirements_release and name in EQUIPMENT_REQUIREMENTS_RELEASE_NEW) or reviewed_root_config or wardrobe_fit or p.suffix.lower() in {".php",".js",".css",".html",".json",".webmanifest",".webp",".png",".jpg",".jpeg",".svg",".glb",".mjs",".txt",".woff2"}, "Manual review required for " + name)
+        require((roles and name in ACCOUNT_ROLE_MIGRATION_FILES) or (audit and name in CLUB_ADMIN_AUDIT_NEW) or (qr_upgrade and name in presence_files) or (qr_category and name in QR_CATEGORY_UPGRADE_FILES) or gym_exception or (recovery and name in RECOVERY_PREVIEW_NEW) or (promo and name in CLUB_PROMO_PREVIEW_FILES) or (floor_map and name in FLOOR_MAP_NEW) or (floor_map and name==ROOTS[1]+"/migrate-gym-floor-map.php") or (requirements_release and name in EQUIPMENT_REQUIREMENTS_RELEASE_NEW) or not (p.name.startswith("migrate-") or p.name in {"install.php","composer.json","composer.lock"} or p.name.startswith("uninstall")), "Migration/dependency changes require manual release")
     drift = [name for name,h in old.items() if current(safe_path(home,name)) != h]
     require(not drift, "Baseline differs: " + ", ".join(drift[:12]) + " (total " + str(len(drift)) + ")")
     require(all(current(safe_path(home,n)) is None for n in new.keys() - old.keys()), "New file conflicts with existing untracked file")
@@ -807,6 +815,8 @@ def deploy(home,store,payload):
     if qr:
         run_onboarding_migration(home,store,payload,False)
         qr_state=run_qr_migration(home,store,blobs,False)
+        if payload.get("qr_category_upgrade"):
+            require(qr_state=="GYM_QR_RELEASE_SCHEMA_STATE=UPGRADE", "Category upgrade requires legacy QR schema")
     if body_v6:run_body_v6_migration(home,store,payload,False)
     if gym:run_gym_migration(home,store,blobs,False)
     if onboarding:run_onboarding_migration(home,store,payload,False)
@@ -896,6 +906,9 @@ def deploy(home,store,payload):
         if gym:run_gym_migration(home,store,blobs,True)
         if qr:
             verify_backup(dest)
+            if payload.get("qr_category_upgrade"):
+                verify_sql_media(dest)
+                print("VERIFIED_BACKUP_ID="+dest.name,flush=True)
             run_onboarding_migration(home,store,payload,False)
             require(run_qr_migration(home,store,blobs,False)==qr_state,"QR schema changed since preflight")
             run_qr_migration(home,store,blobs,True)
