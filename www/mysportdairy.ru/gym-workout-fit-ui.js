@@ -1,6 +1,6 @@
 import {request} from "./account.js?v=20261204-video7";
 import {clubPromoHTML,bindPromoMetrics} from "./gym-qr.js?v=promo2";
-import {fitGyms,workoutFit,adaptedWorkout,readTrainingGym,saveTrainingGym} from './gym-workout-fit.js?v=2-anatomy2';
+import {fitGyms,workoutFit,adaptedWorkout,readTrainingGym,saveTrainingGym} from './gym-workout-fit.js?v=3-category258';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const labels={all:'Все',fit:'Подходящие',adapt:'С заменами',unknown:'Не проверены'};
 export async function mountWorkoutGymFit(host,{scope,catalog,sources,existing=[],load,valid,apply,mode='start'}){
