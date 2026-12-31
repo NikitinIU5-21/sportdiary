@@ -1,0 +1,2794 @@
+{
+  "issue": 227,
+  "pr": 254,
+  "source_commit": "b2ea7d9b2aae139b6378546a96e06df52544de7a",
+  "status": "review_candidate",
+  "expected_affected_rows": {
+    "insert": 126,
+    "update": 60
+  },
+  "expected_zero_change_updates": {
+    "gym_equipment_profile_links": 3,
+    "gym_equipment_mode_config": 1
+  },
+  "execution_requirements": [
+    "Use prepared statements on a dedicated MySQL connection in a single transaction. Lock and verify the source rows and mode states before writing. Run the exact runtime matcher against the uncommitted changes and verify all 59 routes. Roll back on any mismatch.",
+    "These operations require verified backup, a coordinated matcher deployment and separate authorization for production Apply."
+  ],
+  "operations": [
+    {
+      "operation": "insert",
+      "table": "equipment_profiles",
+      "sql": "INSERT INTO equipment_profiles (id, profile_kind, status, current_revision, created_at, updated_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "capability_standard_loadable_ez_bar",
+        "capability_class",
+        "active",
+        1
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "equipment_profile_revisions",
+      "sql": "INSERT INTO equipment_profile_revisions (profile_id, revision, display_name, equipment_class, resistance_type, profile_data, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6))",
+      "params": [
+        "capability_standard_loadable_ez_bar",
+        1,
+        "Разборный EZ-гриф",
+        "standard_loadable_ez_bar",
+        "plate_loaded",
+        "{\"equipment_role\":\"resistance\"}",
+        "approved"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "equipment_profile_modes",
+      "sql": "INSERT INTO equipment_profile_modes (profile_id, profile_revision, mode_id, name, mode_data, status) VALUES (?, ?, ?, ?, ?, ?)",
+      "params": [
+        "capability_standard_loadable_ez_bar",
+        1,
+        "bar_loading",
+        "Разборный EZ-гриф",
+        "{}",
+        "approved"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "equipment_profiles",
+      "sql": "INSERT INTO equipment_profiles (id, profile_kind, status, current_revision, created_at, updated_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "capability_plate_loaded_horizontal_chest_press",
+        "capability_class",
+        "active",
+        1
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "equipment_profile_revisions",
+      "sql": "INSERT INTO equipment_profile_revisions (profile_id, revision, display_name, equipment_class, resistance_type, profile_data, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6))",
+      "params": [
+        "capability_plate_loaded_horizontal_chest_press",
+        1,
+        "Горизонтальный жим",
+        "plate_loaded_horizontal_chest_press",
+        "plate_loaded",
+        "{\"equipment_role\":\"machine\"}",
+        "approved"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "equipment_profile_modes",
+      "sql": "INSERT INTO equipment_profile_modes (profile_id, profile_revision, mode_id, name, mode_data, status) VALUES (?, ?, ?, ?, ?, ?)",
+      "params": [
+        "capability_plate_loaded_horizontal_chest_press",
+        1,
+        "horizontal_press",
+        "Горизонтальный жим",
+        "{}",
+        "approved"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "equipment_profiles",
+      "sql": "INSERT INTO equipment_profiles (id, profile_kind, status, current_revision, created_at, updated_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "capability_plate_loaded_incline_chest_press",
+        "capability_class",
+        "active",
+        1
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "equipment_profile_revisions",
+      "sql": "INSERT INTO equipment_profile_revisions (profile_id, revision, display_name, equipment_class, resistance_type, profile_data, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6))",
+      "params": [
+        "capability_plate_loaded_incline_chest_press",
+        1,
+        "Наклонный жим",
+        "plate_loaded_incline_chest_press",
+        "plate_loaded",
+        "{\"equipment_role\":\"machine\"}",
+        "approved"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "equipment_profile_modes",
+      "sql": "INSERT INTO equipment_profile_modes (profile_id, profile_revision, mode_id, name, mode_data, status) VALUES (?, ?, ?, ?, ?, ?)",
+      "params": [
+        "capability_plate_loaded_incline_chest_press",
+        1,
+        "incline_press",
+        "Наклонный жим",
+        "{}",
+        "approved"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "equipment_profiles",
+      "sql": "INSERT INTO equipment_profiles (id, profile_kind, status, current_revision, created_at, updated_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "capability_plate_loaded_decline_chest_press",
+        "capability_class",
+        "active",
+        1
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "equipment_profile_revisions",
+      "sql": "INSERT INTO equipment_profile_revisions (profile_id, revision, display_name, equipment_class, resistance_type, profile_data, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6))",
+      "params": [
+        "capability_plate_loaded_decline_chest_press",
+        1,
+        "Жим под отрицательным углом",
+        "plate_loaded_decline_chest_press",
+        "plate_loaded",
+        "{\"equipment_role\":\"machine\"}",
+        "approved"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "equipment_profile_modes",
+      "sql": "INSERT INTO equipment_profile_modes (profile_id, profile_revision, mode_id, name, mode_data, status) VALUES (?, ?, ?, ?, ?, ?)",
+      "params": [
+        "capability_plate_loaded_decline_chest_press",
+        1,
+        "decline_press",
+        "Жим под отрицательным углом",
+        "{}",
+        "approved"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "exercise_equipment_compatibility",
+      "sql": "UPDATE exercise_equipment_compatibility SET status='confirmed', match_class=?, revision=revision+1, updated_at=UTC_TIMESTAMP(6) WHERE owner='' AND exercise_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND status='needs_review' AND match_class='unknown'",
+      "params": [
+        "strong",
+        "default-chest-press",
+        "capability_multi_press",
+        1,
+        "horizontal_press"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "exercise_equipment_compatibility",
+      "sql": "UPDATE exercise_equipment_compatibility SET status='confirmed', match_class=?, revision=revision+1, updated_at=UTC_TIMESTAMP(6) WHERE owner='' AND exercise_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND status='needs_review' AND match_class='unknown'",
+      "params": [
+        "partial",
+        "gym-lever-incline-press",
+        "capability_multi_press",
+        1,
+        "incline_press"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "exercise_equipment_compatibility",
+      "sql": "UPDATE exercise_equipment_compatibility SET status='confirmed', match_class=?, revision=revision+1, updated_at=UTC_TIMESTAMP(6) WHERE owner='' AND exercise_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND status='needs_review' AND match_class='unknown'",
+      "params": [
+        "partial",
+        "gym-linear-chest-supported-row",
+        "capability_chest_supported_linear_row",
+        1,
+        "chest_supported_horizontal_row"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "exercise_equipment_compatibility",
+      "sql": "UPDATE exercise_equipment_compatibility SET status='confirmed', match_class=?, revision=revision+1, updated_at=UTC_TIMESTAMP(6) WHERE owner='' AND exercise_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND status='needs_review' AND match_class='unknown'",
+      "params": [
+        "strong",
+        "default-chest-press",
+        "capability_seated_chest_press",
+        1,
+        "seated_chest_press"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "exercise_equipment_compatibility",
+      "sql": "UPDATE exercise_equipment_compatibility SET status='confirmed', match_class=?, revision=revision+1, updated_at=UTC_TIMESTAMP(6) WHERE owner='' AND exercise_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND status='needs_review' AND match_class='unknown'",
+      "params": [
+        "partial",
+        "gym-lever-pullover",
+        "capability_lever_pullover",
+        1,
+        "lever_pullover"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "exercise_equipment_compatibility",
+      "sql": "UPDATE exercise_equipment_compatibility SET status='confirmed', match_class=?, revision=revision+1, updated_at=UTC_TIMESTAMP(6) WHERE owner='' AND exercise_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND status='needs_review' AND match_class='unknown'",
+      "params": [
+        "partial",
+        "default-preacher-curl",
+        "capability_preacher_curl_bench",
+        1,
+        "preacher_curl_support"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "exercise_equipment_compatibility",
+      "sql": "UPDATE exercise_equipment_compatibility SET status='confirmed', match_class=?, revision=revision+1, updated_at=UTC_TIMESTAMP(6) WHERE owner='' AND exercise_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND status='needs_review' AND match_class='unknown'",
+      "params": [
+        "partial",
+        "default-hack-squat",
+        "capability_hack_squat",
+        1,
+        "hack_squat"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "exercise_equipment_compatibility",
+      "sql": "UPDATE exercise_equipment_compatibility SET status='confirmed', match_class=?, revision=revision+1, updated_at=UTC_TIMESTAMP(6) WHERE owner='' AND exercise_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND status='needs_review' AND match_class='unknown'",
+      "params": [
+        "partial",
+        "default-dumbbell-bench",
+        "capability_adjustable_bench",
+        1,
+        "adjustable_bench_flat_support"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "exercise_equipment_compatibility",
+      "sql": "UPDATE exercise_equipment_compatibility SET status='confirmed', match_class=?, revision=revision+1, updated_at=UTC_TIMESTAMP(6) WHERE owner='' AND exercise_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND status='needs_review' AND match_class='unknown'",
+      "params": [
+        "partial",
+        "default-incline-dumbbell",
+        "capability_adjustable_bench",
+        1,
+        "adjustable_bench_incline_support"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "exercise_equipment_compatibility",
+      "sql": "UPDATE exercise_equipment_compatibility SET status='confirmed', match_class=?, revision=revision+1, updated_at=UTC_TIMESTAMP(6) WHERE owner='' AND exercise_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND status='needs_review' AND match_class='unknown'",
+      "params": [
+        "partial",
+        "default-dumbbell-fly",
+        "capability_adjustable_bench",
+        1,
+        "adjustable_bench_flat_support"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "exercise_equipment_compatibility",
+      "sql": "UPDATE exercise_equipment_compatibility SET status='confirmed', match_class=?, revision=revision+1, updated_at=UTC_TIMESTAMP(6) WHERE owner='' AND exercise_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND status='needs_review' AND match_class='unknown'",
+      "params": [
+        "partial",
+        "default-dumbbell-row",
+        "capability_adjustable_bench",
+        1,
+        "adjustable_bench_stable_support"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "exercise_equipment_compatibility",
+      "sql": "UPDATE exercise_equipment_compatibility SET status='confirmed', match_class=?, revision=revision+1, updated_at=UTC_TIMESTAMP(6) WHERE owner='' AND exercise_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND status='needs_review' AND match_class='unknown'",
+      "params": [
+        "partial",
+        "default-seated-dumbbell-press",
+        "capability_adjustable_bench",
+        1,
+        "adjustable_bench_upright_support"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "exercise_equipment_compatibility",
+      "sql": "UPDATE exercise_equipment_compatibility SET status='confirmed', match_class=?, revision=revision+1, updated_at=UTC_TIMESTAMP(6) WHERE owner='' AND exercise_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND status='needs_review' AND match_class='unknown'",
+      "params": [
+        "partial",
+        "default-incline-dumbbell-curl",
+        "capability_adjustable_bench",
+        1,
+        "adjustable_bench_incline_support"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "exercise_equipment_compatibility",
+      "sql": "UPDATE exercise_equipment_compatibility SET status='confirmed', match_class=?, revision=revision+1, updated_at=UTC_TIMESTAMP(6) WHERE owner='' AND exercise_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND status='needs_review' AND match_class='unknown'",
+      "params": [
+        "partial",
+        "default-skullcrusher",
+        "capability_adjustable_bench",
+        1,
+        "adjustable_bench_flat_support"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "exercise_equipment_compatibility",
+      "sql": "UPDATE exercise_equipment_compatibility SET status='confirmed', match_class=?, revision=revision+1, updated_at=UTC_TIMESTAMP(6) WHERE owner='' AND exercise_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND status='needs_review' AND match_class='unknown'",
+      "params": [
+        "partial",
+        "ext-bf79ab56edbe2ead7eb6",
+        "capability_smith_machine",
+        1,
+        "smith_horizontal_press"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "exercise_equipment_compatibility",
+      "sql": "UPDATE exercise_equipment_compatibility SET status='confirmed', match_class=?, revision=revision+1, updated_at=UTC_TIMESTAMP(6) WHERE owner='' AND exercise_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND status='needs_review' AND match_class='unknown'",
+      "params": [
+        "partial",
+        "ext-f004d6751cf05b29e7a8",
+        "capability_smith_machine",
+        1,
+        "smith_incline_press"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "exercise_equipment_compatibility",
+      "sql": "UPDATE exercise_equipment_compatibility SET status='confirmed', match_class=?, revision=revision+1, updated_at=UTC_TIMESTAMP(6) WHERE owner='' AND exercise_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND status='needs_review' AND match_class='unknown'",
+      "params": [
+        "partial",
+        "ext-dfdc79caf76cced79ff6",
+        "capability_smith_machine",
+        1,
+        "smith_squat"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "exercise_equipment_compatibility",
+      "sql": "UPDATE exercise_equipment_compatibility SET status='confirmed', match_class=?, revision=revision+1, updated_at=UTC_TIMESTAMP(6) WHERE owner='' AND exercise_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND status='needs_review' AND match_class='unknown'",
+      "params": [
+        "partial",
+        "ext-e8e7eba9407529011c43",
+        "capability_smith_machine",
+        1,
+        "smith_vertical_press"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "exercise_equipment_compatibility",
+      "sql": "UPDATE exercise_equipment_compatibility SET status='confirmed', match_class=?, revision=revision+1, updated_at=UTC_TIMESTAMP(6) WHERE owner='' AND exercise_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND status='needs_review' AND match_class='unknown'",
+      "params": [
+        "partial",
+        "ext-683a0db86f4ce21390e0",
+        "capability_smith_machine",
+        1,
+        "smith_split_squat"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "exercise_equipment_compatibility",
+      "sql": "UPDATE exercise_equipment_compatibility SET status='confirmed', match_class=?, revision=revision+1, updated_at=UTC_TIMESTAMP(6) WHERE owner='' AND exercise_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND status='needs_review' AND match_class='unknown'",
+      "params": [
+        "partial",
+        "ext-3891a46dc4129ba35d76",
+        "capability_smith_machine",
+        1,
+        "smith_reverse_lunge"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "exercise_equipment_compatibility",
+      "sql": "UPDATE exercise_equipment_compatibility SET status='confirmed', match_class=?, revision=revision+1, updated_at=UTC_TIMESTAMP(6) WHERE owner='' AND exercise_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND status='needs_review' AND match_class='unknown'",
+      "params": [
+        "partial",
+        "bench",
+        "capability_flat_barbell_bench_station",
+        1,
+        "bench_press_support"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "exercise_equipment_compatibility",
+      "sql": "UPDATE exercise_equipment_compatibility SET status='confirmed', match_class=?, revision=revision+1, updated_at=UTC_TIMESTAMP(6) WHERE owner='' AND exercise_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND status='needs_review' AND match_class='unknown'",
+      "params": [
+        "partial",
+        "default-close-grip-bench",
+        "capability_flat_barbell_bench_station",
+        1,
+        "bench_press_support"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "exercise_equipment_compatibility",
+      "sql": "UPDATE exercise_equipment_compatibility SET status='confirmed', match_class=?, revision=revision+1, updated_at=UTC_TIMESTAMP(6) WHERE owner='' AND exercise_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND status='needs_review' AND match_class='unknown'",
+      "params": [
+        "partial",
+        "gym-lever-preacher-curl",
+        "capability_lever_preacher_curl",
+        1,
+        "lever_preacher_curl"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "exercise_equipment_compatibility",
+      "sql": "UPDATE exercise_equipment_compatibility SET status='confirmed', match_class=?, revision=revision+1, updated_at=UTC_TIMESTAMP(6) WHERE owner='' AND exercise_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND status='needs_review' AND match_class='unknown'",
+      "params": [
+        "partial",
+        "gym-standing-lever-chest-fly",
+        "capability_standing_lever_chest_fly",
+        1,
+        "standing_lever_chest_fly"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "exercise_equipment_compatibility",
+      "sql": "UPDATE exercise_equipment_compatibility SET status='confirmed', match_class=?, revision=revision+1, updated_at=UTC_TIMESTAMP(6) WHERE owner='' AND exercise_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND status='needs_review' AND match_class='unknown'",
+      "params": [
+        "partial",
+        "default-leg-press",
+        "capability_incline_leg_press",
+        1,
+        "leg_press"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "exercise_equipment_compatibility",
+      "sql": "UPDATE exercise_equipment_compatibility SET status='confirmed', match_class=?, revision=revision+1, updated_at=UTC_TIMESTAMP(6) WHERE owner='' AND exercise_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND status='needs_review' AND match_class='unknown'",
+      "params": [
+        "partial",
+        "ext-1374fa862034b12b4e3c",
+        "capability_incline_leg_press",
+        1,
+        "leg_press"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "exercise_equipment_compatibility",
+      "sql": "UPDATE exercise_equipment_compatibility SET status='confirmed', match_class=?, revision=revision+1, updated_at=UTC_TIMESTAMP(6) WHERE owner='' AND exercise_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND status='needs_review' AND match_class='unknown'",
+      "params": [
+        "partial",
+        "ext-4e2b5b19485f5b1cecf3",
+        "capability_cable_crossover",
+        1,
+        "cable_horizontal_adduction"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "exercise_equipment_compatibility",
+      "sql": "UPDATE exercise_equipment_compatibility SET status='confirmed', match_class=?, revision=revision+1, updated_at=UTC_TIMESTAMP(6) WHERE owner='' AND exercise_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND status='needs_review' AND match_class='unknown'",
+      "params": [
+        "partial",
+        "ext-d7a67524a8bb74b478f0",
+        "capability_cable_crossover",
+        1,
+        "cable_horizontal_adduction"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_profile_links",
+      "sql": "UPDATE gym_equipment_profile_links SET status='confirmed', revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND status='needs_review'",
+      "params": [
+        "boomerang-005",
+        "capability_multi_press",
+        1
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_profile_links",
+      "sql": "UPDATE gym_equipment_profile_links SET status='confirmed', revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND status='needs_review'",
+      "params": [
+        "boomerang-006",
+        "capability_chest_supported_linear_row",
+        1
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_profile_links",
+      "sql": "UPDATE gym_equipment_profile_links SET status='confirmed', revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND status='needs_review'",
+      "params": [
+        "boomerang-007",
+        "capability_seated_chest_press",
+        1
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_profile_links",
+      "sql": "UPDATE gym_equipment_profile_links SET status='confirmed', revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND status='needs_review'",
+      "params": [
+        "boomerang-008",
+        "capability_lever_pullover",
+        1
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_profile_links",
+      "sql": "UPDATE gym_equipment_profile_links SET status='confirmed', revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND status='needs_review'",
+      "params": [
+        "boomerang-013",
+        "capability_preacher_curl_bench",
+        1
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_profile_links",
+      "sql": "UPDATE gym_equipment_profile_links SET status='confirmed', revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND status='needs_review'",
+      "params": [
+        "boomerang-014",
+        "capability_hack_squat",
+        1
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_profile_links",
+      "sql": "UPDATE gym_equipment_profile_links SET status='confirmed', revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND status='needs_review'",
+      "params": [
+        "boomerang-017",
+        "capability_adjustable_bench",
+        1
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_profile_links",
+      "sql": "UPDATE gym_equipment_profile_links SET status='confirmed', revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND status='needs_review'",
+      "params": [
+        "boomerang-019",
+        "capability_smith_machine",
+        1
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_profile_links",
+      "sql": "UPDATE gym_equipment_profile_links SET status='confirmed', revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND status='needs_review'",
+      "params": [
+        "boomerang-022",
+        "capability_flat_barbell_bench_station",
+        1
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_profile_links",
+      "sql": "UPDATE gym_equipment_profile_links SET status='confirmed', revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND status='needs_review'",
+      "params": [
+        "boomerang-023",
+        "capability_lever_preacher_curl",
+        1
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_profile_links",
+      "sql": "UPDATE gym_equipment_profile_links SET status='confirmed', revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND status='needs_review'",
+      "params": [
+        "boomerang-025",
+        "capability_standing_lever_chest_fly",
+        1
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_profile_links",
+      "sql": "UPDATE gym_equipment_profile_links SET status='confirmed', revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND status='needs_review'",
+      "params": [
+        "boomerang-027",
+        "capability_incline_leg_press",
+        1
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_profile_links",
+      "sql": "UPDATE gym_equipment_profile_links SET status='confirmed', revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND status='needs_review'",
+      "params": [
+        "boomerang-028",
+        "capability_cable_crossover",
+        1
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_mode_config",
+      "sql": "UPDATE gym_equipment_mode_config SET enabled=1, revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND enabled=0",
+      "params": [
+        "boomerang-005",
+        "capability_multi_press",
+        1,
+        "horizontal_press"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_mode_config",
+      "sql": "UPDATE gym_equipment_mode_config SET enabled=1, revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND enabled=0",
+      "params": [
+        "boomerang-005",
+        "capability_multi_press",
+        1,
+        "incline_press"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_mode_config",
+      "sql": "UPDATE gym_equipment_mode_config SET enabled=1, revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND enabled=0",
+      "params": [
+        "boomerang-006",
+        "capability_chest_supported_linear_row",
+        1,
+        "chest_supported_horizontal_row"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_mode_config",
+      "sql": "UPDATE gym_equipment_mode_config SET enabled=1, revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND enabled=0",
+      "params": [
+        "boomerang-007",
+        "capability_seated_chest_press",
+        1,
+        "seated_chest_press"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_mode_config",
+      "sql": "UPDATE gym_equipment_mode_config SET enabled=1, revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND enabled=0",
+      "params": [
+        "boomerang-008",
+        "capability_lever_pullover",
+        1,
+        "lever_pullover"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_mode_config",
+      "sql": "UPDATE gym_equipment_mode_config SET enabled=1, revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND enabled=0",
+      "params": [
+        "boomerang-013",
+        "capability_preacher_curl_bench",
+        1,
+        "preacher_curl_support"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_mode_config",
+      "sql": "UPDATE gym_equipment_mode_config SET enabled=1, revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND enabled=0",
+      "params": [
+        "boomerang-014",
+        "capability_hack_squat",
+        1,
+        "hack_squat"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_mode_config",
+      "sql": "UPDATE gym_equipment_mode_config SET enabled=1, revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND enabled=0",
+      "params": [
+        "boomerang-017",
+        "capability_adjustable_bench",
+        1,
+        "adjustable_bench_flat_support"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_mode_config",
+      "sql": "UPDATE gym_equipment_mode_config SET enabled=1, revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND enabled=0",
+      "params": [
+        "boomerang-017",
+        "capability_adjustable_bench",
+        1,
+        "adjustable_bench_incline_support"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_mode_config",
+      "sql": "UPDATE gym_equipment_mode_config SET enabled=1, revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND enabled=0",
+      "params": [
+        "boomerang-017",
+        "capability_adjustable_bench",
+        1,
+        "adjustable_bench_stable_support"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_mode_config",
+      "sql": "UPDATE gym_equipment_mode_config SET enabled=1, revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND enabled=0",
+      "params": [
+        "boomerang-017",
+        "capability_adjustable_bench",
+        1,
+        "adjustable_bench_upright_support"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_mode_config",
+      "sql": "UPDATE gym_equipment_mode_config SET enabled=1, revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND enabled=0",
+      "params": [
+        "boomerang-019",
+        "capability_smith_machine",
+        1,
+        "smith_horizontal_press"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_mode_config",
+      "sql": "UPDATE gym_equipment_mode_config SET enabled=1, revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND enabled=0",
+      "params": [
+        "boomerang-019",
+        "capability_smith_machine",
+        1,
+        "smith_incline_press"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_mode_config",
+      "sql": "UPDATE gym_equipment_mode_config SET enabled=1, revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND enabled=0",
+      "params": [
+        "boomerang-019",
+        "capability_smith_machine",
+        1,
+        "smith_squat"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_mode_config",
+      "sql": "UPDATE gym_equipment_mode_config SET enabled=1, revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND enabled=0",
+      "params": [
+        "boomerang-019",
+        "capability_smith_machine",
+        1,
+        "smith_vertical_press"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_mode_config",
+      "sql": "UPDATE gym_equipment_mode_config SET enabled=1, revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND enabled=0",
+      "params": [
+        "boomerang-019",
+        "capability_smith_machine",
+        1,
+        "smith_split_squat"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_mode_config",
+      "sql": "UPDATE gym_equipment_mode_config SET enabled=1, revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND enabled=0",
+      "params": [
+        "boomerang-019",
+        "capability_smith_machine",
+        1,
+        "smith_reverse_lunge"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_mode_config",
+      "sql": "UPDATE gym_equipment_mode_config SET enabled=1, revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND enabled=0",
+      "params": [
+        "boomerang-022",
+        "capability_flat_barbell_bench_station",
+        1,
+        "bench_press_support"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_mode_config",
+      "sql": "UPDATE gym_equipment_mode_config SET enabled=1, revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND enabled=0",
+      "params": [
+        "boomerang-023",
+        "capability_lever_preacher_curl",
+        1,
+        "lever_preacher_curl"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_mode_config",
+      "sql": "UPDATE gym_equipment_mode_config SET enabled=1, revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND enabled=0",
+      "params": [
+        "boomerang-025",
+        "capability_standing_lever_chest_fly",
+        1,
+        "standing_lever_chest_fly"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_mode_config",
+      "sql": "UPDATE gym_equipment_mode_config SET enabled=1, revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND enabled=0",
+      "params": [
+        "boomerang-027",
+        "capability_incline_leg_press",
+        1,
+        "leg_press"
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment_mode_config",
+      "sql": "UPDATE gym_equipment_mode_config SET enabled=1, revision=revision+1 WHERE equipment_id=? AND profile_id=? AND profile_revision=? AND mode_id=? AND enabled=0",
+      "params": [
+        "boomerang-028",
+        "capability_cable_crossover",
+        1,
+        "cable_horizontal_adduction"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "gym_equipment_profile_links",
+      "sql": "INSERT INTO gym_equipment_profile_links (equipment_id, profile_id, profile_revision, status, match_source) VALUES (?, ?, ?, ?, ?)",
+      "params": [
+        "boomerang-001",
+        "capability_plate_loaded_horizontal_chest_press",
+        1,
+        "confirmed",
+        "curated"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "gym_equipment_mode_config",
+      "sql": "INSERT INTO gym_equipment_mode_config (equipment_id, profile_id, profile_revision, mode_id, enabled) VALUES (?, ?, ?, ?, ?)",
+      "params": [
+        "boomerang-001",
+        "capability_plate_loaded_horizontal_chest_press",
+        1,
+        "horizontal_press",
+        1
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "gym_equipment_profile_links",
+      "sql": "INSERT INTO gym_equipment_profile_links (equipment_id, profile_id, profile_revision, status, match_source) VALUES (?, ?, ?, ?, ?)",
+      "params": [
+        "boomerang-003",
+        "capability_plate_loaded_horizontal_chest_press",
+        1,
+        "confirmed",
+        "curated"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "gym_equipment_mode_config",
+      "sql": "INSERT INTO gym_equipment_mode_config (equipment_id, profile_id, profile_revision, mode_id, enabled) VALUES (?, ?, ?, ?, ?)",
+      "params": [
+        "boomerang-003",
+        "capability_plate_loaded_horizontal_chest_press",
+        1,
+        "horizontal_press",
+        1
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "gym_equipment_profile_links",
+      "sql": "INSERT INTO gym_equipment_profile_links (equipment_id, profile_id, profile_revision, status, match_source) VALUES (?, ?, ?, ?, ?)",
+      "params": [
+        "boomerang-004",
+        "capability_plate_loaded_incline_chest_press",
+        1,
+        "confirmed",
+        "curated"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "gym_equipment_mode_config",
+      "sql": "INSERT INTO gym_equipment_mode_config (equipment_id, profile_id, profile_revision, mode_id, enabled) VALUES (?, ?, ?, ?, ?)",
+      "params": [
+        "boomerang-004",
+        "capability_plate_loaded_incline_chest_press",
+        1,
+        "incline_press",
+        1
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "gym_equipment_profile_links",
+      "sql": "INSERT INTO gym_equipment_profile_links (equipment_id, profile_id, profile_revision, status, match_source) VALUES (?, ?, ?, ?, ?)",
+      "params": [
+        "boomerang-002",
+        "capability_plate_loaded_decline_chest_press",
+        1,
+        "confirmed",
+        "curated"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "gym_equipment_mode_config",
+      "sql": "INSERT INTO gym_equipment_mode_config (equipment_id, profile_id, profile_revision, mode_id, enabled) VALUES (?, ?, ?, ?, ?)",
+      "params": [
+        "boomerang-002",
+        "capability_plate_loaded_decline_chest_press",
+        1,
+        "decline_press",
+        1
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "gym_equipment_profile_links",
+      "sql": "INSERT INTO gym_equipment_profile_links (equipment_id, profile_id, profile_revision, status, match_source) VALUES (?, ?, ?, ?, ?)",
+      "params": [
+        "boomerang-rack-bar-1",
+        "capability_standard_loadable_ez_bar",
+        1,
+        "confirmed",
+        "curated"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "gym_equipment_mode_config",
+      "sql": "INSERT INTO gym_equipment_mode_config (equipment_id, profile_id, profile_revision, mode_id, enabled) VALUES (?, ?, ?, ?, ?)",
+      "params": [
+        "boomerang-rack-bar-1",
+        "capability_standard_loadable_ez_bar",
+        1,
+        "bar_loading",
+        1
+      ]
+    },
+    {
+      "operation": "update",
+      "table": "gym_equipment",
+      "sql": "UPDATE gym_equipment SET data=JSON_SET(data,'$.characteristics',CAST(? AS JSON)), revision=revision+1 WHERE id=? AND gym_id='boomerang' AND archived=0 AND JSON_CONTAINS_PATH(data,'one','$.characteristics')=0 AND EXISTS (SELECT 1 FROM gym_equipment_instances i WHERE i.id=? AND i.equipment_id=gym_equipment.id AND i.archived=0 AND i.presence_confirmed=1)",
+      "params": [
+        "{\"weight_kg\":8}",
+        "boomerang-rack-bar-1",
+        "05a718bf1205b95efe844c2fb86165c0"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_compatibility",
+      "sql": "INSERT INTO exercise_equipment_compatibility (owner, exercise_id, profile_id, profile_revision, mode_id, status, match_class, reason_codes, evidence, provenance, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "default-chest-press",
+        "capability_plate_loaded_horizontal_chest_press",
+        1,
+        "horizontal_press",
+        "confirmed",
+        "partial",
+        "[]",
+        "{\"issue\":227,\"pr\":254,\"source\":\"owner_loading_confirmation_and_runtime_preview\"}",
+        "curator_reviewed"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_compatibility",
+      "sql": "INSERT INTO exercise_equipment_compatibility (owner, exercise_id, profile_id, profile_revision, mode_id, status, match_class, reason_codes, evidence, provenance, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "gym-lever-incline-press",
+        "capability_plate_loaded_incline_chest_press",
+        1,
+        "incline_press",
+        "confirmed",
+        "partial",
+        "[]",
+        "{\"issue\":227,\"pr\":254,\"source\":\"owner_loading_confirmation_and_runtime_preview\"}",
+        "curator_reviewed"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_compatibility",
+      "sql": "INSERT INTO exercise_equipment_compatibility (owner, exercise_id, profile_id, profile_revision, mode_id, status, match_class, reason_codes, evidence, provenance, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "gym-lever-decline-press",
+        "capability_plate_loaded_decline_chest_press",
+        1,
+        "decline_press",
+        "confirmed",
+        "partial",
+        "[]",
+        "{\"issue\":227,\"pr\":254,\"source\":\"owner_loading_confirmation_and_runtime_preview\"}",
+        "curator_reviewed"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "default-chest-press",
+        "boomerang-row-1-1",
+        "boomerang-row-1-1",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-chest-press",
+        "boomerang-row-1-1",
+        1,
+        1,
+        "machine",
+        "multi_press",
+        "capability_multi_press",
+        1,
+        "horizontal_press",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "gym-lever-incline-press",
+        "boomerang-row-2-1",
+        "boomerang-row-2-1",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "gym-lever-incline-press",
+        "boomerang-row-2-1",
+        1,
+        1,
+        "machine",
+        "multi_press",
+        "capability_multi_press",
+        1,
+        "incline_press",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "gym-linear-chest-supported-row",
+        "boomerang-row-4-1",
+        "boomerang-row-4-1",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "gym-linear-chest-supported-row",
+        "boomerang-row-4-1",
+        1,
+        1,
+        "machine",
+        "chest_supported_linear_row",
+        "capability_chest_supported_linear_row",
+        1,
+        "chest_supported_horizontal_row",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "gym-linear-chest-supported-row",
+        "boomerang-row-4-1",
+        2,
+        1,
+        "resistance",
+        "standard_loadable_plate",
+        "capability_standard_loadable_plate",
+        1,
+        "loading",
+        2,
+        "{\"equal_weight\":true}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "default-chest-press",
+        "boomerang-row-5-1",
+        "boomerang-row-5-1",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-chest-press",
+        "boomerang-row-5-1",
+        1,
+        1,
+        "machine",
+        "seated_chest_press",
+        "capability_seated_chest_press",
+        1,
+        "seated_chest_press",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "gym-lever-pullover",
+        "boomerang-row-6-1",
+        "boomerang-row-6-1",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "gym-lever-pullover",
+        "boomerang-row-6-1",
+        1,
+        1,
+        "machine",
+        "lever_pullover",
+        "capability_lever_pullover",
+        1,
+        "lever_pullover",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "gym-lever-pullover",
+        "boomerang-row-6-1",
+        2,
+        1,
+        "resistance",
+        "standard_loadable_plate",
+        "capability_standard_loadable_plate",
+        1,
+        "loading",
+        2,
+        "{\"equal_weight\":true}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "default-preacher-curl",
+        "boomerang-row-12-2",
+        "boomerang-row-12-2",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-preacher-curl",
+        "boomerang-row-12-2",
+        1,
+        1,
+        "support",
+        "preacher_curl_bench",
+        "capability_preacher_curl_bench",
+        1,
+        "preacher_curl_support",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-preacher-curl",
+        "boomerang-row-12-2",
+        2,
+        1,
+        "resistance",
+        "standard_loadable_ez_bar",
+        "capability_standard_loadable_ez_bar",
+        1,
+        "bar_loading",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-preacher-curl",
+        "boomerang-row-12-2",
+        3,
+        1,
+        "resistance",
+        "standard_loadable_plate",
+        "capability_standard_loadable_plate",
+        1,
+        "loading",
+        2,
+        "{\"equal_weight\":true}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-preacher-curl",
+        "boomerang-row-12-2",
+        4,
+        1,
+        "accessory",
+        "standard_bar_collar",
+        "capability_standard_bar_collar",
+        1,
+        "securing",
+        2,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "default-hack-squat",
+        "boomerang-row-14-1",
+        "boomerang-row-14-1",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-hack-squat",
+        "boomerang-row-14-1",
+        1,
+        1,
+        "machine",
+        "hack_squat",
+        "capability_hack_squat",
+        1,
+        "hack_squat",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-hack-squat",
+        "boomerang-row-14-1",
+        2,
+        1,
+        "resistance",
+        "standard_loadable_plate",
+        "capability_standard_loadable_plate",
+        1,
+        "loading",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "default-dumbbell-bench",
+        "boomerang-row-19-1",
+        "boomerang-row-19-1",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-dumbbell-bench",
+        "boomerang-row-19-1",
+        1,
+        1,
+        "support",
+        "adjustable_bench",
+        "capability_adjustable_bench",
+        1,
+        "adjustable_bench_flat_support",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-dumbbell-bench",
+        "boomerang-row-19-1",
+        2,
+        1,
+        "resistance",
+        "dumbbell",
+        "capability_dumbbell",
+        1,
+        "free_weight",
+        2,
+        "{\"equal_weight\":true}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "default-incline-dumbbell",
+        "boomerang-row-20-1",
+        "boomerang-row-20-1",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-incline-dumbbell",
+        "boomerang-row-20-1",
+        1,
+        1,
+        "support",
+        "adjustable_bench",
+        "capability_adjustable_bench",
+        1,
+        "adjustable_bench_incline_support",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-incline-dumbbell",
+        "boomerang-row-20-1",
+        2,
+        1,
+        "resistance",
+        "dumbbell",
+        "capability_dumbbell",
+        1,
+        "free_weight",
+        2,
+        "{\"equal_weight\":true}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "default-dumbbell-fly",
+        "boomerang-row-21-1",
+        "boomerang-row-21-1",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-dumbbell-fly",
+        "boomerang-row-21-1",
+        1,
+        1,
+        "support",
+        "adjustable_bench",
+        "capability_adjustable_bench",
+        1,
+        "adjustable_bench_flat_support",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-dumbbell-fly",
+        "boomerang-row-21-1",
+        2,
+        1,
+        "resistance",
+        "dumbbell",
+        "capability_dumbbell",
+        1,
+        "free_weight",
+        2,
+        "{\"equal_weight\":true}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "default-dumbbell-row",
+        "boomerang-row-22-1",
+        "boomerang-row-22-1",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-dumbbell-row",
+        "boomerang-row-22-1",
+        1,
+        1,
+        "support",
+        "adjustable_bench",
+        "capability_adjustable_bench",
+        1,
+        "adjustable_bench_stable_support",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-dumbbell-row",
+        "boomerang-row-22-1",
+        2,
+        1,
+        "resistance",
+        "dumbbell",
+        "capability_dumbbell",
+        1,
+        "free_weight",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "default-seated-dumbbell-press",
+        "boomerang-row-23-1",
+        "boomerang-row-23-1",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-seated-dumbbell-press",
+        "boomerang-row-23-1",
+        1,
+        1,
+        "support",
+        "adjustable_bench",
+        "capability_adjustable_bench",
+        1,
+        "adjustable_bench_upright_support",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-seated-dumbbell-press",
+        "boomerang-row-23-1",
+        2,
+        1,
+        "resistance",
+        "dumbbell",
+        "capability_dumbbell",
+        1,
+        "free_weight",
+        2,
+        "{\"equal_weight\":true}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "default-incline-dumbbell-curl",
+        "boomerang-row-24-1",
+        "boomerang-row-24-1",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-incline-dumbbell-curl",
+        "boomerang-row-24-1",
+        1,
+        1,
+        "support",
+        "adjustable_bench",
+        "capability_adjustable_bench",
+        1,
+        "adjustable_bench_incline_support",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-incline-dumbbell-curl",
+        "boomerang-row-24-1",
+        2,
+        1,
+        "resistance",
+        "dumbbell",
+        "capability_dumbbell",
+        1,
+        "free_weight",
+        2,
+        "{\"equal_weight\":true}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "default-skullcrusher",
+        "boomerang-row-25-2",
+        "boomerang-row-25-2",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-skullcrusher",
+        "boomerang-row-25-2",
+        1,
+        1,
+        "support",
+        "adjustable_bench",
+        "capability_adjustable_bench",
+        1,
+        "adjustable_bench_flat_support",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-skullcrusher",
+        "boomerang-row-25-2",
+        2,
+        1,
+        "resistance",
+        "standard_loadable_ez_bar",
+        "capability_standard_loadable_ez_bar",
+        1,
+        "bar_loading",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-skullcrusher",
+        "boomerang-row-25-2",
+        3,
+        1,
+        "resistance",
+        "standard_loadable_plate",
+        "capability_standard_loadable_plate",
+        1,
+        "loading",
+        2,
+        "{\"equal_weight\":true}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-skullcrusher",
+        "boomerang-row-25-2",
+        4,
+        1,
+        "accessory",
+        "standard_bar_collar",
+        "capability_standard_bar_collar",
+        1,
+        "securing",
+        2,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "ext-bf79ab56edbe2ead7eb6",
+        "boomerang-row-28-1",
+        "boomerang-row-28-1",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "ext-bf79ab56edbe2ead7eb6",
+        "boomerang-row-28-1",
+        1,
+        1,
+        "machine",
+        "smith_machine",
+        "capability_smith_machine",
+        1,
+        "smith_horizontal_press",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "ext-bf79ab56edbe2ead7eb6",
+        "boomerang-row-28-1",
+        2,
+        1,
+        "support",
+        "adjustable_bench",
+        "capability_adjustable_bench",
+        1,
+        "adjustable_bench_flat_support",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "ext-bf79ab56edbe2ead7eb6",
+        "boomerang-row-28-1",
+        3,
+        1,
+        "resistance",
+        "standard_loadable_plate",
+        "capability_standard_loadable_plate",
+        1,
+        "loading",
+        2,
+        "{\"equal_weight\":true}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "ext-f004d6751cf05b29e7a8",
+        "boomerang-row-29-1",
+        "boomerang-row-29-1",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "ext-f004d6751cf05b29e7a8",
+        "boomerang-row-29-1",
+        1,
+        1,
+        "machine",
+        "smith_machine",
+        "capability_smith_machine",
+        1,
+        "smith_incline_press",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "ext-f004d6751cf05b29e7a8",
+        "boomerang-row-29-1",
+        2,
+        1,
+        "support",
+        "adjustable_bench",
+        "capability_adjustable_bench",
+        1,
+        "adjustable_bench_incline_support",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "ext-f004d6751cf05b29e7a8",
+        "boomerang-row-29-1",
+        3,
+        1,
+        "resistance",
+        "standard_loadable_plate",
+        "capability_standard_loadable_plate",
+        1,
+        "loading",
+        2,
+        "{\"equal_weight\":true}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "ext-dfdc79caf76cced79ff6",
+        "boomerang-row-30-1",
+        "boomerang-row-30-1",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "ext-dfdc79caf76cced79ff6",
+        "boomerang-row-30-1",
+        1,
+        1,
+        "machine",
+        "smith_machine",
+        "capability_smith_machine",
+        1,
+        "smith_squat",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "ext-dfdc79caf76cced79ff6",
+        "boomerang-row-30-1",
+        2,
+        1,
+        "resistance",
+        "standard_loadable_plate",
+        "capability_standard_loadable_plate",
+        1,
+        "loading",
+        2,
+        "{\"equal_weight\":true}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "ext-e8e7eba9407529011c43",
+        "boomerang-row-31-1",
+        "boomerang-row-31-1",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "ext-e8e7eba9407529011c43",
+        "boomerang-row-31-1",
+        1,
+        1,
+        "machine",
+        "smith_machine",
+        "capability_smith_machine",
+        1,
+        "smith_vertical_press",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "ext-e8e7eba9407529011c43",
+        "boomerang-row-31-1",
+        2,
+        1,
+        "support",
+        "adjustable_bench",
+        "capability_adjustable_bench",
+        1,
+        "adjustable_bench_upright_support",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "ext-e8e7eba9407529011c43",
+        "boomerang-row-31-1",
+        3,
+        1,
+        "resistance",
+        "standard_loadable_plate",
+        "capability_standard_loadable_plate",
+        1,
+        "loading",
+        2,
+        "{\"equal_weight\":true}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "ext-683a0db86f4ce21390e0",
+        "boomerang-row-32-1",
+        "boomerang-row-32-1",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "ext-683a0db86f4ce21390e0",
+        "boomerang-row-32-1",
+        1,
+        1,
+        "machine",
+        "smith_machine",
+        "capability_smith_machine",
+        1,
+        "smith_split_squat",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "ext-683a0db86f4ce21390e0",
+        "boomerang-row-32-1",
+        2,
+        1,
+        "resistance",
+        "standard_loadable_plate",
+        "capability_standard_loadable_plate",
+        1,
+        "loading",
+        2,
+        "{\"equal_weight\":true}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "ext-3891a46dc4129ba35d76",
+        "boomerang-row-33-1",
+        "boomerang-row-33-1",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "ext-3891a46dc4129ba35d76",
+        "boomerang-row-33-1",
+        1,
+        1,
+        "machine",
+        "smith_machine",
+        "capability_smith_machine",
+        1,
+        "smith_reverse_lunge",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "ext-3891a46dc4129ba35d76",
+        "boomerang-row-33-1",
+        2,
+        1,
+        "resistance",
+        "standard_loadable_plate",
+        "capability_standard_loadable_plate",
+        1,
+        "loading",
+        2,
+        "{\"equal_weight\":true}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "bench",
+        "boomerang-row-45-2",
+        "boomerang-row-45-2",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "bench",
+        "boomerang-row-45-2",
+        1,
+        1,
+        "support",
+        "flat_barbell_bench_station",
+        "capability_flat_barbell_bench_station",
+        1,
+        "bench_press_support",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "bench",
+        "boomerang-row-45-2",
+        2,
+        1,
+        "resistance",
+        "standard_straight_bar",
+        "capability_standard_straight_bar",
+        1,
+        "bar_loading",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "bench",
+        "boomerang-row-45-2",
+        3,
+        1,
+        "resistance",
+        "standard_loadable_plate",
+        "capability_standard_loadable_plate",
+        1,
+        "loading",
+        2,
+        "{\"equal_weight\":true}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "bench",
+        "boomerang-row-45-2",
+        4,
+        1,
+        "accessory",
+        "standard_bar_collar",
+        "capability_standard_bar_collar",
+        1,
+        "securing",
+        2,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "default-close-grip-bench",
+        "boomerang-row-46-2",
+        "boomerang-row-46-2",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-close-grip-bench",
+        "boomerang-row-46-2",
+        1,
+        1,
+        "support",
+        "flat_barbell_bench_station",
+        "capability_flat_barbell_bench_station",
+        1,
+        "bench_press_support",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-close-grip-bench",
+        "boomerang-row-46-2",
+        2,
+        1,
+        "resistance",
+        "standard_straight_bar",
+        "capability_standard_straight_bar",
+        1,
+        "bar_loading",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-close-grip-bench",
+        "boomerang-row-46-2",
+        3,
+        1,
+        "resistance",
+        "standard_loadable_plate",
+        "capability_standard_loadable_plate",
+        1,
+        "loading",
+        2,
+        "{\"equal_weight\":true}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-close-grip-bench",
+        "boomerang-row-46-2",
+        4,
+        1,
+        "accessory",
+        "standard_bar_collar",
+        "capability_standard_bar_collar",
+        1,
+        "securing",
+        2,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "gym-lever-preacher-curl",
+        "boomerang-row-47-1",
+        "boomerang-row-47-1",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "gym-lever-preacher-curl",
+        "boomerang-row-47-1",
+        1,
+        1,
+        "machine",
+        "lever_preacher_curl",
+        "capability_lever_preacher_curl",
+        1,
+        "lever_preacher_curl",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "gym-lever-preacher-curl",
+        "boomerang-row-47-1",
+        2,
+        1,
+        "resistance",
+        "standard_loadable_plate",
+        "capability_standard_loadable_plate",
+        1,
+        "loading",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "gym-standing-lever-chest-fly",
+        "boomerang-row-49-1",
+        "boomerang-row-49-1",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "gym-standing-lever-chest-fly",
+        "boomerang-row-49-1",
+        1,
+        1,
+        "machine",
+        "standing_lever_chest_fly",
+        "capability_standing_lever_chest_fly",
+        1,
+        "standing_lever_chest_fly",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "gym-standing-lever-chest-fly",
+        "boomerang-row-49-1",
+        2,
+        1,
+        "resistance",
+        "standard_loadable_plate",
+        "capability_standard_loadable_plate",
+        1,
+        "loading",
+        2,
+        "{\"equal_weight\":true}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "default-leg-press",
+        "boomerang-row-51-1",
+        "boomerang-row-51-1",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-leg-press",
+        "boomerang-row-51-1",
+        1,
+        1,
+        "machine",
+        "incline_leg_press",
+        "capability_incline_leg_press",
+        1,
+        "leg_press",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-leg-press",
+        "boomerang-row-51-1",
+        2,
+        1,
+        "resistance",
+        "standard_loadable_plate",
+        "capability_standard_loadable_plate",
+        1,
+        "loading",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "ext-1374fa862034b12b4e3c",
+        "boomerang-row-52-1",
+        "boomerang-row-52-1",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "ext-1374fa862034b12b4e3c",
+        "boomerang-row-52-1",
+        1,
+        1,
+        "machine",
+        "incline_leg_press",
+        "capability_incline_leg_press",
+        1,
+        "leg_press",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "ext-1374fa862034b12b4e3c",
+        "boomerang-row-52-1",
+        2,
+        1,
+        "resistance",
+        "standard_loadable_plate",
+        "capability_standard_loadable_plate",
+        1,
+        "loading",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "ext-4e2b5b19485f5b1cecf3",
+        "boomerang-row-53-1",
+        "boomerang-row-53-1",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "ext-4e2b5b19485f5b1cecf3",
+        "boomerang-row-53-1",
+        1,
+        1,
+        "machine",
+        "cable_crossover",
+        "capability_cable_crossover",
+        1,
+        "cable_horizontal_adduction",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "ext-4e2b5b19485f5b1cecf3",
+        "boomerang-row-53-1",
+        2,
+        1,
+        "accessory",
+        "cable_handle_single",
+        "capability_cable_handle_single",
+        1,
+        "attachment",
+        2,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "ext-d7a67524a8bb74b478f0",
+        "boomerang-row-54-1",
+        "boomerang-row-54-1",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "ext-d7a67524a8bb74b478f0",
+        "boomerang-row-54-1",
+        1,
+        1,
+        "machine",
+        "cable_crossover",
+        "capability_cable_crossover",
+        1,
+        "cable_horizontal_adduction",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "ext-d7a67524a8bb74b478f0",
+        "boomerang-row-54-1",
+        2,
+        1,
+        "accessory",
+        "cable_handle_single",
+        "capability_cable_handle_single",
+        1,
+        "attachment",
+        2,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "default-chest-press",
+        "boomerang-supplemental-horizontal-1",
+        "boomerang-supplemental-horizontal-1",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-chest-press",
+        "boomerang-supplemental-horizontal-1",
+        1,
+        1,
+        "machine",
+        "plate_loaded_horizontal_chest_press",
+        "capability_plate_loaded_horizontal_chest_press",
+        1,
+        "horizontal_press",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "default-chest-press",
+        "boomerang-supplemental-horizontal-1",
+        2,
+        1,
+        "resistance",
+        "standard_loadable_plate",
+        "capability_standard_loadable_plate",
+        1,
+        "loading",
+        2,
+        "{\"equal_weight\":true}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "gym-lever-incline-press",
+        "boomerang-supplemental-incline-1",
+        "boomerang-supplemental-incline-1",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "gym-lever-incline-press",
+        "boomerang-supplemental-incline-1",
+        1,
+        1,
+        "machine",
+        "plate_loaded_incline_chest_press",
+        "capability_plate_loaded_incline_chest_press",
+        1,
+        "incline_press",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "gym-lever-incline-press",
+        "boomerang-supplemental-incline-1",
+        2,
+        1,
+        "resistance",
+        "standard_loadable_plate",
+        "capability_standard_loadable_plate",
+        1,
+        "loading",
+        2,
+        "{\"equal_weight\":true}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirement_sets",
+      "sql": "INSERT INTO exercise_equipment_requirement_sets (owner, exercise_id, set_id, label, status, intrinsic_bodyweight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+      "params": [
+        "",
+        "gym-lever-decline-press",
+        "boomerang-supplemental-decline-1",
+        "boomerang-supplemental-decline-1",
+        "approved",
+        0
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "gym-lever-decline-press",
+        "boomerang-supplemental-decline-1",
+        1,
+        1,
+        "machine",
+        "plate_loaded_decline_chest_press",
+        "capability_plate_loaded_decline_chest_press",
+        1,
+        "decline_press",
+        1,
+        "{}"
+      ]
+    },
+    {
+      "operation": "insert",
+      "table": "exercise_equipment_requirements",
+      "sql": "INSERT INTO exercise_equipment_requirements (owner, exercise_id, set_id, group_no, alternative_no, equipment_role, equipment_class, profile_id, profile_revision, mode_id, quantity, configuration_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "params": [
+        "",
+        "gym-lever-decline-press",
+        "boomerang-supplemental-decline-1",
+        2,
+        1,
+        "resistance",
+        "standard_loadable_plate",
+        "capability_standard_loadable_plate",
+        1,
+        "loading",
+        2,
+        "{\"equal_weight\":true}"
+      ]
+    }
+  ]
+}

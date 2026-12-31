@@ -2383,7 +2383,12 @@ class RequirementsRuntimeRelease(unittest.TestCase):
         self.store.mkdir()
         (self.home/r.ROOTS[1]).mkdir()
         (self.home/r.ROOTS[0]).mkdir(parents=True)
-        self.sources={name:(Path(__file__).resolve().parents[1]/name).read_bytes()
+        # This historical deployment guard is deliberately pinned to the original
+        # reviewed matcher, not the evolving product file. Keep every hash check.
+        root=Path(__file__).resolve().parents[1]
+        pinned_matcher="lift-diary-private/equipment-requirements-matcher.php"
+        fixture=root/"scripts/fixtures/requirements-runtime-release/matcher-34b482f.php.txt"
+        self.sources={name:(fixture if name==pinned_matcher else root/name).read_bytes()
                       for name in r.EQUIPMENT_REQUIREMENTS_RELEASE_HASHES}
         self.assertEqual({name:h(data) for name,data in self.sources.items()},r.EQUIPMENT_REQUIREMENTS_RELEASE_HASHES)
         self.assertEqual(set(d.EQUIPMENT_REQUIREMENTS_RELEASE_BLOBS),set(self.sources))

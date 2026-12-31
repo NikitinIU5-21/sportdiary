@@ -124,14 +124,49 @@ function equipmentRequirementsGymMatches(PDO $db,string $gymId):array {
    $score=static fn(array $g):int=>array_sum(array_map(static fn(array $o):int=>count($o['candidates'])-$o['quantity']+1,$g['alternatives']));
    return $score($a)<=>$score($b)?:$a['group_no']<=>$b['group_no'];
   });
-  $allocated=equipmentRequirementsAllocateInstances($options,$instances);
-  if($allocated===null)continue;
-  $equipmentIds=array_values(array_unique(array_map(static fn(string $instanceId):string=>$instances[$instanceId]['equipment_id'],$allocated)));
+  $equipmentIds=equipmentRequirementsEligibleEquipmentIds($options,$instances);
+  if(!$equipmentIds)continue;
+  // OR across complete approved sets; direct compatibility still cannot bypass them.
+  $equipmentIds=array_values(array_unique(array_merge($matches[$exerciseId]['equipment_ids']??[],$equipmentIds)));
   sort($equipmentIds,SORT_STRING);
-  if(!isset($matches[$exerciseId])||count($equipmentIds)<count($matches[$exerciseId]['equipment_ids']))
-   $matches[$exerciseId]=['equipment_ids'=>$equipmentIds];
+  $matches[$exerciseId]=['equipment_ids'=>$equipmentIds];
  }
  return ['state'=>'ready','managed'=>array_keys($managed),'matches'=>$matches];
+}
+
+/**
+ * Return only cards whose physical instance participates in at least one full
+ * valid allocation. A candidate list alone is not proof: equal weights and
+ * overlapping groups can leave individual candidates unusable.
+ * Search a complete witness first, then force each still-uncovered candidate
+ * into its own group/alternative and reuse the distinct-instance allocator.
+ */
+function equipmentRequirementsEligibleEquipmentIds(array $groups,array $instances):array {
+ $witness=equipmentRequirementsAllocateInstances($groups,$instances);
+ if($witness===null)return [];
+ $eligible=[];
+ $record=static function(array $allocation)use(&$eligible,$instances):void{
+  foreach($allocation as $id)$eligible[$instances[$id]['equipment_id']]=true;
+ };
+ $record($witness);
+ foreach($groups as $index=>$group){
+  foreach($group['alternatives'] as $alternative){
+   foreach($alternative['candidates'] as $id){
+    if(isset($eligible[$instances[$id]['equipment_id']]))continue;
+    $forced=$alternative;
+    $forced['required_instance']=$id;
+    $remaining=$groups;
+    unset($remaining[$index]);
+    // Put the forced group first so other groups cannot consume its instance.
+    array_unshift($remaining,['group_no'=>$group['group_no'],'alternatives'=>[$forced]]);
+    $witness=equipmentRequirementsAllocateInstances($remaining,$instances);
+    if($witness!==null)$record($witness);
+   }
+  }
+ }
+ $ids=array_keys($eligible);
+ sort($ids,SORT_STRING);
+ return $ids;
 }
 
 /** Backtracking allocator implementing AND across groups, OR across alternatives. */
@@ -144,7 +179,14 @@ function equipmentRequirementsAllocateInstances(array $groups,array $instances):
   foreach($groups[$index]['alternatives'] as $alternative){
    $candidates=array_values(array_filter($alternative['candidates'],static fn(string $id):bool=>!isset($used[$id])));
    $need=$alternative['quantity'];
-   if(count($candidates)<$need)continue;
+   if($need<1||count($candidates)<$need)continue;
+   $initial=[];
+   if(array_key_exists('required_instance',$alternative)){
+    $required=$alternative['required_instance'];
+    if(!in_array($required,$candidates,true))continue;
+    $initial=[$required];
+    $candidates=array_values(array_filter($candidates,static fn(string $id):bool=>$id!==$required));
+   }
    $pick=null;
    $pick=function(int $start,array $chosen)use(&$pick,&$search,&$steps,$candidates,$need,$used,$selected,$index,$alternative,$instances):?array{
     if(++$steps>50000)return null;
@@ -163,7 +205,7 @@ function equipmentRequirementsAllocateInstances(array $groups,array $instances):
     }
     return null;
    };
-   $result=$pick(0,[]);
+   $result=$pick(0,$initial);
    if($result!==null)return $result;
    if($steps>50000)return null;
   }

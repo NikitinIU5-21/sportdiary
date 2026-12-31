@@ -1,0 +1,462 @@
+{
+  "status": "production_applied_and_verified_subset",
+  "source_review_blob": "dfe5690f0e0df0e732e5a2a7fd85720ae150cfdf",
+  "source_inactive_payload_blob": "039ce40c3e0d3704154f69c0c461cc333879efee",
+  "source_global_payload_blob": "5470e13e1ab6c8de2604b0ac991fec8e7eaa7148",
+  "baseline": "9dc244094066282b5f9572ab969919bae7ec65e8",
+  "backup": {
+    "run_id": 52729595349,
+    "id": "20261230T102019Z-a63865a107f0",
+    "workflow_status": "success",
+    "server_checksum": "verified_both_database_sql_and_files_tar_gz"
+  },
+  "excluded_rows": [
+    7,
+    26,
+    40,
+    41,
+    43
+  ],
+  "excluded_aggregates": [
+    "boomerang-011",
+    "boomerang-015"
+  ],
+  "blocked_legacy_rows": [
+    1,
+    2,
+    5
+  ],
+  "blocked_missing_requirements_rows": [
+    4,
+    6,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    45,
+    46,
+    47,
+    49,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60
+  ],
+  "legacy_removed_if_all_19": [
+    [
+      "default-chest-press",
+      "boomerang-001"
+    ],
+    [
+      "default-chest-press",
+      "boomerang-002"
+    ],
+    [
+      "default-chest-press",
+      "boomerang-003"
+    ],
+    [
+      "default-chest-press",
+      "boomerang-004"
+    ],
+    [
+      "gym-lever-incline-press",
+      "boomerang-001"
+    ]
+  ],
+  "ready_rows": [
+    {
+      "row": 3,
+      "exercise_id": "ext-cf65d9d6cb775e113868",
+      "equipment_id": "boomerang-005",
+      "profile_id": "capability_multi_press",
+      "profile_revision": 1,
+      "mode_id": "vertical_press",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [],
+      "sets": [
+        {
+          "set_id": "boomerang-row-3-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "machine",
+              "equipment_class": "multi_press",
+              "profile_id": "capability_multi_press",
+              "profile_revision": 1,
+              "mode_id": "vertical_press",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": false
+        }
+      ],
+      "source_physical_check": "Карточка мультижима не доказывает жим над головой. Проверить самостоятельный режим, положение сиденья и амплитуду.",
+      "source_exercise_check": "Карточка мультижима не доказывает жим над головой. Проверить самостоятельный режим, положение сиденья и амплитуду.",
+      "source_photo_check": "Предложить пересмотр hold: IMG_0046 показывает заводской Shoulder Press; физически проверить вертикальный ход относительно туловища, настройку, амплитуду и совпадение с техникой. До решения hold."
+    },
+    {
+      "row": 8,
+      "exercise_id": "default-pec-deck",
+      "equipment_id": "boomerang-010",
+      "profile_id": "capability_pec_fly_rear_delt",
+      "profile_revision": 1,
+      "mode_id": "pec_fly",
+      "route": "direct",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [],
+      "sets": [],
+      "source_physical_check": "Спиной к опоре; сведение рычагов по дуге перед грудью. Проверить стартовые положения.",
+      "source_exercise_check": "Спиной к опоре; сведение рычагов по дуге перед грудью. Проверить стартовые положения.",
+      "source_photo_check": "Проверить конфигурацию и представить на ручное решение: Спиной к опоре; сведение рычагов по дуге перед грудью. Проверить стартовые положения."
+    },
+    {
+      "row": 9,
+      "exercise_id": "default-reverse-pec-deck",
+      "equipment_id": "boomerang-010",
+      "profile_id": "capability_pec_fly_rear_delt",
+      "profile_revision": 1,
+      "mode_id": "rear_delt_fly",
+      "route": "direct",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [],
+      "sets": [],
+      "source_physical_check": "Лицом к опоре; обратное разведение на высоте плеч. Проверить предусмотренную перестановку.",
+      "source_exercise_check": "Лицом к опоре; обратное разведение на высоте плеч. Проверить предусмотренную перестановку.",
+      "source_photo_check": "Проверить конфигурацию и представить на ручное решение: Лицом к опоре; обратное разведение на высоте плеч. Проверить предусмотренную перестановку."
+    },
+    {
+      "row": 10,
+      "exercise_id": "default-assisted-pullup",
+      "equipment_id": "boomerang-012",
+      "profile_id": "capability_assisted_pullup_dip",
+      "profile_revision": 1,
+      "mode_id": "assisted_pullup",
+      "route": "direct",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [],
+      "sets": [],
+      "source_physical_check": "Перекладина и подвижная опора; проверить направление противовеса, доступный хват и платформу.",
+      "source_exercise_check": "Перекладина и подвижная опора; проверить направление противовеса, доступный хват и платформу.",
+      "source_photo_check": "Проверить конфигурацию и представить на ручное решение: Перекладина и подвижная опора; проверить направление противовеса, доступный хват и платформу."
+    },
+    {
+      "row": 11,
+      "exercise_id": "gym-assisted-dip",
+      "equipment_id": "boomerang-012",
+      "profile_id": "capability_assisted_pullup_dip",
+      "profile_revision": 1,
+      "mode_id": "assisted_dip",
+      "route": "direct",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [],
+      "sets": [],
+      "source_physical_check": "Брусья и подвижная опора противовеса; проверить реальную конфигурацию отдельно от подтягивания.",
+      "source_exercise_check": "Брусья и подвижная опора противовеса; проверить реальную конфигурацию отдельно от подтягивания.",
+      "source_photo_check": "Проверить конфигурацию и представить на ручное решение: Брусья и подвижная опора противовеса; проверить реальную конфигурацию отдельно от подтягивания."
+    },
+    {
+      "row": 27,
+      "exercise_id": "gym-dual-axis-rear-delt-row",
+      "equipment_id": "boomerang-018",
+      "profile_id": "capability_dual_axis_row_rear_delt",
+      "profile_revision": 1,
+      "mode_id": "rear_delt",
+      "route": "direct",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [],
+      "sets": [],
+      "source_physical_check": "Положение рукоятей и движение локтей наружу на уровне плеч; отличить от обычной тяги и обратной бабочки.",
+      "source_exercise_check": "Положение рукоятей и движение локтей наружу на уровне плеч; отличить от обычной тяги и обратной бабочки.",
+      "source_photo_check": "IMG_0075 показывает отдельный заводской REAR DELT; проверить движение локтей наружу на уровне плеч и хват, не считать обратной бабочкой."
+    },
+    {
+      "row": 34,
+      "exercise_id": "ext-b64491861d8ad75533b3",
+      "equipment_id": "boomerang-020",
+      "profile_id": "capability_power_tower",
+      "profile_revision": 1,
+      "mode_id": "pullup",
+      "route": "direct",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [],
+      "sets": [],
+      "source_physical_check": "Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект.",
+      "source_exercise_check": "Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект.",
+      "source_photo_check": "Проверить конфигурацию и представить на ручное решение: Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект."
+    },
+    {
+      "row": 35,
+      "exercise_id": "ext-f5ab30e9abf389ed364b",
+      "equipment_id": "boomerang-020",
+      "profile_id": "capability_power_tower",
+      "profile_revision": 1,
+      "mode_id": "pullup",
+      "route": "direct",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [],
+      "sets": [],
+      "source_physical_check": "Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект.",
+      "source_exercise_check": "Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект.",
+      "source_photo_check": "Проверить конфигурацию и представить на ручное решение: Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект."
+    },
+    {
+      "row": 36,
+      "exercise_id": "ext-c1e9a4ec064cb9769069",
+      "equipment_id": "boomerang-020",
+      "profile_id": "capability_power_tower",
+      "profile_revision": 1,
+      "mode_id": "pullup",
+      "route": "direct",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [],
+      "sets": [],
+      "source_physical_check": "Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект.",
+      "source_exercise_check": "Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект.",
+      "source_photo_check": "Проверить конфигурацию и представить на ручное решение: Перекладина, устойчивость, хват и пространство под телом; собственный вес не инвентарный объект."
+    },
+    {
+      "row": 37,
+      "exercise_id": "ext-b3de4054f2055b6a9fb2",
+      "equipment_id": "boomerang-020",
+      "profile_id": "capability_power_tower",
+      "profile_revision": 1,
+      "mode_id": "bodyweight_dip",
+      "route": "direct",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [],
+      "sets": [],
+      "source_physical_check": "Пара неподвижных брусьев, расстояние и устойчивость, свободная траектория; без противовеса.",
+      "source_exercise_check": "Пара неподвижных брусьев, расстояние и устойчивость, свободная траектория; без противовеса.",
+      "source_photo_check": "Проверить конфигурацию и представить на ручное решение: Пара неподвижных брусьев, расстояние и устойчивость, свободная траектория; без противовеса."
+    },
+    {
+      "row": 38,
+      "exercise_id": "ext-43f76148764efaa39b94",
+      "equipment_id": "boomerang-020",
+      "profile_id": "capability_power_tower",
+      "profile_revision": 1,
+      "mode_id": "bodyweight_dip",
+      "route": "direct",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [],
+      "sets": [],
+      "source_physical_check": "Пара неподвижных брусьев, расстояние и устойчивость, свободная траектория; без противовеса.",
+      "source_exercise_check": "Пара неподвижных брусьев, расстояние и устойчивость, свободная траектория; без противовеса.",
+      "source_photo_check": "Проверить конфигурацию и представить на ручное решение: Пара неподвижных брусьев, расстояние и устойчивость, свободная траектория; без противовеса."
+    },
+    {
+      "row": 39,
+      "exercise_id": "default-supported-knee-raise",
+      "equipment_id": "boomerang-020",
+      "profile_id": "capability_power_tower",
+      "profile_revision": 1,
+      "mode_id": "supported_knee_raise",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [],
+      "sets": [
+        {
+          "set_id": "boomerang-row-39-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "power_tower",
+              "profile_id": "capability_power_tower",
+              "profile_revision": 1,
+              "mode_id": "supported_knee_raise",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": false
+        }
+      ],
+      "source_physical_check": "Отдельно различить упор предплечьями/спиной, вис на перекладине и локтевые петли. Не применять один режим ко всем пяти упражнениям.",
+      "source_exercise_check": "Упор предплечьями и спиной: подтвердить оба упора, не подменять висом.",
+      "source_photo_check": "Удержать до устранения пробела: Упор предплечьями и спиной: подтвердить оба упора, не подменять висом."
+    },
+    {
+      "row": 42,
+      "exercise_id": "gym-supported-straight-leg-raise",
+      "equipment_id": "boomerang-020",
+      "profile_id": "capability_power_tower",
+      "profile_revision": 1,
+      "mode_id": "supported_knee_raise",
+      "route": "conditional",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [],
+      "sets": [
+        {
+          "set_id": "boomerang-row-42-1",
+          "status": "review",
+          "intrinsic_bodyweight": null,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "power_tower",
+              "profile_id": "capability_power_tower",
+              "profile_revision": 1,
+              "mode_id": "supported_knee_raise",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": false
+        }
+      ],
+      "source_physical_check": "Отдельно различить упор предплечьями/спиной, вис на перекладине и локтевые петли. Не применять один режим ко всем пяти упражнениям.",
+      "source_exercise_check": "Упоры предплечий и спины, свободный ход прямых ног.",
+      "source_photo_check": "Удержать до устранения пробела: Упоры предплечий и спины, свободный ход прямых ног."
+    },
+    {
+      "row": 44,
+      "exercise_id": "default-leg-curl",
+      "equipment_id": "boomerang-021",
+      "profile_id": "capability_lying_leg_curl",
+      "profile_revision": 1,
+      "mode_id": "lying_leg_curl",
+      "route": "direct",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [],
+      "sets": [],
+      "source_physical_check": "Лежачая опора, совпадение коленной оси и рычага, валик над пятками.",
+      "source_exercise_check": "Лежачая опора, совпадение коленной оси и рычага, валик над пятками.",
+      "source_photo_check": "Проверить конфигурацию и представить на ручное решение: Лежачая опора, совпадение коленной оси и рычага, валик над пятками."
+    },
+    {
+      "row": 48,
+      "exercise_id": "gym-machine-lateral-raise",
+      "equipment_id": "boomerang-024",
+      "profile_id": "capability_seated_lateral_raise",
+      "profile_revision": 1,
+      "mode_id": "lateral_raise",
+      "route": "direct",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [],
+      "sets": [],
+      "source_physical_check": "Сиденье, положение валиков, движение локтей в стороны; проверить ограничение траектории.",
+      "source_exercise_check": "Сиденье, положение валиков, движение локтей в стороны; проверить ограничение траектории.",
+      "source_photo_check": "Проверить конфигурацию и представить на ручное решение: Сиденье, положение валиков, движение локтей в стороны; проверить ограничение траектории."
+    },
+    {
+      "row": 50,
+      "exercise_id": "default-decline-crunch",
+      "equipment_id": "boomerang-026",
+      "profile_id": "capability_decline_crunch_bench",
+      "profile_revision": 1,
+      "mode_id": "decline_crunch_support",
+      "route": "support_only",
+      "owner_attested": true,
+      "production_activated": false,
+      "blockers": [],
+      "sets": [
+        {
+          "set_id": "boomerang-row-50-1",
+          "status": "review",
+          "intrinsic_bodyweight": true,
+          "typed_groups": [
+            {
+              "equipment_role": "support",
+              "equipment_class": "decline_crunch_bench",
+              "profile_id": "capability_decline_crunch_bench",
+              "profile_revision": 1,
+              "mode_id": "decline_crunch_support",
+              "quantity": 1,
+              "configuration_json": {}
+            }
+          ],
+          "unresolved_accessory_groups": [],
+          "loaded_variant_review": false
+        }
+      ],
+      "source_physical_check": "Наклонная скамья с фиксацией ног и угла; собственный вес не отдельный предмет. Не выдавать прямую совместимость сопротивления.",
+      "source_exercise_check": "Наклонная скамья с фиксацией ног и угла; собственный вес не отдельный предмет. Не выдавать прямую совместимость сопротивления.",
+      "source_photo_check": "Только опора: Наклонная скамья с фиксацией ног и угла; собственный вес не отдельный предмет. Не выдавать прямую совместимость сопротивления."
+    }
+  ],
+  "expected": {
+    "compatibility_confirmed": 16,
+    "compatibility_needs_review": 39,
+    "requirement_sets": 4,
+    "requirements": 4,
+    "local_links_confirmed": 8,
+    "mode_configs_enabled": 12,
+    "runtime_managed": 16,
+    "runtime_matches": 16,
+    "legacy_pair_diff": 0
+  },
+  "actual": {
+    "date": "2026-12-30",
+    "execution": "REG.RU Shell; one SERIALIZABLE transaction under existing operation.lock; independent READ ONLY verification after COMMIT",
+    "script_sha256": "cfcfeae85803b49e796898065d7be040a363ffd1b54a3e106a4cdc257d3a794b",
+    "script_path_private": ".lift-release-backups/issue227-activation-16-20261230.php",
+    "preflight": "PREVIEW_OK rows=16 links=8 modes=12 sets=4 legacy_diff=0",
+    "transaction": "APPLY_COMMITTED",
+    "post_commit": "VERIFY_OK",
+    "runtime": "RUNTIME_MATCHES=16 MANAGED=16",
+    "compatibility_confirmed_strong": 12,
+    "compatibility_confirmed_partial": 4,
+    "compatibility_needs_review_unknown": 39,
+    "local_links_confirmed": 8,
+    "local_links_needs_review": 13,
+    "mode_configs_enabled": 12,
+    "mode_configs_disabled": 27,
+    "requirement_sets_approved": 4,
+    "requirements": 4,
+    "active_profiles": 21,
+    "approved_revisions": 21,
+    "approved_modes": 39,
+    "equipment_cards": 28,
+    "instance_rows": 30,
+    "present_instances": 28,
+    "legacy_pair_diff": 0,
+    "activation_evidence": "Original source evidence retained, including physical checks; owner attestation and production presence recorded; no fabricated reviewer login. Four typed sets each require one confirmed matching physical instance. Row 50 is support-only with intrinsic bodyweight.",
+    "limits": "Runtime matcher exercised directly against production DB inside transaction and on independent READ ONLY verification; no authenticated browser UI smoke test performed. Rows 1, 2, 5 held to preserve legacy availability; other 36 blocked pending actual requirements. No migration, deletion, re-import, UI or CI/CD change."
+  }
+}
