@@ -51,7 +51,7 @@ for(const [parent,child] of [['app.js','gym-workout-fit-ui.js?v=6-category258'],
  assert.ok(shell.includes('/'+child),'Service Worker must precache '+child);
 }
 const appUrl=sourceFile('index.html').match(/src="\.\/(app\.js\?[^"]+)"/)?.[1];
-assert.ok(appUrl?.endsWith('-category258'));
+assert.ok(appUrl?.endsWith('-category258-equipment257'));
 assert.ok(shell.includes('/'+appUrl));
 assert.ok(shell.split(';')[0].includes('-category258-fit1'));
 const manyPlates=Array.from({length:105},(_,i)=>eq('Диск №'+i,'g1','standard_loadable_plate',5,1,['loaded']));
