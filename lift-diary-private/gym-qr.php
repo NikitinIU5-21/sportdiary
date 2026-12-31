@@ -66,6 +66,9 @@ function gymQrCategoryChange(PDO $db,stdClass $b,array $user): array {
   return ['token'=>$token];
  });
 }
+function gymQrIsCategoryEquipment(PDO $db,string $equipment): bool {
+ return (bool)query($db,"SELECT 1 FROM gym_equipment_profile_links l JOIN equipment_profiles p ON p.id=l.profile_id JOIN equipment_profile_revisions r ON r.profile_id=l.profile_id AND r.revision=l.profile_revision WHERE l.equipment_id=? AND l.status='confirmed' AND p.status='active' AND r.status='approved' AND r.equipment_class IN ('dumbbell','standard_loadable_plate') LIMIT 1",$equipment)->fetchColumn();
+}
 function gymQrAdminList(PDO $db,string $equipment): array {
  $rows=query($db,'SELECT i.id AS instance_id,i.archived,i.presence_confirmed,p.token,p.issued_at FROM gym_equipment_instances i LEFT JOIN gym_qr_passports p ON p.instance_id=i.id AND p.revoked_at IS NULL WHERE i.equipment_id=? ORDER BY i.inventory_no',$equipment)->fetchAll();
  return array_map(fn($r)=>['instanceId'=>$r['instance_id'],'archived'=>(bool)$r['archived'],'confirmed'=>(bool)$r['presence_confirmed'],'token'=>$r['token'],'issuedAt'=>$r['issued_at']],$rows);
@@ -76,6 +79,7 @@ function gymQrChange(PDO $db,stdClass $b,?array $user=null): array {
  return transaction($db,function()use($db,$equipment,$instance,$action,$expected,$user){
   $ctx=gymRegistryModel($db,$equipment,true);if(!$ctx)gymRegistryError('Тренажёр не найден.',404);
   if($user!==null&&!gymCanManage($db,$user,$ctx['gym']['id'],true))gymRegistryError('Клуб не найден или нет прав.',404);
+  if($action!=='revoke'&&gymQrIsCategoryEquipment($db,$equipment))gymRegistryError('Для этой категории используется общий QR.',409);
   $row=query($db,'SELECT id,archived,presence_confirmed FROM gym_equipment_instances WHERE id=? AND equipment_id=? FOR UPDATE',$instance,$equipment)->fetch();if(!$row)gymRegistryError('Экземпляр не найден.',404);
   $active=query($db,'SELECT token FROM gym_qr_passports WHERE instance_id=? AND revoked_at IS NULL FOR UPDATE',$instance)->fetchColumn()?:null;
   if($action==='issue'&&$active!==null)return ['token'=>$active,'passports'=>gymQrAdminList($db,$equipment)];
@@ -123,6 +127,7 @@ function gymQrIssueBatch(PDO $db,stdClass $b,?array $user=null): array {
   // Validate the entire selection before inserting any passport.
   foreach($rows as $row){
    $m=$byModel[$row['equipment_id']]??null;
+   if(gymQrIsCategoryEquipment($db,$row['equipment_id']))gymRegistryError('Для этой категории используется общий QR.',409);
    if(!$m||$m['archived']||$row['archived']||!$row['presence_confirmed']||!gymRegistryPermissions($db,['gym'=>$gym,'model'=>$m],true)['model']['textAllowed'])gymRegistryError('Проверь разрешения и состояние всех выбранных экземпляров.',409);
   }
   $issued=0;$existing=0;
