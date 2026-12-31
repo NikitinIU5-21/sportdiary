@@ -189,6 +189,14 @@ function gymQrCategoryPublicCard(PDO $db,string $token): ?array {
   if($matches['state']==='ready')foreach($matches['matches'] as $id=>$match){
    if(array_intersect($visible,$target['category']==='dumbbell'?$match['equipment_ids']:($match['direct_plate_ids']??[])))$ids[]=$id;
   }
+  if($matches['state']!=='invalid'){
+   $managed=array_fill_keys($matches['managed']??[],true);
+   foreach($rows as $row){
+    $legacy=json_decode($row['data'],true,flags:JSON_THROW_ON_ERROR);
+    if(!empty($legacy['verified']))foreach($legacy['exerciseIds']??[] as $id)if(!isset($managed[$id]))$ids[]=$id;
+   }
+  }
+  $ids=array_values(array_unique($ids));
   if($ids){
    $marks=implode(',',array_fill(0,count($ids),'?'));
    $exercises=query($db,"SELECT id,name,description FROM exercises WHERE owner='' AND archived=0 AND id IN ($marks) ORDER BY name",...$ids)->fetchAll();
