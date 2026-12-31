@@ -40,3 +40,26 @@ function equipmentEqualWeight(array $items): bool {
  }
  return true;
 }
+
+/** Validate typed factual edits; null means unknown, not false. Preserve unedited keys. */
+function equipmentMergeCharacteristicEdits(array $existing,stdClass $edits,array $allowedTypes): ?array {
+ foreach(get_object_vars($edits) as $key=>$value){
+  switch($key){
+   case 'weight_kg':
+    if($value!==null&&!equipmentPositiveNumber($value))return null;
+    break;
+   case 'bar_shape':
+   case 'handle_type':
+    if($value!==null&&(!is_string($value)||!in_array($value,$allowedTypes[$key]??[],true)))return null;
+    break;
+   case 'has_safety_stops':
+   case 'has_back_support':
+   case 'has_forearm_support':
+    if($value!==null&&!is_bool($value))return null;
+    break;
+   default:return null;
+  }
+  if($value===null)unset($existing[$key]);else $existing[$key]=$value;
+ }
+ return $existing;
+}
