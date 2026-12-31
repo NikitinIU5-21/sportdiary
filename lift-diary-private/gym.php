@@ -94,6 +94,8 @@ function gymList(PDO $db,bool $admin,?array $gymIds=null): void {
    $legacy=json_decode($r['data'],true,flags:JSON_THROW_ON_ERROR);
    $managed=array_fill_keys($compat['managed'],true);
    $data['displayExerciseIds']=!empty($legacy['verified'])?array_values(array_filter($data['exerciseIds'],fn($id)=>!isset($managed[$id])&&in_array($id,$legacy['exerciseIds'],true))):[];
+   foreach($compat['matches'] as $id=>$match)if(in_array($id,$data['exerciseIds'],true)&&in_array($r['id'],$match['direct_plate_ids']??[],true))$data['displayExerciseIds'][]=$id;
+   $data['displayExerciseIds']=array_values(array_unique($data['displayExerciseIds']));
   }
   $machines[]=$data+['id'=>$r['id'],'gymId'=>$r['gym_id'],'archived'=>(bool)$r['archived'],'revision'=>(int)$r['revision'],'photoCount'=>(int)$r['photo_count']];
  }
