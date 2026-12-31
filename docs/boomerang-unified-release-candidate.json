@@ -1775,6 +1775,35 @@
           "result": "success"
         }
       ]
-    }
+    },
+    "exact_runtime_overlay": {
+      "script_commit": "c17c853f0f7baf7bbfe3c40022e1a03103fcbf59",
+      "script_git_blob": "1f79448fd35ea75483e5963c8bc501efde1cd71d",
+      "matcher_git_blob": "921f0e668ac3fb19eac084adca4e03e6cc795222",
+      "input_package_git_blob": "47306d13c6424b527a452ed7a6c5fbf32dfc392c",
+      "method": "Verified pinned source overlaid only SELECT results in memory via PHP namespace. Production database START TRANSACTION READ ONLY and ROLLBACK.",
+      "existing_routes_retained": 27,
+      "candidate_physical_routes_pass": 32,
+      "original_rows_total": 55,
+      "supplemental_physical_routes_total": 4,
+      "unique_exercises_managed": 55,
+      "unique_exercises_matched": 55,
+      "legacy_targets_verified": 5,
+      "runtime_negative_controls_pass": 4,
+      "allocator_negative_controls_pass": 94,
+      "negative_controls": [
+        "remove plates: decline blocked, stack horizontal remains, loaded route not bypassed",
+        "remove EZ: both EZ exercises blocked",
+        "remove collars: both EZ exercises blocked",
+        "remove 001: 003 remains, 001 excluded"
+      ],
+      "rollback": true,
+      "apply_performed": false
+    },
+    "remaining_release_gates": [
+      "Final CI for latest head",
+      "Review admin limitations: existing gym admin presence edits auto-recompute on next read; structured characteristics editing is not currently established. UI changes require separate authorization.",
+      "Exact mutation/backup plan and fresh baseline/physical checks immediately before explicitly authorized Apply; no production writes yet."
+    ]
   }
 }
