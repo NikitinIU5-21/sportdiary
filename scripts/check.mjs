@@ -51,7 +51,7 @@ const appSource=fs.readFileSync(web+'/app.js','utf8');
 const workoutEntry=appSource.match(/from '\.\/(workout-library-ui\.js\?[^']+)'/);
 assert(workoutEntry && cached.includes('/'+workoutEntry[1]),'Current workout module missing from precache');
 assert.equal(workoutEntry[1],'workout-library-ui.js?v=6-scroll');
-assert(appEntry[1].endsWith('-workoutscroll1-presence3'));
+assert(appEntry[1].endsWith('-workoutscroll1-presence3-category258'));
 const gymEntry=appSource.match(/from '\.\/(gym\.js\?[^']+)'/);
 assert.equal(gymEntry?.[1],'gym.js?v=23-presence');
 assert(cached.includes('/'+gymEntry[1]),'Current equipment module missing from precache');
@@ -74,7 +74,7 @@ for(const p of ['/motivator.js?v=5.1.48-breath','/motivator.js?v=5.1.48-breath-t
 
 await import('./test_generator_wizard.mjs');
 execFileSync('php',['scripts/test-generator-anatomy-prefs.php'],{stdio:'inherit'});
-for(const p of ['/generator-wizard.js?v=1','/generator-wizard.css?v=1','/workout-generator.js?v=20261212-wizard2','/workout-generator-engine.js?v=20261212-wizard2'])assert(cached.includes(p),'Missing generator offline resource '+p);
+for(const p of ['/generator-wizard.js?v=2-category258','/generator-wizard.css?v=1','/workout-generator.js?v=20261212-wizard2','/workout-generator-engine.js?v=20261212-wizard2'])assert(cached.includes(p),'Missing generator offline resource '+p);
 
 await import('./test_set_completion.mjs');
 assert(cached.includes('/set-completion.js?v=1'));
