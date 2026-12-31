@@ -1805,5 +1805,52 @@
       "Review admin limitations: existing gym admin presence edits auto-recompute on next read; structured characteristics editing is not currently established. UI changes require separate authorization.",
       "Exact mutation/backup plan and fresh baseline/physical checks immediately before explicitly authorized Apply; no production writes yet."
     ]
+  },
+  "future_apply_plan": {
+    "status": "review_only_no_apply",
+    "observed_statuses": {
+      "compatibility_needs_review_unknown": 28,
+      "local_links_confirmed": 3,
+      "local_links_needs_review": 10,
+      "mode_config_disabled": 21,
+      "mode_config_enabled": 1,
+      "read_only_rollback": true
+    },
+    "expected_updates": {
+      "compatibility": 28,
+      "local_links": 10,
+      "mode_config": 21,
+      "ez_card_characteristics": 1,
+      "total": 60
+    },
+    "expected_inserts": {
+      "profiles": 4,
+      "revisions": 4,
+      "modes": 4,
+      "local_links": 5,
+      "local_mode_config": 5,
+      "global_compatibility": 3,
+      "typed_requirement_sets": 31,
+      "typed_requirement_groups": 70,
+      "total": 126
+    },
+    "target_existing_match_classes": {
+      "strong": 2,
+      "partial": 26
+    },
+    "untouched": {
+      "already_active_original_rows": 27,
+      "confirmed_local_links": 3,
+      "enabled_local_mode_configs": 1,
+      "physical_instances": true,
+      "aggregate_011_015": true,
+      "schema": true,
+      "ui": true
+    },
+    "conditions": [
+      "Create exact executable package with explicit payload and row keys, baseline CAS and pre/post conditions; plan counts exclude optional audit/backup bookkeeping; do not infer other writes.",
+      "Verify minimum physical/loading checks remain true; full backup before any authorized update; one DB transaction for candidate changes, separate safe verified deployment of matcher with coordinated rollback; no migration.",
+      "No Apply without explicit approval of exact package; current source evidence and comparison are read-only; new code not installed."
+    ]
   }
 }
